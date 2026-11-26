@@ -23,3 +23,16 @@ export const getMachinePorts = async (machinId) => {
     const response = await apiClient.get(`/instabox/native/machines/${machinId}/ports`);
     return response.data;
 }
+
+export const addMachinePorts = async (machinId, port, name) => {
+    const response = await apiClient.post(`/machines/${machinId}/ports`,
+        {"port": port, "name": name, "rotateToken": false}
+    );
+    return response.data;
+}
+
+export const deleteMachinePorts = async (machinId, port) => {
+    const response = await apiClient.delete(`/machines/${machinId}/ports/${port}`);
+    return response.data;
+}
+

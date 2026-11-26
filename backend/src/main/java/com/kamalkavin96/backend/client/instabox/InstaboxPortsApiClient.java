@@ -1,0 +1,46 @@
+package com.kamalkavin96.backend.client.instabox;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import com.kamalkavin96.backend.dto.instabox.client.AddMachinePortRequest;
+
+import tools.jackson.databind.JsonNode;
+
+@Component 
+public class InstaboxPortsApiClient {
+
+    private final RestClient instaboxRestClient;
+
+    public InstaboxPortsApiClient(@Qualifier("instaboxRestClient") RestClient instaboxRestClient) {
+        this.instaboxRestClient = instaboxRestClient;
+    }
+
+    public JsonNode addMachinePort(
+            String machineId,
+            String apiKey,
+            AddMachinePortRequest request) {
+
+        return instaboxRestClient.post()
+                .uri("/machines/{id}/ports", machineId)
+                .header("Authorization", "Bearer " + apiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    public JsonNode removeMachinePort(
+            String machineId,
+            Long port,
+            String apiKey) {
+
+        return instaboxRestClient.delete()
+                .uri("/machines/{id}/ports/{port}", machineId, port)
+                .header("Authorization", "Bearer " + apiKey)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+}

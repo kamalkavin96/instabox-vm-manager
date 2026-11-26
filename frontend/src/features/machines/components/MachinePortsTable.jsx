@@ -166,10 +166,10 @@ export default function MachinePortsTable({
                                         </IconButton>
                                         <IconButton
                                             size="small"
-                                            onClick={() => onDeletePort(p.id)}
+                                            onClick={() => onDeletePort(machineId, p.port)}
                                             sx={{ color: tokens.textSecondary }}
                                         >
-                                            <DeleteIcon fontSize="small" />
+                                            <DeleteIcon fontSize="small" color="error"/>
                                         </IconButton>
                                     </TableCell>
                                 </TableRow>

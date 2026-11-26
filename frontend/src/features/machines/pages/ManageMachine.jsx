@@ -37,7 +37,8 @@ import {
     updateInstaBoxSshConfig,
 } from "../connectionConfigApi";
 
-import { docketContainerCount } from "../dockerApi";
+import { docketContainerCount,  } from "../dockerApi";
+import { addMachinePorts, deleteMachinePorts } from "../machinesApi";
 
 import useNotification from "../../../hooks/useNotification";
 import SshConfigCard from "../components/SshConfigCard";
@@ -263,30 +264,42 @@ export default function ManageMachine() {
         [notify]
     );
 
-    const handleAddPort = ({ portNum, portLabel }) => {
+    const handleAddPort = async ({ portNum, portLabel }) => {
         const num = Number(portNum);
         if (!num || num < 1 || num > 65535) {
             notify.warning("Invalid port (1–65535).");
             return false;
         }
         const mId = machine?.machineId || "m_unknown";
+
+        const data = await addMachinePorts(mId, portNum, portLabel);
+        console.log(data);
+
         setPorts((prev) => [
             ...(Array.isArray(prev) ? prev : []),
             {
                 id: `p_${Date.now()}`,
-                port: num,
-                name: portLabel.trim() || `Port ${num}`,
-                protocol: "http",
+                port: data.port,
+                name: data.name,
+                protocol: data.protocol,
                 private: false,
-                url: `https://${num}-${mId}.instabox.tech`,
+                url: data.url, 
+                //  `https://${num}-${mId}.instabox.tech`,
             },
         ]);
         notify.success(`Port ${num} added.`);
         return true;
     };
 
-    const handleDeletePort = (portId) => {
-        setPorts((prev) => (Array.isArray(prev) ? prev.filter((x) => x.id !== portId) : []));
+    const handleDeletePort = async (machineId, portId) => {
+
+
+        const data = await deleteMachinePorts(machineId, portId);
+        const portRes = await getMachinePorts(machineId);
+        notify.success(`Port: ${portId} deleted succesfully`);
+        setPorts(portRes || []);
+
+        // setPorts((prev) => (Array.isArray(prev) ? prev.filter((x) => x.id !== portId) : []));
     };
 
     // TODO: Wire Docker container endpoints here
