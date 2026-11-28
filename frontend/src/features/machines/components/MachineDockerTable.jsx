@@ -368,27 +368,27 @@ export default function MachineDockerTable({
                                             ) : (
                                                 <>
                                                     <IconButton size="small" disabled={rowBusy} title="Stop" onClick={() => void runAction(id, { action: "STOP", targetId: id }, `Stopped ${name}`)}>
-                                                        <StopIcon fontSize="small" />
+                                                        <StopIcon fontSize="small" style={{color: "salmon"}}/>
                                                     </IconButton>
                                                     <IconButton size="small" disabled={rowBusy} title={isPaused ? "Unpause" : "Pause"} onClick={() => void runAction(id, { action: isPaused ? "UNPAUSE" : "PAUSE", targetId: id }, `${isPaused ? "Unpaused" : "Paused"} ${name}`)}>
-                                                        <PauseIcon fontSize="small" />
+                                                        <PauseIcon fontSize="small" style={{color: "green"}}/>
                                                     </IconButton>
                                                 </>
                                             )}
                                             <IconButton size="small" disabled={rowBusy} title="Restart" onClick={() => void runAction(id, { action: "RESTART", targetId: id }, `Restarted ${name}`)}>
-                                                <RestartAltIcon fontSize="small" />
+                                                <RestartAltIcon fontSize="small" color="warning"/>
                                             </IconButton>
                                             <IconButton size="small" disabled={rowBusy} title="Logs" onClick={() => void handleViewLogs(id, name)}>
-                                                <ArticleIcon fontSize="small" />
+                                                <ArticleIcon fontSize="small" color="info"/>
                                             </IconButton>
                                             <IconButton size="small" disabled={rowBusy} title="Exec" onClick={() => { setExecTargetId(id); setExecOpen(true); }}>
-                                                <TerminalIcon fontSize="small" />
+                                                <TerminalIcon fontSize="small" color="success"/>
                                             </IconButton>
                                             <IconButton size="small" disabled={rowBusy} title="Inspect" onClick={() => void handleInspect(id, name)}>
-                                                <InfoOutlinedIcon fontSize="small" />
+                                                <InfoOutlinedIcon fontSize="small" color="info"/>
                                             </IconButton>
                                             <IconButton size="small" disabled={rowBusy} title="Remove" onClick={() => void runAction(id, { action: "REMOVE_CONTAINER", targetId: id, force: true }, `Removed ${name}`)}>
-                                                <DeleteIcon fontSize="small" />
+                                                <DeleteIcon fontSize="small" color="error"/>
                                             </IconButton>
                                         </TableCell>
                                     </TableRow>
@@ -418,7 +418,7 @@ export default function MachineDockerTable({
                                         <TableCell sx={{ fontFamily: "monospace", color: tokens.textSecondary, borderColor: tokens.border }}>{formatBytes(img.Size)}</TableCell>
                                         <TableCell align="right" sx={{ borderColor: tokens.border }}>
                                             <IconButton size="small" title="Remove Image" onClick={() => void runAction(img.Id, { action: "REMOVE_IMAGE", targetId: img.Id, force: true }, `Removed image ${shortId}`)}>
-                                                <DeleteIcon fontSize="small" />
+                                                <DeleteIcon fontSize="small" color="error"/>
                                             </IconButton>
                                         </TableCell>
                                     </TableRow>
@@ -445,7 +445,7 @@ export default function MachineDockerTable({
                                     <TableCell sx={{ fontFamily: "monospace", fontSize: "0.78rem", color: tokens.textSecondary, borderColor: tokens.border }}>{v.Mountpoint}</TableCell>
                                     <TableCell align="right" sx={{ borderColor: tokens.border }}>
                                         <IconButton size="small" title="Remove Volume" onClick={() => void runAction(v.Name, { action: "REMOVE_VOLUME", targetId: v.Name, force: true }, `Removed volume ${v.Name}`)}>
-                                            <DeleteIcon fontSize="small" />
+                                            <DeleteIcon fontSize="small" color="error"/>
                                         </IconButton>
                                     </TableCell>
                                 </TableRow>
@@ -473,7 +473,7 @@ export default function MachineDockerTable({
                                         <TableCell sx={{ color: tokens.textSecondary, borderColor: tokens.border }}>{n.Scope}</TableCell>
                                         <TableCell align="right" sx={{ borderColor: tokens.border }}>
                                             <IconButton size="small" disabled={isSystemNet} title="Remove Network" onClick={() => void runAction(n.Id, { action: "REMOVE_NETWORK", targetId: n.Id }, `Removed network ${n.Name}`)}>
-                                                <DeleteIcon fontSize="small" />
+                                                <DeleteIcon fontSize="small" color="error"/>
                                             </IconButton>
                                         </TableCell>
                                     </TableRow>

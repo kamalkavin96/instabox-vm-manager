@@ -29,8 +29,7 @@ public class DockerSocketService {
     public DockerSocketService(
             InstaBoxSshConfigRepository sshConfigRepository,
             SshDockerSocketExecutor socketExecutor,
-            ObjectMapper objectMapper
-    ) {
+            ObjectMapper objectMapper) {
         this.sshConfigRepository = sshConfigRepository;
         this.socketExecutor = socketExecutor;
         this.objectMapper = objectMapper;
@@ -73,15 +72,18 @@ public class DockerSocketService {
     }
 
     public String inspectContainer(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "GET", "/containers/" + enc(containerId) + "/json", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "GET", "/containers/" + enc(containerId) + "/json",
+                null);
     }
 
     public String containerStats(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "GET", "/containers/" + enc(containerId) + "/stats?stream=false", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "GET",
+                "/containers/" + enc(containerId) + "/stats?stream=false", null);
     }
 
     public String containerTop(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "GET", "/containers/" + enc(containerId) + "/top", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "GET", "/containers/" + enc(containerId) + "/top",
+                null);
     }
 
     public String containerLogs(String machineId, String containerId, int tail) {
@@ -90,8 +92,7 @@ public class DockerSocketService {
                 requireSsh(machineId),
                 "GET",
                 "/containers/" + enc(containerId) + "/logs?stdout=true&stderr=true&tail=" + safeTail,
-                null
-        );
+                null);
         // Strip 8-byte Docker multiplexed stream frame headers when present
         return stripDockerLogHeaders(raw);
     }
@@ -137,32 +138,39 @@ public class DockerSocketService {
     }
 
     public String startContainer(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/containers/" + enc(containerId) + "/start", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/containers/" + enc(containerId) + "/start",
+                null);
     }
 
     public String stopContainer(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/containers/" + enc(containerId) + "/stop?t=10", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST",
+                "/containers/" + enc(containerId) + "/stop?t=10", null);
     }
 
     public String restartContainer(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/containers/" + enc(containerId) + "/restart?t=10", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST",
+                "/containers/" + enc(containerId) + "/restart?t=10", null);
     }
 
     public String pauseContainer(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/containers/" + enc(containerId) + "/pause", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/containers/" + enc(containerId) + "/pause",
+                null);
     }
 
     public String unpauseContainer(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/containers/" + enc(containerId) + "/unpause", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST",
+                "/containers/" + enc(containerId) + "/unpause", null);
     }
 
     public String killContainer(String machineId, String containerId) {
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/containers/" + enc(containerId) + "/kill?signal=SIGKILL", null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST",
+                "/containers/" + enc(containerId) + "/kill?signal=SIGKILL", null);
     }
 
     public String removeContainer(String machineId, String containerId, boolean force) {
         String query = force ? "?force=true&v=true" : "?v=true";
-        return socketExecutor.callDockerApi(requireSsh(machineId), "DELETE", "/containers/" + enc(containerId) + query, null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "DELETE", "/containers/" + enc(containerId) + query,
+                null);
     }
 
     public String pruneContainers(String machineId) {
@@ -191,8 +199,7 @@ public class DockerSocketService {
         req.cmd().forEach(cmdNode::add);
 
         String createResp = socketExecutor.callDockerApi(
-                ssh, "POST", "/containers/" + enc(containerId) + "/exec", execSpec
-        );
+                ssh, "POST", "/containers/" + enc(containerId) + "/exec", execSpec);
 
         String execId;
         try {
@@ -210,8 +217,7 @@ public class DockerSocketService {
         startSpec.put("Tty", Boolean.TRUE.equals(req.tty()));
 
         String rawOutput = socketExecutor.callDockerApi(
-                ssh, "POST", "/exec/" + enc(execId) + "/start", startSpec
-        );
+                ssh, "POST", "/exec/" + enc(execId) + "/start", startSpec);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("execId", execId);
@@ -242,7 +248,8 @@ public class DockerSocketService {
 
     public String pruneImages(String machineId, boolean danglingOnly) {
         String filters = danglingOnly ? "{\"dangling\":[\"true\"]}" : "{\"dangling\":[\"false\"]}";
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/images/prune?filters=" + enc(filters), null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/images/prune?filters=" + enc(filters),
+                null);
     }
 
     // --- Volumes ---
@@ -257,14 +264,16 @@ public class DockerSocketService {
 
     public String createVolume(String machineId, String name, String driver) {
         ObjectNode body = objectMapper.createObjectNode();
-        if (StringUtils.hasText(name)) body.put("Name", name.trim());
+        if (StringUtils.hasText(name))
+            body.put("Name", name.trim());
         body.put("Driver", StringUtils.hasText(driver) ? driver.trim() : "local");
         return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/volumes/create", body);
     }
 
     public String removeVolume(String machineId, String volumeName, boolean force) {
         String query = force ? "?force=true" : "";
-        return socketExecutor.callDockerApi(requireSsh(machineId), "DELETE", "/volumes/" + enc(volumeName) + query, null);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "DELETE", "/volumes/" + enc(volumeName) + query,
+                null);
     }
 
     public String pruneVolumes(String machineId) {
@@ -294,14 +303,16 @@ public class DockerSocketService {
     public String connectNetwork(String machineId, String networkId, String containerId) {
         ObjectNode body = objectMapper.createObjectNode();
         body.put("Container", containerId);
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/networks/" + enc(networkId) + "/connect", body);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/networks/" + enc(networkId) + "/connect",
+                body);
     }
 
     public String disconnectNetwork(String machineId, String networkId, String containerId, boolean force) {
         ObjectNode body = objectMapper.createObjectNode();
         body.put("Container", containerId);
         body.put("Force", force);
-        return socketExecutor.callDockerApi(requireSsh(machineId), "POST", "/networks/" + enc(networkId) + "/disconnect", body);
+        return socketExecutor.callDockerApi(requireSsh(machineId), "POST",
+                "/networks/" + enc(networkId) + "/disconnect", body);
     }
 
     public String removeNetwork(String machineId, String networkId) {
@@ -348,18 +359,21 @@ public class DockerSocketService {
             case "INSPECT_NETWORK" -> inspectNetwork(machineId, req.targetId());
             case "REMOVE_NETWORK" -> removeNetwork(machineId, req.targetId());
             case "PRUNE_NETWORKS" -> pruneNetworks(machineId);
-            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported Docker action: " + action);
+            default ->
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported Docker action: " + action);
         };
     }
 
     private String stripDockerLogHeaders(String raw) {
-        if (raw == null || raw.isEmpty()) return "";
+        if (raw == null || raw.isEmpty())
+            return "";
         byte[] bytes = raw.getBytes(StandardCharsets.UTF_8);
         StringBuilder out = new StringBuilder();
         int i = 0;
         while (i < bytes.length) {
             // Standard Docker log stream frame: [streamType(1), 0, 0, 0, size(4)]
-            if (i + 8 <= bytes.length && (bytes[i] == 1 || bytes[i] == 2) && bytes[i + 1] == 0 && bytes[i + 2] == 0 && bytes[i + 3] == 0) {
+            if (i + 8 <= bytes.length && (bytes[i] == 1 || bytes[i] == 2) && bytes[i + 1] == 0 && bytes[i + 2] == 0
+                    && bytes[i + 3] == 0) {
                 int frameLen = ((bytes[i + 4] & 0xFF) << 24)
                         | ((bytes[i + 5] & 0xFF) << 16)
                         | ((bytes[i + 6] & 0xFF) << 8)

@@ -1,4 +1,4 @@
-package com.kamalkavin96.backend.client;
+package com.kamalkavin96.backend.client.instabox;
 
 import java.util.Map;
 

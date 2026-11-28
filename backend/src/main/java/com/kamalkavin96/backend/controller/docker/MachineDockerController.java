@@ -33,8 +33,7 @@ public class MachineDockerController {
 
     public MachineDockerController(
             DockerSocketService dockerService,
-            DockerSnapshotSyncService snapshotSyncService
-    ) {
+            DockerSnapshotSyncService snapshotSyncService) {
         this.dockerService = dockerService;
         this.snapshotSyncService = snapshotSyncService;
     }
@@ -71,8 +70,7 @@ public class MachineDockerController {
     @PostMapping("/action")
     public ResponseEntity<Object> action(
             @PathVariable String machineId,
-            @RequestBody DockerOperationRequest request
-    ) {
+            @RequestBody DockerOperationRequest request) {
         Object result = dockerService.executeAction(machineId, request);
         snapshotSyncService.syncMachine(machineId);
         return ResponseEntity.ok(result);
@@ -83,16 +81,14 @@ public class MachineDockerController {
     @GetMapping(value = "/containers", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> listContainers(
             @PathVariable String machineId,
-            @RequestParam(defaultValue = "true") boolean all
-    ) {
+            @RequestParam(defaultValue = "true") boolean all) {
         return ResponseEntity.ok(snapshotSyncService.getOrEmptySnapshot(machineId).getContainersJson());
     }
 
     @GetMapping(value = "/containers/{containerId}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> inspectContainer(
             @PathVariable String machineId,
-            @PathVariable String containerId
-    ) {
+            @PathVariable String containerId) {
         return ResponseEntity.ok(dockerService.inspectContainer(machineId, containerId));
     }
 
@@ -100,33 +96,29 @@ public class MachineDockerController {
     public ResponseEntity<String> logs(
             @PathVariable String machineId,
             @PathVariable String containerId,
-            @RequestParam(defaultValue = "200") int tail
-    ) {
+            @RequestParam(defaultValue = "200") int tail) {
         return ResponseEntity.ok(dockerService.containerLogs(machineId, containerId, tail));
     }
 
     @GetMapping(value = "/containers/{containerId}/stats", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> stats(
             @PathVariable String machineId,
-            @PathVariable String containerId
-    ) {
+            @PathVariable String containerId) {
         return ResponseEntity.ok(dockerService.containerStats(machineId, containerId));
     }
 
     @GetMapping(value = "/containers/{containerId}/top", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> top(
             @PathVariable String machineId,
-            @PathVariable String containerId
-    ) {
+            @PathVariable String containerId) {
         return ResponseEntity.ok(dockerService.containerTop(machineId, containerId));
     }
 
     @PostMapping("/containers/{containerId}/exec")
-    public ResponseEntity<Map<String, Object> > exec(
+    public ResponseEntity<Map<String, Object>> exec(
             @PathVariable String machineId,
             @PathVariable String containerId,
-            @RequestBody DockerExecRequest request
-    ) {
+            @RequestBody DockerExecRequest request) {
         Map<String, Object> result = dockerService.execInContainer(machineId, containerId, request);
         return ResponseEntity.ok(result != null ? result : Map.of());
     }
@@ -135,8 +127,7 @@ public class MachineDockerController {
     public ResponseEntity<String> removeContainer(
             @PathVariable String machineId,
             @PathVariable String containerId,
-            @RequestParam(defaultValue = "false") boolean force
-    ) {
+            @RequestParam(defaultValue = "false") boolean force) {
         String output = dockerService.removeContainer(machineId, containerId, force);
         snapshotSyncService.syncMachine(machineId);
         return ResponseEntity.ok(output);
@@ -147,8 +138,7 @@ public class MachineDockerController {
     @GetMapping(value = "/images", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> listImages(
             @PathVariable String machineId,
-            @RequestParam(defaultValue = "false") boolean all
-    ) {
+            @RequestParam(defaultValue = "false") boolean all) {
         return ResponseEntity.ok(snapshotSyncService.getOrEmptySnapshot(machineId).getImagesJson());
     }
 
@@ -156,8 +146,7 @@ public class MachineDockerController {
     public ResponseEntity<String> removeImage(
             @PathVariable String machineId,
             @PathVariable String imageId,
-            @RequestParam(defaultValue = "false") boolean force
-    ) {
+            @RequestParam(defaultValue = "false") boolean force) {
         String output = dockerService.removeImage(machineId, imageId, force);
         snapshotSyncService.syncMachine(machineId);
         return ResponseEntity.ok(output);
@@ -174,8 +163,7 @@ public class MachineDockerController {
     public ResponseEntity<String> removeVolume(
             @PathVariable String machineId,
             @PathVariable String volumeName,
-            @RequestParam(defaultValue = "false") boolean force
-    ) {
+            @RequestParam(defaultValue = "false") boolean force) {
         String output = dockerService.removeVolume(machineId, volumeName, force);
         snapshotSyncService.syncMachine(machineId);
         return ResponseEntity.ok(output);
@@ -191,30 +179,29 @@ public class MachineDockerController {
     @DeleteMapping("/networks/{networkId}")
     public ResponseEntity<String> removeNetwork(
             @PathVariable String machineId,
-            @PathVariable String networkId
-    ) {
+            @PathVariable String networkId) {
         String output = dockerService.removeNetwork(machineId, networkId);
         snapshotSyncService.syncMachine(machineId);
         return ResponseEntity.ok(output);
     }
 
     @GetMapping(value = "/container-counts", produces = MediaType.APPLICATION_JSON_VALUE)
-public ResponseEntity<Map<String, Integer>> getContainerCount(@PathVariable String machineId) {
-    var snapshot = snapshotSyncService.getOrEmptySnapshot(machineId);
-    String rawJson = snapshot != null ? snapshot.getContainersJson() : null;
+    public ResponseEntity<Map<String, Integer>> getContainerCount(@PathVariable String machineId) {
+        var snapshot = snapshotSyncService.getOrEmptySnapshot(machineId);
+        String rawJson = snapshot != null ? snapshot.getContainersJson() : null;
 
-    if (rawJson == null || rawJson.isBlank()) {
+        if (rawJson == null || rawJson.isBlank()) {
+            return ResponseEntity.ok(Map.of("count", 0));
+        }
+
+        try {
+            JsonNode root = OBJECT_MAPPER.readTree(rawJson);
+            if (root != null && root.isArray()) {
+                return ResponseEntity.ok(Map.of("count", root.size()));
+            }
+        } catch (Exception _) {
+        }
+
         return ResponseEntity.ok(Map.of("count", 0));
     }
-
-    try {
-        JsonNode root = OBJECT_MAPPER.readTree(rawJson);
-        if (root != null && root.isArray()) {
-            return ResponseEntity.ok(Map.of("count", root.size()));
-        }
-    } catch (Exception _) {
-    }
-
-    return ResponseEntity.ok(Map.of("count", 0));
-}
 }

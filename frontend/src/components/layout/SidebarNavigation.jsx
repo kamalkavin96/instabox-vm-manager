@@ -17,6 +17,8 @@ import {
     Terminal,
     Folder,
     Settings,
+    SettingsEthernet,
+    Cable
 } from "@mui/icons-material";
 import { NavLink } from "react-router-dom";
 
@@ -25,18 +27,19 @@ import { getJiraSidebarTokens } from "./Sidebar";
 
 const navigationGroups = [
     {
-        title: "MAIN",
+        title: "INSTABOX",
         items: [
             { label: "Dashboard", path: "/dashboard", icon: Dashboard },
             { label: "Organizations", path: "/organizations", icon: Business },
             { label: "Machines", path: "/machines", icon: Dns },
+            { label: "SSH Terminal", path: "/terminal", icon: Terminal },
+            { label: "Ports", path: "/ports", icon: Cable },
         ],
     },
     {
         title: "MANAGEMENT",
         items: [
             { label: "Monitoring", path: "/monitoring", icon: MonitorHeart },
-            { label: "SSH Terminal", path: "/terminal", icon: Terminal },
             { label: "Files", path: "/files", icon: Folder },
         ],
     },

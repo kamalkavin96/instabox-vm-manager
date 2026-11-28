@@ -39,5 +39,4 @@ public class MachinePortService {
         return instaboxPortsApiClient.removeMachinePort(machineId, port, apiKey);
     }
 
-
 }

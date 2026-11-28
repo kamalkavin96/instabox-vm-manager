@@ -152,7 +152,7 @@ export default function MachinePortsTable({
                                             onClick={() => void onCopy(targetUrl, "Port URL")}
                                             sx={{ color: tokens.textSecondary }}
                                         >
-                                            <ContentCopyIcon fontSize="small" />
+                                            <ContentCopyIcon fontSize="small" style={{color: "gray"}}/>
                                         </IconButton>
                                         <IconButton
                                             size="small"
@@ -162,7 +162,7 @@ export default function MachinePortsTable({
                                             rel="noreferrer"
                                             sx={{ color: tokens.textSecondary }}
                                         >
-                                            <OpenInNewIcon fontSize="small" />
+                                            <OpenInNewIcon fontSize="small" color="primary"/>
                                         </IconButton>
                                         <IconButton
                                             size="small"
