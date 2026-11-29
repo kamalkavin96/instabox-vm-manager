@@ -161,11 +161,11 @@ public class InstaboxApiClient {
 
     public JsonNode getMachines(String apiKey) {
 
-    return instaboxRestClient.get()
-            .uri("/machines")
-            .header("X-API-Key", apiKey)
-            .retrieve()
-            .body(JsonNode.class);
-}
+        return instaboxRestClient.get()
+                .uri("/machines")
+                .header("X-API-Key", apiKey)
+                .retrieve()
+                .body(JsonNode.class);
+    }
 
 }
