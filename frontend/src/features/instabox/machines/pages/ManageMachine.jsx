@@ -24,8 +24,8 @@ import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import BoltIcon from "@mui/icons-material/Bolt";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 
-import { useAppSelector } from "../../../hooks/redux";
-import PageHeader from "../../../components/common/PageHeader";
+import { useAppSelector } from "../../../../hooks/redux";
+import PageHeader from "../../../../components/common/PageHeader";
 import { getMachineById, getMachinePorts } from "../machinesApi";
 import {
     createInstaBoxSftpConfig,
@@ -40,7 +40,7 @@ import {
 import { docketContainerCount,  } from "../dockerApi";
 import { addMachinePorts, deleteMachinePorts } from "../machinesApi";
 
-import useNotification from "../../../hooks/useNotification";
+import useNotification from "../../../../hooks/useNotification";
 import SshConfigCard from "../components/SshConfigCard";
 import SftpConfigCard from "../components/SftpConfigCard";
 import MachinePortsTable from "../components/MachinePortsTable";

@@ -24,11 +24,11 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import UpdateIcon from "@mui/icons-material/Update";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { useEffect, useState, useCallback, useMemo } from "react";
-import PageHeader from "../../../components/common/PageHeader";
+import PageHeader from "../../../../components/common/PageHeader";
 import NewOrginizationModel from "../components/NewOrginizationModel";
 import ManageOrganizationModal from "../components/ManageOrganizationModal";
 import { getOrginizationList } from "../organizationsApi";
-import useNotification from "../../../hooks/useNotification";
+import useNotification from "../../../../hooks/useNotification";
 
 const JIRA_ACCENTS = [
     {

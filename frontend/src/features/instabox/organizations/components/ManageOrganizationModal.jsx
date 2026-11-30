@@ -25,8 +25,8 @@ import {
     deleteOrganization,
     syncOrganizationMachines,
 } from "../organizationsApi";
-import useNotification from "../../../hooks/useNotification";
-import { useAppSelector } from "../../../hooks/redux";
+import useNotification from "../../../../hooks/useNotification";
+import { useAppSelector } from "../../../../hooks/redux";
 
 const getTokens = (isDark) => ({
     modalBg: isDark ? "#22272B" : "#FFFFFF",

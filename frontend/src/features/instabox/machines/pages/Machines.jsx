@@ -26,10 +26,10 @@ import {
 } from "@mui/icons-material";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
-import PageHeader from "../../../components/common/PageHeader";
+import PageHeader from "../../../../components/common/PageHeader";
 import { getMachineList } from "../machinesApi";
-import useNotification from "../../../hooks/useNotification";
-import { useAppSelector } from "../../../hooks/redux";
+import useNotification from "../../../../hooks/useNotification";
+import { useAppSelector } from "../../../../hooks/redux";
 import { useNavigate } from "react-router-dom";
 
 const JIRA_ACCENTS = [

@@ -1,4 +1,4 @@
-import apiClient from "../../api/axiosInstance";
+import apiClient from "../../../api/axiosInstance";
 
 export const normalizeInstaBoxConfig = (dto, type = "ssh", fallback = null) => {
     const base = fallback || {};

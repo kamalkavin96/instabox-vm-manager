@@ -1,4 +1,4 @@
-import apiClient from "../../api/axiosInstance";
+import apiClient from "../../../api/axiosInstance";
 
 const enc = (val) => encodeURIComponent(String(val));
 

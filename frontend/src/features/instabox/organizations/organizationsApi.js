@@ -1,4 +1,4 @@
-import apiClient from "../../api/axiosInstance";
+import apiClient from "../../../api/axiosInstance";
 
 const ORGS_BASE_URL = "/instabox/organizations";
 

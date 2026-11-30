@@ -17,7 +17,7 @@ import {
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import EditIcon from "@mui/icons-material/Edit";
 import AddIcon from "@mui/icons-material/Add";
-import FolderSharedIcon from "@mui/icons-material/FolderShared";
+import KeyIcon from "@mui/icons-material/Key";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 
@@ -29,7 +29,7 @@ const EMPTY_DRAFT = {
 
 const maskText = (val) => (val ? "***" : "-");
 
-export default function SftpConfigCard({
+export default function SshConfigCard({
     config,
     defaultDraft,
     onSave,
@@ -87,11 +87,11 @@ export default function SftpConfigCard({
     const displayedUsername = revealUsername ? (config?.username || "-") : maskText(config?.username);
     const cmdUsername = revealUsername ? (config?.username || "***") : "***";
 
-    const sftpCommand = useMemo(() => {
+    const sshCommand = useMemo(() => {
         if (!config) return "";
         const port = config.port || 2222;
         const host = config.host || "";
-        return `sftp -P ${port} ${cmdUsername}@${host}`;
+        return `ssh -p ${port} ${cmdUsername}@${host}`;
     }, [config, cmdUsername]);
 
     return (
@@ -117,9 +117,9 @@ export default function SftpConfigCard({
                     sx={{ px: 1.75, py: 1, bgcolor: tokens.subtleSurface }}
                 >
                     <Stack direction="row" spacing={0.75} alignItems="center">
-                        <FolderSharedIcon fontSize="small" sx={{ color: tokens.brandMain }} />
+                        <KeyIcon fontSize="small" sx={{ color: tokens.brandMain }} />
                         <Typography variant="subtitle2" sx={{ fontWeight: 700, color: tokens.textPrimary }}>
-                            InstaBox SFTP
+                            SSH
                         </Typography>
                     </Stack>
                     <Box sx={{ flexGrow: 1 }} />
@@ -146,7 +146,7 @@ export default function SftpConfigCard({
                                     size="small"
                                     variant="outlined"
                                     startIcon={<ContentCopyIcon fontSize="small" />}
-                                    onClick={() => void onCopy(sftpCommand, "SFTP command")}
+                                    onClick={() => void onCopy(sshCommand, "SSH command")}
                                     sx={outlineBtnSx}
                                 >
                                     Copy Cmd
@@ -187,7 +187,7 @@ export default function SftpConfigCard({
                         sx={{ p: 2.25, flex: 1, textAlign: "center" }}
                     >
                         <Typography variant="body2" sx={{ fontWeight: 600, color: tokens.textPrimary }}>
-                            No SFTP configuration found
+                            No SSH configuration found
                         </Typography>
                         <Typography variant="caption" sx={{ color: tokens.textSecondary, maxWidth: 300 }}>
                             Add host, port, and username for this machine.
@@ -199,7 +199,7 @@ export default function SftpConfigCard({
                             onClick={handleOpen}
                             sx={{ ...outlineBtnSx, mt: 0.25 }}
                         >
-                            Add SFTP Config
+                            Add SSH Config
                         </Button>
                     </Stack>
                 ) : (
@@ -264,7 +264,7 @@ export default function SftpConfigCard({
                                 overflowX: "auto",
                             }}
                         >
-                            {sftpCommand}
+                            {sshCommand}
                         </Box>
                     </Box>
                 )}
@@ -292,7 +292,7 @@ export default function SftpConfigCard({
                             borderBottom: `1px solid ${tokens.border}`,
                         }}
                     >
-                        {isConfigured ? "Edit InstaBox SFTP Config" : "Add InstaBox SFTP Config"}
+                        {isConfigured ? "Edit InstaBox SSH Config" : "Add InstaBox SSH Config"}
                     </DialogTitle>
 
                     <DialogContent dividers sx={{ pt: 2.5, pb: 2, borderColor: tokens.border }}>

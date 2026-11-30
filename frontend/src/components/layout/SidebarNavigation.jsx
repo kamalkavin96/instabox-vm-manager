@@ -18,7 +18,8 @@ import {
     Folder,
     Settings,
     SettingsEthernet,
-    Cable
+    Cable,
+    DirectionsBoat
 } from "@mui/icons-material";
 import { NavLink } from "react-router-dom";
 
@@ -32,8 +33,9 @@ const navigationGroups = [
             { label: "Dashboard", path: "/dashboard", icon: Dashboard },
             { label: "Organizations", path: "/organizations", icon: Business },
             { label: "Machines", path: "/machines", icon: Dns },
-            { label: "SSH Terminal", path: "/terminal", icon: Terminal },
+            { label: "Terminal", path: "/terminal", icon: Terminal },
             { label: "Ports", path: "/ports", icon: Cable },
+            { label: "Docker", path: "/docker", icon: DirectionsBoat },
         ],
     },
     {

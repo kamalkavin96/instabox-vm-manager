@@ -1,9 +1,7 @@
 sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'
-
-sudo curl -sS --unix-socket /var/run/docker.sock --get 'http://localhost/containers/json' --data-urlencode 'filters={"status":["paused"]}'
-sudo curl -sS --unix-socket /var/run/docker.sock --get 'http://localhost/containers/json' --data-urlencode 'filters={"status":["exited"]}'
-
-
+sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/images/json'
+sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/networks'
+sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/volumes'
 
 
 

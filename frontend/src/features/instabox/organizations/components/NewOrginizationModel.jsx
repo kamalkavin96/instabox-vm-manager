@@ -18,8 +18,8 @@ import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import BusinessIcon from "@mui/icons-material/Business";
 
 import { createOrganization } from "../organizationsApi";
-import useNotification from "../../../hooks/useNotification";
-import { useAppSelector } from "../../../hooks/redux";
+import useNotification from "../../../../hooks/useNotification";
+import { useAppSelector } from "../../../../hooks/redux";
 
 const getJiraModalTokens = (isDark) => ({
     modalBg: isDark ? "#22272B" : "#FFFFFF",

@@ -1,0 +1,115 @@
+[
+    {
+        "Containers": 1,
+        "Created": 1794516934,
+        "Id": "sha256:846a7ddaa67a4b354ae1d21087b683901aa6113a4ed626d3787cfbf6c85e3e07",
+        "Labels": {},
+        "ParentId": "",
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:846a7ddaa67a4b354ae1d21087b683901aa6113a4ed626d3787cfbf6c85e3e07",
+            "size": 10237
+        },
+        "RepoDigests": [
+            "postgres@sha256:846a7ddaa67a4b354ae1d21087b683901aa6113a4ed626d3787cfbf6c85e3e07"
+        ],
+        "RepoTags": [
+            "postgres:17"
+        ],
+        "SharedSize": -1,
+        "Size": 671305270
+    },
+    {
+        "Containers": 1,
+        "Created": 1793792109,
+        "Id": "sha256:55bf48495e371370c30bb29a32b2ca3ed9382596bae6c691f29c7e3b6c61ea4b",
+        "Labels": {},
+        "ParentId": "",
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:55bf48495e371370c30bb29a32b2ca3ed9382596bae6c691f29c7e3b6c61ea4b",
+            "size": 856
+        },
+        "RepoDigests": [
+            "filegator/filegator@sha256:55bf48495e371370c30bb29a32b2ca3ed9382596bae6c691f29c7e3b6c61ea4b"
+        ],
+        "RepoTags": [
+            "filegator/filegator:latest"
+        ],
+        "SharedSize": -1,
+        "Size": 1552862597
+    },
+    {
+        "Containers": 1,
+        "Created": 1793462374,
+        "Id": "sha256:e88415a90dd2f7efecdbc18de0490aff292764a3ac471531bf1d0481725591bd",
+        "Labels": {
+            "org.opencontainers.image.source": "https://github.com/louislam/uptime-kuma"
+        },
+        "ParentId": "",
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:e88415a90dd2f7efecdbc18de0490aff292764a3ac471531bf1d0481725591bd",
+            "size": 2385
+        },
+        "RepoDigests": [
+            "louislam/uptime-kuma@sha256:e88415a90dd2f7efecdbc18de0490aff292764a3ac471531bf1d0481725591bd"
+        ],
+        "RepoTags": [
+            "louislam/uptime-kuma:2"
+        ],
+        "SharedSize": -1,
+        "Size": 2531202227
+    },
+    {
+        "Containers": 1,
+        "Created": 1793194568,
+        "Id": "sha256:74401de6a6f92e1afe1b02d1c8e3d0c33f263bfb5275dd8813f9150355f2367b",
+        "Labels": {
+            "org.opencontainers.image.description": "The Jenkins Continuous Integration and Delivery server",
+            "org.opencontainers.image.licenses": "MIT",
+            "org.opencontainers.image.revision": "e3a0f666c584a47fc5b372ae88b203b7c77c2617",
+            "org.opencontainers.image.source": "https://github.com/jenkinsci/docker",
+            "org.opencontainers.image.title": "Official Jenkins Docker image",
+            "org.opencontainers.image.url": "https://www.jenkins.io/",
+            "org.opencontainers.image.vendor": "Jenkins project",
+            "org.opencontainers.image.version": "2.580.2"
+        },
+        "ParentId": "",
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:74401de6a6f92e1afe1b02d1c8e3d0c33f263bfb5275dd8813f9150355f2367b",
+            "size": 3872
+        },
+        "RepoDigests": [
+            "jenkins/jenkins@sha256:74401de6a6f92e1afe1b02d1c8e3d0c33f263bfb5275dd8813f9150355f2367b"
+        ],
+        "RepoTags": [
+            "jenkins/jenkins:lts"
+        ],
+        "SharedSize": -1,
+        "Size": 712033894
+    },
+    {
+        "Containers": 0,
+        "Created": 1789976469,
+        "Id": "sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd",
+        "Labels": {
+            "org.opencontainers.image.source": "https://github.com/valkey-io/valkey"
+        },
+        "ParentId": "",
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd",
+            "size": 1216
+        },
+        "RepoDigests": [
+            "valkey/valkey@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd"
+        ],
+        "RepoTags": [
+            "valkey/valkey@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd"
+        ],
+        "SharedSize": -1,
+        "Size": 169115088
+    }
+]
