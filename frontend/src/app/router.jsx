@@ -16,6 +16,7 @@ import ManageMachinePreview from "../preview/ManageMachinePreview";
 import StandaloneTerminalPage from "../features/terminal/page/StandaloneTerminalPage";
 import FleetTerminalsPage from "../features/terminal/page/FleetTerminalsPage";
 import FleetSftpPage from "../features/sftm/page/FleetSftpPage";
+import Ports from "../features/instabox/ports/pages/Ports";
 
 function Placeholder({ title }) {
     return <h2>{title}</h2>;
@@ -58,6 +59,11 @@ export const router = createBrowserRouter([
     {
         path: "/manage-machines/:id",
         element: <Page><ManageMachine></ManageMachine></Page>,
+        errorElement: <RouteError />,
+    },
+    {
+        path: "/ports",
+        element: <Page><Ports></Ports></Page>,
         errorElement: <RouteError />,
     },
     {

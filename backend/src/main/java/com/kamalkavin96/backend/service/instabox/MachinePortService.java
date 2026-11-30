@@ -1,15 +1,19 @@
 package com.kamalkavin96.backend.service.instabox;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
 import com.kamalkavin96.backend.client.instabox.InstaboxPortsApiClient;
+import com.kamalkavin96.backend.dto.instabox.MachinesPortsDto;
 import com.kamalkavin96.backend.dto.instabox.client.AddMachinePortRequest;
 import com.kamalkavin96.backend.entity.instabox.InstaboxMachine;
 import com.kamalkavin96.backend.entity.instabox.InstaboxOrganization;
+import com.kamalkavin96.backend.entity.instabox.MachinePorts;
 import com.kamalkavin96.backend.repository.instabox.InstaboxMachineRepository;
 import com.kamalkavin96.backend.repository.instabox.InstaboxOrganizationRepository;
+import com.kamalkavin96.backend.repository.instabox.MachinePortsRepository;
 
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
@@ -21,6 +25,7 @@ public class MachinePortService {
     private final InstaboxPortsApiClient instaboxPortsApiClient;
     private final InstaboxMachineRepository instaboxMachineRepository;
     private final InstaboxOrganizationRepository instaboxOrganizationRepository;
+    private final MachinePortsRepository machinePortsRepository;
 
     public JsonNode addMachinePorts(String machineId, AddMachinePortRequest addMachinePortRequest){
 
@@ -39,4 +44,7 @@ public class MachinePortService {
         return instaboxPortsApiClient.removeMachinePort(machineId, port, apiKey);
     }
 
+    public List<MachinesPortsDto> getAllmachinePorts(){
+        return machinePortsRepository.findAllMachinesPorts();
+    }
 }

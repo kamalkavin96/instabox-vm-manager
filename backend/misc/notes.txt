@@ -1,0 +1,10 @@
+sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'
+
+sudo curl -sS --unix-socket /var/run/docker.sock --get 'http://localhost/containers/json' --data-urlencode 'filters={"status":["paused"]}'
+sudo curl -sS --unix-socket /var/run/docker.sock --get 'http://localhost/containers/json' --data-urlencode 'filters={"status":["exited"]}'
+
+
+
+
+
+ssh -p 2222 -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 ibssh_iomb5cemaewa5sbfz5tqskf2fu@ssh.instabox.sh sh -lc 'SOCK=/var/run/docker.sock; if [ ! -S "$SOCK" ]; then echo "Docker socket not found at $SOCK" >&2; exit 127; fi; BODY_FILE=$(mktemp); : > "$BODY_FILE"; trap "rm -f \"$BODY_FILE\"" EXIT; if command -v curl >/dev/null 2>&1; then   if [ -s "$BODY_FILE" ]; then     curl -fsS --unix-socket "$SOCK" -X POST -H "Content-Type: application/json" --data-binary @"$BODY_FILE" "http://localhost/containers/0c73197bd501cdd04c4a1661fa7b7496afa98565b9c234cd0a79a6a2763a0eb5/start";   else     curl -fsS --unix-socket "$SOCK" -X POST "http://localhost/containers/0c73197bd501cdd04c4a1661fa7b7496afa98565b9c234cd0a79a6a2763a0eb5/start";   fi; elif command -v python3 >/dev/null 2>&1; then   python3 -c "import http.client, os, socket, sys; body=open(sys.argv[3],\"rb\").read(); conn=http.client.HTTPConnection(\"localhost\"); conn.sock=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM); conn.sock.connect(sys.argv[1]); hdrs={\"Content-Type\":\"application/json\",\"Content-Length\":str(len(body))} if body else {}; conn.request(sys.argv[2],sys.argv[4],body=body if body else None,headers=hdrs); resp=conn.getresponse(); data=resp.read().decode(\"utf-8\",errors=\"replace\"); sys.exit(1 if resp.status>=400 else 0) if False else None; (sys.stderr.write(data) or sys.exit(1)) if resp.status>=400 else sys.stdout.write(data)" "$SOCK" "POST" "$BODY_FILE" "/containers/0c73197bd501cdd04c4a1661fa7b7496afa98565b9c234cd0a79a6a2763a0eb5/start"; else   echo "Neither curl nor python3 found on remote host" >&2; exit 127; fi'
