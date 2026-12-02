@@ -1,14 +1,21 @@
 package com.kamalkavin96.backend.repository.docker;
 
 import com.kamalkavin96.backend.entity.docker.InstaBoxDockerContainerImageDescriptionEntity;
+
 import java.util.List;
 import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface InstaBoxDockerContainerImageDescriptionRepository
         extends JpaRepository<InstaBoxDockerContainerImageDescriptionEntity, Long> {
 
-    List<InstaBoxDockerContainerImageDescriptionEntity> findAllByMachineId(String machineId);
+    List<InstaBoxDockerContainerImageDescriptionEntity> findAllByMachineId(
+            String machineId);
 
     List<InstaBoxDockerContainerImageDescriptionEntity> findAllByMachineIdAndContainerIdIn(
             String machineId, List<String> containerIds);
@@ -16,7 +23,34 @@ public interface InstaBoxDockerContainerImageDescriptionRepository
     Optional<InstaBoxDockerContainerImageDescriptionEntity> findByMachineIdAndContainerId(
             String machineId, String containerId);
 
-    void deleteAllByMachineIdAndContainerId(String machineId, String containerId);
+    @Modifying
+    @Transactional
+    @Query("""
+            DELETE FROM InstaBoxDockerContainerImageDescriptionEntity e
+            WHERE e.machineId = :machineId
+            AND e.containerId = :containerId
+            """)
+    void deleteAllByMachineIdAndContainerId(
+            @Param("machineId") String machineId,
+            @Param("containerId") String containerId);
 
-    void deleteAllByMachineId(String machineId);
+    @Modifying
+    @Transactional
+    @Query("""
+            DELETE FROM InstaBoxDockerContainerImageDescriptionEntity e
+            WHERE e.machineId = :machineId
+            """)
+    void deleteAllByMachineId(
+            @Param("machineId") String machineId);
+
+    @Modifying
+    @Transactional
+    @Query("""
+            DELETE FROM InstaBoxDockerContainerImageDescriptionEntity e
+            WHERE e.machineId = :machineId
+            AND e.containerId IN :containerIds
+            """)
+    void deleteByContainerIds(
+            @Param("machineId") String machineId,
+            @Param("containerIds") List<String> containerIds);
 }

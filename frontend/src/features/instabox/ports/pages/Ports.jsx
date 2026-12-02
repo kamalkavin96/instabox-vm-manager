@@ -7,6 +7,7 @@ import {
     Chip,
     CircularProgress,
     Collapse,
+    Dialog,
     Divider,
     FormControl,
     IconButton,
@@ -39,8 +40,11 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import ClearIcon from "@mui/icons-material/Clear";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import RouterIcon from "@mui/icons-material/Router";
+import { EditIcon } from "lucide-react";
 import PageHeader from "../../../../components/common/PageHeader";
-import { getAllMachinesPorts } from "../services/portService";
+import { getAllMachinesPorts, updateMachinesPorts } from "../services/portService";
+import RenamePort from "../components/RenamePort";
+import useNotification from "../../../../hooks/useNotification";
 
 const FILTER_HEIGHT = 40;
 
@@ -87,37 +91,37 @@ export default function Ports() {
         () =>
             isDark
                 ? {
-                      pageBg: "#0D1117",
-                      surfaceBg: "#161B22",
-                      elevatedBg: "#1F2630",
-                      inputBg: "#0D1117",
-                      border: "#2A3341",
-                      borderStrong: "#3E4B5E",
-                      textPrimary: "#E6EDF3",
-                      textSecondary: "#9BA7B4",
-                      chipBg: "#212936",
-                      accent: "#0052CC",
-                      accentHover: "#0747A6",
-                      accentText: "#4C9AFF",
-                      resetAccent: "#FF5630",
-                      resetHoverBg: "rgba(255, 86, 48, 0.12)",
-                  }
+                    pageBg: "#0D1117",
+                    surfaceBg: "#161B22",
+                    elevatedBg: "#1F2630",
+                    inputBg: "#0D1117",
+                    border: "#2A3341",
+                    borderStrong: "#3E4B5E",
+                    textPrimary: "#E6EDF3",
+                    textSecondary: "#9BA7B4",
+                    chipBg: "#212936",
+                    accent: "#0052CC",
+                    accentHover: "#0747A6",
+                    accentText: "#4C9AFF",
+                    resetAccent: "#FF5630",
+                    resetHoverBg: "rgba(255, 86, 48, 0.12)",
+                }
                 : {
-                      pageBg: "#F4F5F7",
-                      surfaceBg: "#FFFFFF",
-                      elevatedBg: "#F4F5F7",
-                      inputBg: "#FAFBFC",
-                      border: "#DFE1E6",
-                      borderStrong: "#C1C7D0",
-                      textPrimary: "#172B4D",
-                      textSecondary: "#5E6C84",
-                      chipBg: "#EBECF0",
-                      accent: "#0052CC",
-                      accentHover: "#0747A6",
-                      accentText: "#0052CC",
-                      resetAccent: "#DE350B",
-                      resetHoverBg: "rgba(222, 53, 11, 0.08)",
-                  },
+                    pageBg: "#F4F5F7",
+                    surfaceBg: "#FFFFFF",
+                    elevatedBg: "#F4F5F7",
+                    inputBg: "#FAFBFC",
+                    border: "#DFE1E6",
+                    borderStrong: "#C1C7D0",
+                    textPrimary: "#172B4D",
+                    textSecondary: "#5E6C84",
+                    chipBg: "#EBECF0",
+                    accent: "#0052CC",
+                    accentHover: "#0747A6",
+                    accentText: "#0052CC",
+                    resetAccent: "#DE350B",
+                    resetHoverBg: "rgba(222, 53, 11, 0.08)",
+                },
         [isDark]
     );
 
@@ -210,6 +214,45 @@ export default function Ports() {
         );
         return Array.from(set).sort();
     }, [ports]);
+
+
+    const [open, setOpen] = useState(false);
+    const [selectedPort, setSelectedPort] = useState({
+        machineId: "",
+        portNumber: null,
+        name: null,
+        rotateToken: false,
+    });
+
+    const notify = useNotification();
+
+    const handleRenamePort = async (data) => {
+        console.log("Rename port request:", data);
+
+        const machineId = data?.machineId;
+        if (!machineId) {
+            const msg = "Machine ID is missing for port update";
+            notify.error(msg);
+            throw new Error(msg);
+        }
+
+        try {
+            await updateMachinesPorts(
+                machineId,
+                data.portNumber,
+                data.name,
+                data.rotateToken
+            );
+            notify.success(`Port ${data.portNumber} renamed to "${data.name}".`);
+            setOpen(false);
+        } catch (error) {
+            console.error(error);
+            const msg = error?.response?.data?.message || error?.message || "Failed to rename port";
+            notify.error(msg);
+            throw error;
+        }
+    };
+
 
     const machineSet = useMemo(() => new Set(selectedMachines), [selectedMachines]);
     const protocolSet = useMemo(() => new Set(selectedProtocols), [selectedProtocols]);
@@ -381,6 +424,10 @@ export default function Ports() {
                     bgcolor: ui.elevatedBg,
                 }}
             >
+
+
+
+
                 <Button
                     size="small"
                     disabled={allSelected || allValues.length === 0}
@@ -532,14 +579,14 @@ export default function Ports() {
                 sx={
                     showAdvanced
                         ? {
-                              height: 34,
-                              textTransform: "none",
-                              fontWeight: 600,
-                              borderRadius: "4px",
-                              bgcolor: ui.accent,
-                              "&:hover": { bgcolor: ui.accentHover },
-                              whiteSpace: "nowrap",
-                          }
+                            height: 34,
+                            textTransform: "none",
+                            fontWeight: 600,
+                            borderRadius: "4px",
+                            bgcolor: ui.accent,
+                            "&:hover": { bgcolor: ui.accentHover },
+                            whiteSpace: "nowrap",
+                        }
                         : btnOutlinedSx
                 }
             >
@@ -1065,6 +1112,25 @@ export default function Ports() {
 
                                                     <TableCell align="right">
                                                         <Stack direction="row" spacing={0.5} justifyContent="flex-end">
+                                                            <Tooltip title="Edit">
+                                                                <span>
+                                                                    <IconButton
+                                                                        size="small"
+                                                                        onClick={() => {
+                                                                            setOpen(true);
+                                                                            setSelectedPort({
+                                                                                machineId: port.machineId,
+                                                                                portNumber: port.portNumber,
+                                                                                name: port.portName,
+                                                                                rotateToken: false
+                                                                            });
+                                                                        }}
+                                                                        sx={{ color: ui.textSecondary }}
+                                                                    >
+                                                                        <EditIcon size={15} color="orange" />
+                                                                    </IconButton>
+                                                                </span>
+                                                            </Tooltip>
                                                             <Tooltip title="Copy URL">
                                                                 <span>
                                                                     <IconButton
@@ -1104,8 +1170,8 @@ export default function Ports() {
                                                 {error
                                                     ? "Unable to load ports."
                                                     : hasActiveFilters
-                                                    ? "No ports match the active filters."
-                                                    : "No ports available."}
+                                                        ? "No ports match the active filters."
+                                                        : "No ports available."}
                                             </TableCell>
                                         </TableRow>
                                     )}
@@ -1133,6 +1199,23 @@ export default function Ports() {
                     {toast?.message}
                 </Alert>
             </Snackbar>
+
+            <Dialog
+                open={open}
+                onClose={() => setOpen(false)}
+                fullWidth
+                maxWidth="xs"
+            >
+                <RenamePort
+                    machineId={selectedPort.machineId}
+                    portNumber={selectedPort.portNumber}
+                    name={selectedPort.name}
+                    rotateToken={selectedPort.rotateToken}
+                    onSubmit={handleRenamePort}
+                    onCancel={() => setOpen(false)}
+                />
+            </Dialog>
+
         </Box>
     );
 }

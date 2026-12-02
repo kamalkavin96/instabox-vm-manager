@@ -1,0 +1,1060 @@
+{
+    "m_agq3gwyv3dbkboauenkixetd5e": {
+        "vmId": "m_agq3gwyv3dbkboauenkixetd5e",
+        "vmName": "vm-1",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [
+            {
+                "Id": "0c73197bd501cdd04c4a1661fa7b7496afa98565b9c234cd0a79a6a2763a0eb5",
+                "Names": [
+                    "/opendrive-postgres"
+                ],
+                "Image": "postgres: 17",
+                "ImageID": "sha256: 846a7ddaa67a4b354ae1d21087b683901aa6113a4ed626d3787cfbf6c85e3e07",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                    "digest": "sha256: 6f7593c161689b6b02c78668b314af7da8811b592c5519108c57a49d0b6ad788",
+                    "size": 3628,
+                    "annotations": {
+                        "com.docker.official-images.bashbrew.arch": "amd64",
+                        "org.opencontainers.image.base.digest": "sha256: 7378260c0a098d27ac206225db5e7d92b8c7c84ea7afccc86eeb513756bbd392",
+                        "org.opencontainers.image.base.name": "debian:trixie-slim",
+                        "org.opencontainers.image.created": "2026-11-12T20: 54: 58Z",
+                        "org.opencontainers.image.revision": "76a70e36d51517f2ab061a9bb60b1980a6902e29",
+                        "org.opencontainers.image.source": "https: //github.com/docker-library/postgres.git#76a70e36d51517f2ab061a9bb60b1980a6902e29:17/trixie",
+                        "org.opencontainers.image.url": "https://hub.docker.com/_/postgres",
+                        "org.opencontainers.image.version": "17.12"
+                    },
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "docker-entrypoint.sh postgres",
+                "Created": 1794641953,
+                "Ports": [
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 5432,
+                        "PublicPort": 5433,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "::",
+                        "PrivatePort": 5432,
+                        "PublicPort": 5433,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {},
+                "State": "running",
+                "Status": "Up 2 weeks (healthy)",
+                "HostConfig": {
+                    "NetworkMode": "bridge"
+                },
+                "Health": {
+                    "Status": "healthy",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "bridge": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "54b643496512522f0b689583866196d6ad040efca966c88eebe0c12f54874d5a",
+                            "EndpointID": "c82acb55a82e79401fb5ae3a1e921354beb658de749ca80bec4be1e36cdb74ad",
+                            "Gateway": "172.17.0.1",
+                            "IPAddress": "172.17.0.5",
+                            "MacAddress": "2a:61:e0:49:91:5f",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "volume",
+                        "Name": "opendrive-postgres-data",
+                        "Source": "/var/lib/docker/volumes/opendrive-postgres-data/_data",
+                        "Destination": "/var/lib/postgresql/data",
+                        "Driver": "local",
+                        "Mode": "z",
+                        "RW": true,
+                        "Propagation": ""
+                    }
+                ]
+            },
+            {
+                "Id": "15bc046de207a7e4b5c0f5c6abe6a1d4f3ceed6d2002e4d65a3f8301a671d732",
+                "Names": [
+                    "/filegator"
+                ],
+                "Image": "filegator/filegator:latest",
+                "ImageID": "sha256:55bf48495e371370c30bb29a32b2ca3ed9382596bae6c691f29c7e3b6c61ea4b",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                    "digest": "sha256:fba98e60cbd88fcd1f159efe5ee8f8c1e50d05e565c8de3f03cc0c575fb275c2",
+                    "size": 5982,
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "docker-php-entrypoint apache2-foreground",
+                "Created": 1794567934,
+                "Ports": [
+                    {
+                        "IP": "",
+                        "PrivatePort": 80,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 8080,
+                        "PublicPort": 8095,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "::",
+                        "PrivatePort": 8080,
+                        "PublicPort": 8095,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {},
+                "State": "running",
+                "Status": "Up 4 days",
+                "HostConfig": {
+                    "NetworkMode": "bridge"
+                },
+                "Health": {
+                    "Status": "none",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "bridge": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "54b643496512522f0b689583866196d6ad040efca966c88eebe0c12f54874d5a",
+                            "EndpointID": "941bea811b6c9ca02f2e5775c090896eca011569eda131705d2cdb018bbc6587",
+                            "Gateway": "172.17.0.1",
+                            "IPAddress": "172.17.0.4",
+                            "MacAddress": "9a:ac:39:ff:ed:3f",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "volume",
+                        "Name": "5f0c2eb72a59a675b722d6e3845b519136266ad6718439ade0e9f3ec6bc5a008",
+                        "Source": "",
+                        "Destination": "/var/www/filegator/private",
+                        "Driver": "local",
+                        "Mode": "",
+                        "RW": true,
+                        "Propagation": ""
+                    },
+                    {
+                        "Type": "bind",
+                        "Source": "/data-hf",
+                        "Destination": "/var/www/filegator/repository",
+                        "Mode": "",
+                        "RW": true,
+                        "Propagation": "rslave"
+                    }
+                ]
+            },
+            {
+                "Id": "f703787f6132ad4abe8633baf4c7fb837db83da93e4feffecec6363ef2102572",
+                "Names": [
+                    "/jenkins"
+                ],
+                "Image": "jenkins/jenkins:lts",
+                "ImageID": "sha256:74401de6a6f92e1afe1b02d1c8e3d0c33f263bfb5275dd8813f9150355f2367b",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                    "digest": "sha256:19db581de85e7ce6a1ad89e55a0318d1114e4f103d2dc25493a235ff2b26d044",
+                    "size": 2577,
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "/usr/bin/tini -- /usr/local/bin/jenkins.sh",
+                "Created": 1794551415,
+                "Ports": [
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 50000,
+                        "PublicPort": 50000,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "::",
+                        "PrivatePort": 50000,
+                        "PublicPort": 50000,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 8080,
+                        "PublicPort": 8080,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "::",
+                        "PrivatePort": 8080,
+                        "PublicPort": 8080,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {
+                    "org.opencontainers.image.description": "The Jenkins Continuous Integration and Delivery server",
+                    "org.opencontainers.image.licenses": "MIT",
+                    "org.opencontainers.image.revision": "e3a0f666c584a47fc5b372ae88b203b7c77c2617",
+                    "org.opencontainers.image.source": "https://github.com/jenkinsci/docker",
+                    "org.opencontainers.image.title": "Official Jenkins Docker image",
+                    "org.opencontainers.image.url": "https://www.jenkins.io/",
+                    "org.opencontainers.image.vendor": "Jenkins project",
+                    "org.opencontainers.image.version": "2.580.2"
+                },
+                "State": "running",
+                "Status": "Up 2 weeks",
+                "HostConfig": {
+                    "NetworkMode": "bridge"
+                },
+                "Health": {
+                    "Status": "none",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "bridge": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "54b643496512522f0b689583866196d6ad040efca966c88eebe0c12f54874d5a",
+                            "EndpointID": "59037e14023143cf0f05841ee60248dc3fe4864364b6f29fbb5ed411ad142a5b",
+                            "Gateway": "172.17.0.1",
+                            "IPAddress": "172.17.0.3",
+                            "MacAddress": "0a:65:f0:45:f1:bd",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "volume",
+                        "Name": "jenkins_home",
+                        "Source": "/var/lib/docker/volumes/jenkins_home/_data",
+                        "Destination": "/var/jenkins_home",
+                        "Driver": "local",
+                        "Mode": "z",
+                        "RW": true,
+                        "Propagation": ""
+                    }
+                ]
+            },
+            {
+                "Id": "7a9ac331f2d957e5450acb4f90be2144d7f0889c43cb25f18519300616bbd2cb",
+                "Names": [
+                    "/uptime-kuma"
+                ],
+                "Image": "louislam/uptime-kuma:2",
+                "ImageID": "sha256:e88415a90dd2f7efecdbc18de0490aff292764a3ac471531bf1d0481725591bd",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                    "digest": "sha256:92eb954ce9a68eca749efe76ef9c6dffe43d23a56ed68f35f3866a29f7108b6e",
+                    "size": 3156,
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "/usr/bin/dumb-init -- node server/server.js",
+                "Created": 1794045641,
+                "Ports": [
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 3001,
+                        "PublicPort": 3001,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "::",
+                        "PrivatePort": 3001,
+                        "PublicPort": 3001,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {
+                    "org.opencontainers.image.source": "https://github.com/louislam/uptime-kuma"
+                },
+                "State": "running",
+                "Status": "Up 10 days (healthy)",
+                "HostConfig": {
+                    "NetworkMode": "bridge"
+                },
+                "Health": {
+                    "Status": "healthy",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "bridge": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "54b643496512522f0b689583866196d6ad040efca966c88eebe0c12f54874d5a",
+                            "EndpointID": "c11f50fc173f4cebc26cbe68cb16244cc239b715da4c274fa0b2193dcdf799f9",
+                            "Gateway": "172.17.0.1",
+                            "IPAddress": "172.17.0.2",
+                            "MacAddress": "46:fc:69:a4:b5:a7",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "bind",
+                        "Source": "/data/uptime-kuma",
+                        "Destination": "/app/data",
+                        "Mode": "",
+                        "RW": true,
+                        "Propagation": "rprivate"
+                    }
+                ]
+            }
+        ],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 380,
+        "executedAt": "2026-12-02T13:28:56.851882Z"
+    },
+    "m_agq3h4nym25dpz4leoaseghqge": {
+        "vmId": "m_agq3h4nym25dpz4leoaseghqge",
+        "vmName": "vm-6",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [
+            {
+                "Id": "f2856e1146ff8d4b34f0562fd1ee99c8625a610d4bd021f1ea6f97567d1f7d05",
+                "Names": [
+                    "/my-postgres"
+                ],
+                "Image": "postgres:latest",
+                "ImageID": "sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                    "digest": "sha256: 3fb624f672a1cb628d0bdc0f533cffad31345421eedf16ab1f85ed1ea0d07d2e",
+                    "size": 3251,
+                    "annotations": {
+                        "com.docker.official-images.bashbrew.arch": "amd64",
+                        "org.opencontainers.image.base.digest": "sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d",
+                        "org.opencontainers.image.base.name": "debian:trixie-slim",
+                        "org.opencontainers.image.created": "2026-11-24T04: 28: 32Z",
+                        "org.opencontainers.image.revision": "431640c75318610961eabb6417cd3ea8140c643f",
+                        "org.opencontainers.image.source": "https: //github.com/docker-library/postgres.git#431640c75318610961eabb6417cd3ea8140c643f:19/trixie",
+                        "org.opencontainers.image.url": "https://hub.docker.com/_/postgres",
+                        "org.opencontainers.image.version": "19.0"
+                    },
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "docker-entrypoint.sh postgres",
+                "Created": 1795893513,
+                "Ports": [
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 5432,
+                        "PublicPort": 5432,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "::",
+                        "PrivatePort": 5432,
+                        "PublicPort": 5432,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {},
+                "State": "running",
+                "Status": "Up 3 days",
+                "HostConfig": {
+                    "NetworkMode": "bridge"
+                },
+                "Health": {
+                    "Status": "none",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "bridge": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "70b49371aedb63f3e96ab046406cdecd46ef6b1e8416c4d4950c3ee8a630bcff",
+                            "EndpointID": "3c47f634b827da40c3c28bf2df47209695782c042fd7517d2fb7982b2613ecb8",
+                            "Gateway": "172.17.0.1",
+                            "IPAddress": "172.17.0.2",
+                            "MacAddress": "ba:a3:93:9f:04:c6",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "volume",
+                        "Name": "2f02c251cdf63317c36661e2e051d2ba684acec3a17339c1dc264ecea3ac3c1a",
+                        "Source": "",
+                        "Destination": "/var/lib/postgresql",
+                        "Driver": "local",
+                        "Mode": "",
+                        "RW": true,
+                        "Propagation": ""
+                    }
+                ]
+            }
+        ],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 345,
+        "executedAt": "2026-12-02T13:28:56.816553Z"
+    },
+    "m_agq3hri5dmlgwkn4qj24qdp3fq": {
+        "vmId": "m_agq3hri5dmlgwkn4qj24qdp3fq",
+        "vmName": "vm-2",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [
+            {
+                "Id": "f339f67c372fe080dd456504f6648b14682ec1ac7b6f7eb91bac3e337c5ce119",
+                "Names": [
+                    "/filegator"
+                ],
+                "Image": "filegator/filegator:latest",
+                "ImageID": "sha256: 55bf48495e371370c30bb29a32b2ca3ed9382596bae6c691f29c7e3b6c61ea4b",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                    "digest": "sha256:fba98e60cbd88fcd1f159efe5ee8f8c1e50d05e565c8de3f03cc0c575fb275c2",
+                    "size": 5982,
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "docker-php-entrypoint apache2-foreground",
+                "Created": 1794568241,
+                "Ports": [
+                    {
+                        "IP": "",
+                        "PrivatePort": 80,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 8080,
+                        "PublicPort": 8095,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": ": : ",
+                        "PrivatePort": 8080,
+                        "PublicPort": 8095,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {},
+                "State": "running",
+                "Status": "Up 9 days",
+                "HostConfig": {
+                    "NetworkMode": "bridge"
+                },
+                "Health": {
+                    "Status": "none",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "bridge": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "9148ee0ac7bdec89cc0ff72315ad2dea70bd31a5481e125680352370c1f737f4",
+                            "EndpointID": "9e7f3b2c384bf082d4f4c4aded8cfc8a99f3adfcbd2001d328e8af179faedc5b",
+                            "Gateway": "172.17.0.1",
+                            "IPAddress": "172.17.0.2",
+                            "MacAddress": "ca: 40: 6f: 2b: 49:e8",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "volume",
+                        "Name": "dc4e7de337558379c295ca30705b04cfe97e2ce7074397e28fd25c0b8d590218",
+                        "Source": "",
+                        "Destination": "/var/www/filegator/private",
+                        "Driver": "local",
+                        "Mode": "",
+                        "RW": true,
+                        "Propagation": ""
+                    },
+                    {
+                        "Type": "bind",
+                        "Source": "/data-hf",
+                        "Destination": "/var/www/filegator/repository",
+                        "Mode": "",
+                        "RW": true,
+                        "Propagation": "rslave"
+                    }
+                ]
+            }
+        ],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 319,
+        "executedAt": "2026-12-02T13:28:56.790892Z"
+    },
+    "m_agq3hu7ymrp6spvzqgstlqvsba": {
+        "vmId": "m_agq3hu7ymrp6spvzqgstlqvsba",
+        "vmName": "vm-3",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 314,
+        "executedAt": "2026-12-02T13:28:56.785021Z"
+    },
+    "m_agq3hynwluhla4nmjvlepyob7q": {
+        "vmId": "m_agq3hynwluhla4nmjvlepyob7q",
+        "vmName": "vm-4",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 324,
+        "executedAt": "2026-12-02T13:28:56.795190Z"
+    },
+    "m_agq3hz64nmwh3xt3lhgbvbf7mi": {
+        "vmId": "m_agq3hz64nmwh3xt3lhgbvbf7mi",
+        "vmName": "vm-5",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [
+            {
+                "Id": "ed1b41946457eaa21e5612e5e0f389a1cc022238fb14963690bc25b086112b0a",
+                "Names": [
+                    "/mynodered"
+                ],
+                "Image": "nodered/node-red",
+                "ImageID": "sha256: 3622786c15b6f57f61bf1d0ece59d06a18b742c5c8955f588d189b6bee8dc97d",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                    "digest": "sha256: 7d04c409107e3c861e19caa2bc1be9b18dfbd80ee07eb57ccc1a49bfff244dad",
+                    "size": 3518,
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "./entrypoint.sh",
+                "Created": 1794974606,
+                "Ports": [
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 1880,
+                        "PublicPort": 1880,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": ": : ",
+                        "PrivatePort": 1880,
+                        "PublicPort": 1880,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {
+                    "authors": "Dave Conway-Jones, Nick O'Leary, James Thomas, Raymond Mouthaan",
+                    "org.label-schema.arch": "",
+                    "org.label-schema.build-date": "2026-11-17T21: 23: 00Z",
+                    "org.label-schema.description": "Low-code programming for event-driven applications.",
+                    "org.label-schema.docker.dockerfile": ".docker/Dockerfile.alpine",
+                    "org.label-schema.license": "Apache-2.0",
+                    "org.label-schema.name": "Node-RED",
+                    "org.label-schema.url": "https: //nodered.org",
+                    "org.label-schema.vcs-ref": "",
+                    "org.label-schema.vcs-type": "Git",
+                    "org.label-schema.vcs-url": "https://github.com/node-red/node-red-docker",
+                    "org.label-schema.version": "5.0.10",
+                    "org.opencontainers.image.source": "https://github.com/node-red/node-red-docker"
+                },
+                "State": "running",
+                "Status": "Up 2 weeks (healthy)",
+                "HostConfig": {
+                    "NetworkMode": "bridge"
+                },
+                "Health": {
+                    "Status": "healthy",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "bridge": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "54aa166a352be38379fdf994e161014f1da85516c3d6958b41c28bf1a205087c",
+                            "EndpointID": "7f691c8f6053207ec5879e04bfe0820e1d4e0a94b99056aeeee639a0789c6e19",
+                            "Gateway": "172.17.0.1",
+                            "IPAddress": "172.17.0.2",
+                            "MacAddress": "7a:b8:cc:80:c7:83",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "volume",
+                        "Name": "node_red_data",
+                        "Source": "/var/lib/docker/volumes/node_red_data/_data",
+                        "Destination": "/data",
+                        "Driver": "local",
+                        "Mode": "z",
+                        "RW": true,
+                        "Propagation": ""
+                    }
+                ]
+            }
+        ],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 345,
+        "executedAt": "2026-12-02T13:28:56.816555Z"
+    },
+    "m_agq3ibu6up3dzqhrqczyhpmpgy": {
+        "vmId": "m_agq3ibu6up3dzqhrqczyhpmpgy",
+        "vmName": "vm-7",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": null,
+        "stderr": "VM [m_agq3ibu6up3dzqhrqczyhpmpgy] is unavailable (DISCONNECTED): UserAuthException: Exhausted available authentication methods",
+        "exitCode": null,
+        "success": false,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 0,
+        "executedAt": "2026-12-02T13:28:56.471033Z"
+    },
+    "m_agq3ue75tqxzw6hawlwftv5clq": {
+        "vmId": "m_agq3ue75tqxzw6hawlwftv5clq",
+        "vmName": "vm-8",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [
+            {
+                "Id": "db08f19097e33a624f01d4f829e37e339548a8beab8e1f898c433f13e8a5a099",
+                "Names": [
+                    "/vm8-teamcity"
+                ],
+                "Image": "jetbrains/teamcity-server:latest",
+                "ImageID": "sha256:892596784ee67de4466703ce42b75984d11d3923d8a17d6e5f89ff4f6281996f",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+                    "digest": "sha256: 373cf37d69d7d261437b20feeacfbc8b1712938f2945ca91941d7200d4df1bec",
+                    "size": 3250,
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "/run-services.sh",
+                "Created": 1794894994,
+                "Ports": [
+                    {
+                        "IP": "0.0.0.0",
+                        "PrivatePort": 8111,
+                        "PublicPort": 8111,
+                        "Type": "tcp"
+                    },
+                    {
+                        "IP": ": : ",
+                        "PrivatePort": 8111,
+                        "PublicPort": 8111,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {
+                    "com.docker.compose.config-hash": "99749bc4225405212095c1559b0730ab321dc6357a8b0fef6fb13265c21b92d3",
+                    "com.docker.compose.container-number": "1",
+                    "com.docker.compose.depends_on": "postgres:service_healthy: false",
+                    "com.docker.compose.image": "sha256: 373cf37d69d7d261437b20feeacfbc8b1712938f2945ca91941d7200d4df1bec",
+                    "com.docker.compose.oneoff": "False",
+                    "com.docker.compose.project": "vm-8",
+                    "com.docker.compose.project.config_files": "/opt/instabox/vm-8/compose.yaml",
+                    "com.docker.compose.project.working_dir": "/opt/instabox/vm-8",
+                    "com.docker.compose.service": "teamcity",
+                    "com.docker.compose.version": "5.6.0",
+                    "org.opencontainers.image.version": "24.04"
+                },
+                "State": "running",
+                "Status": "Up 2 weeks",
+                "HostConfig": {
+                    "NetworkMode": "vm-8_vm8-network"
+                },
+                "Health": {
+                    "Status": "none",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "vm-8_vm8-network": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "80acaafba9689d709af48b324ba13f0aa4835dad38f4342afd7eebd8b4619f5c",
+                            "EndpointID": "9bf01f50ed89849239d495edb73b8ce85bd24270d5aaab3a89fa0366104c5f48",
+                            "Gateway": "172.19.0.1",
+                            "IPAddress": "172.19.0.3",
+                            "MacAddress": "d2: 2a:1e:d9: 24:a8",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "bind",
+                        "Source": "/data/vm-8/teamcity/data",
+                        "Destination": "/data/teamcity_server/datadir",
+                        "Mode": "rw",
+                        "RW": true,
+                        "Propagation": "rprivate"
+                    },
+                    {
+                        "Type": "bind",
+                        "Source": "/data/vm-8/teamcity/logs",
+                        "Destination": "/opt/teamcity/logs",
+                        "Mode": "rw",
+                        "RW": true,
+                        "Propagation": "rprivate"
+                    },
+                    {
+                        "Type": "volume",
+                        "Name": "54f567a4e93950b0254b910f1a7aacbbb2554da5e034167445506136ac6c6a1a",
+                        "Source": "",
+                        "Destination": "/opt/teamcity/temp",
+                        "Driver": "local",
+                        "Mode": "",
+                        "RW": true,
+                        "Propagation": ""
+                    }
+                ]
+            },
+            {
+                "Id": "23c259f04b1fec716731d69dabf26e5363c3df5823536a9733e194815e11e062",
+                "Names": [
+                    "/vm8-postgres"
+                ],
+                "Image": "postgres: 17",
+                "ImageID": "sha256: 0d938e975177bef9f1f61f3f9dbcf2e0aa0a139568f66d3415ed8892eb97f6ac",
+                "ImageManifestDescriptor": {
+                    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+                    "digest": "sha256: 6f7593c161689b6b02c78668b314af7da8811b592c5519108c57a49d0b6ad788",
+                    "size": 3628,
+                    "annotations": {
+                        "com.docker.official-images.bashbrew.arch": "amd64",
+                        "org.opencontainers.image.base.digest": "sha256: 7378260c0a098d27ac206225db5e7d92b8c7c84ea7afccc86eeb513756bbd392",
+                        "org.opencontainers.image.base.name": "debian:trixie-slim",
+                        "org.opencontainers.image.created": "2026-11-12T20: 54: 58Z",
+                        "org.opencontainers.image.revision": "76a70e36d51517f2ab061a9bb60b1980a6902e29",
+                        "org.opencontainers.image.source": "https: //github.com/docker-library/postgres.git#76a70e36d51517f2ab061a9bb60b1980a6902e29:17/trixie",
+                        "org.opencontainers.image.url": "https://hub.docker.com/_/postgres",
+                        "org.opencontainers.image.version": "17.12"
+                    },
+                    "platform": {
+                        "architecture": "amd64",
+                        "os": "linux"
+                    }
+                },
+                "Command": "docker-entrypoint.sh postgres",
+                "Created": 1794894932,
+                "Ports": [
+                    {
+                        "IP": "127.0.0.1",
+                        "PrivatePort": 5432,
+                        "PublicPort": 5432,
+                        "Type": "tcp"
+                    }
+                ],
+                "Labels": {
+                    "com.docker.compose.config-hash": "b3ac86226b77f5abc6cb74393a293f8546098f5b537766f16583429aa4a591f9",
+                    "com.docker.compose.container-number": "1",
+                    "com.docker.compose.depends_on": "",
+                    "com.docker.compose.image": "sha256:6f7593c161689b6b02c78668b314af7da8811b592c5519108c57a49d0b6ad788",
+                    "com.docker.compose.oneoff": "False",
+                    "com.docker.compose.project": "vm-8",
+                    "com.docker.compose.project.config_files": "/opt/instabox/vm-8/compose.yaml",
+                    "com.docker.compose.project.working_dir": "/opt/instabox/vm-8",
+                    "com.docker.compose.service": "postgres",
+                    "com.docker.compose.version": "5.6.0"
+                },
+                "State": "running",
+                "Status": "Up 2 weeks (healthy)",
+                "HostConfig": {
+                    "NetworkMode": "vm-8_vm8-network"
+                },
+                "Health": {
+                    "Status": "healthy",
+                    "FailingStreak": 0
+                },
+                "NetworkSettings": {
+                    "Networks": {
+                        "vm-8_vm8-network": {
+                            "IPAMConfig": null,
+                            "Links": null,
+                            "Aliases": null,
+                            "DriverOpts": null,
+                            "GwPriority": 0,
+                            "NetworkID": "80acaafba9689d709af48b324ba13f0aa4835dad38f4342afd7eebd8b4619f5c",
+                            "EndpointID": "51aa717b46c2a773f5e0d1308010cc819285ddc74f495155c6f923fb8618c834",
+                            "Gateway": "172.19.0.1",
+                            "IPAddress": "172.19.0.2",
+                            "MacAddress": "ae:de:6c:5d:97:5d",
+                            "IPPrefixLen": 16,
+                            "IPv6Gateway": "",
+                            "GlobalIPv6Address": "",
+                            "GlobalIPv6PrefixLen": 0,
+                            "DNSNames": null
+                        }
+                    }
+                },
+                "Mounts": [
+                    {
+                        "Type": "bind",
+                        "Source": "/data/vm-8/postgres/data",
+                        "Destination": "/var/lib/postgresql/data",
+                        "Mode": "rw",
+                        "RW": true,
+                        "Propagation": "rprivate"
+                    }
+                ]
+            }
+        ],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 350,
+        "executedAt": "2026-12-02T13:28:56.821619Z"
+    },
+    "m_agq5ern5wmw5zja5bi4tjei5ym": {
+        "vmId": "m_agq5ern5wmw5zja5bi4tjei5ym",
+        "vmName": "vm-9",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 314,
+        "executedAt": "2026-12-02T13:28:56.785117Z"
+    },
+    "m_agq6i2ib3vxgfq4fsert4ehi3y": {
+        "vmId": "m_agq6i2ib3vxgfq4fsert4ehi3y",
+        "vmName": "vm-10",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 314,
+        "executedAt": "2026-12-02T13:28:56.785083Z"
+    },
+    "m_agq74sph4kvxwx456zk5gg5zc4": {
+        "vmId": "m_agq74sph4kvxwx456zk5gg5zc4",
+        "vmName": "vm-14",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 324,
+        "executedAt": "2026-12-02T13:28:56.795192Z"
+    },
+    "m_agq7k2okuqsa2zrhjfwsnen5qi": {
+        "vmId": "m_agq7k2okuqsa2zrhjfwsnen5qi",
+        "vmName": "vm-11",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 314,
+        "executedAt": "2026-12-02T13:28:56.784998Z"
+    },
+    "m_agq7k6lhw2kvbvyoidzza2wnoi": {
+        "vmId": "m_agq7k6lhw2kvbvyoidzza2wnoi",
+        "vmName": "vm-12",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": null,
+        "stderr": "VM [m_agq7k6lhw2kvbvyoidzza2wnoi] is unavailable (DISCONNECTED): IOException: Persistent shell execution failed: this sandbox has been on a while without much activity, so the free plan is cooling it down for a bit; it can wake again at 2026-12-02T13:41:49Z <- OpenFailException: this sandbox has been on a while without much activity, so the free plan is cooling it down for a bit; it can wake again at 2026-12-02T13:41:49Z",
+        "exitCode": null,
+        "success": false,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 0,
+        "executedAt": "2026-12-02T13:28:56.471116Z"
+    },
+    "m_agq7ntrhq22i2fnp4hhtjrddqy": {
+        "vmId": "m_agq7ntrhq22i2fnp4hhtjrddqy",
+        "vmName": "vm-13",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 313,
+        "executedAt": "2026-12-02T13:28:56.784970Z"
+    },
+    "m_agramepjguqvbi56p6qrw2tnnq": {
+        "vmId": "m_agramepjguqvbi56p6qrw2tnnq",
+        "vmName": "vm-15",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 319,
+        "executedAt": "2026-12-02T13:28:56.790874Z"
+    },
+    "m_agraminng7rt2doty67h37a2mq": {
+        "vmId": "m_agraminng7rt2doty67h37a2mq",
+        "vmName": "vm-16",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 345,
+        "executedAt": "2026-12-02T13:28:56.816570Z"
+    },
+    "m_agrbpkat4kgb23idgq3cfwgm2a": {
+        "vmId": "m_agrbpkat4kgb23idgq3cfwgm2a",
+        "vmName": "vm-17",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 309,
+        "executedAt": "2026-12-02T13:28:56.780352Z"
+    },
+    "m_agrbpmjplbdi73fd5rry4jpnpq": {
+        "vmId": "m_agrbpmjplbdi73fd5rry4jpnpq",
+        "vmName": "vm-18",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 309,
+        "executedAt": "2026-12-02T13:28:56.780249Z"
+    },
+    "m_agrbppf3f6rtxpsd6p6mmb2jh4": {
+        "vmId": "m_agrbppf3f6rtxpsd6p6mmb2jh4",
+        "vmName": "vm-19",
+        "command": "sudo curl -sS --unix-socket /var/run/docker.sock 'http://localhost/containers/json'",
+        "stdout": [],
+        "stderr": "",
+        "exitCode": 0,
+        "success": true,
+        "timedOut": false,
+        "outputTruncated": false,
+        "executionTimeMs": 320,
+        "executedAt": "2026-12-02T13:28:56.790909Z"
+    }
+}

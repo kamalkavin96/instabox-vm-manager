@@ -43,4 +43,18 @@ public class InstaboxPortsApiClient {
                 .retrieve()
                 .body(JsonNode.class);
     }
+
+    public JsonNode renameMachinePort(
+            String machineId,
+            String apiKey,
+            AddMachinePortRequest request) {
+
+        return instaboxRestClient.post()
+                .uri("/machines/{id}/ports", machineId)
+                .header("Authorization", "Bearer " + apiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(JsonNode.class);
+    }
 }

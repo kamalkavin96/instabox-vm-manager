@@ -234,7 +234,10 @@ public class SshSessionManager {
     // ---------- background reconciliation ----------
 
     /** Safety net on top of the transport listener: detaches dead sessions and retries VMs that are due. */
-    @Scheduled(fixedDelayString = "${ssh.retry.scan-interval-ms:5000}", initialDelayString = "${ssh.retry.scan-interval-ms:5000}")
+    // @Scheduled(
+    //     fixedDelayString = "${ssh.retry.scan-interval-ms:5000}", 
+    //     initialDelayString = "${ssh.retry.scan-interval-ms:5000}"
+    // )
     public void reconcile() {
         if (shuttingDown.get()) {
             return;

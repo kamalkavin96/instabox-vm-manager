@@ -1,25 +1,51 @@
 package com.kamalkavin96.backend.repository.docker;
 
 import com.kamalkavin96.backend.entity.docker.InstaBoxDockerContainerEntity;
+
 import java.util.List;
 import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface InstaBoxDockerContainerRepository
         extends JpaRepository<InstaBoxDockerContainerEntity, Long> {
 
-    List<InstaBoxDockerContainerEntity> findAllByMachineId(String machineId);
+    List<InstaBoxDockerContainerEntity> findAllByMachineId(
+            String machineId);
 
-    List<InstaBoxDockerContainerEntity> findAllByMachineIdAndState(String machineId, String state);
+    List<InstaBoxDockerContainerEntity> findAllByMachineIdAndState(
+            String machineId, String state);
 
-    List<InstaBoxDockerContainerEntity> findAllByState(String state);
+    List<InstaBoxDockerContainerEntity> findAllByState(
+            String state);
 
     Optional<InstaBoxDockerContainerEntity> findByMachineIdAndContainerId(
             String machineId, String containerId);
 
-    boolean existsByMachineIdAndContainerId(String machineId, String containerId);
+    boolean existsByMachineIdAndContainerId(
+            String machineId, String containerId);
 
-    void deleteAllByMachineId(String machineId);
+    @Modifying
+    @Transactional
+    @Query("""
+            DELETE FROM InstaBoxDockerContainerEntity e
+            WHERE e.machineId = :machineId
+            """)
+    void deleteAllByMachineId(
+            @Param("machineId") String machineId);
 
-    void deleteAllByMachineIdAndContainerIdIn(String machineId, List<String> containerIds);
+    @Modifying
+    @Transactional
+    @Query("""
+            DELETE FROM InstaBoxDockerContainerEntity e
+            WHERE e.machineId = :machineId
+            AND e.containerId IN :containerIds
+            """)
+    void deleteAllByMachineIdAndContainerIdIn(
+            @Param("machineId") String machineId,
+            @Param("containerIds") List<String> containerIds);
 }
