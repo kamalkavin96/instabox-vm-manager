@@ -4,11 +4,14 @@ import com.kamalkavin96.backend.entity.instabox.InstaBoxSshConfig;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface InstaBoxSshConfigRepository extends JpaRepository<InstaBoxSshConfig, Long> {
     Optional<InstaBoxSshConfig> findByMachineId(String machineId);
+
+    List<InstaBoxSshConfig> findAllByMachineIdIn(Collection<String> machineIds);
 
     void deleteByMachineId(String machineId);
 
