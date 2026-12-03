@@ -1,12 +1,17 @@
 package com.kamalkavin96.backend.job;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -33,7 +38,7 @@ public class MachinePortSync {
     @Value("${instabox.ports.sync.enabled:true}")
     private boolean syncEnabled;
 
-    @Value("${instabox.ports.sync.max-concurrency:50}")
+    @Value("${instabox.ports.sync.max-concurrency:10}")
     private int maxConcurrency;
 
     private final InstaboxMachineService instaboxMachineService;
@@ -45,6 +50,12 @@ public class MachinePortSync {
 
     private static final TypeReference<List<MachinePorts>> PORT_LIST_TYPE =
             new TypeReference<>() {};
+
+    private record PortSyncResult(int insertedCount, int updatedCount) {
+        int totalSaved() {
+            return insertedCount + updatedCount;
+        }
+    }
 
     @Scheduled(
             cron = "${instabox.port.sync.cron:0 */2 * * * *}",
@@ -65,7 +76,8 @@ public class MachinePortSync {
 
         AtomicInteger successCount = new AtomicInteger();
         AtomicInteger failureCount = new AtomicInteger();
-        AtomicInteger savedPortsCount = new AtomicInteger();
+        AtomicInteger insertedCount = new AtomicInteger();
+        AtomicInteger updatedCount = new AtomicInteger();
 
         try {
 
@@ -79,13 +91,15 @@ public class MachinePortSync {
             try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
                 List<CompletableFuture<Void>> tasks = machines.stream()
                         .map(InstaboxMachine::getMachineId)
+                        .filter(id -> id != null && !id.isBlank())
                         .map(machineId -> CompletableFuture.runAsync(() -> {
                             boolean acquired = false;
                             try {
                                 semaphore.acquire();
                                 acquired = true;
-                                int savedPorts = syncPorts(machineId);
-                                savedPortsCount.addAndGet(savedPorts);
+                                PortSyncResult result = syncPorts(machineId);
+                                insertedCount.addAndGet(result.insertedCount());
+                                updatedCount.addAndGet(result.updatedCount());
                                 successCount.incrementAndGet();
                             } catch (InterruptedException e) {
                                 Thread.currentThread().interrupt();
@@ -115,39 +129,109 @@ public class MachinePortSync {
                     Machine port synchronization completed:
                     Successful Machines : {}
                     Failed Machines     : {}
-                    New Ports Saved     : {}
+                    New Ports Inserted  : {}
+                    Existing Ports Upd. : {}
+                    Total Ports Saved   : {}
                     Execution Time      : {} ms
                     """,
-                    successCount.get(), failureCount.get(),
-                    savedPortsCount.get(), executionTime
+                    successCount.get(),
+                    failureCount.get(),
+                    insertedCount.get(),
+                    updatedCount.get(),
+                    insertedCount.get() + updatedCount.get(),
+                    executionTime
             );
         }
     }
 
-    private int syncPorts(String machineId) {
+    public PortSyncResult syncPorts(String machineId) {
         JsonNode portList = instaboxService.getMachinePorts(machineId);
         if (portList == null || portList.isNull()) {
             throw new IllegalStateException("Empty port response for machine: " + machineId);
         }
-        List<MachinePorts> machinePorts = objectMapper.convertValue(portList, PORT_LIST_TYPE);
-        List<MachinePorts> newPorts = machinePorts.stream()
-                .filter(port ->
-                        !machinePortsRepository.existsByMachineIdAndPortId(
-                                machineId, port.getPortId()
-                        )
-                )
-                .toList();
 
-        if (!newPorts.isEmpty()) {
-            machinePortsRepository.saveAll(newPorts);
+        List<MachinePorts> incomingPorts = objectMapper.convertValue(portList, PORT_LIST_TYPE);
+        if (incomingPorts == null || incomingPorts.isEmpty()) {
+            return new PortSyncResult(0, 0);
+        }
+
+        List<MachinePorts> existingPorts = machinePortsRepository.findAllByMachineId(machineId);
+        Map<String, MachinePorts> existingByPortId = existingPorts.stream()
+                .filter(p -> p.getPortId() != null)
+                .collect(Collectors.toMap(
+                        MachinePorts::getPortId,
+                        Function.identity(),
+                        (first, second) -> first
+                ));
+
+        List<MachinePorts> toSave = new ArrayList<>(incomingPorts.size());
+        int inserted = 0;
+        int updated = 0;
+
+        for (MachinePorts incoming : incomingPorts) {
+            if (incoming == null) {
+                continue;
+            }
+            incoming.setMachineId(machineId);
+
+            String portId = incoming.getPortId();
+            MachinePorts existing = portId != null ? existingByPortId.get(portId) : null;
+
+            if (existing == null) {
+                toSave.add(incoming);
+                inserted++;
+            } else if (applyPortUpdates(incoming, existing)) {
+                toSave.add(existing);
+                updated++;
+            }
+        }
+
+        if (!toSave.isEmpty()) {
+            machinePortsRepository.saveAll(toSave);
         }
 
         log.info(
-                "Machine: {}, Total Ports: {}, New Ports: {}, Virtual Thread: {}",
-                machineId, machinePorts.size(),
-                newPorts.size(), Thread.currentThread().isVirtual()
+                "Machine: {}, Total Ports: {}, Inserted: {}, Updated: {}, Virtual Thread: {}",
+                machineId,
+                incomingPorts.size(),
+                inserted,
+                updated,
+                Thread.currentThread().isVirtual()
         );
 
-        return newPorts.size();
+        return new PortSyncResult(inserted, updated);
+    }
+
+    private boolean applyPortUpdates(MachinePorts source, MachinePorts target) {
+        boolean changed = false;
+
+        if (!Objects.equals(target.getPortNumber(), source.getPortNumber())) {
+            target.setPortNumber(source.getPortNumber());
+            changed = true;
+        }
+        if (!Objects.equals(target.getUrl(), source.getUrl())) {
+            target.setUrl(source.getUrl());
+            changed = true;
+        }
+        if (!Objects.equals(target.getProtocol(), source.getProtocol())) {
+            target.setProtocol(source.getProtocol());
+            changed = true;
+        }
+        if (!Objects.equals(target.getAccess(), source.getAccess())) {
+            target.setAccess(source.getAccess());
+            changed = true;
+        }
+        if (source.getPortName() != null
+                && !source.getPortName().isBlank()
+                && !Objects.equals(target.getPortName(), source.getPortName())) {
+            target.setPortName(source.getPortName());
+            changed = true;
+        }
+        if (source.getCreatedAt() != null && !Objects.equals(target.getCreatedAt(), source.getCreatedAt())) {
+            target.setCreatedAt(source.getCreatedAt());
+            changed = true;
+        }
+
+        return changed;
     }
 }

@@ -29,4 +29,6 @@ public interface MachinePortsRepository extends JpaRepository<MachinePorts, Long
             """, nativeQuery = true)
     List<MachinesPortsDto> findAllMachinesPorts();
 
+    List<MachinePorts> findAllByMachineId(String machineId);
+
 }

@@ -170,6 +170,57 @@ export default function Ports() {
         void fetchPorts();
     }, [fetchPorts]);
 
+
+
+useEffect(() => {
+    const streamUrl = "/api/events/ports/stream";
+    const eventSource = new EventSource(streamUrl);
+
+    const handlePortUpdate = (event) => {
+        console.log("SSE event received:", event.type, event.data);
+        const raw = typeof event.data === "string" ? event.data.trim() : "";
+        let isDbUpdate = raw === "DB-UPDATE";
+
+        if (!isDbUpdate && raw) {
+            try {
+                const parsed = JSON.parse(raw);
+                isDbUpdate =
+                    parsed === "DB-UPDATE" ||
+                    parsed?.message === "DB-UPDATE" ||
+                    parsed?.event === "DB-UPDATE";
+            } catch {
+                // Plain text other than "DB-UPDATE"
+            }
+        }
+
+        if (isDbUpdate) {
+            void fetchPorts();
+        }
+    };
+
+    eventSource.addEventListener("port-updated", handlePortUpdate);
+    eventSource.onmessage = handlePortUpdate;
+
+    eventSource.onerror = (err) => {
+        console.warn("SSE error/reconnect:", err);
+    };
+
+    return () => {
+        eventSource.removeEventListener("port-update", handlePortUpdate);
+        eventSource.onmessage = null;
+        eventSource.close();
+    };
+}, [fetchPorts]);
+
+
+
+
+
+
+
+
+
+
     const portNumberOptions = useMemo(() => {
         const nums = new Set();
         for (const p of ports) {

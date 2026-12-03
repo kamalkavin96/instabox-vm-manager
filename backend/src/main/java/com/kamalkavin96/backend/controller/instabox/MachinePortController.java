@@ -7,12 +7,14 @@ import com.kamalkavin96.backend.client.instabox.InstaboxPortsApiClient;
 import com.kamalkavin96.backend.dto.instabox.MachinesPortsDto;
 import com.kamalkavin96.backend.dto.instabox.client.AddMachinePortRequest;
 import com.kamalkavin96.backend.entity.instabox.MachinePorts;
+import com.kamalkavin96.backend.messaging.EventPublisher;
 import com.kamalkavin96.backend.service.instabox.MachinePortService;
 
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class MachinePortController {
 
     private final MachinePortService machinePortService;
+    private final EventPublisher eventPublisher;
 
     @PostMapping("/{machineId}/ports")
     public ResponseEntity<JsonNode> addMachinePort(@PathVariable String machineId,
@@ -41,7 +44,21 @@ public class MachinePortController {
     public ResponseEntity<JsonNode> renameMachinePort(@PathVariable String machineId,
             @RequestBody AddMachinePortRequest addMachinePortRequest) {
 
-        return ResponseEntity.ok(machinePortService.addMachinePorts(machineId, addMachinePortRequest));
+        JsonNode result = machinePortService.addMachinePorts(machineId, addMachinePortRequest);
+
+        eventPublisher.publish(
+                "instabox.events",
+                machineId,
+                "PORT_RENAMED",
+                Map.of(
+                        "machineId", machineId,
+                        "portNumber", addMachinePortRequest.getPort(),
+                        "name", addMachinePortRequest.getName(),
+                        "rotateToken", addMachinePortRequest.getRotateToken(),
+                        "status", "created"),
+                Map.of("source", "InstaBoxPortController"));
+
+        return ResponseEntity.ok(result);
 
     }
 
