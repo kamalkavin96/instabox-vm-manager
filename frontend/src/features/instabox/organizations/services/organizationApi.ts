@@ -1,0 +1,114 @@
+import { baseApi } from "@/store/api/baseApi";
+
+import type {
+    Organization,
+    CreateOrganizationRequest,
+    UpdateOrganizationRequest,
+    SyncOrganizationRequest,
+} from "../types/organization.types";
+
+const ORGANIZATIONS_URL = "instabox/organizations";
+
+export const organizationApi = baseApi.injectEndpoints({
+
+    endpoints: (builder) => ({
+
+        getOrganizations: builder.query<Organization[], void>({
+
+            query: () => ORGANIZATIONS_URL,
+
+            transformResponse: (response: Organization[]) =>
+                Array.isArray(response) ? response : [],
+
+            providesTags: (result) => [
+                { type: "Organization", id: "LIST" },
+
+                ...(result ?? []).map((organization) => ({
+                    type: "Organization" as const,
+                    id: organization.id,
+                })),
+            ],
+
+        }),
+
+        createOrganization: builder.mutation<
+            Organization,
+            CreateOrganizationRequest
+        >({
+
+            query: (body) => ({
+                url: ORGANIZATIONS_URL,
+                method: "POST",
+                body,
+            }),
+
+            invalidatesTags: (result, error) =>
+                error
+                    ? []
+                    : ["Organization", "Machine"],
+
+        }),
+
+        updateOrganization: builder.mutation<
+            Organization,
+            UpdateOrganizationRequest
+        >({
+
+            query: ({ id, organizationName }) => ({
+                url: `${ORGANIZATIONS_URL}/${id}`,
+                method: "PUT",
+                body: { organizationName },
+            }),
+
+            invalidatesTags: (result, error, { id }) =>
+                error
+                    ? []
+                    : [{ type: "Organization", id }],
+
+        }),
+
+        syncOrganizationMachines: builder.mutation<
+            Organization,
+            SyncOrganizationRequest
+        >({
+
+            query: ({ id, apiKey }) => ({
+                url: `${ORGANIZATIONS_URL}/${id}/sync`,
+                method: "POST",
+                body: { apiKey },
+            }),
+
+            invalidatesTags: (result, error) =>
+                error
+                    ? []
+                    : ["Organization", "Machine"],
+
+        }),
+
+        deleteOrganization: builder.mutation<void, number>({
+
+            query: (id) => ({
+                url: `${ORGANIZATIONS_URL}/${id}`,
+                method: "DELETE",
+            }),
+
+            invalidatesTags: (result, error) =>
+                error
+                    ? []
+                    : ["Organization", "Machine"],
+
+        }),
+
+    }),
+
+    overrideExisting: false,
+
+});
+
+export const {
+    useGetOrganizationsQuery,
+    useCreateOrganizationMutation,
+    useUpdateOrganizationMutation,
+    useSyncOrganizationMachinesMutation,
+    useDeleteOrganizationMutation,
+} = organizationApi;

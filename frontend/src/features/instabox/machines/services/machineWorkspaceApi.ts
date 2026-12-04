@@ -1,0 +1,155 @@
+import { baseApi } from "@/store/api/baseApi";
+
+export type ConnectionKind = "ssh" | "sftp";
+
+export interface Connection {
+    host: string;
+    port: number;
+    username: string;
+
+    hasSecretKey?: boolean;
+    secretKey?: string;
+
+    sshCommand?: string;
+    lastConnectedAt?: string;
+    lastConnectionStatus?: string;
+
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+interface ConnectionRequest {
+    id: string;
+    kind: ConnectionKind;
+}
+
+interface SaveConnectionRequest extends ConnectionRequest {
+    create: boolean;
+    body: Connection;
+}
+
+const machineRoot = (id: string) =>
+    `/machines/${encodeURIComponent(id)}`;
+
+const connectionPath = (
+    id: string,
+    kind: ConnectionKind
+) => `${machineRoot(id)}/instabox/${kind}`;
+
+const connectionTag = (
+    id: string,
+    kind: ConnectionKind
+) => ({
+    type: "Machine" as const,
+    id: `${id}:${kind}`,
+});
+
+// Docker and Ports endpoints are owned by their respective features.
+// Existing connection and machine deletion endpoint paths are preserved.
+
+export const machineWorkspaceApi = baseApi.injectEndpoints({
+
+    endpoints: (builder) => ({
+
+        // SSH / SFTP Configuration
+
+        workspaceConnection: builder.query<
+            Connection | null,
+            ConnectionRequest
+        >({
+
+            async queryFn(
+                { id, kind },
+                _api,
+                _extraOptions,
+                fetchWithBQ
+            ) {
+
+                const result = await fetchWithBQ({
+                    url: connectionPath(id, kind),
+                    method: "GET",
+                });
+
+                if (result.error) {
+
+                    if (result.error.status === 404) {
+                        return { data: null };
+                    }
+
+                    return {
+                        error: result.error,
+                    };
+                }
+
+                return {
+                    data: result.data as Connection,
+                };
+            },
+
+            providesTags: (_result, _error, { id, kind }) => [
+                connectionTag(id, kind),
+            ],
+        }),
+
+        // Create or Update SSH / SFTP Configuration
+
+        saveConnection: builder.mutation<
+            unknown,
+            SaveConnectionRequest
+        >({
+
+            query: ({ id, kind, create, body }) => ({
+                url: connectionPath(id, kind),
+
+                method: create ? "POST" : "PUT",
+
+                body,
+            }),
+
+            invalidatesTags: (_result, error, { id, kind }) =>
+                error
+                    ? []
+                    : [connectionTag(id, kind)],
+        }),
+
+        // Delete Machine
+
+        deleteWorkspaceMachine: builder.mutation<
+            unknown,
+            number
+        >({
+
+            query: (id) => ({
+                url: `/instabox/machines/${id}`,
+
+                method: "DELETE",
+            }),
+
+            invalidatesTags: (_result, error, id) =>
+                error
+                    ? []
+                    : [
+                        {
+                            type: "Machine",
+                            id,
+                        },
+                        {
+                            type: "Machine",
+                            id: "LIST",
+                        },
+                        "Docker",
+                        "Port",
+                        "Organization",
+                    ],
+        }),
+
+    }),
+
+    overrideExisting: false,
+});
+
+export const {
+    useWorkspaceConnectionQuery,
+    useSaveConnectionMutation,
+    useDeleteWorkspaceMachineMutation,
+} = machineWorkspaceApi;
