@@ -35,9 +35,9 @@ public class SshDockerSocketExecutor {
             InstaBoxSshConfig sshConfig,
             String method,
             String pathWithQuery,
-            Object jsonBody
-    ) {
-        if (sshConfig == null || !StringUtils.hasText(sshConfig.getHost()) || !StringUtils.hasText(sshConfig.getUsername())) {
+            Object jsonBody) {
+        if (sshConfig == null || !StringUtils.hasText(sshConfig.getHost())
+                || !StringUtils.hasText(sshConfig.getUsername())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "InstaBox SSH config is incomplete for machine");
         }
 
@@ -65,7 +65,8 @@ public class SshDockerSocketExecutor {
 
             if (StringUtils.hasText(sshConfig.getSecretKeyCiphertext())) {
                 tempKeyFile = Files.createTempFile("ib_ssh_key_", ".pem");
-                Files.writeString(tempKeyFile, sshConfig.getSecretKeyCiphertext(), StandardCharsets.UTF_8, StandardOpenOption.TRUNCATE_EXISTING);
+                Files.writeString(tempKeyFile, sshConfig.getSecretKeyCiphertext(), StandardCharsets.UTF_8,
+                        StandardOpenOption.TRUNCATE_EXISTING);
                 tempKeyFile.toFile().setReadable(false, false);
                 tempKeyFile.toFile().setReadable(true, true);
                 sshCmd.add("-i");
@@ -75,15 +76,13 @@ public class SshDockerSocketExecutor {
             sshCmd.add(sshConfig.getUsername().trim() + "@" + sshConfig.getHost().trim());
             sshCmd.add(buildRemoteUnixSocketCommand(method, pathWithQuery, bodyJson));
 
-
-
-            System.out.println("**************************************************************************************");
+            System.out
+                    .println("**************************************************************************************");
 
             System.out.println(sshCmd);
 
-            System.out.println("**************************************************************************************");
-
-
+            System.out
+                    .println("**************************************************************************************");
 
             ProcessBuilder pb = new ProcessBuilder(sshCmd);
             pb.redirectErrorStream(false);
@@ -114,15 +113,15 @@ public class SshDockerSocketExecutor {
                 }
                 throw new ResponseStatusException(
                         HttpStatus.BAD_GATEWAY,
-                        "SSH Docker socket error (exit " + exitCode + "): " + errMsg
-                );
+                        "SSH Docker socket error (exit " + exitCode + "): " + errMsg);
             }
 
             return stdout.toString();
         } catch (ResponseStatusException rse) {
             throw rse;
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed executing SSH Docker command", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed executing SSH Docker command",
+                    e);
         } finally {
             if (tempKeyFile != null) {
                 try {
@@ -135,8 +134,8 @@ public class SshDockerSocketExecutor {
 
     private void readStream(Process process, StringBuilder target, boolean isOut) {
         try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(isOut ? process.getInputStream() : process.getErrorStream(), StandardCharsets.UTF_8)
-        )) {
+                new InputStreamReader(isOut ? process.getInputStream() : process.getErrorStream(),
+                        StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 target.append(line).append('\n');
@@ -146,7 +145,8 @@ public class SshDockerSocketExecutor {
     }
 
     /**
-     * Executes a Docker Engine REST call against /var/run/docker.sock on the remote VM.
+     * Executes a Docker Engine REST call against /var/run/docker.sock on the remote
+     * VM.
      * Uses curl --unix-socket when available, with a Python AF_UNIX fallback.
      */
     private String buildRemoteUnixSocketCommand(String method, String pathWithQuery, String bodyJson) {
@@ -168,7 +168,8 @@ public class SshDockerSocketExecutor {
                 + "trap \"rm -f \\\"$BODY_FILE\\\"\" EXIT; "
                 + "if command -v curl >/dev/null 2>&1; then "
                 + "  if [ -s \"$BODY_FILE\" ]; then "
-                + "    curl -fsS --unix-socket \"$SOCK\" -X " + safeMethod + " -H \"Content-Type: application/json\" --data-binary @\"$BODY_FILE\" \"" + url + "\"; "
+                + "    curl -fsS --unix-socket \"$SOCK\" -X " + safeMethod
+                + " -H \"Content-Type: application/json\" --data-binary @\"$BODY_FILE\" \"" + url + "\"; "
                 + "  else "
                 + "    curl -fsS --unix-socket \"$SOCK\" -X " + safeMethod + " \"" + url + "\"; "
                 + "  fi; "

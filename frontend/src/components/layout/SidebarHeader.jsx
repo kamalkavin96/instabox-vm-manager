@@ -59,7 +59,7 @@ export default function SidebarHeader({ tokens: externalTokens }) {
                             color: tokens.textPrimary,
                         }}
                     >
-                        Instabox
+                        MyCloudManager
                     </Typography>
                 </Box>
             )}

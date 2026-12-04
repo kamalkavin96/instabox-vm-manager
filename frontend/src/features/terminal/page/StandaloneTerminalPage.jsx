@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
 import { Box } from "@mui/material";
-import MachineTerminalTab from "../../machines/components/MachineTerminalTab";
+import MachineTerminalTab from "../../instabox/machines/components/MachineTerminalTab";
 
 const DEFAULT_TOKENS = {
     green: { text: "#34D399" },

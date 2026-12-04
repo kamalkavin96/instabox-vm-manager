@@ -5,7 +5,7 @@ import {
     listDockerImages,
     listDockerNetworks,
     listDockerVolumes,
-} from "../machines/dockerApi";
+} from "../instabox/machines/dockerApi";
 
 const enc = (val) => encodeURIComponent(String(val));
 

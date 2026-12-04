@@ -8,16 +8,40 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class WebClientConfig {
 
-    private final String baseUrl;
+    private final String instaboxBaseUrl;
+    private final String cloudflareBaseUrl;
+    private final String huggingfaceBaseUrl;
 
-    public WebClientConfig(@Value("${instabox.api.base-url}") String baseUrl) {
-        this.baseUrl = baseUrl;
+    public WebClientConfig(
+            @Value("${instabox.api.base-url}") String instaboxBaseUrl,
+            @Value("${cloudflare.api.base-url}") String cloudflareBaseUrl,
+            @Value("${huggingface.api.base-url}") String huggingfaceBaseUrl) {
+
+        this.instaboxBaseUrl = instaboxBaseUrl;
+        this.cloudflareBaseUrl = cloudflareBaseUrl;
+        this.huggingfaceBaseUrl = huggingfaceBaseUrl;
     }
 
     @Bean("instaboxRestClient")
     public RestClient instaboxRestClient() {
         return RestClient.builder()
-                .baseUrl(baseUrl)
+                .baseUrl(instaboxBaseUrl)
+                .defaultHeader("Accept", "application/json")
+                .build();
+    }
+
+    @Bean("cloudflareRestClient")
+    public RestClient cloudflareRestClient() {
+        return RestClient.builder()
+                .baseUrl(cloudflareBaseUrl)
+                .defaultHeader("Accept", "application/json")
+                .build();
+    }
+
+    @Bean("huggingfaceRestClient")
+    public RestClient huggingfaceRestClient() {
+        return RestClient.builder()
+                .baseUrl(huggingfaceBaseUrl)
                 .defaultHeader("Accept", "application/json")
                 .build();
     }

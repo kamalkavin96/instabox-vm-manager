@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <project xmlns="http://maven.apache.org/POM/4.0.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
     <modelVersion>4.0.0</modelVersion>
+
+    <!-- ================================================== -->
+    <!-- SPRING BOOT PARENT                                 -->
+    <!-- ================================================== -->
 
     <parent>
         <groupId>org.springframework.boot</groupId>
@@ -15,104 +20,252 @@
     <groupId>com.kamalkavin96</groupId>
     <artifactId>backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
+
     <name>backend</name>
     <description>SSH and VM Management Platform</description>
 
+    <!-- ================================================== -->
+    <!-- PROPERTIES                                         -->
+    <!-- ================================================== -->
+
     <properties>
+
+        <!-- Java -->
         <java.version>25</java.version>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
+
+        <!-- Encoding -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- SSH Libraries -->
+        <sshj.version>0.40.0</sshj.version>
+        <jsch.version>2.28.7</jsch.version>
+        <sshd.version>2.20.1</sshd.version>
+
+        <!-- Cryptography -->
+        <bouncycastle.version>1.87</bouncycastle.version>
+        <eddsa.version>0.3.0</eddsa.version>
+
+        <!-- Swagger / OpenAPI -->
+        <springdoc.version>3.2.0</springdoc.version>
+
+        <!-- Lombok -->
+        <lombok.version>1.18.42</lombok.version>
+
+        <eddsa.version>0.3.0</eddsa.version>
+
     </properties>
+
+    <!-- ================================================== -->
+    <!-- DEPENDENCY MANAGEMENT                              -->
+    <!-- ================================================== -->
+
+    <dependencyManagement>
+        <dependencies>
+
+            <!-- Apache MINA SSHD -->
+
+            <dependency>
+                <groupId>org.apache.sshd</groupId>
+                <artifactId>sshd-core</artifactId>
+                <version>${sshd.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.apache.sshd</groupId>
+                <artifactId>sshd-common</artifactId>
+                <version>${sshd.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.apache.sshd</groupId>
+                <artifactId>sshd-sftp</artifactId>
+                <version>${sshd.version}</version>
+            </dependency>
+
+            <!-- Bouncy Castle -->
+
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcpkix-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcutil-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
+
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- ================================================== -->
+    <!-- DEPENDENCIES                                       -->
+    <!-- ================================================== -->
 
     <dependencies>
 
-        <!-- Spring Boot WebMVC / REST API -->
+        <!-- ============================================== -->
+        <!-- WEB / REST API                                 -->
+        <!-- ============================================== -->
+
+        <!-- Spring MVC / REST API / RestClient -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
-        <!-- WebSocket for Real-time Terminal (declared ONCE) -->
+        <!-- WebClient / Reactive HTTP Client -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+
+        <!-- WebSocket / Real-time SSH Terminal -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
 
-        <!-- SSH / SCP / SFTP / PTY -->
+        <!-- ============================================== -->
+        <!-- SSH / SCP / SFTP                               -->
+        <!-- ============================================== -->
+
+        <!-- SSHJ -->
         <dependency>
             <groupId>com.hierynomus</groupId>
             <artifactId>sshj</artifactId>
-            <version>0.40.0</version>
+            <version>${sshj.version}</version>
         </dependency>
 
+        <!-- JSch -->
         <dependency>
             <groupId>com.github.mwiede</groupId>
             <artifactId>jsch</artifactId>
-            <version>2.28.7</version>
+            <version>${jsch.version}</version>
         </dependency>
 
-        <!-- Apache MINA SSHD (single version) -->
+        <!-- Apache MINA SSHD Core -->
+        <dependency>
+            <groupId>org.apache.sshd</groupId>
+            <artifactId>sshd-core</artifactId>
+        </dependency>
+
+        <!-- Apache MINA SSHD Common -->
+        <dependency>
+            <groupId>org.apache.sshd</groupId>
+            <artifactId>sshd-common</artifactId>
+        </dependency>
+
+        <!-- Apache MINA SFTP -->
         <dependency>
             <groupId>org.apache.sshd</groupId>
             <artifactId>sshd-sftp</artifactId>
-            <version>2.15.0</version>
         </dependency>
 
-        <!-- Bouncy Castle: all on the SAME version -->
+        <!-- ============================================== -->
+        <!-- CRYPTOGRAPHY                                   -->
+        <!-- ============================================== -->
+
+        <!-- Bouncy Castle Provider -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
-            <version>1.81</version>
         </dependency>
+
+        <!-- Bouncy Castle PKIX / Certificates -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcpkix-jdk18on</artifactId>
-            <version>1.81</version>
         </dependency>
+
+        <!-- Bouncy Castle Utilities -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcutil-jdk18on</artifactId>
-            <version>1.81</version>
         </dependency>
 
-        <!-- EdDSA / Ed25519 support for Apache MINA SSHD (declared ONCE) -->
-        <dependency>
-            <groupId>net.i2p.crypto</groupId>
-            <artifactId>eddsa</artifactId>
-            <version>0.3.0</version>
-        </dependency>
+        <!-- ============================================== -->
+        <!-- VALIDATION                                     -->
+        <!-- ============================================== -->
 
-        <!-- Request Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
+        <!-- ============================================== -->
+        <!-- DATABASE                                       -->
+        <!-- ============================================== -->
+
+        <!-- Spring Data JPA / Hibernate -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!-- PostgreSQL -->
+        <!-- JdbcTemplate / JdbcClient -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <!-- Spring Data JDBC -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jdbc</artifactId>
+        </dependency>
+
+        <!-- PostgreSQL Driver -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
 
-        <!-- OpenAPI / Swagger UI -->
+        <!-- ============================================== -->
+        <!-- SECURITY                                       -->
+        <!-- ============================================== -->
+
+        <!-- <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency> -->
+
+        <!-- ============================================== -->
+        <!-- SWAGGER / OPENAPI                              -->
+        <!-- ============================================== -->
+
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>3.2.0</version>
+            <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- Lombok -->
+        <!-- ============================================== -->
+        <!-- LOMBOK                                         -->
+        <!-- ============================================== -->
+
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+            <scope>provided</scope>
             <optional>true</optional>
         </dependency>
 
-        <!-- Developer Tools -->
+        <!-- ============================================== -->
+        <!-- DEVELOPER TOOLS                                -->
+        <!-- ============================================== -->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
@@ -120,70 +273,175 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- ============================================== -->
+        <!-- TESTING                                        -->
+        <!-- ============================================== -->
+
+        <!-- JUnit / Mockito / AssertJ / SpringBootTest -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webflux</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>io.netty</groupId>
-            <artifactId>netty-resolver-dns-native-macos</artifactId>
-            <version>4.2.19.Final</version>
-            <classifier>osx-aarch_64</classifier>
-            <scope>runtime</scope>
-        </dependency>
-
-        <!-- Testing -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jdbc-test</artifactId>
+            <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
 
+        <!-- Spring MVC Testing -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
 
+        <!-- Spring WebFlux Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- WebSocket Testing -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket-test</artifactId>
             <scope>test</scope>
         </dependency>
 
+        <!-- Spring Data JPA Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Spring Data JDBC Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jdbc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Spring Security Testing -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
 
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+
     </dependencies>
+
+    <!-- ================================================== -->
+    <!-- BUILD CONFIGURATION                                -->
+    <!-- ================================================== -->
 
     <build>
         <plugins>
 
-            <!-- Spring Boot -->
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-
-            <!-- Java Compiler -->
+            <!-- Java Compiler / Lombok Annotation Processing -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
+
                 <configuration>
+
+                    <release>${java.version}</release>
+                    <proc>full</proc>
+                    <parameters>true</parameters>
+
                     <annotationProcessorPaths>
+
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
                         </path>
+
                     </annotationProcessorPaths>
+
+                </configuration>
+            </plugin>
+
+            <!-- Spring Boot Executable JAR -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+
+                <configuration>
+
+                    <excludes>
+
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+
+                    </excludes>
+
                 </configuration>
             </plugin>
 
         </plugins>
     </build>
+
+    <!-- ================================================== -->
+    <!-- PLATFORM-SPECIFIC PROFILES                         -->
+    <!-- ================================================== -->
+
+    <profiles>
+
+        <!-- Apple Silicon macOS -->
+        <profile>
+
+            <id>macos-arm64</id>
+
+            <activation>
+                <os>
+                    <family>mac</family>
+                    <arch>aarch64</arch>
+                </os>
+            </activation>
+
+            <dependencies>
+
+                <dependency>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-resolver-dns-native-macos</artifactId>
+                    <classifier>osx-aarch_64</classifier>
+                    <scope>runtime</scope>
+                </dependency>
+
+            </dependencies>
+
+        </profile>
+
+        <!-- Intel macOS -->
+        <profile>
+
+            <id>macos-x86-64</id>
+
+            <activation>
+                <os>
+                    <family>mac</family>
+                    <arch>x86_64</arch>
+                </os>
+            </activation>
+
+            <dependencies>
+
+                <dependency>
+                    <groupId>io.netty</groupId>
+                    <artifactId>netty-resolver-dns-native-macos</artifactId>
+                    <classifier>osx-x86_64</classifier>
+                    <scope>runtime</scope>
+                </dependency>
+
+            </dependencies>
+
+        </profile>
+
+    </profiles>
 
 </project>

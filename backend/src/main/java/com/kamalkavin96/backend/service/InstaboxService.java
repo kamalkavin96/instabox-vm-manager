@@ -1,6 +1,6 @@
 package com.kamalkavin96.backend.service;
 
-import com.kamalkavin96.backend.client.InstaboxApiClient;
+import com.kamalkavin96.backend.client.instabox.InstaboxApiClient;
 import com.kamalkavin96.backend.dto.request.ResumeMachineRequest;
 import com.kamalkavin96.backend.dto.request.StartMachineRequest;
 import com.kamalkavin96.backend.dto.request.StopMachineRequest;

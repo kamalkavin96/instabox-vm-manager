@@ -1,6 +1,6 @@
 package com.kamalkavin96.backend.service.instabox;
 
-import com.kamalkavin96.backend.client.InstaboxApiClient;
+import com.kamalkavin96.backend.client.instabox.InstaboxApiClient;
 import com.kamalkavin96.backend.dto.instabox.request.InstaboxOrganizationRequest;
 import com.kamalkavin96.backend.dto.instabox.response.InstaboxOrginizationResponse;
 import com.kamalkavin96.backend.entity.instabox.InstaboxOrganization;
