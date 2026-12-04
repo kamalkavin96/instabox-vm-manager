@@ -133,6 +133,33 @@ public class InstaBoxDockerQueryService {
                 .toList();
     }
 
+
+    public Integer getContainersCount(String machineId) {
+        List<InstaBoxDockerContainerEntity> baseContainers =
+                hasText(machineId)
+                        ? containerRepository.findAllByMachineId(machineId.trim())
+                        : containerRepository.findAll();
+
+        if (baseContainers.isEmpty()) {
+            return 0;
+        }
+
+        List<String> containerIds =
+                baseContainers.stream()
+                        .map(InstaBoxDockerContainerEntity::getContainerId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList();
+
+       return containerIds.size();
+    }
+
+
+
+
+
+
+
     public List<InstaBoxDockerImageEntity> getImages(String machineId) {
         return hasText(machineId)
                 ? imageRepository.findAllByMachineId(machineId.trim())

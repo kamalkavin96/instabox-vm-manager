@@ -58,48 +58,30 @@ public class InstaBoxDockerSyncJob {
     // =========================================================
 
     private final InstaboxMachineService instaboxMachineService;
-
     private final SshSessionManager manager;
-
     private final InstaBoxDockerPersistenceService persistenceService;
-
-    private final InstaBoxDockerResourcePersistenceService
-            resourcePersistenceService;
-
+    private final InstaBoxDockerResourcePersistenceService resourcePersistenceService;
     private final ObjectMapper objectMapper;
 
     // =========================================================
     // EXECUTION LOCKS
     // =========================================================
 
-    private final AtomicBoolean containerRunning =
-            new AtomicBoolean(false);
-
-    private final AtomicBoolean imageRunning =
-            new AtomicBoolean(false);
-
-    private final AtomicBoolean networkRunning =
-            new AtomicBoolean(false);
-
-    private final AtomicBoolean volumeRunning =
-            new AtomicBoolean(false);
-
-    private static final Pattern ANSI_PATTERN =
-            Pattern.compile("\\x1B\\[[0-?]*[ -/]*[@-~]");
-
-    private static final TypeReference<Map<String, JsonNode>> RESULT_TYPE =
-            new TypeReference<>() {};
+    private final AtomicBoolean containerRunning = new AtomicBoolean(false);
+    private final AtomicBoolean imageRunning = new AtomicBoolean(false);
+    private final AtomicBoolean networkRunning = new AtomicBoolean(false);
+    private final AtomicBoolean volumeRunning = new AtomicBoolean(false);
+    private static final Pattern ANSI_PATTERN = Pattern.compile("\\x1B\\[[0-?]*[ -/]*[@-~]");
+    private static final TypeReference<Map<String, JsonNode>> RESULT_TYPE = new TypeReference<>() {};
 
     // =========================================================
     // CONTAINER SCHEDULER
     // =========================================================
 
     @Scheduled(
-                scheduler = "dockerTaskScheduler",
-                fixedDelayString =
-                    "${instabox.docker.sync.containers.fixed-delay-ms:1000}",
-                initialDelayString =
-                    "${instabox.docker.sync.containers.initial-delay-ms:5000}"
+                scheduler ="dockerTaskScheduler",
+                fixedDelayString ="${instabox.docker.sync.containers.fixed-delay-ms:1000}",
+                initialDelayString ="${instabox.docker.sync.containers.initial-delay-ms:5000}"
     )
     public void syncMachineDockerContainerData() {
 
@@ -117,10 +99,8 @@ public class InstaBoxDockerSyncJob {
 
     @Scheduled(
                 scheduler = "dockerTaskScheduler",
-                fixedDelayString =
-                    "${instabox.docker.sync.images.fixed-delay-ms:30000}",
-                initialDelayString =
-                    "${instabox.docker.sync.images.initial-delay-ms:8000}"
+                fixedDelayString ="${instabox.docker.sync.images.fixed-delay-ms:30000}",
+                initialDelayString ="${instabox.docker.sync.images.initial-delay-ms:8000}"
     )
     public void syncMachineDockerImageData() {
 

@@ -11,6 +11,7 @@ import com.kamalkavin96.backend.dto.cloudflare.request.CreateAccountRequest;
 import com.kamalkavin96.backend.dto.cloudflare.request.UpdateAccountName;
 import com.kamalkavin96.backend.service.cloudflare.CloudflareAccountsListService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 @RestController
 @RequestMapping("/api/v1/cloudflare")
 @RequiredArgsConstructor
+@Tag(name = "Cloudflare - Account")
 public class CloudflareAccountController {
 
     private final CloudflareAccountsListService cloudflareAccountsListService;
