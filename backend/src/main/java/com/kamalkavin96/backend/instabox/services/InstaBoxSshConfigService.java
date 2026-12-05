@@ -1,0 +1,89 @@
+package com.kamalkavin96.backend.instabox.services;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.kamalkavin96.backend.instabox.dto.request.ssh.InstaBoxSshConnectionRequest;
+import com.kamalkavin96.backend.instabox.dto.response.ssh.InstaBoxSshConnectionResponse;
+import com.kamalkavin96.backend.instabox.entity.InstaBoxSshConfigEntity;
+import com.kamalkavin96.backend.instabox.repository.InstaBoxSshConfigRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class InstaBoxSshConfigService {
+
+    private final InstaBoxSshConfigRepository instaBoxSshConfigRepository;
+
+    public @Nullable InstaBoxSshConnectionResponse getByMachineId(String machineId) {
+
+        InstaBoxSshConfigEntity entity = instaBoxSshConfigRepository.findByMachineId(machineId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "InstaBox SSH config not found for machine: " + machineId));
+        return toResponse(entity);
+    }
+
+    public InstaBoxSshConnectionResponse upsertByMachineId(String machineId, InstaBoxSshConnectionRequest request) {
+
+        if (request == null || !StringUtils.hasText(request.host()) || !StringUtils.hasText(request.username())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "host and username are required");
+        }
+        int port = request.port() != null ? request.port() : 2222;
+        if (port < 1 || port > 65535) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "port must be between 1 and 65535");
+        }
+
+        InstaBoxSshConfigEntity entity = instaBoxSshConfigRepository.findByMachineId(machineId)
+                .orElseGet(() -> {
+                    InstaBoxSshConfigEntity created = new InstaBoxSshConfigEntity();
+                    created.setMachineId(machineId);
+                    return created;
+                });
+
+        entity.setHost(request.host().trim());
+        entity.setPort(port);
+        entity.setUsername(request.username().trim());
+
+        if (StringUtils.hasText(request.secretKey())) {
+            entity.setSecretKeyCiphertext(encryptSecret(request.secretKey()));
+        }
+
+        return toResponse(instaBoxSshConfigRepository.save(entity));
+
+    }
+
+
+
+
+    
+
+    // ###################################################
+    // Helper Methods
+    // ###################################################
+
+    private InstaBoxSshConnectionResponse toResponse(InstaBoxSshConfigEntity e) {
+        String cmd = "ssh -p " + e.getPort() + " " + e.getUsername() + "@" + e.getHost();
+        return new InstaBoxSshConnectionResponse(
+                e.getId(),
+                e.getMachineId(),
+                e.getHost(),
+                e.getPort(),
+                e.getUsername(),
+                StringUtils.hasText(e.getSecretKeyCiphertext()),
+                cmd,
+                e.getLastConnectedAt(),
+                e.getLastConnectionStatus(),
+                e.getCreatedAt(),
+                e.getUpdatedAt());
+    }
+
+    private String encryptSecret(String raw) {
+        // TODO: Plug in AES/KMS encryption before saving
+        return raw;
+    }
+
+}

@@ -459,7 +459,7 @@ export default function OrganizationDetailsPage() {
                 {/* Rename Organization */}
 
                 <OrganizationRenameForm
-                    key={`${organization.id}:${organization.organizationName}`}
+                    key={`${organization.organizationId}:${organization.organizationName}`}
                     organization={organization}
                 />
 

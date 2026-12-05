@@ -17,13 +17,13 @@ import MachineWorkspaceTabs from "../components/MachineWorkspaceTabs";
 
 export default function MachineDetailsPage() {
 
-    const { id } = useParams<{ id: string }>();
+    const { machineId } = useParams<{ machineId: string }>();
 
-    const numericId = Number(id);
 
-    const validId =
-        Number.isSafeInteger(numericId) &&
-        numericId > 0;
+    console.log("test");
+    console.log(machineId);
+
+    const validId = Boolean(machineId?.trim());
 
     const {
         currentData: machine,
@@ -32,7 +32,7 @@ export default function MachineDetailsPage() {
         isError,
         refetch,
     } = useGetMachineByIdQuery(
-        validId ? numericId : skipToken,
+        validId && machineId ? machineId : skipToken,
         {
             refetchOnFocus: true,
             refetchOnReconnect: true,

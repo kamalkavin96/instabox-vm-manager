@@ -3,7 +3,7 @@ import { baseApi } from "@/store/api/baseApi";
 import type {
     Organization,
     CreateOrganizationRequest,
-    UpdateOrganizationRequest,
+    UpdateOrganizationNameRequest,
     SyncOrganizationRequest,
 } from "../types/organization.types";
 
@@ -51,19 +51,19 @@ export const organizationApi = baseApi.injectEndpoints({
 
         updateOrganization: builder.mutation<
             Organization,
-            UpdateOrganizationRequest
+            UpdateOrganizationNameRequest
         >({
 
-            query: ({ id, organizationName }) => ({
-                url: `${ORGANIZATIONS_URL}/${id}`,
+            query: ({ organizationId, organizationName }) => ({
+                url: `${ORGANIZATIONS_URL}/name/${organizationId}`,
                 method: "PUT",
                 body: { organizationName },
             }),
 
-            invalidatesTags: (result, error, { id }) =>
+            invalidatesTags: (result, error, { organizationId }) =>
                 error
                     ? []
-                    : [{ type: "Organization", id }],
+                    : [{ type: "Organization", organizationId }],
 
         }),
 

@@ -12,8 +12,8 @@ export interface CreateOrganizationRequest {
     apiKey: string;
 }
 
-export interface UpdateOrganizationRequest {
-    id: number;
+export interface UpdateOrganizationNameRequest {
+    organizationId: string;
     organizationName: string;
 }
 

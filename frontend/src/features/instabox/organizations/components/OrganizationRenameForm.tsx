@@ -61,7 +61,7 @@ export default function OrganizationRenameForm({
 
             await updateOrganization({
 
-                id: organization.id,
+                organizationId: organization.organizationId,
 
                 organizationName: values.organizationName,
 

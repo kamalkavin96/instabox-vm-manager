@@ -103,7 +103,7 @@ function PageLoading() {
 
 const implementedPaths = new Set([
     "/instabox/machines",
-    "/instabox/machines/:id",
+    "/instabox/machines/:machineId",
     "/instabox/ports",
     "/instabox/docker",
     "/cloudflare/workers",
@@ -146,7 +146,7 @@ export default function AppRoutes() {
                 />
 
                 <Route
-                    path="instabox/machines/:id"
+                    path="instabox/machines/:machineId"
                     element={<MachineDetailsPage />}
                 />
 

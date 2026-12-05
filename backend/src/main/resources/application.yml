@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: backend
+
+  datasource:
+    url: jdbc:postgresql://xxxxxxxxxx:1234/instabox_db
+    username: xxxxxxxxxx
+    password: xxxxxxxxxxxxxxxxxxxx
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      pool-name: InfrastructureHikariPool
+      maximum-pool-size: 4
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: update
+
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+
+
+server:
+  port: 8081
+
+
+ssh:
+  enabled: true
+  allow-insecure-host-key: false
+  max-connections: 500
+  max-concurrent-connects: 10
+  max-concurrent-commands: 30
+  max-concurrent-commands-per-vm: 3
+  event-history-limit: 50
+  retry:
+    enabled: true
+    scan-interval-ms: 5000
+  command:
+    queue-timeout-ms: 10000
+    max-timeout-ms: 300000
+    max-output-bytes: 5242880
+  shutdown:
+    timeout-ms: 10000
+
+logging:
+  level:
+    root: INFO
+    com.kamalkavin96.backend.ssh: DEBUG
+    net.schmizz.sshj: DEBUG
+
+instabox:
+  api:
+    base-url: https://api.instabox.sh/v1

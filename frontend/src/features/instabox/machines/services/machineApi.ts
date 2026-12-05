@@ -7,9 +7,7 @@ export const machineApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
 
         getMachines: builder.query<Machine[], void>({
-
             query: () => "instabox/machines",
-
             providesTags: (result) =>
                 result
                     ? [
@@ -30,10 +28,8 @@ export const machineApi = baseApi.injectEndpoints({
                     ],
         }),
 
-        getMachineById: builder.query<Machine, number>({
-
+        getMachineById: builder.query<Machine, string>({
             query: (id) => `instabox/machines/${id}`,
-
             providesTags: (_result, _error, id) => [
                 {
                     type: "Machine",

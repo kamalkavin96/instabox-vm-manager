@@ -88,7 +88,7 @@ export default function MachineNameCell({
 
                 {/* Machine Name - Neutral Colour */}
                 <Link
-                    to={`/instabox/machines/${machine.id}`}
+                    to={`/instabox/machines/${machine.machineId}`}
                     onClick={(event) =>
                         event.stopPropagation()
                     }

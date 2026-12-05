@@ -195,7 +195,7 @@ export default function MachineTable({
         ? machines
         : EMPTY_MACHINES;
 
-    const openMachine = (id: number) => {
+    const openMachine = (id: string) => {
         navigate(`/instabox/machines/${id}`);
     };
 
@@ -328,7 +328,7 @@ export default function MachineTable({
 
                         <TableRow
                             key={machine.id}
-                            onClick={() => openMachine(machine.id)}
+                            onClick={() => openMachine(machine.machineId)}
                             className="
                                 cursor-pointer
                                 transition-colors
@@ -675,7 +675,7 @@ export default function MachineTable({
 
                                         <DropdownMenuItem
                                             onClick={() =>
-                                                openMachine(machine.id)
+                                                openMachine(machine.machineId)
                                             }
                                         >
 
