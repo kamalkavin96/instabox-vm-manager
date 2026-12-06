@@ -14,7 +14,7 @@ import com.kamalkavin96.backend.instabox.services.InstaBoxSftpConfigService;
 
 import lombok.RequiredArgsConstructor;
 
-@RestController
+// @RestController
 @RequestMapping("/api/v1/machines/{machineId}/instabox/sftp")
 @RequiredArgsConstructor 
 public class InstaboxSftpConfigController {

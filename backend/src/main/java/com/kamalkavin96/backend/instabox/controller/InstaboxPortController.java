@@ -17,7 +17,7 @@ import com.kamalkavin96.backend.instabox.services.InstaboxPortService;
 
 import lombok.RequiredArgsConstructor;
 
-@RestController
+// @RestController
 @RequestMapping("/api/v1/machines")
 @RequiredArgsConstructor
 public class InstaboxPortController {

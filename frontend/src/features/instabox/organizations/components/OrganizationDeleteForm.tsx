@@ -51,7 +51,7 @@ export default function OrganizationDeleteForm({
 
         try {
 
-            await deleteOrganization(organization.id).unwrap();
+            await deleteOrganization(organization.organizationId).unwrap();
 
             toast.success("Organization removed successfully.");
 

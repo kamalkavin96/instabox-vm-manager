@@ -1,15 +1,18 @@
 package com.kamalkavin96.backend.instabox.services;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.kamalkavin96.backend.instabox.dto.request.machine.InstaboxMachineRequest;
+import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto.Machine;
 import com.kamalkavin96.backend.instabox.dto.response.machine.InstaboxMachineResponse;
 import com.kamalkavin96.backend.instabox.entity.InstaboxMachineEntity;
 import com.kamalkavin96.backend.instabox.entity.InstaboxOrganizationEntity;
+import com.kamalkavin96.backend.instabox.mapper.InstaboxMachineMapper;
 import com.kamalkavin96.backend.instabox.repository.InstaboxMachineRepository;
 import com.kamalkavin96.backend.instabox.repository.InstaboxOrganizationRepository;
 
@@ -21,10 +24,6 @@ public class InstaboxMachineService {
 
     private final InstaboxMachineRepository instaboxMachineRepository;
     private final InstaboxOrganizationRepository instaboxOrganizationRepository;
-
-    public InstaboxMachineEntity createMachine(InstaboxMachineRequest request) {
-        throw new UnsupportedOperationException("Unimplemented method 'create'");
-    }
 
     public List<InstaboxMachineResponse> getMachineByOrginizationId(String organizationId) {
 
@@ -53,8 +52,23 @@ public class InstaboxMachineService {
         throw new UnsupportedOperationException("Unimplemented method 'delete'");
     }
 
+    @Transactional
     public void deleteByOrganizationId(String organizationId) {
-        throw new UnsupportedOperationException("Unimplemented method 'deleteByOrganizationId'");
+        instaboxMachineRepository.deleteByOrganizationId(organizationId);
+    }
+
+    @Transactional
+    public InstaboxMachineEntity upSertMachine(InstaboxMachineEntity instaboxMachineEntity) {
+        instaboxMachineRepository
+                .findByMachineId(instaboxMachineEntity.getMachineId())
+                .ifPresent(existing -> instaboxMachineEntity.setId(existing.getId()));
+        instaboxMachineEntity.setSyncedAt(OffsetDateTime.now());
+        return instaboxMachineRepository.save(instaboxMachineEntity);
+    }
+
+    @Transactional
+    public void syncOrganizationMachines(List<Machine> machines) {
+        InstaboxMachineMapper.toEntityList(machines).forEach(this::upSertMachine);
     }
 
     // ###################################################

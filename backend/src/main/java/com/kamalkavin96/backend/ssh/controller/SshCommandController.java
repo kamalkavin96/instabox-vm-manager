@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 import java.util.Map;
 
-@RestController
+// @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/ssh/vms")
 public class SshCommandController {

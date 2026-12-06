@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@RestController
+// @RestController
 @RequestMapping("/api/v1/instabox/organizations")
 @RequiredArgsConstructor
 public class InstaboxOrganizationController {

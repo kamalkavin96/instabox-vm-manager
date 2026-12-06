@@ -22,10 +22,7 @@ import {
 } from "@/features/instabox/organizations";
 
 // Cloudflare
-import WorkersPage from "@/features/cloudflare/workers/pages/WorkersPage";
-
-// Hugging Face
-import BucketsPage from "@/features/huggingface/buckets/pages/BucketsPage";
+import WorkersPage from "@/features/cloudflare/workers/pages/CloudflareWorkersPage";
 
 // Settings
 import SettingsPage from "@/features/settings/pages/SettingsPage";
@@ -37,6 +34,16 @@ import {
 
 import { PortsPage } from "@/features/instabox/ports";
 import { DockerPage } from "@/features/instabox/docker";
+
+import { huggingFaceAccountRoutes } from "@/features/huggingface/accounts";
+
+import { huggingFaceSpaceRoutes } from "@/features/huggingface/spaces";
+
+import {
+    huggingFaceBucketRoutes,
+} from "@/features/huggingface/buckets";
+
+import { cloudflareRoutes } from "@/features/cloudflare/routes";
 
 
 /* =========================================================
@@ -189,15 +196,56 @@ export default function AppRoutes() {
                     element={<WorkersPage />}
                 />
 
+                {cloudflareRoutes.map((route) => (
+                    <Route
+                        key={route.path}
+                        path={route.path}
+                        element={
+                            <Suspense fallback={<PageLoading />}>
+                                {route.element}
+                            </Suspense>
+                        }
+                    />
+                ))}
+
 
                 {/* =========================================
                     Hugging Face
                 ========================================= */}
 
-                <Route
-                    path="huggingface/buckets"
-                    element={<BucketsPage />}
-                />
+                {huggingFaceAccountRoutes.map((route) => (
+                    <Route
+                        key={route.path}
+                        path={route.path}
+                        element={
+                            <Suspense fallback={<PageLoading />}>
+                                {route.element}
+                            </Suspense>
+                        }
+                    />
+                ))}
+
+                {huggingFaceSpaceRoutes.map((route) => (
+                    <Route
+                        key={route.path}
+                        path={route.path}
+                        element={
+                            <Suspense fallback={<PageLoading />}>
+                                {route.element}
+                            </Suspense>
+                        }
+                    />
+                ))}
+
+                {huggingFaceBucketRoutes.map(route => (
+
+                    <Route
+                        key={route.path}
+                        path={route.path}
+                        element={route.element}
+                    />
+
+                ))}
 
 
                 {/* =========================================

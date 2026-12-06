@@ -10,4 +10,6 @@ public interface InstaboxOrganizationRepository extends JpaRepository<InstaboxOr
 
     Optional<InstaboxOrganizationEntity> findByOrganizationId(String organizationId);
 
+    boolean existsByOrganizationId(String organizationId);
+
 }

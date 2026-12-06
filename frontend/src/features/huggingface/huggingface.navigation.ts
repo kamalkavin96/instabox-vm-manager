@@ -4,6 +4,7 @@ import {
     Database,
     Boxes,
     HardDrive,
+    ShieldUser
 } from "lucide-react";
 
 import type {
@@ -16,6 +17,12 @@ export const huggingfaceNavigation: NavigationGroup = {
     icon: Bot,
 
     items: [
+        {
+            id: "accounts",
+            title: "Accounts",
+            path: "/huggingface/accounts",
+            icon: ShieldUser,
+        },
         {
             id: "models",
             title: "Models",
@@ -36,7 +43,7 @@ export const huggingfaceNavigation: NavigationGroup = {
         },
         {
             id: "buckets",
-            title: "Storage Buckets",
+            title: "Buckets",
             path: "/huggingface/buckets",
             icon: HardDrive,
         },

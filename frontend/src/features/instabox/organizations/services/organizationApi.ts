@@ -85,10 +85,10 @@ export const organizationApi = baseApi.injectEndpoints({
 
         }),
 
-        deleteOrganization: builder.mutation<void, number>({
+        deleteOrganization: builder.mutation<void, string>({
 
-            query: (id) => ({
-                url: `${ORGANIZATIONS_URL}/${id}`,
+            query: (orgId) => ({
+                url: `${ORGANIZATIONS_URL}/${orgId}`,
                 method: "DELETE",
             }),
 

@@ -6,6 +6,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import com.kamalkavin96.backend.instabox.dto.client.request.AddMachinePortRequest;
+import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto;
+import com.kamalkavin96.backend.instabox.dto.client.response.ports.InstaboxPortListResponseDto;
 
 import tools.jackson.databind.JsonNode;
 
@@ -57,4 +59,17 @@ public class InstaboxPortsApiClient {
                 .retrieve()
                 .body(JsonNode.class);
     }
+
+    public InstaboxPortListResponseDto getSandboxPorts(String machineId, String apiKey) {
+        return instaboxRestClient.get()
+                .uri("/machines/{machineId}/ports", machineId)
+                .header("X-API-Key", apiKey)
+                .retrieve()
+                .body(InstaboxPortListResponseDto.class);
+    } 
+
+
+
+
+
 }

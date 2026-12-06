@@ -58,3 +58,16 @@ logging:
 instabox:
   api:
     base-url: https://api.instabox.sh/v1
+
+huggingface:
+  api:
+    base-url: https://huggingface.co
+    inference-base-url: https://router.huggingface.co
+    connect-timeout: 10s
+    read-timeout: 120s
+
+cloudflare:
+  api:
+    base-url: https://api.cloudflare.com/client/v4
+    connect-timeout: 10s
+    read-timeout: 60s

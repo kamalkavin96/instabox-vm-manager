@@ -13,4 +13,6 @@ public interface  InstaboxMachineRepository extends JpaRepository<InstaboxMachin
 
     List<InstaboxMachineEntity> findByOrganizationId(String organizationId);
 
+    long deleteByOrganizationId(String organizationId);
+
 }
