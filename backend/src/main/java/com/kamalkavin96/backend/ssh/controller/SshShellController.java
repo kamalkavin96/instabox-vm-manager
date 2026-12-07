@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 
-// @RestController
+@RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/ssh/vms/{vmId}/shell")
 public class SshShellController {

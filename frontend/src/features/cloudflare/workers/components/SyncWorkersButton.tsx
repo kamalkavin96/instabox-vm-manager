@@ -16,11 +16,13 @@ import { getErrorMessage } from "../utils/worker.utils";
 
 interface SyncWorkersButtonProps {
     accountId: string;
+    className?: string;
     disabled?: boolean;
 }
 
 export function SyncWorkersButton({
     accountId,
+    className,
     disabled,
 }: SyncWorkersButtonProps) {
 
@@ -50,6 +52,8 @@ export function SyncWorkersButton({
             variant="outline"
             disabled={!accountId || disabled || isLoading}
             onClick={handleSync}
+            className={className}
+            size="sm"
         >
             <RefreshCw
                 className={`size-4 ${

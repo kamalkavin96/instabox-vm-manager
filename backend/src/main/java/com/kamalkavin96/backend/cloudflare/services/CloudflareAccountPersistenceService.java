@@ -20,6 +20,7 @@ import com.kamalkavin96.backend.cloudflare.repository.CloudflareWorkerRepository
 import com.kamalkavin96.backend.cloudflare.repository.CloudflareTunnelRepository;
 import com.kamalkavin96.backend.cloudflare.repository.CloudflareZoneRepository;
 import com.kamalkavin96.backend.cloudflare.repository.CloudflareDnsRecordRepository;
+import com.kamalkavin96.backend.cloudflare.repository.CloudflareDomainRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +39,8 @@ public class CloudflareAccountPersistenceService {
         private final CloudflareZoneRepository cloudflareZoneRepository;
 
         private final CloudflareDnsRecordRepository cloudflareDnsRecordRepository;
+
+        private final CloudflareDomainRepository cloudflareDomainRepository;
 
         // ==================================================
         // CREATE ACCOUNT
@@ -146,6 +149,9 @@ public class CloudflareAccountPersistenceService {
                 long deletedZones = cloudflareZoneRepository
                                 .deleteByAccountId(accountId);
 
+                long deletedDomains = cloudflareDomainRepository
+                                .deleteByAccountId(accountId);
+
                 cloudflareAccountRepository.delete(entity);
 
                 log.info(
@@ -154,12 +160,15 @@ public class CloudflareAccountPersistenceService {
                                                 + "Deleted DNS Records: {}, "
                                                 + "Deleted Workers: {}, "
                                                 + "Deleted Tunnels: {}, "
-                                                + "Deleted Zones: {}",
+                                                + "Deleted Zones: {}"
+                                                + "Deleted domain: {}",
                                 accountId,
                                 deletedDnsRecords,
                                 deletedWorkers,
                                 deletedTunnels,
-                                deletedZones);
+                                deletedZones,
+                                deletedDomains
+                        );
         }
         // ==================================================
         // LOCK ACCOUNT

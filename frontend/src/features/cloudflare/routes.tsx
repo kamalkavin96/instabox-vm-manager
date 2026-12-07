@@ -10,16 +10,26 @@ import {
     cloudflareTunnelRoutes,
 } from "@/features/cloudflare/tunnels";
 
+import {
+    cloudflareZoneRoutes,
+} from "@/features/cloudflare/zones";
+
+import {
+    cloudflareDnsRecordRoutes,
+} from "./dns-records";
+
+import { cloudflareDomainRoutes } from "./domains";
+
+import { cloudflareMeshRoutes } from "./mesh";
+
 export const cloudflareRoutes: RouteObject[] = [
 
     ...cloudflareAccountRoutes,
-
     ...cloudflareWorkerRoutes,
-
     ...cloudflareTunnelRoutes,
-
-    // ...cloudflareZoneRoutes,
-
-    // ...cloudflareDnsRecordRoutes,
+    ...cloudflareZoneRoutes,
+    ...cloudflareDnsRecordRoutes,
+    ...cloudflareMeshRoutes,
+    ...cloudflareDnsRecordRoutes,
 
 ];

@@ -13,24 +13,16 @@ import AppPageHeader from "@/components/common/AppPageHeader";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
 import { cn } from "@/lib/utils";
 
 import OrganizationTable from "../components/OrganizationTable";
-
-import CreateOrganizationDialog from
-    "../components/CreateOrganizationDialog";
-
-import {
-    useGetOrganizationsQuery,
-} from "../services/organizationApi";
+import CreateOrganizationDialog from "../components/CreateOrganizationDialog";
+import { useGetOrganizationsQuery, } from "../services/organizationApi";
 
 export default function OrganizationsPage() {
 
     const [search, setSearch] = useState("");
-
-    const [createDialogOpen, setCreateDialogOpen] =
-        useState(false);
+    const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
     const {
         data: organizations = [],
@@ -39,11 +31,8 @@ export default function OrganizationsPage() {
         isError,
         refetch,
     } = useGetOrganizationsQuery(undefined, {
-
         refetchOnFocus: true,
-
         refetchOnReconnect: true,
-
     });
 
     const totalOrganizations = organizations.length;
@@ -76,90 +65,51 @@ export default function OrganizationsPage() {
         <>
 
             <AppPageHeader
-
                 title="Organizations"
-
-                icon={
-                    <Building2 className="size-6 text-primary" />
-                }
-
+                icon={<Building2 className="size-6 text-primary" />}
                 metadata={
-
                     <div className="flex flex-wrap items-center gap-4">
-
                         <div className="flex items-center gap-1.5">
-
-                            <Building2 className="
-                                size-3.5 text-muted-foreground
-                            " />
-
+                            <Building2 className="size-3.5 text-muted-foreground" />
                             <span className="font-semibold text-foreground">
-
                                 {totalOrganizations}
-
                             </span>
-
                             <span>Total</span>
-
                         </div>
-
                         <div className="flex items-center gap-1.5">
-
-                            <Server className="
-                                size-3.5 text-muted-foreground
-                            " />
-
+                            <Server className="size-3.5 text-muted-foreground" />
                             <span className="font-semibold text-foreground">
-
                                 {totalMachines}
-
                             </span>
-
                             <span>Machines</span>
-
                         </div>
-
                     </div>
-
                 }
-
                 actions={
-
                     <>
-
                         <Button
                             variant="outline"
                             disabled={isFetching}
                             onClick={() => void refetch()}
                         >
-
-                            <RefreshCw
-                                className={cn(
-                                    "size-4",
-                                    isFetching && "animate-spin"
-                                )}
-                            />
-
+                            <RefreshCw className={cn("size-4", isFetching && "animate-spin")} />
                             Refresh
-
                         </Button>
 
                         <Button
-                            onClick={() =>
-                                setCreateDialogOpen(true)
-                            }
+                            variant="outline"
+                            onClick={() => setCreateDialogOpen(true)}
                         >
-
-                            <Plus className="size-4" />
-
-                            Add Organization
-
+                            <RefreshCw className={cn("size-4", isFetching && "animate-spin")} />
+                            Sync All
                         </Button>
 
+                        <Button onClick={() => setCreateDialogOpen(true)}>
+                            <Plus className="size-4" />
+                            Add Organization
+                        </Button>
                     </>
-
                 }
-
             />
 
             {/* Search Toolbar */}

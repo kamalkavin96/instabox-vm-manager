@@ -91,6 +91,41 @@ import {
 } from "../utils/account.utils";
 
 
+
+import {
+    SyncZonesButton,
+} from "../../zones/components/SyncZonesButton";
+
+import {
+    useGetCloudflareZonesByAccountQuery,
+} from "../../zones/api/cloudflareZoneApi";
+import { useGetCloudflareTunnelsByAccountQuery } from "../../tunnels/api/cloudflareTunnelApi";
+import { SyncTunnelsButton } from "../../tunnels";
+
+
+import { Waypoints } from "lucide-react";
+
+import {
+    useGetCloudflareMeshNodesByAccountQuery,
+} from "../../mesh/api/cloudflareMeshApi";
+
+import {
+    SyncMeshNodesButton,
+} from "../../mesh/components/SyncMeshNodesButton";
+
+
+import { skipToken } from "@reduxjs/toolkit/query";
+
+import { Globe2 } from "lucide-react";
+
+import {
+    useGetCloudflareDomainsByAccountQuery,
+} from "../../domains/api/cloudflareDomainApi";
+
+import {
+    SyncDomainsButton,
+} from "../../domains/components/SyncDomainsButton";
+
 /* =========================================================
    DETAIL ROW
    ========================================================= */
@@ -364,6 +399,33 @@ export default function CloudflareAccountDetailsPage() {
             skip: !id || !account,
         }
     );
+
+
+    const tunnels = useGetCloudflareTunnelsByAccountQuery(
+        id,
+        {
+            skip: !id || !account,
+        }
+    );
+
+    const zones = useGetCloudflareZonesByAccountQuery(
+        id,
+        {
+            skip: !id || !account,
+        }
+    );
+
+    const meshNodesQuery =
+        useGetCloudflareMeshNodesByAccountQuery(
+            accountId ?? skipToken
+        );
+
+    const domainsQuery =
+        useGetCloudflareDomainsByAccountQuery(id, {
+
+            skip: !id,
+
+        });
 
 
     /* =====================================================
@@ -685,6 +747,7 @@ export default function CloudflareAccountDetailsPage() {
                     actions={
                         <SyncWorkersButton
                             accountId={account.accountId}
+                            className="w-full"
                         />
                     }
                 />
@@ -696,8 +759,20 @@ export default function CloudflareAccountDetailsPage() {
                     title="Tunnels"
                     description="Secure network connections"
                     icon={Network}
+                    count={tunnels.currentData?.length}
+                    loading={tunnels.isFetching}
+                    error={tunnels.isError}
                     onClick={() => openResource("tunnels")}
+                    actions={
+
+                        <SyncTunnelsButton
+                            accountId={account.accountId}
+                            className="w-full"
+                        />
+
+                    }
                 />
+
 
 
                 {/* ZONES */}
@@ -706,7 +781,18 @@ export default function CloudflareAccountDetailsPage() {
                     title="Zones"
                     description="Domains and zone configuration"
                     icon={Globe}
+                    count={zones.currentData?.length}
+                    loading={zones.isFetching}
+                    error={zones.isError}
                     onClick={() => openResource("zones")}
+                    actions={
+
+                        <SyncZonesButton
+                            accountId={account.accountId}
+                            className="w-full"
+                        />
+
+                    }
                 />
 
 
@@ -719,7 +805,50 @@ export default function CloudflareAccountDetailsPage() {
                     onClick={() => openResource("dns-records")}
                 />
 
+                {/* MESH */}
+
+                <ResourceCard
+                    title="Mesh Nodes"
+                    description="Private VM-to-VM networking"
+                    icon={Waypoints}
+                    count={meshNodesQuery.currentData?.length}
+                    loading={meshNodesQuery.isFetching}
+                    error={meshNodesQuery.isError}
+                    onClick={() =>
+
+                        navigate(
+                            `/cloudflare/mesh?accountId=${accountId}`
+                        )
+
+                    }
+                    actions={
+                        accountId && (
+                            <SyncMeshNodesButton accountId={accountId} className="w-full" />
+                        )
+                    }
+                />
+
+
+                {/* Domains */}
+
+                <ResourceCard
+                    title="Domains"
+                    description="Domain registration and renewal"
+                    icon={Globe2}
+                    count={domainsQuery.currentData?.length}
+                    loading={domainsQuery.isFetching}
+                    error={domainsQuery.isError}
+                    onClick={() => openResource("domains")}
+                    actions={
+                        <SyncDomainsButton accountId={id} className="w-full"/>
+                    }
+                />
+
+
+
             </div>
+
+
 
 
             {/* ACCOUNT TABS */}

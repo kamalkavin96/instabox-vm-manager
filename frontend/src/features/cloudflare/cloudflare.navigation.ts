@@ -12,6 +12,12 @@ import type {
     NavigationGroup,
 } from "@/components/layout/sidebar/sidebar.types";
 
+import {
+    Waypoints,
+} from "lucide-react";
+
+import { Globe2 } from "lucide-react";
+
 export const cloudflareNavigation: NavigationGroup = {
     id: "cloudflare",
     title: "Cloudflare",
@@ -42,6 +48,26 @@ export const cloudflareNavigation: NavigationGroup = {
             path: "/cloudflare/tunnels",
             icon: Network,
         },
+        {
+            id: "zones",
+            title: "Zones",
+            icon: Globe,
+            path: "/cloudflare/zones",
+        },
+
+        {
+            id: "mesh",
+            title: "Mesh",
+            icon: Waypoints,
+            path: "/cloudflare/mesh",
+        },
+        {
+            id: "domains",
+            title: "Domains",
+            icon: Globe2,
+            path: "/cloudflare/domains",
+        },
+
         {
             id: "r2",
             title: "R2 Storage",

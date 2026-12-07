@@ -44,6 +44,13 @@ import {
 } from "@/features/huggingface/buckets";
 
 import { cloudflareRoutes } from "@/features/cloudflare/routes";
+import { oracleRoutes } from "@/features/oracle";
+
+import { tailscaleRoutes } from "@/features/tailscale";
+
+import { gcpRoutes } from "@/features/gcp";
+
+import { awsRoutes } from "@/features/aws";
 
 
 /* =========================================================
@@ -191,10 +198,7 @@ export default function AppRoutes() {
                     Cloudflare
                 ========================================= */}
 
-                <Route
-                    path="cloudflare/workers"
-                    element={<WorkersPage />}
-                />
+               
 
                 {cloudflareRoutes.map((route) => (
                     <Route
@@ -246,6 +250,80 @@ export default function AppRoutes() {
                     />
 
                 ))}
+
+                {/* =========================================
+                    Oracle
+                ========================================= */}
+
+               
+
+                {oracleRoutes.map((route) => (
+                    <Route
+                        key={route.path}
+                        path={route.path}
+                        element={
+                            <Suspense fallback={<PageLoading />}>
+                                {route.element}
+                            </Suspense>
+                        }
+                    />
+                ))}
+
+
+
+
+                {/* =========================================
+                    Tailscale
+                ========================================= */}
+
+
+                {tailscaleRoutes.map((route) => (
+                    <Route
+                        key={route.path}
+                        path={route.path}
+                        element={
+                            <Suspense fallback={<PageLoading />}>
+                                {route.element}
+                            </Suspense>
+                        }
+                    />
+                ))}
+
+                {/* =========================================
+                    GCP
+                ========================================= */}
+
+
+                {gcpRoutes.map((route) => (
+                    <Route
+                        key={route.path}
+                        path={route.path}
+                        element={
+                            <Suspense fallback={<PageLoading />}>
+                                {route.element}
+                            </Suspense>
+                        }
+                    />
+                ))}
+
+
+                {/* =========================================
+                    AWS
+                ========================================= */}
+
+
+                {awsRoutes.map((route) => (
+                    <Route
+                        key={route.path}
+                        path={route.path}
+                        element={
+                            <Suspense fallback={<PageLoading />}>
+                                {route.element}
+                            </Suspense>
+                        }
+                    />
+                ))}
+
 
 
                 {/* =========================================

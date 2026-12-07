@@ -14,7 +14,7 @@ import com.kamalkavin96.backend.instabox.services.InstaBoxSshConfigService;
 
 import lombok.RequiredArgsConstructor;
 
-// @RestController
+@RestController
 @RequestMapping("/api/v1/machines/{machineId}/instabox/ssh")
 @RequiredArgsConstructor 
 public class InstaboxSshConfigController {

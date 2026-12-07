@@ -2,10 +2,17 @@ spring:
   application:
     name: backend
 
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 500MB
+      max-request-size: 510MB
+      file-size-threshold: 0B
+
   datasource:
-    url: jdbc:postgresql://xxxxxxxxxx:1234/instabox_db
-    username: xxxxxxxxxx
-    password: xxxxxxxxxxxxxxxxxxxx
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/instabox_db2
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASS}
     driver-class-name: org.postgresql.Driver
 
     hikari:
@@ -71,3 +78,33 @@ cloudflare:
     base-url: https://api.cloudflare.com/client/v4
     connect-timeout: 10s
     read-timeout: 60s
+
+oracle:
+  security:
+    encryption-key: ${ORACLE_CREDENTIAL_ENCRYPTION_KEY}
+
+  api:
+    connect-timeout: 10s
+    read-timeout: 60s
+
+tailscale:
+  api:
+    base-url: https://api.tailscale.com/api/v2
+    connect-timeout: 10s
+    read-timeout: 60s
+    encryption-key: ${TAILSCALE_ENCRYPTION_KEY}
+
+
+gcp:
+  api:
+    resource-manager-url: https://cloudresourcemanager.googleapis.com/v3
+    connect-timeout: 10s
+    read-timeout: 60s
+    encryption-key: ${GCP_ENCRYPTION_KEY}
+
+aws:
+  api:
+    default-region: ap-south-1
+    connect-timeout: 10s
+    read-timeout: 60s
+    encryption-key: ${AWS_ENCRYPTION_KEY}
