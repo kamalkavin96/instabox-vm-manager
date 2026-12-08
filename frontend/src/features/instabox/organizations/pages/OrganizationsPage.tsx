@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 
 import OrganizationTable from "../components/OrganizationTable";
 import CreateOrganizationDialog from "../components/CreateOrganizationDialog";
-import { useGetOrganizationsQuery, } from "../services/organizationApi";
+import { useGetOrganizationsQuery, useSyncOrganizationsMutation } from "../services/organizationApi";
+import { toast } from "sonner";
 
 export default function OrganizationsPage() {
 
@@ -34,6 +35,22 @@ export default function OrganizationsPage() {
         refetchOnFocus: true,
         refetchOnReconnect: true,
     });
+
+    const [
+        syncOrganizations,
+        {
+            isLoading: isSyncing,
+            isError: isSyncError,
+        },
+    ] = useSyncOrganizationsMutation();
+
+    const handleSyncOrganizations = () => {
+        toast.promise(syncOrganizations().unwrap(), {
+            loading: "Synchronizing organizations...",
+            success: "Organizations synchronized successfully",
+            error: "Failed to synchronize organizations",
+        });
+    };
 
     const totalOrganizations = organizations.length;
 
@@ -98,9 +115,9 @@ export default function OrganizationsPage() {
 
                         <Button
                             variant="outline"
-                            onClick={() => setCreateDialogOpen(true)}
+                            onClick={handleSyncOrganizations}
                         >
-                            <RefreshCw className={cn("size-4", isFetching && "animate-spin")} />
+                            <RefreshCw className={cn("size-4", isSyncing && "animate-spin")} />
                             Sync All
                         </Button>
 

@@ -79,7 +79,7 @@ export default function MachineTerminalTab({
 
         // WebSocket URL
         const url = new URL(
-            `/ws/machines/${encodeURIComponent(machineId)}/terminal`,
+            `${import.meta.env.VITE_WS_BASE_URL}/ws/machines/${encodeURIComponent(machineId)}/terminal`,
             window.location.origin
         );
 

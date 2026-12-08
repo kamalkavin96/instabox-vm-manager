@@ -55,7 +55,7 @@ export default function MachineSettingsTab({
         if (!canDelete) return;
 
         try {
-            await deleteMachine(machine.id).unwrap();
+            await deleteMachine(machine.machineId).unwrap();
 
             toast.success("Machine deleted successfully");
 

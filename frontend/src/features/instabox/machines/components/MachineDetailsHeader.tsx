@@ -130,6 +130,20 @@ export default function MachineDetailsHeader({
 
                         Refresh
                     </Button>
+
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={fetching}
+                        onClick={onRefresh}
+                    >
+                        <RefreshCw className={cn(
+                            "size-4 text-primary",
+                            fetching && "animate-spin"
+                        )} />
+
+                        Sync All
+                    </Button>
                 </>
             }
         />

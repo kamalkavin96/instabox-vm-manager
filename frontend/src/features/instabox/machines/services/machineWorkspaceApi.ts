@@ -116,7 +116,7 @@ export const machineWorkspaceApi = baseApi.injectEndpoints({
 
         deleteWorkspaceMachine: builder.mutation<
             unknown,
-            number
+            string
         >({
 
             query: (id) => ({
