@@ -55,4 +55,9 @@ public class InstaboxOrganizationController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/sync-all")
+    public ResponseEntity<List<InstaboxOrginizationResponse>> syncAllOrganization() {
+        return ResponseEntity.ok(service.syncAllOrganization());
+    }
+
 }

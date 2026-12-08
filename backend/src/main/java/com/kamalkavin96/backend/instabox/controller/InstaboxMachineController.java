@@ -44,9 +44,14 @@ public class InstaboxMachineController {
         return ResponseEntity.ok(service.getMachineByMachineId(machineId));
     }
 
-    // @DeleteMapping("/{id}")
-    // public ResponseEntity<Void> deleteMachineById(@PathVariable Long id) {
-    //     service.deleteMachineById(id);
-    //     return ResponseEntity.noContent().build();
-    // }
+    @GetMapping("/{machineId}/sync-all")
+    public ResponseEntity<InstaboxMachineResponse> syncAllByMachineId(@PathVariable String machineId) {
+        return ResponseEntity.ok(service.getMachineByMachineId(machineId));
+    }
+
+    @DeleteMapping("/{machineId}")
+    public ResponseEntity<Void> deleteMachineById(@PathVariable String machineId) {
+        service.deleteMachineById(machineId);
+        return ResponseEntity.noContent().build();
+    }
 }
