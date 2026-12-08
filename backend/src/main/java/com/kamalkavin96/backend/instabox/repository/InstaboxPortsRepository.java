@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.instabox.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -11,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.kamalkavin96.backend.instabox.dto.response.port.InstaboxPortsResponseDto;
 import com.kamalkavin96.backend.instabox.entity.InstaboxPortsEntity;
 
-public interface InstaboxPortsRepository extends JpaRepository<InstaboxPortsEntity, Long>{
+public interface InstaboxPortsRepository extends JpaRepository<InstaboxPortsEntity, Long> {
 
     List<InstaboxPortsEntity> findAllByMachineId(String machineId);
 
@@ -48,4 +49,20 @@ public interface InstaboxPortsRepository extends JpaRepository<InstaboxPortsEnti
               AND p.portId = :#{#port.portId}
             """)
     int updatePort(@Param("port") InstaboxPortsEntity port);
+
+    Optional<InstaboxPortsEntity> findByPortId(String portId);
+
+    long deleteByMachineId(String organizationId);
+
+    Optional<InstaboxPortsEntity> findByMachineIdAndPortId(
+            String machineId,
+            String portId);
+
+    List<InstaboxPortsEntity> findAllByMachineIdAndPortNumber(
+            String machineId,
+            Integer portNumber);
+
+    boolean existsByMachineIdAndPortId(
+            String machineId,
+            String portId);
 }

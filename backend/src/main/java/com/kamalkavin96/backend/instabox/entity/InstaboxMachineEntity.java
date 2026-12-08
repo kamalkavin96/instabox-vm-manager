@@ -1,6 +1,5 @@
 package com.kamalkavin96.backend.instabox.entity;
 
-
 import jakarta.persistence.*;
 
 import lombok.AllArgsConstructor;
@@ -9,6 +8,8 @@ import lombok.NoArgsConstructor;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+
+import com.kamalkavin96.backend.instabox.enums.InstaboxRecreationStatus;
 
 import java.time.OffsetDateTime;
 import java.util.Map;
@@ -126,4 +127,37 @@ public class InstaboxMachineEntity {
 
     @Column(name = "synced_at")
     private OffsetDateTime syncedAt;
+
+    // =====================================================
+    // MACHINE RECREATION
+    // =====================================================
+
+    @Column(name = "generation")
+    private Long generation = 1L;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "recreation_status", length = 50)
+    private InstaboxRecreationStatus recreationStatus = InstaboxRecreationStatus.IDLE;
+
+    @Column(name = "active_job_id", length = 100)
+    private String activeJobId;
+
+    @Column(name = "previous_machine_id")
+    private String previousMachineId;
+
+    @Column(name = "replacement_machine_id")
+    private String replacementMachineId;
+
+    @Column(name = "recreation_started_at")
+    private OffsetDateTime recreationStartedAt;
+
+    @Column(name = "recreation_completed_at")
+    private OffsetDateTime recreationCompletedAt;
+
+    @Column(name = "recreation_error", length = 4000)
+    private String recreationError;
+
+    @Version
+    @Column(name = "entity_version")
+    private Long entityVersion;
 }

@@ -73,4 +73,109 @@ public final class InstaboxMachineMapper {
         }
         return machines.stream().map(InstaboxMachineMapper::toEntity).toList();
     }
+
+    public static void updateProviderFields(
+            InstaboxMachineEntity target,
+            InstaboxMachineEntity source) {
+
+        target.setName(source.getName());
+
+        target.setDesiredState(source.getDesiredState());
+
+        target.setState(source.getState());
+
+        target.setRevision(source.getRevision());
+
+        target.setOperationId(source.getOperationId());
+
+        // Template
+
+        target.setTemplateId(source.getTemplateId());
+
+        target.setTemplateVersion(source.getTemplateVersion());
+
+        target.setTemplateDigest(source.getTemplateDigest());
+
+        // Specification
+
+        target.setVcpus(source.getVcpus());
+
+        target.setMemMiB(source.getMemMiB());
+
+        target.setPersistentDiskGiB(
+                source.getPersistentDiskGiB());
+
+        target.setRootDiskGiB(
+                source.getRootDiskGiB());
+
+        // Storage
+
+        target.setStorageSizeGiB(
+                source.getStorageSizeGiB());
+
+        target.setStorageMountPath(
+                source.getStorageMountPath());
+
+        target.setStoragePersistent(
+                source.getStoragePersistent());
+
+        target.setStorageSynced(
+                source.getStorageSynced());
+
+        target.setSnapshotSeq(
+                source.getSnapshotSeq());
+
+        // Runtime
+
+        target.setRuntimeReady(
+                source.getRuntimeReady());
+
+        target.setProcessesPreserved(
+                source.getProcessesPreserved());
+
+        // Lifecycle
+
+        target.setAutoSuspendAfterSeconds(
+                source.getAutoSuspendAfterSeconds());
+
+        target.setMaxRunMinutes(
+                source.getMaxRunMinutes());
+
+        target.setRunStartedAt(
+                source.getRunStartedAt());
+
+        target.setReadyAt(
+                source.getReadyAt());
+
+        target.setCooldownUntil(
+                source.getCooldownUntil());
+
+        // Additional details
+
+        target.setMetadata(
+                source.getMetadata());
+
+        target.setVault(
+                source.getVault());
+
+        target.setGuestUser(
+                source.getGuestUser());
+
+        target.setFree(
+                source.getFree());
+
+        target.setOomKills(
+                source.getOomKills());
+
+        // Timestamps
+
+        target.setMachineCreatedAt(
+                source.getMachineCreatedAt());
+
+        target.setMachineUpdatedAt(
+                source.getMachineUpdatedAt());
+
+        target.setSyncedAt(
+                java.time.OffsetDateTime.now());
+    }
 }

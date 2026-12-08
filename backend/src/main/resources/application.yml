@@ -1,7 +1,12 @@
+# *********************************************
+# Spring Boot Configuration
+# *********************************************
+
 spring:
   application:
     name: backend
 
+  # Multipart File Upload
   servlet:
     multipart:
       enabled: true
@@ -9,34 +14,131 @@ spring:
       max-request-size: 510MB
       file-size-threshold: 0B
 
+  # PostgreSQL Database
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/instabox_db2
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASS}
     driver-class-name: org.postgresql.Driver
 
+    # HikariCP Connection Pool
     hikari:
       pool-name: InfrastructureHikariPool
-      maximum-pool-size: 4
+      maximum-pool-size: 10
       minimum-idle: 2
-      connection-timeout: 30000
-      idle-timeout: 600000
+      connection-timeout: 10000
+      idle-timeout: 300000
       max-lifetime: 1800000
+      keepalive-time: 120000
+      leak-detection-threshold: 20000
 
+  # JPA & Hibernate
   jpa:
     open-in-view: false
     show-sql: false
     hibernate:
       ddl-auto: update
+    properties:
+      hibernate:
+        hbm2ddl:
+          halt_on_error: true
 
+  # Jackson Serialization
   jackson:
     deserialization:
       fail-on-null-for-primitives: false
 
+  # SSL Certificate Bundle
+  ssl:
+    bundle:
+      pem:
+        aiven-kafka:
+          truststore:
+            certificate: classpath:cert/ca.pem
+
+  # Kafka Connection & Authentication
+  kafka:
+    bootstrap-servers: ${app.kafka.host}:${app.kafka.port}
+
+    security:
+      protocol: SASL_SSL
+
+    ssl:
+      bundle: aiven-kafka
+
+    properties:
+      sasl.mechanism: SCRAM-SHA-256
+      sasl.jaas.config: >-
+        org.apache.kafka.common.security.scram.ScramLoginModule required
+        username="${app.kafka.username}"
+        password="${app.kafka.password}";
+      ssl.endpoint.identification.algorithm: https
+
+    # Kafka Administration
+    admin:
+      fail-fast: true
+
+    # Kafka Producer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 12000
+        request.timeout.ms: 10000
+        max.block.ms: 10000
+        linger.ms: 5
+
+    # Kafka Consumer
+    consumer:
+      group-id: ${job-engine.kafka.group-id}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      max-poll-records: 20
+
+    # Kafka Listener
+    listener:
+      ack-mode: manual_immediate
+      concurrency: ${job-engine.kafka.concurrency}
+
+  # Background Task Scheduling
+  task:
+    scheduling:
+      pool:
+        size: 6
+      thread-name-prefix: cloud-scheduler-
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
+
+
+
+# *********************************************
+# Application Server
+# *********************************************
 
 server:
   port: 8081
 
+
+# *********************************************
+# Aiven Kafka Credentials
+# *********************************************
+
+app:
+  kafka:
+    host: ${KAFKA_HOST:kafka-3d73c983-haren-0320.l.aivencloud.com}
+    port: ${KAFKA_PORT:24494}
+    username: ${KAFKA_USERNAME}
+    password: ${KAFKA_PASSWORD}
+
+
+# *********************************************
+# SSH Connection Management
+# *********************************************
 
 ssh:
   enabled: true
@@ -46,25 +148,96 @@ ssh:
   max-concurrent-commands: 30
   max-concurrent-commands-per-vm: 3
   event-history-limit: 50
+
+  # Connection Retry
   retry:
     enabled: true
     scan-interval-ms: 5000
+
+  # Command Execution
   command:
     queue-timeout-ms: 10000
     max-timeout-ms: 300000
     max-output-bytes: 5242880
+
+  # Graceful Shutdown
   shutdown:
     timeout-ms: 10000
+
+
+# *********************************************
+# Application Logging
+# *********************************************
 
 logging:
   level:
     root: INFO
     com.kamalkavin96.backend.ssh: DEBUG
+    com.kamalkavin96.backend.jobengine: DEBUG
     net.schmizz.sshj: DEBUG
+    org.apache.kafka: WARN
+    org.springframework.kafka: INFO
+
+
+# *********************************************
+# InstaBox Provider
+# *********************************************
+
+# =========================================================
+# INSTABOX PROVIDER CONFIGURATION
+# =========================================================
 
 instabox:
   api:
     base-url: https://api.instabox.sh/v1
+
+  # Machine Recreation Configuration
+  recreation:
+    ssh:
+      enabled: false
+      trusted-host: ssh.instabox.sh
+      private-key-path: ${INSTABOX_SSH_PRIVATE_KEY_PATH:}
+      known-hosts-path: ${INSTABOX_SSH_KNOWN_HOSTS_PATH:}
+      connect-timeout-ms: 10000
+      socket-timeout-ms: 30000
+      verification-timeout-ms: 10000
+      package-update-timeout-ms: 120000
+      package-install-timeout-ms: 240000
+      polling-interval-seconds: 10
+      allowed-packages:
+        - curl
+        - wget
+        - git
+        - unzip
+        - zip
+        - jq
+        - gnupg
+        - ca-certificates
+        - apt-transport-https
+        - htop
+        - nano
+        - vim
+        - net-tools
+        - iputils-ping
+        - dnsutils
+        - build-essential
+        - python3
+        - python3-pip
+        - python3-venv
+        - openssh-client
+        - rsync
+        - tree
+        - tmux
+        - procps
+        - lsof
+        - ncdu
+        - sqlite3
+        - postgresql-client
+
+
+# *********************************************
+# Hugging Face Provider
+# *********************************************
 
 huggingface:
   api:
@@ -73,19 +246,33 @@ huggingface:
     connect-timeout: 10s
     read-timeout: 120s
 
+
+# *********************************************
+# Cloudflare Provider
+# *********************************************
+
 cloudflare:
   api:
     base-url: https://api.cloudflare.com/client/v4
     connect-timeout: 10s
     read-timeout: 60s
 
+
+# *********************************************
+# Oracle Cloud Provider
+# *********************************************
+
 oracle:
   security:
     encryption-key: ${ORACLE_CREDENTIAL_ENCRYPTION_KEY}
-
   api:
     connect-timeout: 10s
     read-timeout: 60s
+
+
+# *********************************************
+# Tailscale Provider
+# *********************************************
 
 tailscale:
   api:
@@ -95,6 +282,10 @@ tailscale:
     encryption-key: ${TAILSCALE_ENCRYPTION_KEY}
 
 
+# *********************************************
+# Google Cloud Provider
+# *********************************************
+
 gcp:
   api:
     resource-manager-url: https://cloudresourcemanager.googleapis.com/v3
@@ -102,9 +293,128 @@ gcp:
     read-timeout: 60s
     encryption-key: ${GCP_ENCRYPTION_KEY}
 
+
+# *********************************************
+# AWS Provider
+# *********************************************
+
 aws:
   api:
     default-region: ap-south-1
     connect-timeout: 10s
     read-timeout: 60s
     encryption-key: ${AWS_ENCRYPTION_KEY}
+
+
+# *********************************************
+# Central Job Engine
+# *********************************************
+
+job-engine:
+  enabled: true
+
+  # Demo Job - Development Only
+  demo:
+    enabled: true
+
+
+  # SSE Config
+  sse:
+    enabled: true
+    connection-timeout: 30m
+    heartbeat-interval: 15s
+    metrics-interval: 5s
+    reconnect-delay: 3s
+    max-connections: 100
+    max-connections-per-client: 5
+    max-pending-events-per-connection: 256
+    metrics-enabled: true
+    logs-enabled: true
+
+  # Kafka Topics & Consumer Configuration
+  kafka:
+    ready-topic: cloud-manager.jobs.ready.v1
+    dead-letter-topic: cloud-manager.jobs.dlt.v1
+    group-id: cloud-manager-job-engine
+    concurrency: 2
+    partitions: 2
+    replication-factor: 1
+
+  # Central Job Processor
+  processor:
+    enabled: true
+    max-concurrent-executions: 10
+    dispatch-interval: 1s
+    heartbeat-interval: 10s
+    lease-duration: 60s
+    shutdown-timeout: 30s
+    drain-check-interval: 1s
+
+  # Retry Policy
+  retry:
+    enabled: true
+    max-attempts: 3
+    initial-delay: 5s
+    max-delay: 5m
+    multiplier: 2.0
+
+  # Interrupted Job Recovery
+  recovery:
+    enabled: true
+    interval: 15s
+    batch-size: 100
+
+    processor-offline-threshold: 90s
+    processor-check-interval: 30s
+
+    timeout-check-interval: 2s
+
+    recovery-delay: 5s
+    max-recovery-attempts: 3
+
+  # Transactional Outbox
+  outbox:
+    enabled: true
+    interval: 2s
+    batch-size: 20
+    max-attempts: 10
+    publish-timeout: 15s
+    lease-duration: 60s
+    initial-retry-delay: 5s
+    max-retry-delay: 5m
+
+  # Provider-Level Execution Limits
+  providers:
+    instabox:
+      enabled: true
+      max-concurrent-executions: 3
+
+    huggingface:
+      enabled: true
+      max-concurrent-executions: 3
+
+    cloudflare:
+      enabled: true
+      max-concurrent-executions: 3
+
+    aws:
+      enabled: true
+      max-concurrent-executions: 3
+
+    gcp:
+      enabled: true
+      max-concurrent-executions: 3
+
+    oracle:
+      enabled: true
+      max-concurrent-executions: 3
+
+    tailscale:
+      enabled: true
+      max-concurrent-executions: 3
+
+    system:
+      enabled: true
+      max-concurrent-executions: 2
+
+
