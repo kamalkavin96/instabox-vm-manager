@@ -17,12 +17,26 @@ import DashboardPage from "@/features/dashboard/pages/DashboardPage";
 import MachinesPage from "@/features/instabox/machines/pages/MachinesPage";
 import MachineDetailsPage from "@/features/instabox/machines/pages/MachineDetailsPage";
 
-import {
-    organizationRoutes,
-} from "@/features/instabox/organizations";
+import { organizationRoutes } from "@/features/instabox/organizations";
+import { PortsPage } from "@/features/instabox/ports";
+import { DockerPage } from "@/features/instabox/docker";
+
+// File Manager
+import FileManagerPage from "@/features/instabox/filemanager/pages/FileManagerPage";
 
 // Cloudflare
-import WorkersPage from "@/features/cloudflare/workers/pages/CloudflareWorkersPage";
+import { cloudflareRoutes } from "@/features/cloudflare/routes";
+
+// Hugging Face
+import { huggingFaceAccountRoutes } from "@/features/huggingface/accounts";
+import { huggingFaceSpaceRoutes } from "@/features/huggingface/spaces";
+import { huggingFaceBucketRoutes } from "@/features/huggingface/buckets";
+
+// Cloud Providers
+import { oracleRoutes } from "@/features/oracle";
+import { tailscaleRoutes } from "@/features/tailscale";
+import { gcpRoutes } from "@/features/gcp";
+import { awsRoutes } from "@/features/aws";
 
 // Settings
 import SettingsPage from "@/features/settings/pages/SettingsPage";
@@ -31,26 +45,6 @@ import SettingsPage from "@/features/settings/pages/SettingsPage";
 import {
     navigationGroups,
 } from "@/components/layout/sidebar/sidebar.config";
-
-import { PortsPage } from "@/features/instabox/ports";
-import { DockerPage } from "@/features/instabox/docker";
-
-import { huggingFaceAccountRoutes } from "@/features/huggingface/accounts";
-
-import { huggingFaceSpaceRoutes } from "@/features/huggingface/spaces";
-
-import {
-    huggingFaceBucketRoutes,
-} from "@/features/huggingface/buckets";
-
-import { cloudflareRoutes } from "@/features/cloudflare/routes";
-import { oracleRoutes } from "@/features/oracle";
-
-import { tailscaleRoutes } from "@/features/tailscale";
-
-import { gcpRoutes } from "@/features/gcp";
-
-import { awsRoutes } from "@/features/aws";
 
 
 /* =========================================================
@@ -112,21 +106,60 @@ function PageLoading() {
 
 
 /* =========================================================
+   Provider Routes
+========================================================= */
+
+const providerRoutes = [
+    ...organizationRoutes,
+
+    ...cloudflareRoutes,
+
+    ...huggingFaceAccountRoutes,
+    ...huggingFaceSpaceRoutes,
+    ...huggingFaceBucketRoutes,
+
+    ...oracleRoutes,
+    ...tailscaleRoutes,
+    ...gcpRoutes,
+    ...awsRoutes,
+];
+
+
+/* =========================================================
+   Path Normalization
+========================================================= */
+
+function normalizeRoutePath(path: string): string {
+
+    return `/${path.replace(/^\/+|\/+$/g, "")}`;
+
+}
+
+
+/* =========================================================
    Implemented Routes
 ========================================================= */
 
-const implementedPaths = new Set([
+const implementedPaths = new Set<string>([
+
+    "/",
+
+    // Instabox
     "/instabox/machines",
     "/instabox/machines/:machineId",
     "/instabox/ports",
     "/instabox/docker",
-    "/cloudflare/workers",
-    "/huggingface/buckets",
+    "/instabox/sftp",
+
+    // Settings
     "/settings",
 
-    ...organizationRoutes.map(
-        (route) => `/${route.path}`
-    ),
+    // Automatically register all provider routes
+    ...providerRoutes
+        .map((route) => route.path)
+        .filter((path): path is string => typeof path === "string")
+        .map(normalizeRoutePath),
+
 ]);
 
 
@@ -142,7 +175,9 @@ export default function AppRoutes() {
 
             <Route element={<AppLayout />}>
 
-                {/* Dashboard */}
+                {/* =========================================
+                    Dashboard
+                ========================================= */}
 
                 <Route
                     index
@@ -164,10 +199,20 @@ export default function AppRoutes() {
                     element={<MachineDetailsPage />}
                 />
 
+
+                {/* =========================================
+                    Instabox - Ports
+                ========================================= */}
+
                 <Route
                     path="instabox/ports"
                     element={<PortsPage />}
                 />
+
+
+                {/* =========================================
+                    Instabox - Docker
+                ========================================= */}
 
                 <Route
                     path="instabox/docker"
@@ -176,31 +221,25 @@ export default function AppRoutes() {
 
 
                 {/* =========================================
-                    Instabox - Organizations
+                    Instabox - File Manager
                 ========================================= */}
 
-                {organizationRoutes.map((route) => (
-
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={
-                            <Suspense fallback={<PageLoading />}>
-                                {route.element}
-                            </Suspense>
-                        }
-                    />
-
-                ))}
+                <Route
+                    path="instabox/sftp"
+                    element={
+                        <Suspense fallback={<PageLoading />}>
+                            <FileManagerPage />
+                        </Suspense>
+                    }
+                />
 
 
                 {/* =========================================
-                    Cloudflare
+                    Provider Routes
                 ========================================= */}
 
-               
+                {providerRoutes.map((route) => (
 
-                {cloudflareRoutes.map((route) => (
                     <Route
                         key={route.path}
                         path={route.path}
@@ -210,120 +249,8 @@ export default function AppRoutes() {
                             </Suspense>
                         }
                     />
-                ))}
-
-
-                {/* =========================================
-                    Hugging Face
-                ========================================= */}
-
-                {huggingFaceAccountRoutes.map((route) => (
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={
-                            <Suspense fallback={<PageLoading />}>
-                                {route.element}
-                            </Suspense>
-                        }
-                    />
-                ))}
-
-                {huggingFaceSpaceRoutes.map((route) => (
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={
-                            <Suspense fallback={<PageLoading />}>
-                                {route.element}
-                            </Suspense>
-                        }
-                    />
-                ))}
-
-                {huggingFaceBucketRoutes.map(route => (
-
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={route.element}
-                    />
 
                 ))}
-
-                {/* =========================================
-                    Oracle
-                ========================================= */}
-
-               
-
-                {oracleRoutes.map((route) => (
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={
-                            <Suspense fallback={<PageLoading />}>
-                                {route.element}
-                            </Suspense>
-                        }
-                    />
-                ))}
-
-
-
-
-                {/* =========================================
-                    Tailscale
-                ========================================= */}
-
-
-                {tailscaleRoutes.map((route) => (
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={
-                            <Suspense fallback={<PageLoading />}>
-                                {route.element}
-                            </Suspense>
-                        }
-                    />
-                ))}
-
-                {/* =========================================
-                    GCP
-                ========================================= */}
-
-
-                {gcpRoutes.map((route) => (
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={
-                            <Suspense fallback={<PageLoading />}>
-                                {route.element}
-                            </Suspense>
-                        }
-                    />
-                ))}
-
-
-                {/* =========================================
-                    AWS
-                ========================================= */}
-
-
-                {awsRoutes.map((route) => (
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={
-                            <Suspense fallback={<PageLoading />}>
-                                {route.element}
-                            </Suspense>
-                        }
-                    />
-                ))}
-
 
 
                 {/* =========================================
@@ -346,14 +273,16 @@ export default function AppRoutes() {
 
                         .filter(
                             (item) =>
-                                !implementedPaths.has(item.path)
+                                !implementedPaths.has(
+                                    normalizeRoutePath(item.path)
+                                )
                         )
 
                         .map((item) => (
 
                             <Route
                                 key={item.path}
-                                path={item.path.slice(1)}
+                                path={normalizeRoutePath(item.path).slice(1)}
                                 element={
                                     <PlaceholderPage
                                         title={item.title}

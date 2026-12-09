@@ -1,5 +1,6 @@
 package com.kamalkavin96.backend.instabox.controller;
 
+import com.kamalkavin96.backend.instabox.dto.request.machine.InstaboxMachineRenameRequest;
 import com.kamalkavin96.backend.instabox.dto.request.machine.InstaboxMachineRequest;
 import com.kamalkavin96.backend.instabox.dto.response.machine.InstaboxMachineResponse;
 import com.kamalkavin96.backend.instabox.entity.InstaboxMachineEntity;
@@ -7,6 +8,7 @@ import com.kamalkavin96.backend.instabox.services.InstaboxMachineService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import tools.jackson.databind.JsonNode;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -55,5 +57,18 @@ public class InstaboxMachineController {
     public ResponseEntity<List<InstaboxMachineResponse>> syncAllByMachineId(@PathVariable String machineId) {
 
         return ResponseEntity.ok(service.syncAllByMachineId(machineId));
+    }
+
+    // ###################################################
+    // Rename Machine
+    // ###################################################
+
+    @PatchMapping("/{machineId}/rename")
+    public ResponseEntity<JsonNode> renameMachine(
+            @PathVariable String machineId,
+            @Valid @RequestBody InstaboxMachineRenameRequest request) {
+
+        return ResponseEntity.ok(
+                service.renameMachine(machineId, request));
     }
 }

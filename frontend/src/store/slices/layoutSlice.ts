@@ -3,27 +3,69 @@ import {
     type PayloadAction,
 } from "@reduxjs/toolkit";
 
-interface LayoutState {
+// ============================================================
+// STATE
+// ============================================================
+
+export interface LayoutState {
     sidebarCollapsed: boolean;
-    expandedProvider: string | null;
     mobileSidebarOpen: boolean;
+    expandedProvider: string | null;
 }
 
 const initialState: LayoutState = {
     sidebarCollapsed: false,
-    expandedProvider: "instabox",
     mobileSidebarOpen: false,
+    expandedProvider: null,
 };
 
+// ============================================================
+// SLICE
+// ============================================================
+
 const layoutSlice = createSlice({
+
     name: "layout",
 
     initialState,
 
     reducers: {
+
+        // Desktop sidebar
+
         toggleSidebar: (state) => {
             state.sidebarCollapsed =
                 !state.sidebarCollapsed;
+        },
+
+        setSidebarCollapsed: (
+            state,
+            action: PayloadAction<boolean>
+        ) => {
+            state.sidebarCollapsed = action.payload;
+        },
+
+        // Mobile sidebar
+
+        toggleMobileSidebar: (state) => {
+            state.mobileSidebarOpen =
+                !state.mobileSidebarOpen;
+        },
+
+        setMobileSidebarOpen: (
+            state,
+            action: PayloadAction<boolean>
+        ) => {
+            state.mobileSidebarOpen = action.payload;
+        },
+
+        // Provider accordion
+
+        setExpandedProvider: (
+            state,
+            action: PayloadAction<string | null>
+        ) => {
+            state.expandedProvider = action.payload;
         },
 
         toggleProvider: (
@@ -36,27 +78,41 @@ const layoutSlice = createSlice({
                     : action.payload;
         },
 
-        setExpandedProvider: (
+        toggleExpandedProvider: (
             state,
-            action: PayloadAction<string | null>
+            action: PayloadAction<string>
         ) => {
-            state.expandedProvider = action.payload;
+            state.expandedProvider =
+                state.expandedProvider === action.payload
+                    ? null
+                    : action.payload;
         },
 
-        setMobileSidebarOpen: (
-            state,
-            action: PayloadAction<boolean>
-        ) => {
-            state.mobileSidebarOpen = action.payload;
-        },
+        // Reset layout
+
+        resetLayout: () => ({
+            ...initialState,
+        }),
     },
 });
 
+// ============================================================
+// ACTIONS
+// ============================================================
+
 export const {
     toggleSidebar,
-    toggleProvider,
-    setExpandedProvider,
+    setSidebarCollapsed,
+    toggleMobileSidebar,
     setMobileSidebarOpen,
+    setExpandedProvider,
+    toggleProvider,
+    toggleExpandedProvider,
+    resetLayout,
 } = layoutSlice.actions;
+
+// ============================================================
+// REDUCER
+// ============================================================
 
 export default layoutSlice.reducer;

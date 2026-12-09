@@ -1,27 +1,29 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { setupListeners } from "@reduxjs/toolkit/query";
+
+import { baseApi } from "./api/baseApi";
 
 import layoutReducer from "./slices/layoutSlice";
-import { baseApi } from "./api/baseApi";
+
+import fileManagerReducer from
+    "@/features/instabox/filemanager/store/fileManagerSlice";
 
 export const store = configureStore({
 
     reducer: {
-        layout: layoutReducer,
 
         [baseApi.reducerPath]: baseApi.reducer,
+
+        layout: layoutReducer,
+
+        fileManager: fileManagerReducer,
     },
 
     middleware: (getDefaultMiddleware) =>
-        getDefaultMiddleware().concat(
-            baseApi.middleware
-        ),
 
+        getDefaultMiddleware()
+            .concat(baseApi.middleware),
 });
 
-setupListeners(store.dispatch);
-
-export type RootState =
-    ReturnType<typeof store.getState>;
+export type RootState = ReturnType<typeof store.getState>;
 
 export type AppDispatch = typeof store.dispatch;

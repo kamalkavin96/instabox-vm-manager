@@ -5,9 +5,12 @@ spring:
   servlet:
     multipart:
       enabled: true
-      max-file-size: 500MB
-      max-request-size: 510MB
+      max-file-size: 1GB
+      max-request-size: 1025MB
       file-size-threshold: 0B
+  mvc:
+    async:
+      request-timeout: 600000
 
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/instabox_db
@@ -65,6 +68,35 @@ logging:
 instabox:
   api:
     base-url: https://api.instabox.sh/v1
+  ssh:
+    known-hosts-path: ${INSTABOX_SSH_KNOWN_HOSTS_PATH:/Users/css169336/.ssh/known_hosts}
+    reconcile-interval-ms: 30000
+
+  docker:
+    sync:
+      enabled: false
+      interval-ms: 60000
+      initial-delay-ms: 15000
+  filemanager:
+    enabled: true
+    # SFTP connection settings
+    connection-timeout-ms: 10000
+    socket-timeout-ms: 60000
+    # Connection concurrency
+    max-concurrent-connections: 10
+    max-concurrent-connections-per-machine: 3
+    # Directory restrictions
+    max-directory-entries: 20000
+    max-recursive-entries: 10000
+    max-recursive-depth: 64
+    # Filesystem scope
+    root-path: /
+    # SSH host verification
+    known-hosts-path: ${INSTABOX_SSH_KNOWN_HOSTS_PATH:/Users/css169336/.ssh/known_hosts}
+    # File size restrictions
+    max-upload-size: 1GB
+    max-edit-size: 2MB
+    max-preview-size: 10MB
 
 huggingface:
   api:

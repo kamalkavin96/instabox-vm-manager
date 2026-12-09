@@ -68,8 +68,16 @@ export default function DockerExplorer({
         isError,
         refetch,
     } = useGetDockerFleetQuery(machineId, {
+
+        pollingInterval: 30000,
+
+        skipPollingIfUnfocused: true,
+
         refetchOnFocus: true,
+
         refetchOnReconnect: true,
+
+        refetchOnMountOrArgChange: true,
     });
 
     const [
@@ -128,16 +136,99 @@ export default function DockerExplorer({
     const totalCount = counts[activeTab];
 
     async function handleSync() {
-        try {
-            await syncDocker(selectedMachineId).unwrap();
 
-            toast.success(
+        try {
+
+            const response = await syncDocker(
                 selectedMachineId
-                    ? "Machine Docker sync requested."
-                    : "Fleet Docker sync requested."
-            );
+            ).unwrap();
+
+            // Fleet synchronization
+
+            if ("total" in response) {
+
+                if (response.total === 0) {
+
+                    toast.info("No machines available.");
+
+                    return;
+                }
+
+                const message =
+                    `Synced: ${response.synced}, ` +
+                    `Offline: ${response.offline}, ` +
+                    `Failed: ${response.failed}, ` +
+                    `Other: ${response.other}`;
+
+                if (
+                    response.failed > 0 ||
+                    response.offline > 0 ||
+                    response.other > 0
+                ) {
+
+                    toast.warning(message);
+
+                } else {
+
+                    toast.success(message);
+                }
+
+                return;
+            }
+
+            // Single machine synchronization
+
+            switch (response.state) {
+
+                case "SYNCED":
+
+                    toast.success(
+                        "Docker resources synchronized successfully."
+                    );
+
+                    break;
+
+                case "SYNCING":
+
+                    toast.info(
+                        "Docker synchronization is already running."
+                    );
+
+                    break;
+
+                case "OFFLINE":
+
+                    toast.warning(
+                        "Machine SSH connection is unavailable."
+                    );
+
+                    break;
+
+                case "FAILED":
+
+                    toast.error(
+                        "Docker synchronization failed."
+                    );
+
+                    break;
+
+                case "NOT_FOUND":
+
+                    toast.error(
+                        "Machine not found."
+                    );
+
+                    break;
+
+                default:
+
+                    toast.warning(
+                        "Docker synchronization status is unknown."
+                    );
+            }
 
         } catch (error) {
+
             toast.error(
                 getDockerError(
                     error,

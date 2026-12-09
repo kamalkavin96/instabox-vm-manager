@@ -6,9 +6,13 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kamalkavin96.backend.instabox.client.InstaboxMachinesApiClient;
+import com.kamalkavin96.backend.instabox.docker.service.DockerInventoryCleanup;
 import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto.Machine;
+import com.kamalkavin96.backend.instabox.dto.request.machine.InstaboxMachineRenameRequest;
 import com.kamalkavin96.backend.instabox.dto.response.machine.InstaboxMachineResponse;
 import com.kamalkavin96.backend.instabox.dto.response.sync.MachineSyncResponse;
 import com.kamalkavin96.backend.instabox.entity.InstaboxMachineEntity;
@@ -19,6 +23,7 @@ import com.kamalkavin96.backend.instabox.repository.InstaboxOrganizationReposito
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Service responsible for managing Instabox machines.
@@ -40,6 +45,9 @@ public class InstaboxMachineService {
         private final InstaboxPortService instaboxPortService;
         private final InstaBoxSshConfigService instaBoxSshConfigService;
         private final InstaBoxSftpConfigService instaBoxSftpConfigService;
+        private final DockerInventoryCleanup dockerInventoryCleanup;
+
+        private final InstaboxMachinesApiClient instaboxMachinesApiClient;
 
         private static final String MACHINE_NOT_FOUND = "Machine not found: %s";
         private static final String ORG_NOT_FOUND = "Organization not found: %s";
@@ -156,6 +164,7 @@ public class InstaboxMachineService {
                 InstaboxMachineEntity machine = findMachineById(machineId);
                 deleteMachineConnections(machineId);
                 int deletedPorts = instaboxPortService.deleteByMachineIds(List.of(machineId));
+                dockerInventoryCleanup.delete(machineId);
                 instaboxMachineRepository.delete(machine);
 
                 log.info(
@@ -182,6 +191,7 @@ public class InstaboxMachineService {
                                 .toList();
                 machineIds.forEach(this::deleteMachineConnections);
                 int deletedPorts = instaboxPortService.deleteByMachineIds(machineIds);
+                machineIds.forEach(dockerInventoryCleanup::delete);
 
                 long deletedMachines = instaboxMachineRepository.deleteByOrganizationId(
                                 organizationId);
@@ -410,5 +420,58 @@ public class InstaboxMachineService {
                         instaboxPortService.syncPorts(machineId, organization.getApiKey());
                         createMachineConnections(machineId);
                 }
+        }
+
+        // ###################################################
+        // Rename Machine
+        // ###################################################
+
+        @Transactional
+        public JsonNode renameMachine(
+                        String machineId,
+                        InstaboxMachineRenameRequest request) {
+
+                if (request == null || !StringUtils.hasText(request.name())) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "Machine name is required");
+                }
+
+                String machineName = request.name().trim();
+
+                InstaboxMachineEntity machine = findMachineById(machineId);
+
+                InstaboxOrganizationEntity organization = findOrginizationById(machine.getOrganizationId());
+
+                // Rename machine in Instabox
+                JsonNode response = instaboxMachinesApiClient.renameMachine(
+                                machineId,
+                                machineName,
+                                organization.getApiKey());
+
+                // Retrieve updated machine information
+                JsonNode updatedMachine = instaboxMachinesApiClient.getMachine(
+                                machineId,
+                                organization.getApiKey());
+
+                if (updatedMachine == null
+                                || !machineName.equals(updatedMachine.path("name").asString())) {
+
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_GATEWAY,
+                                        "Machine rename could not be confirmed");
+                }
+
+                // Update local database
+                machine.setName(machineName);
+
+                instaboxMachineRepository.save(machine);
+
+                log.info(
+                                "Machine renamed successfully. Machine ID: {}, Name: {}",
+                                machineId,
+                                machineName);
+
+                return response;
         }
 }

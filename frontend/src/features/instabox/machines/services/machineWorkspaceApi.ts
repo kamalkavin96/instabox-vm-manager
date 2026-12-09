@@ -18,6 +18,11 @@ export interface Connection {
     updatedAt?: string;
 }
 
+interface RenameMachineRequest {
+    id: string;
+    name: string;
+}
+
 interface ConnectionRequest {
     id: string;
     kind: ConnectionKind;
@@ -159,6 +164,40 @@ export const machineWorkspaceApi = baseApi.injectEndpoints({
         }),
 
         // ###################################################
+        // Rename Machine
+        // ###################################################
+
+        renameWorkspaceMachine: builder.mutation<
+            unknown,
+            RenameMachineRequest
+        >({
+
+            query: ({ id, name }) => ({
+                url: `/instabox/machines/${encodeURIComponent(id)}/rename`,
+
+                method: "PATCH",
+
+                body: {
+                    name,
+                },
+            }),
+
+            invalidatesTags: (_result, error, { id }) =>
+                error
+                    ? []
+                    : [
+                        {
+                            type: "Machine",
+                            id,
+                        },
+                        {
+                            type: "Machine",
+                            id: "LIST",
+                        },
+                    ],
+        }),
+
+        // ###################################################
         // Delete Machine
         // ###################################################
 
@@ -203,5 +242,6 @@ export const {
     useSaveConnectionMutation,
     useCreateWorkspaceConnectionMutation,
     useDeleteWorkspaceConnectionMutation,
+    useRenameWorkspaceMachineMutation,
     useDeleteWorkspaceMachineMutation,
 } = machineWorkspaceApi;

@@ -19,6 +19,7 @@ export const baseApi = createApi({
         "CloudflareAccount",
         "CloudflareWorker",
         "HuggingFaceBucket",
+        "FileManager",
     ],
 
     endpoints: () => ({}),

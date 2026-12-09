@@ -235,3 +235,63 @@ export type DockerResource =
     | DockerImage
     | DockerVolume
     | DockerNetwork;
+
+export type DockerSyncState =
+    | "UNKNOWN"
+    | "SYNCING"
+    | "SYNCED"
+    | "OFFLINE"
+    | "FAILED"
+    | "NOT_FOUND";
+
+export interface DockerSyncStatus {
+
+    state: DockerSyncState;
+
+    lastSuccess: string | null;
+
+    lastAttempt: string | null;
+}
+
+export interface DockerMachineSyncResult {
+
+    machineId: string;
+
+    status: DockerSyncStatus;
+}
+
+export interface DockerFleetSyncResult {
+
+    total: number;
+
+    synced: number;
+
+    offline: number;
+
+    failed: number;
+
+    other: number;
+
+    machines: DockerMachineSyncResult[];
+}
+
+export type DockerSyncResponse =
+    | DockerSyncStatus
+    | DockerFleetSyncResult;
+
+export type DockerContainerAction =
+    | "start"
+    | "stop"
+    | "restart"
+    | "pause"
+    | "unpause"
+    | "kill";
+
+export interface DockerContainerActionRequest {
+
+    machineId: string;
+
+    containerId: string;
+
+    action: DockerContainerAction;
+}

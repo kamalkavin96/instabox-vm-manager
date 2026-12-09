@@ -1,11 +1,13 @@
 import {
     useDispatch,
     useSelector,
+    useStore,
 } from "react-redux";
 
 import type {
     RootState,
     AppDispatch,
+    store,
 } from "./store";
 
 export const useAppDispatch =
@@ -13,3 +15,6 @@ export const useAppDispatch =
 
 export const useAppSelector =
     useSelector.withTypes<RootState>();
+
+export const useAppStore =
+    useStore.withTypes<typeof store>();

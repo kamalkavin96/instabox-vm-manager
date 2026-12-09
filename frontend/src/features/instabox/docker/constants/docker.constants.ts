@@ -61,3 +61,4 @@ export const DOCKER_RESOURCE_LABELS: Record<
     volumes: "Volumes",
     networks: "Networks",
 };
+
