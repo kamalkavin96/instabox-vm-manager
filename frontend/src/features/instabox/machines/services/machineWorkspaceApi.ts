@@ -51,7 +51,9 @@ export const machineWorkspaceApi = baseApi.injectEndpoints({
 
     endpoints: (builder) => ({
 
-        // SSH / SFTP Configuration
+        // ###################################################
+        // Get SSH / SFTP Configuration
+        // ###################################################
 
         workspaceConnection: builder.query<
             Connection | null,
@@ -91,7 +93,9 @@ export const machineWorkspaceApi = baseApi.injectEndpoints({
             ],
         }),
 
+        // ###################################################
         // Create or Update SSH / SFTP Configuration
+        // ###################################################
 
         saveConnection: builder.mutation<
             unknown,
@@ -112,7 +116,51 @@ export const machineWorkspaceApi = baseApi.injectEndpoints({
                     : [connectionTag(id, kind)],
         }),
 
+        // ###################################################
+        // Create Managed SSH / SFTP Token
+        // ###################################################
+
+        createWorkspaceConnection: builder.mutation<
+            Connection,
+            ConnectionRequest
+        >({
+
+            query: ({ id, kind }) => ({
+                url: connectionPath(id, kind),
+
+                method: "POST",
+            }),
+
+            invalidatesTags: (_result, error, { id, kind }) =>
+                error
+                    ? []
+                    : [connectionTag(id, kind)],
+        }),
+
+        // ###################################################
+        // Revoke Managed SSH / SFTP Token
+        // ###################################################
+
+        deleteWorkspaceConnection: builder.mutation<
+            void,
+            ConnectionRequest
+        >({
+
+            query: ({ id, kind }) => ({
+                url: connectionPath(id, kind),
+
+                method: "DELETE",
+            }),
+
+            invalidatesTags: (_result, error, { id, kind }) =>
+                error
+                    ? []
+                    : [connectionTag(id, kind)],
+        }),
+
+        // ###################################################
         // Delete Machine
+        // ###################################################
 
         deleteWorkspaceMachine: builder.mutation<
             unknown,
@@ -120,7 +168,7 @@ export const machineWorkspaceApi = baseApi.injectEndpoints({
         >({
 
             query: (id) => ({
-                url: `/instabox/machines/${id}`,
+                url: `/instabox/machines/${encodeURIComponent(id)}`,
 
                 method: "DELETE",
             }),
@@ -137,6 +185,8 @@ export const machineWorkspaceApi = baseApi.injectEndpoints({
                             type: "Machine",
                             id: "LIST",
                         },
+                        connectionTag(id, "ssh"),
+                        connectionTag(id, "sftp"),
                         "Docker",
                         "Port",
                         "Organization",
@@ -151,5 +201,7 @@ export const machineWorkspaceApi = baseApi.injectEndpoints({
 export const {
     useWorkspaceConnectionQuery,
     useSaveConnectionMutation,
+    useCreateWorkspaceConnectionMutation,
+    useDeleteWorkspaceConnectionMutation,
     useDeleteWorkspaceMachineMutation,
 } = machineWorkspaceApi;

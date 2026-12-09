@@ -63,7 +63,7 @@ public class OracleCompartmentEntity {
     @Column(name = "lifecycle_state")
     private String lifecycleState;
 
-    @Column(name = "accessible")
+    @Column(name = "is_accessible")
     private Boolean accessible;
 
     @Column(name = "root_compartment", nullable = false)

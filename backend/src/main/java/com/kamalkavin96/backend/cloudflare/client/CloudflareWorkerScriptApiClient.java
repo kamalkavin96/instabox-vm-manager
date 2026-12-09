@@ -112,7 +112,7 @@ public class CloudflareWorkerScriptApiClient {
         // Preserve existing bindings and secrets where supported
         metadata.put("keep_bindings", java.util.List.of(
                 "plain_text",
-                "json",
+                "jsonb",
                 "secret_text",
                 "secret_key",
                 "kv_namespace",

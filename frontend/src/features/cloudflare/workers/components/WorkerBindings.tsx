@@ -44,7 +44,7 @@ function getBindingValue(binding: WorkerBinding): string {
         case "plain_text":
             return binding.text ?? "";
 
-        case "json":
+        case "jsonb":
             return JSON.stringify(binding.json ?? null);
 
         case "secret_text":
@@ -173,7 +173,7 @@ export function WorkerBindings(args: WorkerIdentifier) {
                                     <TableCell className="max-w-md break-all font-mono text-xs">
 
                                         {!visible &&
-                                        ["plain_text", "json"].includes(binding.type)
+                                        ["plain_text", "jsonb"].includes(binding.type)
                                             ? "••••••••••••"
                                             : getBindingValue(binding)
                                         }

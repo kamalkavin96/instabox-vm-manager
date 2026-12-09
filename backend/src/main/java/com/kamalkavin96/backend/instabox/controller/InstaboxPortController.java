@@ -3,6 +3,7 @@ package com.kamalkavin96.backend.instabox.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -35,5 +36,15 @@ public class InstaboxPortController {
 
         return ResponseEntity.ok(instaboxPortService.renameMachinePort(machineId, addMachinePortRequest));
 
+    }
+
+    @DeleteMapping("/{machineId}/ports/{portId}")
+    public ResponseEntity<Void> deletePort(
+            @PathVariable String machineId,
+            @PathVariable String portId) {
+
+        instaboxPortService.deletePort(machineId, portId);
+
+        return ResponseEntity.noContent().build();
     }
 }

@@ -64,7 +64,7 @@ export function WorkerJsonPanel({
                             size="sm"
                             disabled={data == null}
                             onClick={() =>
-                                copyToClipboard(json, "JSON")
+                                copyToClipboard(json, "jsonb")
                             }
                         >
                             <Copy className="size-4" />

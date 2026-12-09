@@ -29,7 +29,7 @@ export const organizationApi = baseApi.injectEndpoints({
         syncOrganizations: builder.mutation<Organization[], void>({
             query: () => ({
                 url: `${ORGANIZATIONS_URL}/sync-all`,
-                method: "GET",
+                method: "POST",
             }),
 
             transformResponse: (response: Organization[]) =>

@@ -8,17 +8,40 @@ import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMa
 
 import tools.jackson.databind.JsonNode;
 
+/**
+ * API client responsible for retrieving machine details
+ * from the Instabox platform.
+ *
+ * Supports individual machine retrieval and organization-level
+ * machine retrieval with pagination.
+ */
 @Component
 public class InstaboxMachinesApiClient {
 
     private final RestClient instaboxRestClient;
 
     public InstaboxMachinesApiClient(
-            @Qualifier("instaboxRestClient") RestClient instaboxRestClient) {
+            @Qualifier("instaboxRestClient")
+            RestClient instaboxRestClient) {
+
         this.instaboxRestClient = instaboxRestClient;
     }
 
-    public JsonNode getMachine(String machineId, String apiToken) {
+    // ###################################################
+    // Retrieve Machine
+    // ###################################################
+
+    /**
+     * Retrieves a specific machine from Instabox.
+     *
+     * @param machineId Instabox machine ID
+     * @param apiToken organization API token
+     * @return remote machine details
+     */
+    public JsonNode getMachine(
+            String machineId,
+            String apiToken) {
+
         return instaboxRestClient.get()
                 .uri("/machines/{id}", machineId)
                 .header("Authorization", "Bearer " + apiToken)
@@ -26,13 +49,49 @@ public class InstaboxMachinesApiClient {
                 .body(JsonNode.class);
     }
 
-    public InstaboxMachinesListResponseDto getOrganizationMachines(String apiKey) {
+    // ###################################################
+    // Retrieve Organization Machines
+    // ###################################################
+
+    /**
+     * Retrieves the first page of machines belonging
+     * to an organization.
+     *
+     * @param apiKey organization API key
+     * @return machine list response
+     */
+    public InstaboxMachinesListResponseDto getOrganizationMachines(
+            String apiKey) {
+
+        return getOrganizationMachines(apiKey, null);
+    }
+
+    /**
+     * Retrieves machines belonging to an organization
+     * using cursor-based pagination.
+     *
+     * @param apiKey organization API key
+     * @param cursor pagination cursor, null for the first page
+     * @return paginated machine list response
+     */
+    public InstaboxMachinesListResponseDto getOrganizationMachines(
+            String apiKey,
+            String cursor) {
 
         return instaboxRestClient.get()
-                .uri("/machines")
+                .uri(builder -> {
+
+                    builder.path("/machines");
+
+                    if (cursor != null && !cursor.isBlank()) {
+
+                        builder.queryParam("cursor", cursor);
+                    }
+
+                    return builder.build();
+                })
                 .header("X-API-Key", apiKey)
                 .retrieve()
                 .body(InstaboxMachinesListResponseDto.class);
     }
-
 }

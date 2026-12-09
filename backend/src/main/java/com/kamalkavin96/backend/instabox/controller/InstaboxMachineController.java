@@ -23,10 +23,10 @@ public class InstaboxMachineController {
 
     // @PostMapping
     // public ResponseEntity<InstaboxMachineEntity> createMachine(
-    //         @Valid @RequestBody InstaboxMachineRequest request) {
-    //     return ResponseEntity
-    //             .status(HttpStatus.CREATED)
-    //             .body(service.createMachine(request));
+    // @Valid @RequestBody InstaboxMachineRequest request) {
+    // return ResponseEntity
+    // .status(HttpStatus.CREATED)
+    // .body(service.createMachine(request));
     // }
 
     @GetMapping
@@ -35,7 +35,8 @@ public class InstaboxMachineController {
     }
 
     @GetMapping("/{organizationId}/orginization")
-    public ResponseEntity<List<InstaboxMachineResponse>> getMachineByOrginizationId(@PathVariable String organizationId) {
+    public ResponseEntity<List<InstaboxMachineResponse>> getMachineByOrginizationId(
+            @PathVariable String organizationId) {
         return ResponseEntity.ok(service.getMachineByOrginizationId(organizationId));
     }
 
@@ -44,14 +45,15 @@ public class InstaboxMachineController {
         return ResponseEntity.ok(service.getMachineByMachineId(machineId));
     }
 
-    @GetMapping("/{machineId}/sync-all")
-    public ResponseEntity<InstaboxMachineResponse> syncAllByMachineId(@PathVariable String machineId) {
-        return ResponseEntity.ok(service.getMachineByMachineId(machineId));
-    }
-
     @DeleteMapping("/{machineId}")
     public ResponseEntity<Void> deleteMachineById(@PathVariable String machineId) {
         service.deleteMachineById(machineId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{machineId}/sync-all")
+    public ResponseEntity<List<InstaboxMachineResponse>> syncAllByMachineId(@PathVariable String machineId) {
+
+        return ResponseEntity.ok(service.syncAllByMachineId(machineId));
     }
 }

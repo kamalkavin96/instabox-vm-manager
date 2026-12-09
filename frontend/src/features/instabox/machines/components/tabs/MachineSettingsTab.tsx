@@ -27,6 +27,7 @@ import {
     Field,
     inputClass,
 } from "./WorkspaceShared";
+import MachineConnectionCard from "./MachineConnectionCard";
 
 interface Props {
     machine: Machine;
@@ -136,6 +137,29 @@ export default function MachineSettingsTab({
                 </div>
 
             </Panel>
+
+
+
+            <div className="space-y-3">
+
+                <div className="grid gap-3 lg:grid-cols-2">
+
+                    <MachineConnectionCard
+                        machineId={machine.machineId}
+                        machineName={machine.name}
+                        kind="ssh"
+                    />
+
+                    <MachineConnectionCard
+                        machineId={machine.machineId}
+                        machineName={machine.name}
+                        kind="sftp"
+                    />
+
+                </div>
+
+            </div>
+
 
             {/* Danger Zone */}
 
@@ -301,6 +325,7 @@ export default function MachineSettingsTab({
                 </div>
 
             </Modal>
+
 
         </div>
     );

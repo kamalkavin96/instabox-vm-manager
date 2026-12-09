@@ -3,13 +3,21 @@ package com.kamalkavin96.backend.instabox.services;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kamalkavin96.backend.instabox.client.InstaboxSshApiClient;
+import com.kamalkavin96.backend.instabox.dto.client.response.ssh.InstaboxSshTockenResponseDto;
 import com.kamalkavin96.backend.instabox.dto.request.ssh.InstaBoxSshConnectionRequest;
 import com.kamalkavin96.backend.instabox.dto.response.ssh.InstaBoxSshConnectionResponse;
 import com.kamalkavin96.backend.instabox.entity.InstaBoxSshConfigEntity;
+import com.kamalkavin96.backend.instabox.entity.InstaBoxSshDetailsConfigEntity;
+import com.kamalkavin96.backend.instabox.entity.InstaboxMachineEntity;
+import com.kamalkavin96.backend.instabox.entity.InstaboxOrganizationEntity;
 import com.kamalkavin96.backend.instabox.repository.InstaBoxSshConfigRepository;
+import com.kamalkavin96.backend.instabox.repository.InstaboxMachineRepository;
+import com.kamalkavin96.backend.instabox.repository.InstaboxOrganizationRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -18,6 +26,10 @@ import lombok.RequiredArgsConstructor;
 public class InstaBoxSshConfigService {
 
     private final InstaBoxSshConfigRepository instaBoxSshConfigRepository;
+    private final InstaboxSshApiClient instaboxSshApiClient;
+    private final InstaboxMachineRepository instaboxMachineRepository;
+    private final InstaboxOrganizationRepository instaboxOrganizationRepository;
+    private final InstaBoxSshDetailsConfigService instaBoxSshDetailsConfigService;
 
     public @Nullable InstaBoxSshConnectionResponse getByMachineId(String machineId) {
 
@@ -56,10 +68,96 @@ public class InstaBoxSshConfigService {
 
     }
 
+    @Transactional
+    public InstaBoxSshConnectionResponse createManagedSshConfig(
+            String machineId) {
 
+        InstaboxMachineEntity machine = findManagedMachine(machineId);
 
+        var activeConfig = instaBoxSshDetailsConfigService.findActiveByMachineId(machineId);
 
-    
+        if (activeConfig.isPresent()) {
+
+            var config = activeConfig.get();
+
+            if (instaBoxSshConfigRepository.findByMachineId(machineId).isPresent()) {
+                return getByMachineId(machineId);
+            }
+
+            return upsertByMachineId(
+                    machineId,
+                    new InstaBoxSshConnectionRequest(
+                            config.getHost(),
+                            config.getPort(),
+                            config.getToken(),
+                            null));
+        }
+
+        if (instaBoxSshConfigRepository.findByMachineId(machineId).isPresent()) {
+            return getByMachineId(machineId);
+        }
+
+        String apiKey = getManagedApiKey(machine);
+
+        InstaboxSshTockenResponseDto response = instaboxSshApiClient.issueCloudManagerSshToken(
+                machineId,
+                machine.getName(),
+                apiKey);
+
+        if (response == null
+                || !machineId.equals(response.machineId())
+                || !StringUtils.hasText(response.tokenId())
+                || !StringUtils.hasText(response.token())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Invalid SSH token response from Instabox");
+        }
+
+        instaBoxSshDetailsConfigService.addSshConfigDetails(response);
+
+        InstaBoxSshConnectionRequest request = new InstaBoxSshConnectionRequest(
+                response.host(),
+                response.port(),
+                response.token(),
+                null);
+
+        return upsertByMachineId(machineId, request);
+    }
+
+    @Transactional
+    public void deleteManagedSshConfig(String machineId) {
+
+        InstaboxMachineEntity machine = findManagedMachine(machineId);
+
+        var activeConfig = instaBoxSshDetailsConfigService.findActiveByMachineId(machineId);
+
+        if (activeConfig.isPresent()) {
+
+            System.out.println("***************inside********************");
+
+            InstaBoxSshDetailsConfigEntity config = activeConfig.get();
+
+            String apiKey = getManagedApiKey(machine);
+
+            boolean revoked = instaboxSshApiClient.revokeSshToken(
+                    machineId,
+                    config.getTokenId(),
+                    apiKey);
+
+            if (!revoked) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_GATEWAY,
+                        "Failed to revoke SSH token");
+            }
+
+            instaBoxSshDetailsConfigService.markAsRevoked(
+                    config.getTokenId());
+        }
+
+        instaBoxSshConfigRepository.findByMachineId(machineId)
+                .ifPresent(instaBoxSshConfigRepository::delete);
+    }
 
     // ###################################################
     // Helper Methods
@@ -84,6 +182,25 @@ public class InstaBoxSshConfigService {
     private String encryptSecret(String raw) {
         // TODO: Plug in AES/KMS encryption before saving
         return raw;
+    }
+
+    private InstaboxMachineEntity findManagedMachine(String machineId) {
+
+        return instaboxMachineRepository.findByMachineId(machineId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Machine not found: " + machineId));
+    }
+
+    private String getManagedApiKey(InstaboxMachineEntity machine) {
+
+        InstaboxOrganizationEntity organization = instaboxOrganizationRepository
+                .findByOrganizationId(machine.getOrganizationId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Organization not found"));
+
+        return organization.getApiKey();
     }
 
 }

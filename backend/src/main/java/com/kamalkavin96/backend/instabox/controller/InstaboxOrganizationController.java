@@ -55,9 +55,19 @@ public class InstaboxOrganizationController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/sync-all")
-    public ResponseEntity<List<InstaboxOrginizationResponse>> syncAllOrganization() {
-        return ResponseEntity.ok(service.syncAllOrganization());
+    @PostMapping("/sync-all")
+    public ResponseEntity<List<InstaboxOrginizationResponse>> syncAllOrganizations() {
+
+        return ResponseEntity.ok(
+                service.syncAllOrganizations());
+    }
+
+    @PostMapping("/{organizationId}/sync-all")
+    public ResponseEntity<InstaboxOrginizationResponse> syncOrganization(
+            @PathVariable String organizationId) {
+
+        return ResponseEntity.ok(
+                service.syncOrganization(organizationId));
     }
 
 }

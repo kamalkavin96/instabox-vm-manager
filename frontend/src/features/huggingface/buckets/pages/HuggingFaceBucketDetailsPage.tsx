@@ -187,7 +187,7 @@ const HuggingFaceBucketDetailsPage = () => {
         refetch: refetchMetadata,
     } = useGetHuggingFaceBucketMetadataQuery(
 
-        activeTab === "json" && identifier
+        activeTab === "jsonb" && identifier
             ? identifier
             : skipToken
 
@@ -236,7 +236,7 @@ const HuggingFaceBucketDetailsPage = () => {
 
         refetch();
 
-        if (activeTab === "json") {
+        if (activeTab === "jsonb") {
 
             refetchMetadata();
 
@@ -547,7 +547,7 @@ const HuggingFaceBucketDetailsPage = () => {
                         CDN Regions
                     </TabsTrigger>
 
-                    <TabsTrigger value="json">
+                    <TabsTrigger value="jsonb">
                         Raw JSON
                     </TabsTrigger>
 
@@ -776,7 +776,7 @@ const HuggingFaceBucketDetailsPage = () => {
 
                 {/* Raw JSON */}
 
-                <TabsContent value="json">
+                <TabsContent value="jsonb">
 
                     <div className="overflow-hidden rounded-xl border bg-card">
 

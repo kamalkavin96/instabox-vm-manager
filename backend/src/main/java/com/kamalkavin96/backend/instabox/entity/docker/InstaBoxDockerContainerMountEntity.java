@@ -54,7 +54,7 @@ public class InstaBoxDockerContainerMountEntity {
     @Column(name = "mount_mode", length = 64)
     private String mountMode;
 
-    @Column(name = "read_write")
+    @Column(name = "is_read_write")
     private Boolean readWrite;
 
     @Column(name = "propagation", length = 64)

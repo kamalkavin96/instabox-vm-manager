@@ -5,8 +5,12 @@ import {
     FolderOpen,
     Eye,
     EyeOff,
-    Pencil,
     Plus,
+    Trash2,
+    Loader2,
+    AlertTriangle,
+    RefreshCw,
+    ShieldCheck,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -16,28 +20,27 @@ import AppCopyButton from "@/components/common/AppCopyButton";
 
 import {
     useWorkspaceConnectionQuery,
-    useSaveConnectionMutation,
+    useCreateWorkspaceConnectionMutation,
+    useDeleteWorkspaceConnectionMutation,
     type ConnectionKind,
 } from "../../services/machineWorkspaceApi";
 
 import {
     Panel,
     Modal,
-    Field,
     Failure,
-    inputClass,
 } from "./WorkspaceShared";
 
 interface Props {
     machineId: string;
     kind: ConnectionKind;
-    guestUser?: string | null;
+    machineName?: string | null;
 }
 
 export default function MachineConnectionCard({
     machineId,
     kind,
-    guestUser,
+    machineName,
 }: Readonly<Props>) {
 
     const query = useWorkspaceConnectionQuery({
@@ -45,116 +48,202 @@ export default function MachineConnectionCard({
         kind,
     });
 
-    const [save, { isLoading: saving }] =
-        useSaveConnectionMutation();
+    const [createConnection, { isLoading: creating }] =
+        useCreateWorkspaceConnectionMutation();
 
-    const [open, setOpen] = useState(false);
+    const [deleteConnection, { isLoading: deleting }] =
+        useDeleteWorkspaceConnectionMutation();
+
+    const [createOpen, setCreateOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
     const [reveal, setReveal] = useState(false);
 
-    const [draft, setDraft] = useState({
-        host: "",
-        port: 2222,
-        username: "",
-        secretKey: "",
-    });
+    const busy = creating || deleting;
 
     const config = query.data;
 
+    const notConfigured =
+        query.isError &&
+        query.error &&
+        "status" in query.error &&
+        query.error.status === 404;
+
+    const hasError = query.isError && !notConfigured;
+
     const Icon = kind === "ssh" ? KeyRound : FolderOpen;
+
+    const connectionType = kind.toUpperCase();
+
+    const tokenName =
+        `${machineName || machineId}-${kind}-cloud-manager`;
 
     const command = config
         ? `${kind} ${kind === "ssh" ? "-p" : "-P"} ${config.port} ${reveal ? config.username : "***"}@${config.host}`
         : "";
 
-    const handleOpen = () => {
-        setDraft({
-            host: config?.host ?? "ssh.instabox.sh",
-            port: config?.port ?? 2222,
-            username: config?.username ?? guestUser ?? "",
-            secretKey: "",
-        });
+    // ###################################################
+    // Create Connection
+    // ###################################################
 
-        setOpen(true);
-    };
+    const handleCreate = async () => {
 
-    const handleSave = async () => {
-        const host = draft.host.trim();
-        const username = draft.username.trim();
-
-        if (!host || !username) {
-            toast.warning("Host and username are required");
-            return;
-        }
-
-        if (
-            !Number.isInteger(draft.port) ||
-            draft.port < 1 ||
-            draft.port > 65535
-        ) {
-            toast.warning("Invalid port number");
-            return;
-        }
+        if (busy) return;
 
         try {
-            await save({
+
+            await createConnection({
                 id: machineId,
                 kind,
-                create: !config,
-                body: {
-                    host,
-                    port: draft.port,
-                    username,
-                    ...(draft.secretKey.trim()
-                        ? { secretKey: draft.secretKey }
-                        : {}),
-                },
             }).unwrap();
 
-            setOpen(false);
+            setCreateOpen(false);
+            setReveal(false);
 
-            setDraft((previous) => ({
-                ...previous,
-                secretKey: "",
-            }));
+            await query.refetch();
 
-            toast.success("Configuration saved");
+            toast.success(
+                `${connectionType} token created successfully`
+            );
 
         } catch {
-            toast.error("Failed to save configuration");
+
+            toast.error(
+                `Failed to create ${connectionType} token`
+            );
+
+        }
+    };
+
+    // ###################################################
+    // Delete Connection
+    // ###################################################
+
+    const handleDelete = async () => {
+
+        if (busy) return;
+
+        try {
+
+            await deleteConnection({
+                id: machineId,
+                kind,
+            }).unwrap();
+
+            setDeleteOpen(false);
+            setReveal(false);
+
+            await query.refetch();
+
+            toast.success(
+                `${connectionType} configuration removed successfully`
+            );
+
+        } catch {
+
+            toast.error(
+                `Failed to revoke ${connectionType} token`
+            );
+
         }
     };
 
     return (
         <>
             <Panel
-                title={`${kind.toUpperCase()} Connection`}
+                title={`${connectionType} Connection`}
                 actions={
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={query.isLoading || query.isError}
-                        onClick={handleOpen}
-                    >
-                        {config ? (
-                            <Pencil className="size-3.5 text-primary" />
+                    <div className="flex items-center gap-1.5">
+
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-8"
+                            disabled={busy || query.isFetching}
+                            aria-label="Refresh configuration"
+                            onClick={() => {
+                                setReveal(false);
+                                void query.refetch();
+                            }}
+                        >
+                            <RefreshCw
+                                className={`size-3.5 ${
+                                    query.isFetching
+                                        ? "animate-spin"
+                                        : ""
+                                }`}
+                            />
+                        </Button>
+
+                        {config && !notConfigured ? (
+
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                className="
+                                    border-destructive/30
+                                    text-destructive
+                                    hover:bg-destructive/10
+                                    hover:text-destructive
+                                "
+                                disabled={busy || query.isFetching || hasError}
+                                onClick={() => setDeleteOpen(true)}
+                            >
+                                <Trash2 className="size-3.5" />
+                                Revoke Token
+                            </Button>
+
                         ) : (
-                            <Plus className="size-3.5 text-primary" />
+
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    busy ||
+                                    query.isFetching ||
+                                    hasError
+                                }
+                                onClick={() => setCreateOpen(true)}
+                            >
+                                <Plus className="size-3.5 text-primary" />
+                                Create Token
+                            </Button>
+
                         )}
 
-                        {config ? "Edit" : "Configure"}
-                    </Button>
+                    </div>
                 }
             >
-                {query.isError ? (
-                    <Failure retry={() => void query.refetch()} />
+
+                {hasError ? (
+
+                    <Failure
+                        retry={() => void query.refetch()}
+                    />
+
                 ) : query.isLoading ? (
-                    <p className="text-xs text-muted-foreground">
-                        Loading configuration...
-                    </p>
-                ) : config ? (
+
+                    <div className="
+                        flex min-h-32 items-center
+                        justify-center gap-2
+                    ">
+                        <Loader2 className="
+                            size-4 animate-spin
+                            text-muted-foreground
+                        " />
+
+                        <p className="text-xs text-muted-foreground">
+                            Loading configuration...
+                        </p>
+                    </div>
+
+                ) : config && !notConfigured ? (
+
                     <div className="space-y-3">
 
+                        {/* Connection Status */}
+
                         <div className="flex items-center gap-2">
+
                             <div className="
                                 flex size-8 items-center justify-center
                                 rounded-md bg-blue-50 text-blue-600
@@ -171,45 +260,66 @@ export default function MachineConnectionCard({
                                 <span className="size-2 rounded-full bg-current" />
                                 Configured
                             </span>
+
                         </div>
+
+                        {/* Connection Details */}
 
                         <dl className="grid grid-cols-2 gap-3 text-xs">
 
                             <dt className="text-muted-foreground">
                                 Host
                             </dt>
-                            <dd className="font-medium break-all">
+
+                            <dd className="break-all font-medium">
                                 {config.host}
                             </dd>
 
                             <dt className="text-muted-foreground">
                                 Port
                             </dt>
+
                             <dd className="font-mono">
                                 {config.port}
                             </dd>
 
                             <dt className="text-muted-foreground">
-                                Username
+                                Username / Token
                             </dt>
 
-                            <dd className="flex items-center gap-1">
-                                <span className="break-all">
-                                    {reveal ? config.username : "********"}
+                            <dd className="flex min-w-0 items-center gap-1">
+
+                                <span className="break-all font-mono">
+                                    {reveal
+                                        ? config.username
+                                        : "************"}
                                 </span>
 
                                 <Button
                                     size="icon"
                                     variant="ghost"
-                                    className="size-6"
-                                    aria-label="Toggle username visibility"
-                                    onClick={() => setReveal(!reveal)}
+                                    className="size-6 shrink-0"
+                                    aria-label={
+                                        reveal
+                                            ? "Hide token"
+                                            : "Show token"
+                                    }
+                                    onClick={() =>
+                                        setReveal((previous) => !previous)
+                                    }
                                 >
                                     {reveal
                                         ? <EyeOff className="size-3.5" />
-                                        : <Eye className="size-3.5" />
-                                    }
+                                        : <Eye className="size-3.5" />}
                                 </Button>
+
+                                {reveal && (
+                                    <AppCopyButton
+                                        value={config.username}
+                                        label={`${connectionType} username`}
+                                    />
+                                )}
+
                             </dd>
 
                             <dt className="text-muted-foreground">
@@ -224,11 +334,17 @@ export default function MachineConnectionCard({
 
                         </dl>
 
+                        {/* Connection Command */}
+
                         <div className="
                             flex items-center gap-2 rounded-md
                             border bg-muted/30 p-2
                         ">
-                            <code className="min-w-0 flex-1 break-all text-xs">
+
+                            <code className="
+                                min-w-0 flex-1
+                                break-all text-xs
+                            ">
                                 {command}
                             </code>
 
@@ -238,134 +354,213 @@ export default function MachineConnectionCard({
                                     label="Connection command"
                                 />
                             )}
+
                         </div>
 
                     </div>
+
                 ) : (
+
                     <div className="
-                        flex min-h-32 flex-col items-center
-                        justify-center gap-2
+                        flex min-h-36 flex-col items-center
+                        justify-center gap-2 text-center
                     ">
-                        <Icon className="size-6 text-muted-foreground" />
+
+                        <div className="
+                            flex size-10 items-center justify-center
+                            rounded-lg bg-muted
+                        ">
+                            <Icon className="size-5 text-muted-foreground" />
+                        </div>
 
                         <p className="text-sm font-medium">
                             Not configured
                         </p>
 
-                        <p className="text-xs text-muted-foreground">
-                            Configure your {kind.toUpperCase()} connection.
+                        <p className="
+                            max-w-64 text-xs text-muted-foreground
+                        ">
+                            Create a managed {connectionType} token
+                            to connect to this machine.
                         </p>
+
                     </div>
+
                 )}
+
             </Panel>
 
+            {/* Create Token Confirmation */}
+
             <Modal
-                title={`Configure ${kind.toUpperCase()}`}
-                open={open}
+                title={`Create ${connectionType} Token`}
+                open={createOpen}
                 onClose={() => {
-                    if (!saving) {
-                        setOpen(false);
-                        setDraft((previous) => ({
-                            ...previous,
-                            secretKey: "",
-                        }));
-                    }
+                    if (!creating) setCreateOpen(false);
                 }}
             >
-                <form
-                    className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void handleSave();
-                    }}
-                >
-                    <Field label="Host">
-                        <input
-                            required
-                            className={inputClass}
-                            value={draft.host}
-                            onChange={(event) =>
-                                setDraft({
-                                    ...draft,
-                                    host: event.target.value,
-                                })
-                            }
-                        />
-                    </Field>
 
-                    <Field label="Port">
-                        <input
-                            required
-                            type="number"
-                            min={1}
-                            max={65535}
-                            className={inputClass}
-                            value={draft.port}
-                            onChange={(event) =>
-                                setDraft({
-                                    ...draft,
-                                    port: Number(event.target.value),
-                                })
-                            }
-                        />
-                    </Field>
+                <div className="space-y-4">
 
-                    <Field label="Username">
-                        <input
-                            required
-                            className={inputClass}
-                            value={draft.username}
-                            onChange={(event) =>
-                                setDraft({
-                                    ...draft,
-                                    username: event.target.value,
-                                })
-                            }
-                        />
-                    </Field>
+                    <div className="
+                        flex items-start gap-3 rounded-md
+                        border bg-muted/30 p-3
+                    ">
 
-                    <Field label="Secret key (optional)">
-                        <textarea
-                            className="
-                                min-h-24 rounded-md border
-                                bg-background p-2 font-mono text-xs
-                            "
-                            value={draft.secretKey}
-                            onChange={(event) =>
-                                setDraft({
-                                    ...draft,
-                                    secretKey: event.target.value,
-                                })
-                            }
-                        />
-                    </Field>
+                        <ShieldCheck className="
+                            size-5 shrink-0 text-primary
+                        " />
 
-                    <p className="text-xs text-muted-foreground">
-                        Leave the secret key empty to preserve the existing key.
-                    </p>
+                        <div>
+
+                            <p className="text-sm font-semibold">
+                                Automatic token configuration
+                            </p>
+
+                            <p className="
+                                mt-1 text-xs text-muted-foreground
+                            ">
+                                A new {connectionType} token will be
+                                generated through Instabox and saved
+                                automatically in Cloud Manager.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div className="space-y-1.5">
+
+                        <p className="text-xs text-muted-foreground">
+                            Expected Token Name
+                        </p>
+
+                        <div className="
+                            rounded-md border bg-muted/30 p-2
+                        ">
+                            <code className="break-all text-xs">
+                                {tokenName}
+                            </code>
+                        </div>
+
+                    </div>
 
                     <div className="flex justify-end gap-2">
+
                         <Button
-                            type="button"
                             variant="outline"
-                            disabled={saving}
-                            onClick={() => {
-                                setOpen(false);
-                                setDraft((previous) => ({
-                                    ...previous,
-                                    secretKey: "",
-                                }));
-                            }}
+                            disabled={creating}
+                            onClick={() => setCreateOpen(false)}
                         >
                             Cancel
                         </Button>
 
-                        <Button type="submit" disabled={saving}>
-                            {saving ? "Saving..." : "Save Configuration"}
+                        <Button
+                            disabled={busy}
+                            onClick={() => void handleCreate()}
+                        >
+
+                            {creating ? (
+                                <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                                <Plus className="size-4" />
+                            )}
+
+                            {creating
+                                ? "Creating..."
+                                : "Create Token"}
+
                         </Button>
+
                     </div>
-                </form>
+
+                </div>
+
             </Modal>
+
+            {/* Revoke Token Confirmation */}
+
+            <Modal
+                title={`Revoke ${connectionType} Token`}
+                open={deleteOpen}
+                onClose={() => {
+                    if (!deleting) setDeleteOpen(false);
+                }}
+            >
+
+                <div className="space-y-4">
+
+                    <div className="
+                        flex items-start gap-3 rounded-md
+                        border border-destructive/20
+                        bg-destructive/5 p-3
+                    ">
+
+                        <AlertTriangle className="
+                            size-5 shrink-0 text-destructive
+                        " />
+
+                        <div>
+
+                            <p className="
+                                text-sm font-semibold text-destructive
+                            ">
+                                Revoke connection access
+                            </p>
+
+                            <p className="
+                                mt-1 text-xs text-muted-foreground
+                            ">
+                                The saved connection will be removed.
+                                Its managed token, if present, will be
+                                revoked in Instabox and retained in
+                                the token history.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                        Active connections using the revoked token
+                        may be disconnected. You can create a new
+                        token after removing this configuration.
+                    </p>
+
+                    <div className="flex justify-end gap-2">
+
+                        <Button
+                            variant="outline"
+                            disabled={deleting}
+                            onClick={() => setDeleteOpen(false)}
+                        >
+                            Cancel
+                        </Button>
+
+                        <Button
+                            variant="destructive"
+                            disabled={busy}
+                            onClick={() => void handleDelete()}
+                        >
+
+                            {deleting ? (
+                                <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                                <Trash2 className="size-4" />
+                            )}
+
+                            {deleting
+                                ? "Revoking..."
+                                : "Confirm Revocation"}
+
+                        </Button>
+
+                    </div>
+
+                </div>
+
+            </Modal>
+
         </>
     );
 }

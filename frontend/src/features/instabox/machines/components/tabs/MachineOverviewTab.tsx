@@ -1,7 +1,7 @@
 import type { Machine } from "../../types/machine.types";
 
 import MachineOverview from "../MachineOverview";
-import MachineConnectionCard from "./MachineConnectionCard";
+// import MachineConnectionCard from "./MachineConnectionCard";
 
 interface Props {
     machine: Machine;
@@ -16,7 +16,7 @@ export default function MachineOverviewTab({
 
             <MachineOverview machine={machine} />
 
-            <div className="grid gap-3 lg:grid-cols-2">
+            {/* <div className="grid gap-3 lg:grid-cols-2">
 
                 <MachineConnectionCard
                     machineId={machine.machineId}
@@ -30,7 +30,7 @@ export default function MachineOverviewTab({
                     guestUser={machine.guestUser}
                 />
 
-            </div>
+            </div> */}
 
         </div>
     );

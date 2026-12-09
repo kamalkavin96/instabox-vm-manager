@@ -735,7 +735,7 @@ export default function OracleCompartmentDetailsPage() {
                                                 null,
                                                 2,
                                             ),
-                                            "JSON",
+                                            "jsonb",
                                         )
                                     }
                                 >

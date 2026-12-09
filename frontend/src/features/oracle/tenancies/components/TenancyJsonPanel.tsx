@@ -71,7 +71,7 @@ export default function TenancyJsonPanel({
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                        void copyToClipboard(json, "JSON")
+                        void copyToClipboard(json, "jsonb")
                     }
                 >
                     <Copy className="size-4" />

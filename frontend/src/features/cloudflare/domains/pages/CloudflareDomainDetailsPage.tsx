@@ -120,7 +120,7 @@ export default function CloudflareDomainDetailsPage() {
     const detailsQuery =
         useGetCloudflareDomainDetailsQuery(params, {
 
-            skip: !valid || tab !== "json",
+            skip: !valid || tab !== "jsonb",
 
         });
 
@@ -443,7 +443,7 @@ export default function CloudflareDomainDetailsPage() {
 
                     </TabsTrigger>
 
-                    <TabsTrigger value="json">
+                    <TabsTrigger value="jsonb">
 
                         Raw JSON
 
@@ -792,7 +792,7 @@ export default function CloudflareDomainDetailsPage() {
 
                 </TabsContent>
 
-                <TabsContent value="json">
+                <TabsContent value="jsonb">
 
                     <Card>
 

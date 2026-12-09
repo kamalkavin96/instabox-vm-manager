@@ -132,7 +132,7 @@ export default function CloudflareMeshDetailsPage() {
             params,
 
             {
-                skip: !validParams || tab !== "json",
+                skip: !validParams || tab !== "jsonb",
             }
 
         );
@@ -359,7 +359,7 @@ export default function CloudflareMeshDetailsPage() {
 
                     </TabsTrigger>
 
-                    <TabsTrigger value="json">
+                    <TabsTrigger value="jsonb">
 
                         Raw JSON
 
@@ -647,7 +647,7 @@ export default function CloudflareMeshDetailsPage() {
 
                 </TabsContent>
 
-                <TabsContent value="json">
+                <TabsContent value="jsonb">
 
                     <MeshJsonPanel
                         title="Mesh Node Metadata"
