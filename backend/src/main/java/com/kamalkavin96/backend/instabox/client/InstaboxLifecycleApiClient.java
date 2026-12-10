@@ -3,7 +3,6 @@ package com.kamalkavin96.backend.instabox.client;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -17,19 +16,22 @@ import tools.jackson.databind.JsonNode;
 public class InstaboxLifecycleApiClient {
 
     private static final String MACHINES = "/machines";
+
     private static final String START = "/start";
     private static final String STOP = "/stop";
-    private static final String IDEMPOTENCY_KEY = "Idempotency-Key";
+    private static final String SUSPEND = "/suspend";
+    private static final String RESUME = "/resume";
+
+    private static final String IDEMPOTENCY_KEY =
+            "Idempotency-Key";
 
     private final RestClient instaboxRestClient;
 
     public InstaboxLifecycleApiClient(
-            @Qualifier("instaboxRestClient") RestClient instaboxRestClient) {
-        this.instaboxRestClient = instaboxRestClient;
-    }
+            @Qualifier("instaboxRestClient")
+            RestClient instaboxRestClient) {
 
-    private void setAuthorization(HttpHeaders headers, String apiKey) {
-        headers.setBearerAuth(apiKey);
+        this.instaboxRestClient = instaboxRestClient;
     }
 
     public JsonNode startMachine(
@@ -38,16 +40,12 @@ public class InstaboxLifecycleApiClient {
             String idempotencyKey,
             StartMachineRequest request) {
 
-        return instaboxRestClient.post()
-                .uri(MACHINES + "/{id}" + START, machineId)
-                .headers(headers -> {
-                    setAuthorization(headers, apiKey);
-                    headers.setContentType(MediaType.APPLICATION_JSON);
-                    headers.set(IDEMPOTENCY_KEY, idempotencyKey);
-                })
-                .body(request != null ? request : Map.of())
-                .retrieve()
-                .body(JsonNode.class);
+        return executeLifecycleOperation(
+                machineId,
+                apiKey,
+                idempotencyKey,
+                START,
+                request);
     }
 
     public JsonNode stopMachine(
@@ -56,33 +54,25 @@ public class InstaboxLifecycleApiClient {
             String idempotencyKey,
             StopMachineRequest request) {
 
-        return instaboxRestClient.post()
-                .uri(MACHINES + "/{id}" + STOP, machineId)
-                .headers(headers -> {
-                    setAuthorization(headers, apiKey);
-                    headers.setContentType(MediaType.APPLICATION_JSON);
-                    headers.set(IDEMPOTENCY_KEY, idempotencyKey);
-                })
-                .body(request != null ? request : Map.of())
-                .retrieve()
-                .body(JsonNode.class);
+        return executeLifecycleOperation(
+                machineId,
+                apiKey,
+                idempotencyKey,
+                STOP,
+                request);
     }
 
-    public JsonNode puaseMachine(
+    public JsonNode suspendMachine(
             String machineId,
             String apiKey,
             String idempotencyKey) {
 
-        return instaboxRestClient.post()
-                .uri(MACHINES + "/{id}/suspend", machineId)
-                .headers(headers -> {
-                    setAuthorization(headers, apiKey);
-                    headers.setContentType(MediaType.APPLICATION_JSON);
-                    headers.set(IDEMPOTENCY_KEY, idempotencyKey);
-                })
-                .body(Map.of())
-                .retrieve()
-                .body(JsonNode.class);
+        return executeLifecycleOperation(
+                machineId,
+                apiKey,
+                idempotencyKey,
+                SUSPEND,
+                Map.of());
     }
 
     public JsonNode resumeMachine(
@@ -90,16 +80,41 @@ public class InstaboxLifecycleApiClient {
             String apiKey,
             String idempotencyKey) {
 
+        return executeLifecycleOperation(
+                machineId,
+                apiKey,
+                idempotencyKey,
+                RESUME,
+                Map.of("vault", false));
+    }
+
+    /**
+     * Executes a machine lifecycle operation.
+     */
+    private JsonNode executeLifecycleOperation(
+            String machineId,
+            String apiKey,
+            String idempotencyKey,
+            String operation,
+            Object request) {
+
         return instaboxRestClient.post()
-                .uri(MACHINES + "/{id}/resumme", machineId)
+                .uri(
+                        MACHINES + "/{id}" + operation,
+                        machineId)
                 .headers(headers -> {
-                    setAuthorization(headers, apiKey);
-                    headers.setContentType(MediaType.APPLICATION_JSON);
-                    headers.set(IDEMPOTENCY_KEY, idempotencyKey);
+
+                    headers.setBearerAuth(apiKey);
+
+                    headers.setContentType(
+                            MediaType.APPLICATION_JSON);
+
+                    headers.set(
+                            IDEMPOTENCY_KEY,
+                            idempotencyKey);
                 })
-                .body(Map.of("vault", false))
+                .body(request != null ? request : Map.of())
                 .retrieve()
                 .body(JsonNode.class);
     }
-
 }

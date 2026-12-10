@@ -166,11 +166,10 @@ export default function MachineConnectionCard({
                             }}
                         >
                             <RefreshCw
-                                className={`size-3.5 ${
-                                    query.isFetching
+                                className={`size-3.5 ${query.isFetching
                                         ? "animate-spin"
                                         : ""
-                                }`}
+                                    }`}
                             />
                         </Button>
 
@@ -331,6 +330,26 @@ export default function MachineConnectionCard({
                                     ? "Configured"
                                     : "Not configured"}
                             </dd>
+
+                            <dt className="text-muted-foreground">
+                                Createdd At
+                            </dt>
+
+                            <dd className="font-mono">
+                                {config.createdAt
+                                    ? new Date(config.createdAt).toLocaleString("en-IN", {
+                                        timeZone: "Asia/Kolkata",
+                                        day: "2-digit",
+                                        month: "short",
+                                        year: "numeric",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                        second: "2-digit",
+                                        hour12: true
+                                    })
+                                    : "-"}
+                            </dd>
+                            
 
                         </dl>
 

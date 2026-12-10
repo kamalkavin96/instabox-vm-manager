@@ -8,19 +8,21 @@ export const awsNavigation = {
 
     id: "aws",
 
-    title: "Amazon Web Services",
+    title: "AWS",
 
     icon: Cloud,
 
     items: [
 
         {
+            id: "account",
             title: "Accounts",
             path: "/aws/accounts",
             icon: Users,
         },
 
         {
+            id: "dynamodb",
             title: "DynamoDB",
             path: "/aws/dynamodb",
             icon: Database,

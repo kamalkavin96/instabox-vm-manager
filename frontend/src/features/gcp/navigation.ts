@@ -12,7 +12,7 @@ export const gcpNavigation: NavigationGroup = {
 
     id: "gcp",
 
-    title: "Google Cloud",
+    title: "GCP",
 
     icon: Cloud,
 

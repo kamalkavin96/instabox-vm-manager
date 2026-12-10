@@ -1,11 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { useSearchParams } from "react-router-dom";
 
 import {
     Server,
     RefreshCw,
-    Search,
     AlertCircle,
     CirclePlay,
     CircleStop,
@@ -22,23 +21,40 @@ import { cn } from "@/lib/utils";
 
 import MachineTable from "../components/MachineTable";
 
-import { useGetMachinesQuery } from "../services/machineApi";
+import MachineFilters from
+    "../components/filters/MachineFilters";
 
-import { isMachineRunning } from "../utils/machine.utils";
+import MachineActiveFilters from
+    "../components/filters/MachineActiveFilters";
 
-import type { Machine } from "../types/machine.types";
+import {
+    useGetMachinesQuery,
+} from "../services/machineApi";
+
+import {
+    useMachineFilters,
+} from "../hooks/useMachineFilters";
+
+import {
+    normalizeMachineState,
+} from "../utils/machineFilter.utils";
+
+import type {
+    Machine,
+} from "../types/machine.types";
+
 
 const EMPTY_MACHINES: Machine[] = [];
 
+
 export default function MachinesPage() {
 
-    const [search, setSearch] = useState("");
+    const [searchParams, setSearchParams] =
+        useSearchParams();
 
-    const [searchParams, setSearchParams] = useSearchParams();
-
-    // Organization filter from URL
     const selectedOrganizationId =
         searchParams.get("organizationId");
+
 
     /* =====================================================
        API Query
@@ -51,21 +67,27 @@ export default function MachinesPage() {
         isError,
         refetch,
     } = useGetMachinesQuery(undefined, {
+
+        refetchOnMountOrArgChange: true,
+
         refetchOnFocus: true,
+
         refetchOnReconnect: true,
+
     });
 
-    // Safely handle invalid API responses.
+
     const machines = Array.isArray(data)
         ? data
         : EMPTY_MACHINES;
 
     const invalidResponse =
-        data !== undefined && !Array.isArray(data);
+        data !== undefined &&
+        !Array.isArray(data);
 
 
     /* =====================================================
-       Organization Filter
+       Organization Scope
     ===================================================== */
 
     const scopedMachines = useMemo(() => {
@@ -76,77 +98,131 @@ export default function MachinesPage() {
 
         return machines.filter(
             (machine) =>
-                machine.organizationId === selectedOrganizationId
+                machine.organizationId ===
+                selectedOrganizationId
         );
 
     }, [machines, selectedOrganizationId]);
 
 
     /* =====================================================
-       Machine Statistics
+       Machine Filters
+    ===================================================== */
+
+    const {
+        search,
+        setSearch,
+
+        filters,
+        definitions,
+
+        filteredMachines,
+
+        activeFilters,
+
+        toggleFilter,
+        removeFilter,
+        clearFilter,
+        clearAllFilters,
+    } = useMachineFilters(scopedMachines);
+
+
+    /* =====================================================
+       Statistics
     ===================================================== */
 
     const statistics = useMemo(() => {
 
-        return {
-
+        const result = {
             total: scopedMachines.length,
-
-            running: scopedMachines.filter(
-                (machine) =>
-                    isMachineRunning(machine.state)
-            ).length,
-
-            stopped: scopedMachines.filter(
-                (machine) =>
-                    machine.state?.toLowerCase() === "stopped"
-            ).length,
-
-            suspended: scopedMachines.filter(
-                (machine) =>
-                    ["suspended", "paused"].includes(
-                        machine.state?.toLowerCase() ?? ""
-                    )
-            ).length,
-
+            running: 0,
+            stopped: 0,
+            suspended: 0,
+            other: 0,
         };
+
+        scopedMachines.forEach((machine) => {
+
+            const state = normalizeMachineState(
+                machine.state
+            );
+
+            switch (state) {
+
+                case "running":
+                    result.running++;
+                    break;
+
+                case "stopped":
+                    result.stopped++;
+                    break;
+
+                case "suspended":
+                    result.suspended++;
+                    break;
+
+                default:
+                    result.other++;
+            }
+
+        });
+
+        return result;
 
     }, [scopedMachines]);
 
 
-    /* =====================================================
-       Search Filter
-    ===================================================== */
+    const statisticItems = [
 
-    const filteredMachines = useMemo(() => {
+        {
+            label: "Total",
+            value: statistics.total,
+            icon: Server,
+            state: null,
+            className: `
+                bg-blue-50 text-blue-700
+                dark:bg-blue-950/50
+                dark:text-blue-300
+            `,
+        },
 
-        const query = search.trim().toLowerCase();
+        {
+            label: "Running",
+            value: statistics.running,
+            icon: CirclePlay,
+            state: "running",
+            className: `
+                bg-emerald-50 text-emerald-700
+                dark:bg-emerald-950/50
+                dark:text-emerald-300
+            `,
+        },
 
-        if (!query) {
-            return scopedMachines;
-        }
+        {
+            label: "Stopped",
+            value: statistics.stopped,
+            icon: CircleStop,
+            state: "stopped",
+            className: `
+                bg-red-50 text-red-700
+                dark:bg-red-950/50
+                dark:text-red-300
+            `,
+        },
 
-        return scopedMachines.filter((machine) =>
+        {
+            label: "Suspended",
+            value: statistics.suspended,
+            icon: CirclePause,
+            state: "suspended",
+            className: `
+                bg-amber-50 text-amber-700
+                dark:bg-amber-950/50
+                dark:text-amber-300
+            `,
+        },
 
-            [
-                machine.id,
-                machine.name,
-                machine.machineId,
-                machine.state,
-                machine.desiredState,
-                machine.templateId,
-                machine.organizationId,
-            ].some((value) =>
-
-                String(value ?? "")
-                    .toLowerCase()
-                    .includes(query)
-
-            )
-
-        );
-
-    }, [scopedMachines, search]);
+    ];
 
 
     /* =====================================================
@@ -165,18 +241,15 @@ export default function MachinesPage() {
 
         });
 
+        clearFilter("organizationId");
     };
 
-    const clearSearch = () => {
-        setSearch("");
-    };
 
-    const clearAllFilters = () => {
+    const handleClearAllFilters = () => {
 
-        setSearch("");
+        clearAllFilters();
 
         clearOrganizationFilter();
-
     };
 
 
@@ -188,9 +261,7 @@ export default function MachinesPage() {
 
         <div className="min-w-0">
 
-            {/* =============================================
-                Page Header
-            ============================================= */}
+            {/* Page Header */}
 
             <AppPageHeader
 
@@ -207,88 +278,101 @@ export default function MachinesPage() {
 
                     <>
 
-                        {/* Total Machines */}
+                        {statisticItems.map((item) => {
 
-                        <div className="
-                            inline-flex items-center gap-1.5
-                            rounded-sm bg-blue-50 px-2 py-1
-                            text-blue-700
-                            dark:bg-blue-950/50
-                            dark:text-blue-300
-                        ">
+                            const Icon = item.icon;
 
-                            <Server className="size-3.5" />
+                            const active = item.state
+                                ? filters.state.includes(
+                                    item.state
+                                )
+                                : filters.state.length === 0;
 
-                            <span className="font-semibold">
-                                {isLoading ? "-" : statistics.total}
+                            return (
+
+                                <button
+                                    key={item.label}
+                                    type="button"
+                                    aria-pressed={active}
+                                    disabled={isLoading}
+                                    title={
+                                        item.state
+                                            ? `Filter ${item.label} machines`
+                                            : "Clear state filters"
+                                    }
+                                    onClick={() => {
+
+                                        if (item.state) {
+
+                                            toggleFilter(
+                                                "state",
+                                                item.state
+                                            );
+
+                                        } else {
+
+                                            clearFilter("state");
+                                        }
+                                    }}
+                                    className={cn(
+                                        "inline-flex items-center",
+                                        "gap-1.5 rounded-sm",
+                                        "px-2 py-1",
+                                        "transition-all",
+                                        "hover:opacity-80",
+                                        "focus-visible:outline-none",
+                                        "focus-visible:ring-2",
+                                        "focus-visible:ring-ring",
+
+                                        item.className,
+
+                                        active &&
+                                        "ring-1 ring-current"
+                                    )}
+                                >
+
+                                    <Icon className="size-3.5" />
+
+                                    <span className="font-semibold">
+
+                                        {isLoading
+                                            ? "-"
+                                            : item.value}
+
+                                    </span>
+
+                                    <span>
+
+                                        {item.label}
+
+                                    </span>
+
+                                </button>
+
+                            );
+
+                        })}
+
+                        {statistics.other > 0 && (
+
+                            <span className="
+                                inline-flex items-center
+                                gap-1.5 rounded-sm
+                                bg-muted px-2 py-1
+                                text-muted-foreground
+                            ">
+
+                                <span className="font-semibold">
+
+                                    {statistics.other}
+
+                                </span>
+
+                                Other
+
                             </span>
 
-                            <span>Total</span>
-
-                        </div>
-
-
-                        {/* Running Machines */}
-
-                        <div className="
-                            inline-flex items-center gap-1.5
-                            rounded-sm bg-emerald-50 px-2 py-1
-                            text-emerald-700
-                            dark:bg-emerald-950/50
-                            dark:text-emerald-300
-                        ">
-
-                            <CirclePlay className="size-3.5" />
-
-                            <span className="font-semibold">
-                                {isLoading ? "-" : statistics.running}
-                            </span>
-
-                            <span>Running</span>
-
-                        </div>
-
-
-                        {/* Stopped Machines */}
-
-                        <div className="
-                            inline-flex items-center gap-1.5
-                            rounded-sm bg-red-50 px-2 py-1
-                            text-red-700
-                            dark:bg-red-950/50
-                            dark:text-red-300
-                        ">
-
-                            <CircleStop className="size-3.5" />
-
-                            <span className="font-semibold">
-                                {isLoading ? "-" : statistics.stopped}
-                            </span>
-
-                            <span>Stopped</span>
-
-                        </div>
-
-
-                        {/* Suspended Machines */}
-
-                        <div className="
-                            inline-flex items-center gap-1.5
-                            rounded-sm bg-amber-50 px-2 py-1
-                            text-amber-700
-                            dark:bg-amber-950/50
-                            dark:text-amber-300
-                        ">
-
-                            <CirclePause className="size-3.5" />
-
-                            <span className="font-semibold">
-                                {isLoading ? "-" : statistics.suspended}
-                            </span>
-
-                            <span>Suspended</span>
-
-                        </div>
+                        )}
 
                     </>
 
@@ -304,8 +388,11 @@ export default function MachinesPage() {
 
                         <RefreshCw
                             className={cn(
-                                "size-4 text-blue-600 dark:text-blue-400",
-                                isFetching && "animate-spin"
+                                "size-4 text-blue-600",
+                                "dark:text-blue-400",
+
+                                isFetching &&
+                                "animate-spin"
                             )}
                         />
 
@@ -318,9 +405,7 @@ export default function MachinesPage() {
             />
 
 
-            {/* =============================================
-                Active Organization Filter
-            ============================================= */}
+            {/* Organization Scope */}
 
             {selectedOrganizationId && (
 
@@ -335,8 +420,6 @@ export default function MachinesPage() {
                         flex min-w-0 flex-wrap
                         items-center gap-3
                     ">
-
-                        {/* Organization Icon */}
 
                         <div className="
                             flex size-8 shrink-0
@@ -353,14 +436,10 @@ export default function MachinesPage() {
 
                         </div>
 
-
-                        {/* Organization Information */}
-
                         <div className="min-w-0">
 
                             <p className="
                                 text-xs font-semibold
-                                text-foreground
                             ">
 
                                 Organization Filter
@@ -368,8 +447,7 @@ export default function MachinesPage() {
                             </p>
 
                             <div className="
-                                flex min-w-0
-                                items-center gap-1
+                                flex min-w-0 items-center gap-1
                             ">
 
                                 <span
@@ -395,9 +473,6 @@ export default function MachinesPage() {
 
                         </div>
 
-
-                        {/* Organization Machine Count */}
-
                         <div className="
                             hidden items-center gap-1.5
                             border-l border-border pl-3
@@ -407,9 +482,13 @@ export default function MachinesPage() {
 
                             <Server className="size-3.5" />
 
-                            <span className="font-semibold text-foreground">
+                            <span className="
+                                font-semibold text-foreground
+                            ">
 
-                                {isLoading ? "-" : statistics.total}
+                                {isLoading
+                                    ? "-"
+                                    : statistics.total}
 
                             </span>
 
@@ -418,9 +497,6 @@ export default function MachinesPage() {
                         </div>
 
                     </div>
-
-
-                    {/* Clear Organization Filter */}
 
                     <Button
                         type="button"
@@ -441,129 +517,95 @@ export default function MachinesPage() {
             )}
 
 
-            {/* =============================================
-                Search Toolbar
-            ============================================= */}
+            {/* Filter Toolbar */}
 
-            <div className="
-                mb-4 flex flex-wrap items-center
-                justify-between gap-3
-            ">
+            <div className="mb-4 space-y-3">
 
-                <div className="
-                    flex w-full flex-wrap
-                    items-center gap-2 sm:w-auto
-                ">
+                <MachineFilters
 
-                    {/* Search Input */}
+                    search={search}
 
-                    <div className="
-                        relative w-full
-                        sm:w-80
-                    ">
+                    onSearchChange={setSearch}
 
-                        <Search className="
-                            absolute left-3 top-1/2
-                            size-4 -translate-y-1/2
-                            text-blue-600
-                            dark:text-blue-400
-                        " />
+                    filters={filters}
 
-                        <input
-                            type="text"
-                            aria-label="Search machines"
-                            placeholder="Search machines..."
-                            value={search}
-                            onChange={(event) =>
-                                setSearch(event.target.value)
-                            }
-                            className="
-                                h-9 w-full rounded-md
-                                border border-input bg-background
-                                pl-9 pr-9 text-sm
-                                outline-none transition-colors
-                                focus:border-primary
-                                focus:ring-2 focus:ring-primary/20
-                            "
-                        />
-
-                        {search && (
-
-                            <button
-                                type="button"
-                                aria-label="Clear search"
-                                onClick={clearSearch}
-                                className="
-                                    absolute right-3 top-1/2
-                                    -translate-y-1/2
-                                    text-muted-foreground
-                                    hover:text-foreground
-                                "
-                            >
-
-                                <X className="size-4" />
-
-                            </button>
-
-                        )}
-
-                    </div>
-
-
-                    {/* Clear All Filters */}
-
-                    {(search || selectedOrganizationId) && (
-
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={clearAllFilters}
-                            className="text-muted-foreground"
-                        >
-
-                            Clear All
-
-                        </Button>
-
+                    definitions={definitions.filter(
+                        (definition) =>
+                            !selectedOrganizationId ||
+                            definition.key !== "organizationId"
                     )}
 
-                </div>
+                    onToggleFilter={toggleFilter}
+
+                    onClearFilter={clearFilter}
+
+                    onClearAll={handleClearAllFilters}
+
+                />
+
+
+                {/* Active Filter Chips */}
+
+                <MachineActiveFilters
+
+                    filters={activeFilters}
+
+                    onRemove={removeFilter}
+
+                />
 
 
                 {/* Result Count */}
 
                 <div className="
-                    flex flex-wrap items-center gap-1
+                    flex flex-wrap items-center
+                    justify-between gap-2
                     text-xs text-muted-foreground
                 ">
 
-                    Showing
-
-                    <span className="
-                        font-semibold text-blue-600
-                        dark:text-blue-400
+                    <div className="
+                        flex flex-wrap items-center gap-1
                     ">
 
-                        {isLoading ? "-" : filteredMachines.length}
+                        Showing
 
-                    </span>
+                        <span className="
+                            font-semibold text-primary
+                        ">
 
-                    of
+                            {isLoading
+                                ? "-"
+                                : filteredMachines.length}
 
-                    <span className="font-semibold text-foreground">
+                        </span>
 
-                        {isLoading ? "-" : statistics.total}
+                        of
 
-                    </span>
+                        <span className="
+                            font-semibold text-foreground
+                        ">
 
-                    machines
+                            {isLoading
+                                ? "-"
+                                : statistics.total}
 
-                    {selectedOrganizationId && (
+                        </span>
 
-                        <span className="text-muted-foreground">
+                        machines
 
-                            in selected organization
+                    </div>
+
+                    {isFetching && !isLoading && (
+
+                        <span className="
+                            flex items-center gap-1.5
+                        ">
+
+                            <RefreshCw className="
+                                size-3 animate-spin
+                            " />
+
+                            Refreshing...
 
                         </span>
 
@@ -574,9 +616,7 @@ export default function MachinesPage() {
             </div>
 
 
-            {/* =============================================
-                Error State
-            ============================================= */}
+            {/* Error State */}
 
             {(isError || invalidResponse) && (
 
@@ -604,7 +644,9 @@ export default function MachinesPage() {
 
                         </p>
 
-                        <p className="text-xs text-muted-foreground">
+                        <p className="
+                            text-xs text-muted-foreground
+                        ">
 
                             {invalidResponse
 
@@ -633,16 +675,17 @@ export default function MachinesPage() {
             )}
 
 
-            {/* =============================================
-                Machine Table
-            ============================================= */}
+            {/* Machine Table */}
 
             {(!(isError || invalidResponse) ||
                 machines.length > 0) && (
 
                 <MachineTable
+
                     machines={filteredMachines}
+
                     loading={isLoading}
+
                 />
 
             )}
@@ -650,5 +693,4 @@ export default function MachinesPage() {
         </div>
 
     );
-
 }

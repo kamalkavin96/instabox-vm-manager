@@ -1,52 +1,154 @@
 import {
+    lazy,
+    Suspense,
+} from "react";
+
+import {
     Building2,
-    Server,
-    CalendarDays,
-    Clock3,
     ArrowLeft,
-    ArrowRight,
-    RefreshCw,
     AlertCircle,
+    Loader2,
 } from "lucide-react";
 
 import {
     Link,
     useParams,
-    useNavigate,
+    useSearchParams,
 } from "react-router-dom";
 
 import AppPageHeader from "@/components/common/AppPageHeader";
 
-import AppCopyButton from "@/components/common/AppCopyButton";
-
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { cn } from "@/lib/utils";
+import OrganizationDetailsHeader from
+    "../components/OrganizationDetailsHeader";
 
-import OrganizationRenameForm from
-    "../components/OrganizationRenameForm";
-
-import OrganizationSyncForm from
-    "../components/OrganizationSyncForm";
-
-import OrganizationDeleteForm from
-    "../components/OrganizationDeleteForm";
+import OrganizationDetailsTabs from
+    "../components/OrganizationDetailsTabs";
 
 import {
     useGetOrganizationsQuery,
 } from "../services/organizationApi";
 
 import {
-    getOrganizationAccent,
-    formatOrganizationDate,
-} from "../utils/organization.utils";
+    ORGANIZATION_LIST_PATH,
+    DEFAULT_ORGANIZATION_TAB,
+    isOrganizationTab,
+} from "../constants/organizationWorkspace.constants";
+
+import type {
+    OrganizationTabId,
+} from "../types/organizationWorkspace.types";
+
+
+// Lazy-loaded workspace tabs
+
+const OrganizationOverviewTab = lazy(
+    () => import("../tabs/OrganizationOverviewTab")
+);
+
+const OrganizationMachinesTab = lazy(
+    () => import("../tabs/OrganizationMachinesTab")
+);
+
+const OrganizationSecretsTab = lazy(
+    () => import("../tabs/OrganizationSecretsTab")
+);
+
+const OrganizationUsageTab = lazy(
+    () => import("../tabs/OrganizationUsageTab")
+);
+
+const OrganizationActivityTab = lazy(
+    () => import("../tabs/OrganizationActivityTab")
+);
+
+const OrganizationSettingsTab = lazy(
+    () => import("../tabs/OrganizationSettingsTab")
+);
+
+
+// Tab component registry
+
+const ORGANIZATION_TAB_COMPONENTS = {
+    overview: OrganizationOverviewTab,
+    machines: OrganizationMachinesTab,
+    secrets: OrganizationSecretsTab,
+    usage: OrganizationUsageTab,
+    activity: OrganizationActivityTab,
+    settings: OrganizationSettingsTab,
+} satisfies Record<OrganizationTabId, unknown>;
+
+
+// Page loading
+
+function OrganizationPageLoading() {
+
+    return (
+        <div className="space-y-4">
+
+            <Skeleton className="h-16 w-full" />
+
+            <Skeleton className="h-12 w-full" />
+
+            <div className="
+                grid grid-cols-1 gap-3
+                sm:grid-cols-3
+            ">
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+            </div>
+
+            <Skeleton className="h-64 w-full" />
+
+        </div>
+    );
+}
+
+
+// Tab loading
+
+function OrganizationTabLoading() {
+
+    return (
+        <div className="
+            flex min-h-64 flex-col
+            items-center justify-center gap-3
+        ">
+            <Loader2 className="
+                size-7 animate-spin text-primary
+            " />
+
+            <span className="
+                text-sm text-muted-foreground
+            ">
+                Loading workspace...
+            </span>
+        </div>
+    );
+}
+
+
+// Main workspace
 
 export default function OrganizationDetailsPage() {
 
     const { id } = useParams<{ id: string }>();
 
-    const navigate = useNavigate();
+    const [searchParams, setSearchParams] =
+        useSearchParams();
+
+    const requestedTab = searchParams.get("tab");
+
+    const activeTab: OrganizationTabId =
+        isOrganizationTab(requestedTab)
+            ? requestedTab
+            : DEFAULT_ORGANIZATION_TAB;
+
+
+    // Organization query
 
     const {
         data: organizations = [],
@@ -55,47 +157,57 @@ export default function OrganizationDetailsPage() {
         isError,
         refetch,
     } = useGetOrganizationsQuery(undefined, {
-
+        refetchOnMountOrArgChange: true,
         refetchOnFocus: true,
-
         refetchOnReconnect: true,
-
     });
+
+
+    // Resolve current organization
 
     const organization = organizations.find(
         (item) => String(item.id) === id
     );
 
-    // Loading State
 
-    if (isLoading) {
+    // Change tab
 
-        return (
+    const handleTabChange = (
+        tab: OrganizationTabId
+    ) => {
 
-            <div className="space-y-5">
+        setSearchParams((previous) => {
 
-                <Skeleton className="h-16 w-full" />
+            const next = new URLSearchParams(previous);
 
-                <Skeleton className="h-32 w-full" />
+            if (tab === DEFAULT_ORGANIZATION_TAB) {
 
-                <Skeleton className="h-40 w-full" />
+                next.delete("tab");
 
-                <Skeleton className="h-40 w-full" />
+            } else {
 
-            </div>
+                next.set("tab", tab);
+            }
 
-        );
+            return next;
+        });
+    };
 
+
+    // Loading state
+
+    if (isLoading || (isFetching && !organization)) {
+
+        return <OrganizationPageLoading />;
     }
 
-    // Error State
+
+    // Error state
 
     if (isError && !organization) {
 
         return (
-
             <>
-
                 <AppPageHeader
                     title="Organization"
                     icon={<Building2 className="size-6" />}
@@ -106,13 +218,12 @@ export default function OrganizationDetailsPage() {
                     items-center justify-center gap-4
                     rounded-md border border-border
                 ">
-
-                    <AlertCircle className="size-8 text-destructive" />
+                    <AlertCircle className="
+                        size-8 text-destructive
+                    " />
 
                     <h2 className="font-semibold">
-
                         Failed to load organization
-
                     </h2>
 
                     <Button
@@ -120,27 +231,20 @@ export default function OrganizationDetailsPage() {
                         disabled={isFetching}
                         onClick={() => void refetch()}
                     >
-
                         Retry
-
                     </Button>
-
                 </div>
-
             </>
-
         );
-
     }
 
-    // Not Found State
+
+    // Not found state
 
     if (!organization) {
 
         return (
-
             <>
-
                 <AppPageHeader
                     title="Organization Not Found"
                     icon={<Building2 className="size-6" />}
@@ -151,336 +255,94 @@ export default function OrganizationDetailsPage() {
                     items-center justify-center gap-4
                     rounded-md border border-border
                 ">
-
                     <Building2 className="
                         size-10 text-muted-foreground
                     " />
 
-                    <p className="text-sm text-muted-foreground">
-
+                    <p className="
+                        text-sm text-muted-foreground
+                    ">
                         The requested organization does not exist.
-
                     </p>
 
                     <Button
                         variant="outline"
-                        onClick={() =>
-                            navigate("/instabox/organizations")
-                        }
+                        asChild
                     >
-
-                        <ArrowLeft className="size-4" />
-
-                        Back to Organizations
-
-                    </Button>
-
-                </div>
-
-            </>
-
-        );
-
-    }
-
-    const overviewItems = [
-
-        {
-            label: "Virtual Machines",
-            value: organization.machineCount ?? 0,
-            icon: Server,
-        },
-
-        {
-            label: "Created",
-            value: formatOrganizationDate(
-                organization.createdAt
-            ),
-            icon: CalendarDays,
-        },
-
-        {
-            label: "Last Updated",
-            value: formatOrganizationDate(
-                organization.updatedAt
-            ),
-            icon: Clock3,
-        },
-
-    ];
-
-    return (
-
-        <>
-
-            <AppPageHeader
-
-                title={organization.organizationName}
-
-                breadcrumb={
-
-                    <div className="flex items-center gap-2">
-
-                        <Link
-                            to="/instabox/organizations"
-                            className="hover:underline"
-                        >
-
-                            Organizations
-
-                        </Link>
-
-                        <span>/</span>
-
-                        <span className="text-foreground">
-
-                            {organization.organizationName}
-
-                        </span>
-
-                    </div>
-
-                }
-
-                icon={
-
-                    <div
-                        className={cn(
-                            "flex size-10 items-center",
-                            "justify-center rounded-md border",
-                            getOrganizationAccent(organization.id)
-                        )}
-                    >
-
-                        <Building2 className="size-5" />
-
-                    </div>
-
-                }
-
-                metadata={
-
-                    <div className="flex items-center gap-1">
-
-                        <span className="
-                            select-text font-mono
-                            text-xs text-muted-foreground
-                        ">
-
-                            {organization.organizationId}
-
-                        </span>
-
-                        <AppCopyButton
-                            value={organization.organizationId}
-                            label="Organization ID"
-                        />
-
-                    </div>
-
-                }
-
-                actions={
-
-                    <>
-
-                        <Button
-                            variant="outline"
-                            onClick={() =>
-                                navigate("/instabox/organizations")
-                            }
-                        >
+                        <Link to={ORGANIZATION_LIST_PATH}>
 
                             <ArrowLeft className="size-4" />
 
-                            Back
+                            Back to Organizations
 
-                        </Button>
+                        </Link>
+                    </Button>
+                </div>
+            </>
+        );
+    }
 
-                        <Button
-                            variant="outline"
-                            disabled={isFetching}
-                            onClick={() => void refetch()}
-                        >
 
-                            <RefreshCw
-                                className={cn(
-                                    "size-4",
-                                    isFetching && "animate-spin"
-                                )}
-                            />
+    // Resolve selected tab
 
-                            Refresh
+    const ActiveTabComponent =
+        ORGANIZATION_TAB_COMPONENTS[activeTab];
 
-                        </Button>
 
-                    </>
+    return (
+        <div className="
+            flex min-h-0 min-w-0
+            flex-col
+        ">
 
-                }
+            {/* Workspace Header */}
 
+            <OrganizationDetailsHeader
+                organization={organization}
+                fetching={isFetching}
+                onRefresh={() => void refetch()}
             />
 
-            <div className="space-y-5">
 
-                {/* Organization Overview */}
+            {/* Workspace Navigation */}
 
-                <section className="
-                    rounded-md border border-border
-                    bg-card
+            <OrganizationDetailsTabs
+                activeTab={activeTab}
+                onTabChange={handleTabChange}
+            />
+
+
+            {/* Refresh Error */}
+
+            {isError && (
+                <div className="
+                    mt-3 flex items-center gap-2
+                    rounded-md border border-destructive/30
+                    bg-destructive/5 p-3
+                    text-xs text-destructive
                 ">
+                    <AlertCircle className="size-4 shrink-0" />
 
-                    <div className="border-b border-border p-5">
+                    Failed to refresh organization information.
+                </div>
+            )}
 
-                        <h2 className="text-base font-semibold">
 
-                            Organization Overview
+            {/* Workspace Content */}
 
-                        </h2>
+            <div className="min-w-0 flex-1 py-4">
 
-                        <p className="mt-1 text-xs text-muted-foreground">
-
-                            Workspace information and resource summary.
-
-                        </p>
-
-                    </div>
-
-                    <div className="
-                        grid grid-cols-1
-                        divide-y divide-border
-                        sm:grid-cols-3
-                        sm:divide-x sm:divide-y-0
-                    ">
-
-                        {overviewItems.map((item) => {
-
-                            const Icon = item.icon;
-
-                            return (
-
-                                <div
-                                    key={item.label}
-                                    className="space-y-2 p-5"
-                                >
-
-                                    <div className="
-                                        flex items-center gap-2
-                                        text-xs text-muted-foreground
-                                    ">
-
-                                        <Icon className="size-4" />
-
-                                        {item.label}
-
-                                    </div>
-
-                                    <div className="
-                                        text-lg font-semibold
-                                        text-foreground
-                                    ">
-
-                                        {item.value}
-
-                                    </div>
-
-                                </div>
-
-                            );
-
-                        })}
-
-                    </div>
-
-                </section>
-
-                {/* Organization Machines */}
-
-                <section className="
-                    flex flex-wrap items-center
-                    justify-between gap-4
-                    rounded-md border border-border
-                    bg-card p-5
-                ">
-
-                    <div className="flex items-center gap-3">
-
-                        <div className="
-                            flex size-10 items-center
-                            justify-center rounded-md
-                            bg-primary/10 text-primary
-                        ">
-
-                            <Server className="size-5" />
-
-                        </div>
-
-                        <div>
-
-                            <h2 className="font-semibold">
-
-                                Organization Machines
-
-                            </h2>
-
-                            <p className="
-                                mt-1 text-xs text-muted-foreground
-                            ">
-
-                                {organization.machineCount ?? 0}
-                                {" "}synced virtual machines
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    <Button
-                        variant="outline"
-                        onClick={() =>
-
-                            navigate(
-                                `/instabox/machines?organizationId=${encodeURIComponent(
-                                    organization.organizationId
-                                )}`
-                            )
-
-                        }
-                    >
-
-                        View Machines
-
-                        <ArrowRight className="size-4" />
-
-                    </Button>
-
-                </section>
-
-                {/* Rename Organization */}
-
-                <OrganizationRenameForm
-                    key={`${organization.organizationId}:${organization.organizationName}`}
-                    organization={organization}
-                />
-
-                {/* Synchronize Machines */}
-
-                <OrganizationSyncForm
-                    key={organization.id}
-                    organizationId={organization.id}
-                />
-
-                {/* Delete Organization */}
-
-                <OrganizationDeleteForm
-                    key={`${organization.id}:${organization.organizationName}`}
-                    organization={organization}
-                />
+                <Suspense
+                    fallback={<OrganizationTabLoading />}
+                >
+                    <ActiveTabComponent
+                        key={`${organization.id}:${activeTab}`}
+                        organization={organization}
+                    />
+                </Suspense>
 
             </div>
 
-        </>
-
+        </div>
     );
-
 }

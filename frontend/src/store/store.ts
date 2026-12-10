@@ -7,6 +7,10 @@ import layoutReducer from "./slices/layoutSlice";
 import fileManagerReducer from
     "@/features/instabox/filemanager/store/fileManagerSlice";
 
+import aivenReducer from
+    "@/features/aiven/store/aivenSlice";
+
+
 export const store = configureStore({
 
     reducer: {
@@ -16,14 +20,22 @@ export const store = configureStore({
         layout: layoutReducer,
 
         fileManager: fileManagerReducer,
+
+        aiven: aivenReducer,
+
     },
 
     middleware: (getDefaultMiddleware) =>
 
         getDefaultMiddleware()
             .concat(baseApi.middleware),
+
 });
 
-export type RootState = ReturnType<typeof store.getState>;
 
-export type AppDispatch = typeof store.dispatch;
+export type RootState =
+    ReturnType<typeof store.getState>;
+
+
+export type AppDispatch =
+    typeof store.dispatch;

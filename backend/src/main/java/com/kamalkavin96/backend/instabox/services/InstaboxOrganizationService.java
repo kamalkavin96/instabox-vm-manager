@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -231,20 +233,83 @@ public class InstaboxOrganizationService {
          *
          * @return complete updated organization list
          */
-        @Transactional
+        // @Transactional
+        // public List<InstaboxOrginizationResponse> syncAllOrganizations() {
+
+        // List<InstaboxOrganizationEntity> organizations =
+        // instaboxOrganizationRepository.findAll();
+
+        // log.info(
+        // "Starting synchronization for {} organizations",
+        // organizations.size());
+
+        // organizations.parallelStream().forEach(this::syncOrganizationInternal);
+
+        // log.info("All organizations synchronized successfully");
+
+        // return getAllOrginizations();
+        // }
+
         public List<InstaboxOrginizationResponse> syncAllOrganizations() {
+
+                long totalStart = System.nanoTime();
 
                 List<InstaboxOrganizationEntity> organizations = instaboxOrganizationRepository.findAll();
 
                 log.info(
-                                "Starting synchronization for {} organizations",
-                                organizations.size());
+                                "Loaded {} organizations in {} ms",
+                                organizations.size(),
+                                elapsedMillis(totalStart));
 
-                organizations.forEach(this::syncOrganizationInternal);
+                long syncStart = System.nanoTime();
 
-                log.info("All organizations synchronized successfully");
+                try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 
-                return getAllOrginizations();
+                        var tasks = organizations.stream()
+                                        .map(organization -> CompletableFuture.runAsync(() -> {
+
+                                                long start = System.nanoTime();
+
+                                                try {
+
+                                                        syncOrganizationInternal(organization);
+
+                                                } finally {
+
+                                                        log.info(
+                                                                        "Organization {} sync took {} ms",
+                                                                        organization.getOrganizationId(),
+                                                                        elapsedMillis(start));
+                                                }
+
+                                        }, executor))
+                                        .toArray(CompletableFuture[]::new);
+
+                        CompletableFuture.allOf(tasks).join();
+                }
+
+                log.info(
+                                "Parallel synchronization completed in {} ms",
+                                elapsedMillis(syncStart));
+
+                long fetchStart = System.nanoTime();
+
+                var response = getAllOrginizations();
+
+                log.info(
+                                "Final database retrieval took {} ms",
+                                elapsedMillis(fetchStart));
+
+                log.info(
+                                "Total synchronization took {} ms",
+                                elapsedMillis(totalStart));
+
+                return response;
+        }
+
+        private long elapsedMillis(long start) {
+
+                return (System.nanoTime() - start) / 1_000_000;
         }
 
         /**

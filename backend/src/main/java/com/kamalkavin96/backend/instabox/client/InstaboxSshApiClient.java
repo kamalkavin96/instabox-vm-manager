@@ -54,6 +54,7 @@ public class InstaboxSshApiClient {
         request.setName(machineName + "-ssh-cloud-manager");
         request.setNoExpiry(true);
         request.setTtlSeconds(null);
+        request.setBackground(false);
         return issueSshToken(machineId, apiKey, request);
     }
 
@@ -64,6 +65,7 @@ public class InstaboxSshApiClient {
         request.setName(machineName + "-sftp-cloud-manager");
         request.setNoExpiry(true);
         request.setTtlSeconds(null);
+        request.setBackground(false);
         return issueSshToken(machineId, apiKey, request);
     }
 

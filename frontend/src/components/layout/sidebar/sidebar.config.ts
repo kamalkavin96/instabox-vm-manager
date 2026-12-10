@@ -1,25 +1,15 @@
-import {
-    instaboxNavigation,
-} from "@/features/instabox/instabox.navigation";
+import type { NavigationGroup } from "./sidebar.types";
 
-import {
-    cloudflareNavigation,
-} from "@/features/cloudflare/cloudflare.navigation";
-
-import {
-    huggingfaceNavigation,
-} from "@/features/huggingface/huggingface.navigation";
-
+import { instaboxNavigation } from "@/features/instabox/instabox.navigation";
+import { cloudflareNavigation } from "@/features/cloudflare/cloudflare.navigation";
+import { huggingfaceNavigation } from "@/features/huggingface/huggingface.navigation";
 import { oracleNavigation } from "@/features/oracle/oracle.navigation";
-
-import { tailscaleNavigation }
-    from "@/features/tailscale/navigation";
-
+import { tailscaleNavigation } from "@/features/tailscale/navigation";
 import { gcpNavigation } from "@/features/gcp";
-
 import { awsNavigation } from "@/features/aws";
+import { aivenNavigation } from "@/features/aiven/aiven.navigation";
 
-export const navigationGroups = [
+export const navigationGroups: NavigationGroup[] = [
     instaboxNavigation,
     cloudflareNavigation,
     huggingfaceNavigation,
@@ -27,4 +17,5 @@ export const navigationGroups = [
     tailscaleNavigation,
     gcpNavigation,
     awsNavigation,
+    aivenNavigation,
 ];

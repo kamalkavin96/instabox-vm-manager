@@ -1,8 +1,9 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 
 import {
     Routes,
     Route,
+    type RouteObject,
 } from "react-router-dom";
 
 import { Loader2 } from "lucide-react";
@@ -10,80 +11,57 @@ import { Loader2 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import AppPageHeader from "@/components/common/AppPageHeader";
 
-// Dashboard
-import DashboardPage from "@/features/dashboard/pages/DashboardPage";
-
-// Instabox
-import MachinesPage from "@/features/instabox/machines/pages/MachinesPage";
-import MachineDetailsPage from "@/features/instabox/machines/pages/MachineDetailsPage";
+import { navigationGroups } from
+    "@/components/layout/sidebar/sidebar.config";
 
 import { organizationRoutes } from "@/features/instabox/organizations";
-import { PortsPage } from "@/features/instabox/ports";
-import { DockerPage } from "@/features/instabox/docker";
-
-// File Manager
-import FileManagerPage from "@/features/instabox/filemanager/pages/FileManagerPage";
-
-// Cloudflare
 import { cloudflareRoutes } from "@/features/cloudflare/routes";
 
-// Hugging Face
 import { huggingFaceAccountRoutes } from "@/features/huggingface/accounts";
 import { huggingFaceSpaceRoutes } from "@/features/huggingface/spaces";
 import { huggingFaceBucketRoutes } from "@/features/huggingface/buckets";
 
-// Cloud Providers
 import { oracleRoutes } from "@/features/oracle";
 import { tailscaleRoutes } from "@/features/tailscale";
 import { gcpRoutes } from "@/features/gcp";
 import { awsRoutes } from "@/features/aws";
-
-// Settings
-import SettingsPage from "@/features/settings/pages/SettingsPage";
-
-// Navigation
-import {
-    navigationGroups,
-} from "@/components/layout/sidebar/sidebar.config";
+import { aivenRoutes } from "@/features/aiven";
 
 
-/* =========================================================
-   Placeholder Page
-========================================================= */
+// Lazy-loaded pages
 
-interface PlaceholderPageProps {
-    title: string;
-    provider: string;
-}
+const DashboardPage = lazy(
+    () => import("@/features/dashboard/pages/DashboardPage")
+);
 
-function PlaceholderPage({
-    title,
-    provider,
-}: Readonly<PlaceholderPageProps>) {
+const MachinesPage = lazy(
+    () => import("@/features/instabox/machines/pages/MachinesPage")
+);
 
-    return (
-        <>
-            <AppPageHeader
-                title={title}
-                subtitle={`Manage ${title.toLowerCase()}`}
-                breadcrumb={`${provider} / ${title}`}
-            />
+const MachineDetailsPage = lazy(
+    () => import("@/features/instabox/machines/pages/MachineDetailsPage")
+);
 
-            <div className="
-                flex min-h-72 items-center justify-center
-                rounded-md border border-dashed
-                text-muted-foreground
-            ">
-                Feature coming soon
-            </div>
-        </>
-    );
-}
+const FileManagerPage = lazy(
+    () => import("@/features/instabox/filemanager/pages/FileManagerPage")
+);
+
+const PortsPage = lazy(
+    () => import("@/features/instabox/ports")
+        .then((module) => ({ default: module.PortsPage }))
+);
+
+const DockerPage = lazy(
+    () => import("@/features/instabox/docker")
+        .then((module) => ({ default: module.DockerPage }))
+);
+
+const SettingsPage = lazy(
+    () => import("@/features/settings/pages/SettingsPage")
+);
 
 
-/* =========================================================
-   Page Loading
-========================================================= */
+// Shared page states
 
 function PageLoading() {
 
@@ -105,11 +83,74 @@ function PageLoading() {
 }
 
 
-/* =========================================================
-   Provider Routes
-========================================================= */
+function PlaceholderPage({
+    title,
+    provider,
+}: Readonly<{
+    title: string;
+    provider: string;
+}>) {
 
-const providerRoutes = [
+    return (
+        <>
+            <AppPageHeader
+                title={title}
+                subtitle={`Manage ${title.toLowerCase()}`}
+                breadcrumb={`${provider} / ${title}`}
+            />
+
+            <div className="
+                flex min-h-72 items-center justify-center
+                rounded-md border border-dashed
+                text-muted-foreground
+            ">
+                Feature coming soon
+            </div>
+        </>
+    );
+}
+
+
+function NotFoundPage() {
+
+    return (
+        <AppPageHeader
+            title="Page Not Found"
+            subtitle="The requested page does not exist."
+        />
+    );
+}
+
+
+// Route configuration
+
+const applicationRoutes: RouteObject[] = [
+
+    {
+        index: true,
+        element: <DashboardPage />,
+    },
+    {
+        path: "instabox/machines",
+        element: <MachinesPage />,
+    },
+    {
+        path: "instabox/machines/:machineId",
+        element: <MachineDetailsPage />,
+    },
+    {
+        path: "instabox/ports",
+        element: <PortsPage />,
+    },
+    {
+        path: "instabox/docker",
+        element: <DockerPage />,
+    },
+    {
+        path: "instabox/sftp",
+        element: <FileManagerPage />,
+    },
+
     ...organizationRoutes,
 
     ...cloudflareRoutes,
@@ -119,201 +160,124 @@ const providerRoutes = [
     ...huggingFaceBucketRoutes,
 
     ...oracleRoutes,
+
     ...tailscaleRoutes,
+
     ...gcpRoutes,
+
     ...awsRoutes,
+
+    ...aivenRoutes,
+
+    {
+        path: "settings",
+        element: <SettingsPage />,
+    },
+
 ];
 
 
-/* =========================================================
-   Path Normalization
-========================================================= */
+function normalizePath(path: string): string {
 
-function normalizeRoutePath(path: string): string {
-
-    return `/${path.replace(/^\/+|\/+$/g, "")}`;
-
+    return path.replace(/^\/+|\/+$/g, "");
 }
 
 
-/* =========================================================
-   Implemented Routes
-========================================================= */
+const implementedPaths = new Set(
+    applicationRoutes.flatMap((route) =>
 
-const implementedPaths = new Set<string>([
+        typeof route.path === "string"
+            ? [normalizePath(route.path)]
+            : route.index
+                ? [""]
+                : []
 
-    "/",
-
-    // Instabox
-    "/instabox/machines",
-    "/instabox/machines/:machineId",
-    "/instabox/ports",
-    "/instabox/docker",
-    "/instabox/sftp",
-
-    // Settings
-    "/settings",
-
-    // Automatically register all provider routes
-    ...providerRoutes
-        .map((route) => route.path)
-        .filter((path): path is string => typeof path === "string")
-        .map(normalizeRoutePath),
-
-]);
+    )
+);
 
 
-/* =========================================================
-   Application Routes
-========================================================= */
+const placeholderRoutes: RouteObject[] =
+    navigationGroups.flatMap((group) =>
+
+        group.items.flatMap((item) => {
+
+            const path = normalizePath(item.path);
+
+            if (implementedPaths.has(path)) {
+                return [];
+            }
+
+            implementedPaths.add(path);
+
+            return [{
+                path,
+                element: (
+                    <PlaceholderPage
+                        title={item.title}
+                        provider={group.title}
+                    />
+                ),
+            }];
+
+        })
+
+    );
+
+
+const routes: RouteObject[] = [
+
+    ...applicationRoutes,
+
+    ...placeholderRoutes,
+
+    {
+        path: "*",
+        element: <NotFoundPage />,
+    },
+
+];
+
+
+function renderRoute(route: RouteObject, index: number) {
+
+    const key = route.id ?? route.path ?? `route-${index}`;
+
+    const element = (
+        <Suspense fallback={<PageLoading />}>
+            {route.element}
+        </Suspense>
+    );
+
+    if (route.index) {
+
+        return (
+            <Route
+                key={key}
+                index
+                element={element}
+            />
+        );
+    }
+
+    return (
+        <Route
+            key={key}
+            path={route.path}
+            element={element}
+        >
+            {route.children?.map(renderRoute)}
+        </Route>
+    );
+}
+
 
 export default function AppRoutes() {
 
     return (
-
         <Routes>
-
             <Route element={<AppLayout />}>
-
-                {/* =========================================
-                    Dashboard
-                ========================================= */}
-
-                <Route
-                    index
-                    element={<DashboardPage />}
-                />
-
-
-                {/* =========================================
-                    Instabox - Machines
-                ========================================= */}
-
-                <Route
-                    path="instabox/machines"
-                    element={<MachinesPage />}
-                />
-
-                <Route
-                    path="instabox/machines/:machineId"
-                    element={<MachineDetailsPage />}
-                />
-
-
-                {/* =========================================
-                    Instabox - Ports
-                ========================================= */}
-
-                <Route
-                    path="instabox/ports"
-                    element={<PortsPage />}
-                />
-
-
-                {/* =========================================
-                    Instabox - Docker
-                ========================================= */}
-
-                <Route
-                    path="instabox/docker"
-                    element={<DockerPage />}
-                />
-
-
-                {/* =========================================
-                    Instabox - File Manager
-                ========================================= */}
-
-                <Route
-                    path="instabox/sftp"
-                    element={
-                        <Suspense fallback={<PageLoading />}>
-                            <FileManagerPage />
-                        </Suspense>
-                    }
-                />
-
-
-                {/* =========================================
-                    Provider Routes
-                ========================================= */}
-
-                {providerRoutes.map((route) => (
-
-                    <Route
-                        key={route.path}
-                        path={route.path}
-                        element={
-                            <Suspense fallback={<PageLoading />}>
-                                {route.element}
-                            </Suspense>
-                        }
-                    />
-
-                ))}
-
-
-                {/* =========================================
-                    Application Settings
-                ========================================= */}
-
-                <Route
-                    path="settings"
-                    element={<SettingsPage />}
-                />
-
-
-                {/* =========================================
-                    Unimplemented Feature Routes
-                ========================================= */}
-
-                {navigationGroups.flatMap((group) =>
-
-                    group.items
-
-                        .filter(
-                            (item) =>
-                                !implementedPaths.has(
-                                    normalizeRoutePath(item.path)
-                                )
-                        )
-
-                        .map((item) => (
-
-                            <Route
-                                key={item.path}
-                                path={normalizeRoutePath(item.path).slice(1)}
-                                element={
-                                    <PlaceholderPage
-                                        title={item.title}
-                                        provider={group.title}
-                                    />
-                                }
-                            />
-
-                        ))
-
-                )}
-
-
-                {/* =========================================
-                    Page Not Found
-                ========================================= */}
-
-                <Route
-                    path="*"
-                    element={
-                        <AppPageHeader
-                            title="Page Not Found"
-                            subtitle="The requested page does not exist."
-                        />
-                    }
-                />
-
+                {routes.map(renderRoute)}
             </Route>
-
         </Routes>
-
     );
-
 }
