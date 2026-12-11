@@ -1,4 +1,6 @@
-import { baseApi } from "@/store/api/baseApi";
+import {
+    baseApi,
+} from "@/store/api/baseApi";
 
 import {
     AIVEN_API_TAG_TYPES,

@@ -1,292 +1,332 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
     FolderKanban,
+    Building2,
     ArrowLeft,
-    Pencil,
-    Trash2,
-    Info,
-    Tags,
-    Server,
-    Mail,
     RefreshCw,
+    Trash2,
+    LayoutDashboard,
+    Server,
+    Tags,
+    Mail,
+    CircleAlert,
+    type LucideIcon,
 } from "lucide-react";
 
 import {
     Link,
-    useParams,
     useNavigate,
-    useSearchParams,
+    useParams,
 } from "react-router-dom";
 
-import { skipToken } from "@reduxjs/toolkit/query";
+import { toast } from "sonner";
 
 import AppPageHeader from "@/components/common/AppPageHeader";
 
-import { AppLoadingState } from "@/components/common/AppLoadingState";
-import { AppErrorState } from "@/components/common/AppErrorState";
-import { AppEmptyState } from "@/components/common/AppEmptyState";
-import { AppResourceTabs } from "@/components/common/AppResourceTabs";
-import { AppSectionCard } from "@/components/common/AppSectionCard";
-import { AppKeyValueTable } from "@/components/common/AppKeyValueTable";
-import { AppJsonViewer } from "@/components/common/AppJsonViewer";
-import { AppStatusBadge } from "@/components/common/AppStatusBadge";
-
 import { Button } from "@/components/ui/button";
 
-import { useAppSelector } from "@/store/hooks";
-
 import {
-    AivenCredentialSelector,
-} from "../../components/AivenCredentialSelector";
-
-import {
-    useAivenCredential,
-} from "../../hooks/useAivenCredential";
+    Tabs,
+    TabsList,
+    TabsTrigger,
+    TabsContent,
+} from "@/components/ui/tabs";
 
 import {
     AIVEN_PATHS,
+    aivenPaths,
 } from "../../constants/aiven.paths";
 
 import {
-    selectAivenDisplayTimeZone,
-} from "../../store/aiven.selectors";
-
-import {
-    formatAivenDateTime,
-} from "../../utils/aivenFormat.utils";
-
-import {
-    normalizeAivenError,
-} from "../../utils/aivenError.utils";
-
-import {
-    useGetAivenLocalProjectQuery,
     useGetAivenProjectQuery,
+    useSyncAivenProjectMutation,
 } from "../services/aivenProjectApi";
 
 import {
-    ProjectDialog,
-} from "../components/ProjectDialog";
+    getProjectErrorMessage,
+} from "../utils/project.utils";
+
+import type {
+    AivenProjectDetailsTab,
+} from "../types/aivenProject.types";
 
 import {
-    ProjectDeleteDialog,
-} from "../components/ProjectDeleteDialog";
+    ProjectOverview,
+} from "../components/ProjectOverview";
 
 import {
-    projectDetailsPath,
-} from "../components/ProjectTable";
+    ProjectTags,
+    ProjectTechnicalContacts,
+} from "../components/ProjectMetadata";
 
 import {
-    ProjectServicesTab,
-} from "../tabs/ProjectServicesTab";
+    DeleteProjectDialog,
+} from "../components/DeleteProjectDialog";
+
+import {
+    ServiceResourceTab,
+} from "../../services/components/ServiceResourceTab";
 
 
-export default function ProjectDetailsPage() {
+// =============================================================
+// TAB CONFIGURATION
+// =============================================================
 
-    const {
-        organizationId,
-        projectId,
-    } = useParams<{
-        organizationId: string;
-        projectId: string;
-    }>();
+const PROJECT_TABS: {
+    value: AivenProjectDetailsTab;
+    label: string;
+    icon: LucideIcon;
+}[] = [
 
-    const { credentialId } = useAivenCredential();
+        {
+            value: "overview",
+            label: "Overview",
+            icon: LayoutDashboard,
+        },
 
-    if (!organizationId || !projectId) {
+        {
+            value: "services",
+            label: "Services",
+            icon: Server,
+        },
 
-        return (
-            <AppErrorState
-                title="Invalid Project"
-                description="Organization ID and project ID are required."
-            />
-        );
+        {
+            value: "tags",
+            label: "Tags",
+            icon: Tags,
+        },
 
-    }
-
-    return (
-        <ProjectDetailsWorkspace
-            key={`${credentialId ?? "local"}:${organizationId}:${projectId}`}
-            credentialId={credentialId}
-            organizationId={organizationId}
-            projectId={projectId}
-        />
-    );
-}
-
-
-function ProjectDetailsWorkspace({
-    credentialId,
-    organizationId,
-    projectId,
-}: {
-    credentialId: number | null;
-    organizationId: string;
-    projectId: string;
-}) {
-
-    const navigate = useNavigate();
-
-    const [searchParams, setSearchParams] =
-        useSearchParams();
-
-    const [editOpen, setEditOpen] =
-        useState(false);
-
-    const [deleteOpen, setDeleteOpen] =
-        useState(false);
-
-    const timeZone = useAppSelector(
-        selectAivenDisplayTimeZone,
-    );
+        {
+            value: "contacts",
+            label: "Technical Contacts",
+            icon: Mail,
+        },
+    ];
 
 
-    const localQuery = useGetAivenLocalProjectQuery(
+// =============================================================
+// LOADING STATE
+// =============================================================
 
-        credentialId === null
-
-            ? {
-                organizationId,
-                projectId,
-            }
-
-            : skipToken,
-
-    );
-
-
-    const liveQuery = useGetAivenProjectQuery(
-
-        credentialId !== null
-
-            ? {
-                credentialId,
-                organizationId,
-                projectId,
-            }
-
-            : skipToken,
-
-    );
-
-
-    const query =
-        credentialId === null
-            ? localQuery
-            : liveQuery;
-
-    const project = query.currentData;
-
-
-    const requestedTab = searchParams.get("tab");
-
-    const activeTab =
-        requestedTab === "configuration" ||
-            requestedTab === "emails" ||
-            requestedTab === "services"
-            ? requestedTab
-            : "overview";
-
-
-    function handleRefresh() {
-
-        if (!query.isUninitialized) {
-            void query.refetch();
-        }
-
-    }
-
-
-    function handleTabChange(value: string) {
-
-        setSearchParams(
-            (previous) => {
-
-                const next =
-                    new URLSearchParams(previous);
-
-                next.set("tab", value);
-
-                return next;
-
-            },
-            { replace: true },
-        );
-
-    }
-
-
-    const normalizedError =
-        query.isError
-            ? normalizeAivenError(query.error)
-            : null;
-
-
-    const canManage =
-        credentialId !== null &&
-        !query.isError &&
-        !query.isFetching &&
-        Boolean(project);
-
+function ProjectDetailsLoading() {
 
     return (
         <div className="space-y-4">
 
+            <div className="
+                h-10 animate-pulse rounded-md bg-muted
+            " />
+
+            <div className="
+                grid grid-cols-1 gap-4
+                xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]
+            ">
+
+                <div className="
+                    h-96 animate-pulse rounded-lg
+                    border bg-muted/50
+                " />
+
+                <div className="space-y-4">
+
+                    <div className="
+                        h-32 animate-pulse rounded-lg
+                        border bg-muted/50
+                    " />
+
+                    <div className="
+                        h-56 animate-pulse rounded-lg
+                        border bg-muted/50
+                    " />
+
+                </div>
+
+            </div>
+
+        </div>
+    );
+}
+
+
+// =============================================================
+// SERVICES TAB
+// =============================================================
+
+
+// =============================================================
+// PROJECT DETAILS PAGE
+// =============================================================
+
+export default function ProjectDetailsPage() {
+
+    const navigate = useNavigate();
+
+    const { projectId } = useParams<{
+        projectId: string;
+    }>();
+
+    const [activeTab, setActiveTab] =
+        useState<AivenProjectDetailsTab>("overview");
+
+    const [deleteDialogOpen, setDeleteDialogOpen] =
+        useState(false);
+
+    const syncing = useRef(false);
+
+
+    // PROJECT DETAILS QUERY
+
+    const {
+        currentData: project,
+        isLoading,
+        isFetching,
+        isError,
+        error,
+        refetch,
+    } = useGetAivenProjectQuery(
+        projectId ?? "",
+        {
+            skip: !projectId,
+        },
+    );
+
+
+    // PROJECT SYNC MUTATION
+
+    const [
+        syncProject,
+        { isLoading: isSyncing },
+    ] = useSyncAivenProjectMutation();
+
+    const busy = isSyncing || deleteDialogOpen;
+
+
+    // SYNC PROJECT
+
+    async function handleSync() {
+
+        if (!projectId || busy || syncing.current) return;
+
+        syncing.current = true;
+
+        try {
+
+            const result = await syncProject({
+                projectId,
+            }).unwrap();
+
+            if (result.status === "SUCCESS") {
+
+                toast.success("Project synchronized successfully", {
+                    description:
+                        `${result.resources.services} services processed.`,
+                });
+
+            } else if (result.status === "PARTIAL_SUCCESS") {
+
+                toast.warning("Synchronization partially completed", {
+                    description: result.message,
+                });
+
+            } else {
+
+                toast.error(
+                    result.message || "Project synchronization failed",
+                );
+            }
+
+        } catch (error) {
+
+            toast.error(getProjectErrorMessage(error));
+
+        } finally {
+
+            syncing.current = false;
+        }
+    }
+
+
+    // DELETE SUCCESS
+
+    function handleDeleted() {
+
+        setDeleteDialogOpen(false);
+
+        navigate(AIVEN_PATHS.PROJECTS, {
+            replace: true,
+        });
+    }
+
+
+    // PAGE RENDER
+
+    return (
+        <div className="space-y-4">
+
+            {/* PAGE HEADER */}
+
             <AppPageHeader
-                title={project?.projectId ?? "Project Details"}
-                subtitle="Manage Aiven project"
+                title={project?.projectId || "Project Details"}
+                breadcrumb="Aiven / Projects / Details"
                 icon={<FolderKanban className="size-5" />}
-                breadcrumb={
-                    <Link
-                        to={AIVEN_PATHS.PROJECTS}
-                        className="flex items-center gap-2"
-                    >
-                        <ArrowLeft className="size-3" />
 
-                        Aiven / Projects
-                    </Link>
+                metadata={
+                    project ? (
+
+                        <div className="flex flex-wrap items-center gap-3">
+
+                            <Link
+                                to={aivenPaths.organizationDetails(
+                                    project.organizationId,
+                                )}
+                                className="
+                                    inline-flex items-center gap-1.5
+                                    text-xs text-muted-foreground
+                                    hover:text-primary hover:underline
+                                "
+                            >
+
+                                <Building2 className="size-3.5" />
+
+                                {project.organizationName
+                                    || project.organizationId}
+
+                            </Link>
+
+                            {isFetching && !isLoading && (
+
+                                <span className="
+                                    flex items-center gap-1
+                                    text-xs text-muted-foreground
+                                ">
+                                    <RefreshCw className="size-3 animate-spin" />
+                                    Refreshing
+                                </span>
+
+                            )}
+
+                        </div>
+
+                    ) : undefined
                 }
-                badge={
-                    project && (
-                        <AppStatusBadge
-                            label={
-                                project.enabled
-                                    ? "Enabled"
-                                    : "Disabled"
-                            }
-                            tone={
-                                project.enabled
-                                    ? "success"
-                                    : "neutral"
-                            }
-                        />
-                    )
-                }
+
                 actions={
-                    <>
 
-                        <AivenCredentialSelector />
+                    <div className="flex flex-wrap items-center gap-2">
 
                         <Button
                             variant="outline"
-                            disabled={
-                                query.isFetching ||
-                                query.isUninitialized
+                            size="sm"
+                            disabled={busy}
+                            onClick={() =>
+                                navigate(AIVEN_PATHS.PROJECTS)
                             }
-                            onClick={handleRefresh}
                         >
-                            <RefreshCw
-                                className={
-                                    query.isFetching
-                                        ? "size-4 animate-spin"
-                                        : "size-4"
-                                }
-                            />
-
-                            Refresh
-
+                            <ArrowLeft className="size-4" />
+                            Back
                         </Button>
+
 
                         {project && (
 
@@ -294,364 +334,252 @@ function ProjectDetailsWorkspace({
 
                                 <Button
                                     variant="outline"
-                                    disabled={!canManage}
-                                    onClick={() => setEditOpen(true)}
+                                    size="icon"
+                                    className="size-8"
+                                    title="Refresh project"
+                                    aria-label="Refresh project"
+                                    disabled={busy || isFetching}
+                                    onClick={() => refetch()}
                                 >
-                                    <Pencil className="size-4" />
-
-                                    Edit
+                                    <RefreshCw className={`
+                                        size-3.5
+                                        ${isFetching ? "animate-spin" : ""}
+                                    `} />
                                 </Button>
 
-                                <Button
-                                    variant="destructive"
-                                    disabled={!canManage}
-                                    onClick={() => setDeleteOpen(true)}
-                                >
-                                    <Trash2 className="size-4" />
 
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="
+                                        text-destructive
+                                        hover:bg-destructive/10
+                                        hover:text-destructive
+                                    "
+                                    disabled={busy || isError}
+                                    onClick={() =>
+                                        setDeleteDialogOpen(true)
+                                    }
+                                >
+                                    <Trash2 className="size-3.5" />
                                     Delete
+                                </Button>
+
+
+                                <Button
+                                    size="sm"
+                                    disabled={busy || isError}
+                                    onClick={handleSync}
+                                >
+
+                                    <RefreshCw className={`
+                                        size-3.5
+                                        ${isSyncing ? "animate-spin" : ""}
+                                    `} />
+
+                                    {isSyncing
+                                        ? "Synchronizing..."
+                                        : "Sync Project"}
+
                                 </Button>
 
                             </>
 
                         )}
 
-                    </>
+                    </div>
                 }
             />
 
 
-            {!project && normalizedError && (
+            {/* MISSING PROJECT ID */}
 
-                <AppErrorState
-                    title={normalizedError.title}
-                    description={normalizedError.message}
-                    errorCode={normalizedError.status}
-                    onRetry={handleRefresh}
-                    isRetrying={query.isFetching}
-                />
+            {!projectId ? (
+
+                <div className="rounded-lg border p-6">
+
+                    <p className="text-sm text-destructive">
+                        Project ID is required.
+                    </p>
+
+                </div>
+
+            ) : isLoading || (!project && isFetching) ? (
+
+                <ProjectDetailsLoading />
+
+            ) : isError ? (
+
+                /* ERROR STATE */
+
+                <div className="
+                    flex min-h-48 flex-col items-center
+                    justify-center gap-3
+                    rounded-lg border bg-card p-6
+                ">
+
+                    <div className="
+                        flex size-10 items-center
+                        justify-center rounded-md bg-destructive/10
+                    ">
+                        <CircleAlert className="size-5 text-destructive" />
+                    </div>
+
+                    <div className="space-y-1 text-center">
+
+                        <p className="text-sm font-semibold">
+                            Unable to load project
+                        </p>
+
+                        <p className="text-xs text-muted-foreground">
+                            {getProjectErrorMessage(error)}
+                        </p>
+
+                    </div>
+
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isFetching}
+                        onClick={() => refetch()}
+                    >
+                        <RefreshCw className={`
+                            size-3.5
+                            ${isFetching ? "animate-spin" : ""}
+                        `} />
+
+                        Retry
+
+                    </Button>
+
+                </div>
+
+            ) : project ? (
+
+                /* PROJECT TABS */
+
+                <Tabs
+                    value={activeTab}
+                    onValueChange={(value) =>
+                        setActiveTab(value as AivenProjectDetailsTab)
+                    }
+                    className="space-y-4"
+                >
+
+                    <div className="overflow-x-auto border-b">
+
+                        <TabsList className="
+                            h-auto w-max min-w-full
+                            justify-start gap-4
+                            rounded-none bg-transparent p-0
+                        ">
+
+                            {PROJECT_TABS.map((tab) => {
+
+                                const Icon = tab.icon;
+
+                                return (
+                                    <TabsTrigger
+                                        key={tab.value}
+                                        value={tab.value}
+                                        className="
+                                            relative flex-none gap-2
+                                            rounded-none border-0
+                                            border-b-2 border-transparent
+                                            bg-transparent px-3 py-2.5
+                                            text-sm font-medium
+                                            text-muted-foreground
+                                            shadow-none
+                                            hover:text-foreground
+                                            data-[state=active]:border-primary
+                                            data-[state=active]:bg-transparent
+                                            data-[state=active]:text-primary
+                                            data-[state=active]:shadow-none
+                                            dark:data-[state=active]:bg-transparent
+                                        "
+                                    >
+                                        <Icon className="size-4" />
+                                        {tab.label}
+                                    </TabsTrigger>
+                                );
+                            })}
+
+                        </TabsList>
+
+                    </div>
+
+
+                    {/* OVERVIEW */}
+
+                    <TabsContent
+                        value="overview"
+                        className="mt-0"
+                    >
+                        <ProjectOverview project={project} />
+                    </TabsContent>
+
+
+                    {/* SERVICES */}
+
+                    <TabsContent
+                        value="services"
+                        className="mt-0"
+                    >
+                        <ServiceResourceTab
+                            key={project.projectId}
+                            scope="project"
+                            projectId={project.projectId}
+                        />
+                    </TabsContent>
+
+
+                    {/* TAGS */}
+
+                    <TabsContent
+                        value="tags"
+                        className="mt-0"
+                    >
+                        <ProjectTags tags={project.tags} />
+                    </TabsContent>
+
+
+                    {/* TECHNICAL CONTACTS */}
+
+                    <TabsContent
+                        value="contacts"
+                        className="mt-0"
+                    >
+                        <ProjectTechnicalContacts
+                            contacts={project.techEmails}
+                        />
+                    </TabsContent>
+
+                </Tabs>
+
+            ) : (
+
+                <div className="rounded-lg border bg-card p-6">
+
+                    <p className="text-sm text-muted-foreground">
+                        Project not found.
+                    </p>
+
+                </div>
 
             )}
 
 
-            {!project &&
-                !normalizedError &&
-                (query.isLoading || query.isFetching) && (
-
-                    <AppLoadingState
-                        title="Loading project..."
-                    />
-
-                )}
-
-
-            {!project &&
-                !query.isError &&
-                !query.isLoading &&
-                !query.isFetching && (
-
-                    <AppEmptyState
-                        title="Project not found"
-                        description="Synchronize the organization or select a valid credential."
-                    />
-
-                )}
-
-
-            {project && (
-
-                <>
-
-                    {normalizedError && (
-
-                        <div
-                            role="alert"
-                            className="rounded-md border border-destructive/30 p-3 text-sm text-destructive"
-                        >
-                            {normalizedError.message}
-                        </div>
-
-                    )}
-
-
-                    <AppResourceTabs
-                        value={activeTab}
-                        onValueChange={handleTabChange}
-                        tabs={[
-
-                            {
-                                value: "overview",
-                                label: "Overview",
-                                icon: Info,
-                                content: (
-
-                                    <div className="grid gap-4 xl:grid-cols-2">
-
-                                        <AppSectionCard
-                                            title="Project Information"
-                                        >
-
-                                            <AppKeyValueTable
-                                                items={[
-
-                                                    {
-                                                        id: "projectId",
-                                                        label: "Project ID",
-                                                        value: project.projectId,
-                                                        copyValue: project.projectId,
-                                                    },
-
-                                                    {
-                                                        id: "organization",
-                                                        label: "Organization",
-                                                        value: (
-                                                            <Link
-                                                                to={`/aiven/organizations/${encodeURIComponent(project.organizationId)}`}
-                                                                className="text-primary hover:underline"
-                                                            >
-                                                                {project.organizationId}
-                                                            </Link>
-                                                        ),
-                                                    },
-
-                                                    {
-                                                        id: "account",
-                                                        label: "Account ID",
-                                                        value: project.accountId ?? "—",
-                                                    },
-
-                                                    {
-                                                        id: "parent",
-                                                        label: "Parent ID",
-                                                        value: project.parentId ?? "—",
-                                                    },
-
-                                                    {
-                                                        id: "billing",
-                                                        label: "Billing Group",
-                                                        value: project.billingGroupId ?? "—",
-                                                    },
-
-                                                    {
-                                                        id: "port",
-                                                        label: "Base Port",
-                                                        value: project.basePort ?? "—",
-                                                    },
-
-                                                    {
-                                                        id: "description",
-                                                        label: "Description",
-                                                        value: project.description ?? "—",
-                                                    },
-
-                                                ]}
-                                            />
-
-                                        </AppSectionCard>
-
-
-                                        <AppSectionCard title="Activity">
-
-                                            <AppKeyValueTable
-                                                items={[
-
-                                                    {
-                                                        id: "details",
-                                                        label: "Details Fetched",
-                                                        value:
-                                                            project.detailsFetched
-                                                                ? "Yes"
-                                                                : "No",
-                                                    },
-
-                                                    {
-                                                        id: "detailsSync",
-                                                        label: "Details Synced",
-                                                        value: formatAivenDateTime(
-                                                            project.detailsSyncedAt,
-                                                            timeZone,
-                                                        ),
-                                                    },
-
-                                                    {
-                                                        id: "synced",
-                                                        label: "Last Synced",
-                                                        value: formatAivenDateTime(
-                                                            project.syncedAt,
-                                                            timeZone,
-                                                        ),
-                                                    },
-
-                                                    {
-                                                        id: "created",
-                                                        label: "Local Created",
-                                                        value: formatAivenDateTime(
-                                                            project.createdAt,
-                                                            timeZone,
-                                                        ),
-                                                    },
-
-                                                    {
-                                                        id: "updated",
-                                                        label: "Local Updated",
-                                                        value: formatAivenDateTime(
-                                                            project.updatedAt,
-                                                            timeZone,
-                                                        ),
-                                                    },
-
-                                                ]}
-                                            />
-
-                                        </AppSectionCard>
-
-                                    </div>
-
-                                ),
-                            },
-
-                            {
-                                value: "configuration",
-                                label: "Configuration",
-                                icon: Tags,
-                                content: (
-
-                                    <div className="space-y-4">
-
-                                        <AppJsonViewer
-                                            title="Project Tags"
-                                            data={project.tags ?? {}}
-                                            copyable
-                                        />
-
-                                        <AppJsonViewer
-                                            title="Project Features"
-                                            data={project.features ?? {}}
-                                        />
-
-                                        <AppJsonViewer
-                                            title="End of Life Extensions"
-                                            data={project.endOfLifeExtension ?? {}}
-                                        />
-
-                                    </div>
-
-                                ),
-                            },
-
-                            {
-                                value: "emails",
-                                label: "Technical Emails",
-                                icon: Mail,
-                                content: (
-
-                                    <AppSectionCard title="Technical Contacts">
-
-                                        {project.techEmails?.length ? (
-
-                                            <div className="divide-y">
-
-                                                {project.techEmails.map(
-                                                    (item, index) => (
-
-                                                        <div
-                                                            key={`${item.email}:${index}`}
-                                                            className="py-3 text-sm"
-                                                        >
-                                                            {item.email}
-                                                        </div>
-
-                                                    ),
-                                                )}
-
-                                            </div>
-
-                                        ) : (
-
-                                            <AppEmptyState
-                                                compact
-                                                title="No technical emails"
-                                            />
-
-                                        )}
-
-                                    </AppSectionCard>
-
-                                ),
-                            },
-
-                            {
-                                value: "services",
-
-                                label: "Services",
-
-                                icon: Server,
-
-                                content:
-                                    activeTab === "services"
-                                        ? (
-
-                                            <ProjectServicesTab
-                                                organizationId={organizationId}
-                                                projectId={projectId}
-                                                credentialId={credentialId}
-                                            />
-
-                                        )
-                                        : null,
-                            },
-
-                        ]}
-                    />
-
-
-                    {credentialId !== null && (
-
-                        <>
-
-                            <ProjectDialog
-                                open={editOpen}
-                                credentialId={credentialId}
-                                organizationId={organizationId}
-                                project={project}
-                                onClose={() => setEditOpen(false)}
-                                onSaved={(updated) => {
-
-                                    if (
-                                        updated.projectId !== projectId
-                                    ) {
-
-                                        navigate(
-                                            projectDetailsPath(
-                                                updated.organizationId,
-                                                updated.projectId,
-                                            ),
-                                            { replace: true },
-                                        );
-
-                                    }
-
-                                }}
-                            />
-
-                            <ProjectDeleteDialog
-                                open={deleteOpen}
-                                credentialId={credentialId}
-                                project={project}
-                                onClose={() => setDeleteOpen(false)}
-                                onDeleted={() =>
-                                    navigate(
-                                        AIVEN_PATHS.PROJECTS,
-                                        { replace: true },
-                                    )
-                                }
-                            />
-
-                        </>
-
-                    )}
-
-                </>
+            {/* DELETE PROJECT DIALOG */}
+
+            {project && deleteDialogOpen && (
+
+                <DeleteProjectDialog
+                    key={project.projectId}
+                    open={true}
+                    project={project}
+                    onClose={() => setDeleteDialogOpen(false)}
+                    onDeleted={handleDeleted}
+                />
 
             )}
 

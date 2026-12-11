@@ -1,99 +1,140 @@
-import {
-    useRef,
-    useState,
-} from "react";
+import { useMemo, useRef, useState } from "react";
 
 import {
     FolderKanban,
-    Plus,
+    Building2,
+    Tags,
     RefreshCw,
+    MoreHorizontal,
+    Trash2,
+    Copy,
+    ExternalLink,
+    type LucideIcon,
 } from "lucide-react";
 
-import { skipToken } from "@reduxjs/toolkit/query";
-
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import AppPageHeader from "@/components/common/AppPageHeader";
 
+import {
+    AppDataTable,
+    type AppTableColumn,
+} from "@/components/common/AppDataTable";
+
+import {
+    AppTableToolbar,
+} from "@/components/common/AppTableToolbar";
+
+import {
+    AppTablePagination,
+} from "@/components/common/AppTablePagination";
+
 import { Button } from "@/components/ui/button";
 
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 
-import {
-    AivenCredentialSelector,
-} from "../../components/AivenCredentialSelector";
-
-import {
-    useAivenCredential,
-} from "../../hooks/useAivenCredential";
-
-import {
-    normalizeAivenError,
-    getAivenErrorMessage,
-} from "../../utils/aivenError.utils";
-
-import {
-    useGetAivenOrganizationsQuery,
-    useGetAivenOrganizationsByCredentialQuery,
-} from "../../organizations/services/aivenOrganizationApi";
+import { aivenPaths } from "../../constants/aiven.paths";
 
 import {
     useGetAivenProjectsQuery,
-    useGetAivenLocalOrganizationProjectsQuery,
-    useGetAivenProjectQuery,
-    useSyncAivenProjectsMutation,
+    useSyncAivenProjectMutation,
 } from "../services/aivenProjectApi";
-
-import {
-    ProjectTable,
-} from "../components/ProjectTable";
-
-import {
-    ProjectDialog,
-} from "../components/ProjectDialog";
-
-import {
-    ProjectDeleteDialog,
-} from "../components/ProjectDeleteDialog";
 
 import type {
     AivenProject,
 } from "../types/aivenProject.types";
 
+import {
+    formatProjectDate,
+    getProjectErrorMessage,
+    hasProjectMetadata,
+} from "../utils/project.utils";
 
-export default function ProjectsPage() {
+import {
+    DeleteProjectDialog,
+} from "../components/DeleteProjectDialog";
 
-    const { credentialId } = useAivenCredential();
+
+const EMPTY_PROJECTS: AivenProject[] = [];
+
+
+// =============================================================
+// STATISTICS CARD
+// =============================================================
+
+function ProjectStatCard({
+    title,
+    value,
+    icon: Icon,
+    iconClassName,
+    loading,
+}: {
+    title: string;
+    value: number;
+    icon: LucideIcon;
+    iconClassName: string;
+    loading: boolean;
+}) {
 
     return (
-        <ProjectsWorkspace
-            key={credentialId ?? "local"}
-            credentialId={credentialId}
-        />
+        <div className="
+            flex items-center gap-3 rounded-lg
+            border bg-card px-4 py-3
+        ">
+
+            <div className={`
+                flex size-10 shrink-0 items-center
+                justify-center rounded-md
+                ${iconClassName}
+            `}>
+                <Icon className="size-5" />
+            </div>
+
+            <div className="min-w-0 space-y-0.5">
+
+                <p className="text-xs font-medium text-muted-foreground">
+                    {title}
+                </p>
+
+                {loading ? (
+                    <div className="
+                        h-7 w-12 animate-pulse rounded bg-muted
+                    " />
+                ) : (
+                    <p className="
+                        text-2xl font-semibold leading-7
+                        tracking-tight tabular-nums
+                    ">
+                        {value}
+                    </p>
+                )}
+
+            </div>
+
+        </div>
     );
 }
 
 
-function ProjectsWorkspace({
-    credentialId,
-}: {
-    credentialId: number | null;
-}) {
+// =============================================================
+// PROJECTS PAGE
+// =============================================================
 
-    const [organizationId, setOrganizationId] =
-        useState("");
+export default function ProjectsPage() {
 
-    const [createOpen, setCreateOpen] =
-        useState(false);
+    const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
 
-    const [editingProject, setEditingProject] =
-        useState<AivenProject | null>(null);
+    const [syncingProjectId, setSyncingProjectId] =
+        useState<string | null>(null);
 
     const [deletingProject, setDeletingProject] =
         useState<AivenProject | null>(null);
@@ -101,373 +142,512 @@ function ProjectsWorkspace({
     const syncing = useRef(false);
 
 
-    const localOrganizations =
-        useGetAivenOrganizationsQuery(
-            undefined,
-            {
-                skip: credentialId !== null,
-            },
+    // QUERY
+
+    const {
+        currentData,
+        isLoading,
+        isFetching,
+        isError,
+        error,
+        refetch,
+    } = useGetAivenProjectsQuery();
+
+    const projects = currentData ?? EMPTY_PROJECTS;
+
+
+    // MUTATION
+
+    const [
+        syncProject,
+        { isLoading: isSyncing },
+    ] = useSyncAivenProjectMutation();
+
+    const busy = isSyncing || deletingProject !== null;
+
+
+    // STATISTICS
+
+    const statistics = useMemo(() => ({
+
+        total: projects.length,
+
+        organizations: new Set(
+            projects
+                .map((project) => project.organizationId)
+                .filter(Boolean),
+        ).size,
+
+        tagged: projects.filter(
+            (project) => hasProjectMetadata(project.tags),
+        ).length,
+
+    }), [projects]);
+
+
+    // SEARCH
+
+    const filteredProjects = useMemo(() => {
+
+        const keyword = search.trim().toLowerCase();
+
+        if (!keyword) return projects;
+
+        return projects.filter((project) =>
+
+            [
+                project.projectId,
+                project.organizationId,
+                project.organizationName,
+                project.accountId,
+                project.billingGroupId,
+            ].some((value) =>
+                value?.toLowerCase().includes(keyword),
+            ),
+
         );
 
-    const liveOrganizations =
-        useGetAivenOrganizationsByCredentialQuery(
-            credentialId ?? skipToken,
-        );
-
-    const organizationQuery =
-        credentialId === null
-            ? localOrganizations
-            : liveOrganizations;
-
-    const organizations =
-        organizationQuery.currentData ?? [];
+    }, [projects, search]);
 
 
-    const selectedOrganizationId =
-        organizations.some(
-            (item) =>
-                item.organizationId === organizationId,
-        )
-            ? organizationId
-            : "";
+    // PAGINATION
 
+    const pageCount = Math.max(
+        1,
+        Math.ceil(filteredProjects.length / pageSize),
+    );
 
-    const allProjects =
-        useGetAivenProjectsQuery(
-            undefined,
-            {
-                skip: Boolean(selectedOrganizationId),
-            },
-        );
+    const currentPage = Math.min(page, pageCount);
 
-    const organizationProjects =
-        useGetAivenLocalOrganizationProjectsQuery(
-            selectedOrganizationId || skipToken,
-        );
-
-    const query =
-        selectedOrganizationId
-            ? organizationProjects
-            : allProjects;
-
-
-    const projects = query.currentData ?? [];
-
-
-    // Fetch full project details before editing.
-
-    const editQuery = useGetAivenProjectQuery(
-
-        credentialId !== null && editingProject
-
-            ? {
-                credentialId,
-                organizationId:
-                    editingProject.organizationId,
-                projectId:
-                    editingProject.projectId,
-            }
-
-            : skipToken,
-
+    const visibleProjects = filteredProjects.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize,
     );
 
 
-    const [
-        syncProjects,
-        { isLoading: isSyncing },
-    ] = useSyncAivenProjectsMutation();
+    // SYNC PROJECT
 
+    async function handleSync(project: AivenProject) {
 
-    const canManage =
-        credentialId !== null &&
-        Boolean(selectedOrganizationId) &&
-        !organizationQuery.isError;
-
-
-    async function handleSync() {
-
-        if (
-            credentialId === null ||
-            !selectedOrganizationId ||
-            syncing.current
-        ) return;
+        if (busy || syncing.current) return;
 
         syncing.current = true;
+        setSyncingProjectId(project.projectId);
 
         try {
 
-            const result = await syncProjects({
-                credentialId,
-                organizationId: selectedOrganizationId,
+            const result = await syncProject({
+                projectId: project.projectId,
             }).unwrap();
 
-            toast.success(
-                `Synchronized ${result.length} projects`,
-            );
+            if (result.status === "SUCCESS") {
+
+                toast.success("Project synchronized", {
+                    description:
+                        `${result.resources.services} services processed.`,
+                });
+
+            } else if (result.status === "PARTIAL_SUCCESS") {
+
+                toast.warning("Synchronization partially completed", {
+                    description: result.message,
+                });
+
+            } else {
+
+                toast.error(
+                    result.message || "Project synchronization failed",
+                );
+            }
 
         } catch (error) {
 
-            toast.error(
-                getAivenErrorMessage(error),
-            );
+            toast.error(getProjectErrorMessage(error));
 
         } finally {
 
             syncing.current = false;
-
+            setSyncingProjectId(null);
         }
-
     }
 
 
-    function handleRefresh() {
+    // COPY PROJECT ID
 
-        if (!query.isUninitialized) {
-            void query.refetch();
+    async function handleCopy(projectId: string) {
+
+        try {
+            await navigator.clipboard.writeText(projectId);
+            toast.success("Project ID copied");
+        } catch {
+            toast.error("Unable to copy project ID");
         }
-
     }
 
+
+    // TABLE COLUMNS
+
+    const columns: AppTableColumn<AivenProject>[] = [
+
+        {
+            id: "projectId",
+            header: "Project Name",
+
+            cell: (project) => (
+
+                <div className="flex items-center gap-2.5">
+
+                    <div className="
+                        flex size-8 shrink-0 items-center
+                        justify-center rounded-md
+                        bg-blue-500/10
+                        text-blue-700 dark:text-blue-400
+                    ">
+                        <FolderKanban className="size-4" />
+                    </div>
+
+                    <Link
+                        to={aivenPaths.projectDetails(project.projectId)}
+                        className="
+                            text-sm font-medium
+                            text-primary hover:underline
+                        "
+                    >
+                        {project.projectId}
+                    </Link>
+
+                </div>
+            ),
+        },
+
+        {
+            id: "organization",
+            header: "Organization",
+
+            cell: (project) => (
+
+                <Link
+                    to={aivenPaths.organizationDetails(
+                        project.organizationId,
+                    )}
+                    className="
+                        inline-flex items-center gap-1.5
+                        text-sm text-primary hover:underline
+                    "
+                >
+
+                    <Building2 className="size-3.5 text-muted-foreground" />
+
+                    {project.organizationName
+                        || project.organizationId}
+
+                </Link>
+            ),
+        },
+
+        {
+            id: "basePort",
+            header: "Base Port",
+
+            cell: (project) => (
+                <span className="font-mono text-xs">
+                    {project.basePort ?? "—"}
+                </span>
+            ),
+        },
+
+        {
+            id: "billingGroupId",
+            header: "Billing Group",
+
+            cell: (project) => (
+                <span className="font-mono text-xs">
+                    {project.billingGroupId || "—"}
+                </span>
+            ),
+        },
+
+        {
+            id: "tags",
+            header: "Tags",
+
+            cell: (project) => (
+
+                <span className={`
+                    inline-flex rounded px-2 py-0.5
+                    text-[11px] font-medium
+                    ${hasProjectMetadata(project.tags)
+                        ? "bg-violet-500/10 text-violet-700 dark:text-violet-400"
+                        : "bg-muted text-muted-foreground"
+                    }
+                `}>
+
+                    {hasProjectMetadata(project.tags)
+                        ? "Configured"
+                        : "None"}
+
+                </span>
+            ),
+        },
+
+        {
+            id: "syncedAt",
+            header: "Last Synced",
+
+            cell: (project) => (
+                <span className="whitespace-nowrap text-xs">
+                    {formatProjectDate(project.syncedAt)}
+                </span>
+            ),
+        },
+
+        {
+            id: "actions",
+            header: "Actions",
+
+            cell: (project) => (
+
+                <div className="flex items-center gap-1">
+
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        disabled={busy || isError}
+                        title="Sync project"
+                        aria-label="Sync project"
+                        onClick={() => handleSync(project)}
+                    >
+                        <RefreshCw className={`
+                            size-4 text-muted-foreground
+                            ${syncingProjectId === project.projectId
+                                ? "animate-spin text-primary"
+                                : ""
+                            }
+                        `} />
+                    </Button>
+
+                    <DropdownMenu>
+
+                        <DropdownMenuTrigger asChild>
+
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8"
+                                aria-label="Project actions"
+                            >
+                                <MoreHorizontal className="size-4" />
+                            </Button>
+
+                        </DropdownMenuTrigger>
+
+                        <DropdownMenuContent
+                            align="end"
+                            className="w-48"
+                        >
+
+                            <DropdownMenuItem asChild>
+
+                                <Link to={aivenPaths.projectDetails(
+                                    project.projectId,
+                                )}>
+                                    <ExternalLink className="size-4" />
+                                    View Details
+                                </Link>
+
+                            </DropdownMenuItem>
+
+                            <DropdownMenuItem
+                                disabled={busy || isError}
+                                onClick={() => handleSync(project)}
+                            >
+                                <RefreshCw className="size-4" />
+                                Sync Project
+                            </DropdownMenuItem>
+
+                            <DropdownMenuItem
+                                onClick={() =>
+                                    handleCopy(project.projectId)
+                                }
+                            >
+                                <Copy className="size-4" />
+                                Copy Project ID
+                            </DropdownMenuItem>
+
+                            <DropdownMenuSeparator />
+
+                            <DropdownMenuItem
+                                disabled={busy || isError}
+                                className="
+                                    text-destructive
+                                    focus:bg-destructive/10
+                                    focus:text-destructive
+                                "
+                                onClick={() => {
+                                    if (syncing.current) return;
+                                    setDeletingProject(project);
+                                }}
+                            >
+                                <Trash2 className="size-4" />
+                                Delete Project
+                            </DropdownMenuItem>
+
+                        </DropdownMenuContent>
+
+                    </DropdownMenu>
+
+                </div>
+            ),
+        },
+    ];
+
+
+    // PAGE RENDER
 
     return (
         <div className="space-y-4">
 
             <AppPageHeader
                 title="Projects"
-                subtitle="Manage Aiven projects"
                 breadcrumb="Aiven / Projects"
                 icon={<FolderKanban className="size-5" />}
-                metadata={
-                    <span>{projects.length} projects</span>
+            />
+
+
+            {/* STATISTICS */}
+
+            {(!isError || currentData !== undefined) && (
+
+                <div className="
+                    grid grid-cols-1 gap-3
+                    sm:grid-cols-2 lg:grid-cols-3
+                ">
+
+                    <ProjectStatCard
+                        title="Total Projects"
+                        value={statistics.total}
+                        icon={FolderKanban}
+                        loading={isLoading}
+                        iconClassName="
+                            bg-blue-500/10
+                            text-blue-700 dark:text-blue-400
+                        "
+                    />
+
+                    <ProjectStatCard
+                        title="Organizations"
+                        value={statistics.organizations}
+                        icon={Building2}
+                        loading={isLoading}
+                        iconClassName="
+                            bg-green-500/10
+                            text-green-700 dark:text-green-400
+                        "
+                    />
+
+                    <ProjectStatCard
+                        title="Tagged Projects"
+                        value={statistics.tagged}
+                        icon={Tags}
+                        loading={isLoading}
+                        iconClassName="
+                            bg-violet-500/10
+                            text-violet-700 dark:text-violet-400
+                        "
+                    />
+
+                </div>
+
+            )}
+
+
+            {/* TABLE TOOLBAR */}
+
+            <AppTableToolbar
+                search={search}
+                onSearchChange={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                }}
+                searchPlaceholder="Search projects..."
+                onRefresh={() => refetch()}
+                isRefreshing={isFetching}
+            />
+
+
+            {/* PROJECTS TABLE */}
+
+            <AppDataTable
+                data={visibleProjects}
+                columns={columns}
+                getRowId={(project) => project.id}
+                isLoading={isLoading}
+                isFetching={isFetching}
+                error={
+                    isError
+                        ? {
+                            title: "Unable to load projects",
+                            message: getProjectErrorMessage(error),
+                            retryable: true,
+                        }
+                        : null
                 }
-                actions={
-                    <>
+                onRetry={() => refetch()}
+                emptyTitle={
+                    search.trim()
+                        ? "No matching projects"
+                        : "No projects found"
+                }
+                emptyDescription={
+                    search.trim()
+                        ? "Try changing your search."
+                        : "Synchronize an account or organization to import projects."
+                }
+                emptyActions={
+                    search.trim() ? (
 
                         <Button
                             variant="outline"
-                            disabled={!canManage || isSyncing}
-                            onClick={handleSync}
+                            size="sm"
+                            onClick={() => {
+                                setSearch("");
+                                setPage(1);
+                            }}
                         >
-                            <RefreshCw
-                                className={
-                                    isSyncing
-                                        ? "size-4 animate-spin"
-                                        : "size-4"
-                                }
-                            />
-
-                            Sync Projects
-
+                            Clear Search
                         </Button>
 
-                        <Button
-                            disabled={!canManage}
-                            onClick={() => setCreateOpen(true)}
-                        >
-                            <Plus className="size-4" />
-
-                            Create Project
-
-                        </Button>
-
-                    </>
+                    ) : undefined
                 }
             />
 
 
-            <div className="flex flex-wrap gap-3">
+            {/* PAGINATION */}
 
-                <AivenCredentialSelector />
+            {filteredProjects.length > 0 && (
 
-                <Select
-                    value={
-                        selectedOrganizationId || "all"
-                    }
-                    disabled={
-                        organizationQuery.isLoading ||
-                        organizationQuery.isError
-                    }
-                    onValueChange={(value) => {
-
-                        setOrganizationId(
-                            value === "all" ? "" : value,
-                        );
-
-                        setCreateOpen(false);
-
-                        setEditingProject(null);
-
-                        setDeletingProject(null);
-
+                <AppTablePagination
+                    page={currentPage}
+                    pageSize={pageSize}
+                    totalItems={filteredProjects.length}
+                    onPageChange={setPage}
+                    onPageSizeChange={(size) => {
+                        setPageSize(size);
+                        setPage(1);
                     }}
-                >
-
-                    <SelectTrigger className="w-64">
-
-                        <SelectValue placeholder="Select organization" />
-
-                    </SelectTrigger>
-
-                    <SelectContent>
-
-                        <SelectItem value="all">
-                            All Organizations
-                        </SelectItem>
-
-                        {organizations.map(
-                            (organization) => (
-
-                                <SelectItem
-                                    key={organization.organizationId}
-                                    value={organization.organizationId}
-                                >
-                                    {organization.organizationName}
-                                </SelectItem>
-
-                            ),
-                        )}
-
-                    </SelectContent>
-
-                </Select>
-
-            </div>
-
-
-            {organizationQuery.isError && (
-
-                <div
-                    role="alert"
-                    className="rounded-md border border-destructive/30 p-3 text-sm text-destructive"
-                >
-                    Unable to load organizations.
-
-                    <Button
-                        variant="link"
-                        onClick={() =>
-                            organizationQuery.refetch()
-                        }
-                    >
-                        Retry
-                    </Button>
-
-                </div>
+                />
 
             )}
 
 
-            <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+            {/* DELETE PROJECT */}
 
-                Showing locally synchronized projects.
-                Select a credential and organization to synchronize
-                or manage projects.
+            {deletingProject && (
 
-            </div>
-
-
-            <ProjectTable
-                key={selectedOrganizationId || "all"}
-                projects={projects}
-                credentialId={
-                    canManage ? credentialId : null
-                }
-                isLoading={query.isLoading}
-                isFetching={query.isFetching}
-                error={
-                    query.isError
-                        ? normalizeAivenError(query.error)
-                        : null
-                }
-                onRefresh={handleRefresh}
-                onEdit={setEditingProject}
-                onDelete={setDeletingProject}
-            />
-
-
-            {credentialId !== null &&
-                selectedOrganizationId && (
-
-                    <ProjectDialog
-                        open={createOpen}
-                        credentialId={credentialId}
-                        organizationId={selectedOrganizationId}
-                        onClose={() => setCreateOpen(false)}
-                    />
-
-                )}
-
-
-            {editingProject && editQuery.isFetching && (
-
-                <div className="flex items-center gap-3 rounded-md border p-3 text-sm">
-
-                    <RefreshCw className="size-4 animate-spin" />
-
-                    Loading project details...
-
-                    <Button
-                        variant="ghost"
-                        onClick={() => setEditingProject(null)}
-                    >
-                        Cancel
-                    </Button>
-
-                </div>
-
-            )}
-
-
-            {editingProject && editQuery.isError && (
-
-                <div
-                    role="alert"
-                    className="rounded-md border p-3 text-sm text-destructive"
-                >
-
-                    {getAivenErrorMessage(editQuery.error)}
-
-                    <Button
-                        variant="link"
-                        onClick={() => editQuery.refetch()}
-                    >
-                        Retry
-                    </Button>
-
-                    <Button
-                        variant="ghost"
-                        onClick={() => setEditingProject(null)}
-                    >
-                        Cancel
-                    </Button>
-
-                </div>
-
-            )}
-
-
-            {credentialId !== null &&
-                editingProject &&
-                editQuery.currentData &&
-                !editQuery.isFetching &&
-                !editQuery.isError && (
-
-                    <ProjectDialog
-                        open
-                        credentialId={credentialId}
-                        organizationId={editingProject.organizationId}
-                        project={editQuery.currentData}
-                        onClose={() => setEditingProject(null)}
-                    />
-
-                )}
-
-
-            {credentialId !== null && deletingProject && (
-
-                <ProjectDeleteDialog
-                    open
-                    credentialId={credentialId}
+                <DeleteProjectDialog
+                    key={deletingProject.projectId}
+                    open={true}
                     project={deletingProject}
                     onClose={() => setDeletingProject(null)}
                 />

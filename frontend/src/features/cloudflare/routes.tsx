@@ -18,8 +18,6 @@ import {
     cloudflareDnsRecordRoutes,
 } from "./dns-records";
 
-import { cloudflareDomainRoutes } from "./domains";
-
 import { cloudflareMeshRoutes } from "./mesh";
 
 export const cloudflareRoutes: RouteObject[] = [

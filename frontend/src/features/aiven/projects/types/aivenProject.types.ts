@@ -1,72 +1,67 @@
-export interface AivenProjectTechnicalEmail {
-    email: string;
-}
-
 export interface AivenProject {
-    id: number;
+
+    id: string;
+
     projectId: string;
     organizationId: string;
+    organizationName: string | null;
+
     accountId: string | null;
-    parentId: string | null;
     billingGroupId: string | null;
+    parentId: string | null;
     basePort: number | null;
-    tags: Record<string, string> | null;
-    features: unknown;
-    techEmails: AivenProjectTechnicalEmail[] | null;
+
+    tags: unknown;
+    techEmails: unknown;
     endOfLifeExtension: unknown;
-    description: string | null;
-    enabled: boolean;
-    detailsFetched: boolean;
-    detailsSyncedAt: string | null;
+
     syncedAt: string | null;
     createdAt: string;
     updatedAt: string;
 }
 
-export interface AivenProjectScope {
-    credentialId: number;
-    organizationId: string;
-}
 
-export interface AivenProjectLocalArgs {
-    organizationId: string;
+export interface AivenProjectSyncRequest {
+
     projectId: string;
+    userId?: string;
 }
 
-export interface AivenProjectArgs
-    extends AivenProjectScope {
-    projectId: string;
+
+export interface AivenProjectSyncResponse {
+
+    scope: string;
+    resourceId: string;
+
+    status: "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
+
+    message: string;
+
+    resources: {
+        accounts: number;
+        organizations: number;
+        projects: number;
+        services: number;
+    };
+
+    startedAt: string;
+    completedAt: string;
+    durationMs: number;
 }
 
-export interface AivenProjectCreateRequest {
-    projectId: string;
-    billingGroupId: string;
-    parentId?: string;
-    basePort?: number;
-    tags?: Record<string, string>;
-    techEmails?: AivenProjectTechnicalEmail[];
+
+export interface AivenProjectDeleteResponse {
+
+    operation: string;
+    resourceId: string;
+    status: string;
+    message: string;
+    completedAt: string;
 }
 
-export interface AivenProjectUpdateRequest {
-    projectName?: string;
-    billingGroupId?: string;
-    parentId?: string;
-    basePort?: number;
-    tags?: Record<string, string>;
-    techEmails?: AivenProjectTechnicalEmail[];
-}
 
-export interface AivenProjectCreateArgs
-    extends AivenProjectScope {
-    request: AivenProjectCreateRequest;
-}
-
-export interface AivenProjectUpdateArgs
-    extends AivenProjectArgs {
-    request: AivenProjectUpdateRequest;
-}
-
-export interface AivenProjectDeleteArgs
-    extends AivenProjectArgs {
-    confirmation: string;
-}
+export type AivenProjectDetailsTab =
+    | "overview"
+    | "services"
+    | "tags"
+    | "contacts";

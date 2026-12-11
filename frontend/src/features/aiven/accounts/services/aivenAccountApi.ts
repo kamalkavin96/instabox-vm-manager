@@ -2,389 +2,214 @@ import { aivenApi } from "../../api/aivenApi";
 
 import {
     AIVEN_API_TAGS,
-    aivenTags,
+    AIVEN_HIERARCHY_TAGS,
 } from "../../api/aivenApiTags";
-
-import {
-    aivenApiPaths,
-} from "../../api/aivenApiPaths";
 
 import type {
     AivenAccount,
-    AivenAccountAccess,
-    AivenAccountScope,
-    AivenAccountCreateArgs,
-    AivenAccountUpdateArgs,
+    AivenAddAccountRequest,
+    AivenUpdateTokenRequest,
+    AivenResourceCount,
+    AivenBulkSyncResponse,
+    AivenAccountSyncResult,
+    AivenOperationResponse,
 } from "../types/aivenAccount.types";
 
 
-const TAG = AIVEN_API_TAGS.ACCOUNT;
-
-const paths = aivenApiPaths.accounts;
+const ACCOUNT_PATH = "aiven/accounts";
 
 
-function accountMutationTags(
-    credentialId: number,
-    accountId: string,
-) {
+function accountPath(userId: string): string {
 
-    return [
-
-        aivenTags.list(TAG),
-
-        aivenTags.resource(TAG, accountId),
-
-        aivenTags.credentialList(
-            TAG,
-            credentialId,
-        ),
-
-        aivenTags.credentialResource(
-            TAG,
-            credentialId,
-            accountId,
-        ),
-
-    ];
+    return `${ACCOUNT_PATH}/${encodeURIComponent(userId)}`;
 
 }
 
 
-export const aivenAccountApi =
-    aivenApi.injectEndpoints({
+export const aivenAccountApi = aivenApi.injectEndpoints({
 
-        endpoints: (builder) => ({
+    endpoints: (builder) => ({
 
-            // Locally synchronized accounts
+        // GET ALL ACCOUNTS
 
-            getAivenAccounts:
-                builder.query<AivenAccount[], void>({
+        getAivenAccounts:
+            builder.query<AivenAccount[], void>({
 
-                    query: () => paths.list,
+                query: () => ACCOUNT_PATH,
 
-                    providesTags: (result) => [
+                providesTags: [AIVEN_API_TAGS.ACCOUNT],
 
-                        aivenTags.list(TAG),
+            }),
 
-                        ...(result ?? []).map(
-                            (account) =>
-                                aivenTags.resource(
-                                    TAG,
-                                    account.accountId,
-                                ),
-                        ),
 
-                    ],
+        // GET ACCOUNT DETAILS
 
+        getAivenAccount:
+            builder.query<AivenAccount, string>({
+
+                query: (userId) => accountPath(userId),
+
+                providesTags: [AIVEN_API_TAGS.ACCOUNT],
+
+            }),
+
+
+        // SYNC ALL ACCOUNTS
+
+        syncAllAivenAccounts:
+            builder.mutation<AivenBulkSyncResponse, void>({
+
+                query: () => ({
+                    url: `${ACCOUNT_PATH}/sync`,
+                    method: "POST",
                 }),
 
+                invalidatesTags: (result) =>
+                    result && result.successfulAccounts > 0
+                        ? AIVEN_HIERARCHY_TAGS
+                        : [],
 
-            // Live accounts by credential
+            }),
 
-            getAivenAccountsByCredential:
-                builder.query<AivenAccount[], number>({
 
-                    query: (credentialId) =>
-                        paths.byCredential(credentialId),
+        // SYNC PARTICULAR ACCOUNT
 
-                    providesTags: (
-                        result,
-                        _error,
-                        credentialId,
-                    ) => [
+        syncAivenAccount:
+            builder.mutation<AivenAccountSyncResult, string>({
 
-                            aivenTags.credentialList(
-                                TAG,
-                                credentialId,
-                            ),
-
-                            ...(result ?? []).flatMap(
-                                (account) => [
-
-                                    aivenTags.resource(
-                                        TAG,
-                                        account.accountId,
-                                    ),
-
-                                    aivenTags.credentialResource(
-                                        TAG,
-                                        credentialId,
-                                        account.accountId,
-                                    ),
-
-                                ],
-                            ),
-
-                        ],
-
+                query: (userId) => ({
+                    url: `${accountPath(userId)}/sync`,
+                    method: "POST",
                 }),
 
+                invalidatesTags: (result) =>
+                    result?.status === "SUCCESS"
+                        ? AIVEN_HIERARCHY_TAGS
+                        : [],
 
-            // Live account details
+            }),
 
-            getAivenAccount:
-                builder.query<
-                    AivenAccount,
-                    AivenAccountScope
-                >({
 
-                    query: ({
-                        credentialId,
-                        accountId,
-                    }) =>
-                        paths.details(
-                            credentialId,
-                            accountId,
-                        ),
+        // DELETE ACCOUNT
 
-                    providesTags: (
-                        _result,
-                        _error,
-                        {
-                            credentialId,
-                            accountId,
-                        },
-                    ) => [
+        deleteAivenAccount:
+            builder.mutation<AivenOperationResponse, string>({
 
-                            aivenTags.resource(
-                                TAG,
-                                accountId,
-                            ),
-
-                            aivenTags.credentialResource(
-                                TAG,
-                                credentialId,
-                                accountId,
-                            ),
-
-                        ],
-
+                query: (userId) => ({
+                    url: accountPath(userId),
+                    method: "DELETE",
                 }),
 
+                invalidatesTags: (_result, error) =>
+                    error ? [] : AIVEN_HIERARCHY_TAGS,
 
-            // Account access
+            }),
 
-            getAivenAccountAccess:
-                builder.query<
-                    AivenAccountAccess[],
-                    string
-                >({
+    }),
 
-                    query: (accountId) =>
-                        paths.access(accountId),
+    overrideExisting: false,
 
-                    providesTags: (
-                        _result,
-                        _error,
-                        accountId,
-                    ) => [
-
-                            aivenTags.resource(
-                                TAG,
-                                accountId,
-                            ),
-
-                            aivenTags.list(TAG),
-
-                        ],
-
-                }),
-
-
-            // Create account
-
-            createAivenAccount:
-                builder.mutation<
-                    AivenAccount,
-                    AivenAccountCreateArgs
-                >({
-
-                    query: ({
-                        credentialId,
-                        request,
-                    }) => ({
-
-                        url: paths.byCredential(
-                            credentialId,
-                        ),
-
-                        method: "POST",
-
-                        body: request,
-
-                    }),
-
-                    invalidatesTags: (
-                        result,
-                        error,
-                        { credentialId },
-                    ) =>
-
-                        error || !result
-                            ? []
-                            : accountMutationTags(
-                                credentialId,
-                                result.accountId,
-                            ),
-
-                }),
-
-
-            // Update account
-
-            updateAivenAccount:
-                builder.mutation<
-                    AivenAccount,
-                    AivenAccountUpdateArgs
-                >({
-
-                    query: ({
-                        credentialId,
-                        accountId,
-                        request,
-                    }) => ({
-
-                        url: paths.details(
-                            credentialId,
-                            accountId,
-                        ),
-
-                        method: "PUT",
-
-                        body: request,
-
-                    }),
-
-                    invalidatesTags: (
-                        _result,
-                        error,
-                        {
-                            credentialId,
-                            accountId,
-                        },
-                    ) =>
-
-                        error
-                            ? []
-                            : accountMutationTags(
-                                credentialId,
-                                accountId,
-                            ),
-
-                }),
-
-
-            // Delete account
-
-            deleteAivenAccount:
-                builder.mutation<
-                    unknown,
-                    AivenAccountScope
-                >({
-
-                    query: ({
-                        credentialId,
-                        accountId,
-                    }) => ({
-
-                        url: paths.details(
-                            credentialId,
-                            accountId,
-                        ),
-
-                        method: "DELETE",
-
-                    }),
-
-                    invalidatesTags: (
-                        _result,
-                        error,
-                        {
-                            credentialId,
-                            accountId,
-                        },
-                    ) =>
-
-                        error
-                            ? []
-                            : accountMutationTags(
-                                credentialId,
-                                accountId,
-                            ),
-
-                }),
-
-
-            // Synchronize accounts
-
-            syncAivenAccounts:
-                builder.mutation<
-                    AivenAccount[],
-                    number
-                >({
-
-                    query: (credentialId) => ({
-
-                        url: paths.sync(
-                            credentialId,
-                        ),
-
-                        method: "POST",
-
-                    }),
-
-                    invalidatesTags: (
-                        result,
-                        error,
-                        credentialId,
-                    ) =>
-
-                        error
-                            ? []
-                            : [
-
-                                aivenTags.list(TAG),
-
-                                aivenTags.credentialList(
-                                    TAG,
-                                    credentialId,
-                                ),
-
-                                ...(result ?? []).map(
-                                    (account) =>
-                                        aivenTags.resource(
-                                            TAG,
-                                            account.accountId,
-                                        ),
-                                ),
-
-                            ],
-
-                }),
-
-        }),
-
-        overrideExisting: false,
-
-    });
+});
 
 
 export const {
 
     useGetAivenAccountsQuery,
 
-    useGetAivenAccountsByCredentialQuery,
-
     useGetAivenAccountQuery,
 
-    useGetAivenAccountAccessQuery,
+    useSyncAllAivenAccountsMutation,
 
-    useCreateAivenAccountMutation,
-
-    useUpdateAivenAccountMutation,
+    useSyncAivenAccountMutation,
 
     useDeleteAivenAccountMutation,
 
-    useSyncAivenAccountsMutation,
-
 } = aivenAccountApi;
+
+
+// =============================================================
+// SECURE TOKEN REQUESTS
+// =============================================================
+
+async function executeTokenRequest(
+
+    path: string,
+
+    method: "POST" | "PUT",
+
+    request: AivenAddAccountRequest | AivenUpdateTokenRequest,
+
+): Promise<AivenResourceCount> {
+
+    const baseUrl = import.meta.env.VITE_API_BASE_URL;
+
+    if (!baseUrl) {
+        throw new Error("API base URL is not configured");
+    }
+
+    const response = await fetch(
+
+        `${baseUrl.replace(/\/+$/, "")}/${path}`,
+
+        {
+            method,
+
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+            },
+
+            body: JSON.stringify(request),
+
+            cache: "no-store",
+        },
+
+    );
+
+
+    if (!response.ok) {
+
+        const error = await response.json().catch(() => null);
+
+        throw new Error(
+            typeof error?.message === "string"
+                ? error.message
+                : `Request failed (${response.status})`,
+        );
+
+    }
+
+    return response.json();
+
+}
+
+
+// ADD ACCOUNT
+
+export function addAivenAccount(
+    request: AivenAddAccountRequest,
+): Promise<AivenResourceCount> {
+
+    return executeTokenRequest(
+        ACCOUNT_PATH,
+        "POST",
+        request,
+    );
+
+}
+
+
+// UPDATE ACCOUNT TOKEN
+
+export function updateAivenAccountToken(
+    userId: string,
+    request: AivenUpdateTokenRequest,
+): Promise<AivenResourceCount> {
+
+    return executeTokenRequest(
+        `${accountPath(userId)}/token`,
+        "PUT",
+        request,
+    );
+
+}

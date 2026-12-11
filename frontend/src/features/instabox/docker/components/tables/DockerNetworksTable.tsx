@@ -34,7 +34,7 @@ const COLUMNS: DockerTableColumn<DockerNetwork>[] = [
             <DockerIdentityCell
                 type="network"
                 name={network.networkName || network.name}
-                id={network.networkId || network.id}
+                id={String(network.networkId ?? network.id ?? "")}
             />
         ),
     },

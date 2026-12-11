@@ -1,21 +1,18 @@
-import {
-    useMemo,
-    useRef,
-    useState,
-} from "react";
+import { useMemo, useRef, useState } from "react";
 
 import {
     Building2,
-    Plus,
-    Pencil,
-    Eye,
+    Layers3,
+    Gem,
     RefreshCw,
+    Trash2,
     MoreHorizontal,
+    Copy,
+    ExternalLink,
+    type LucideIcon,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
-
-import { skipToken } from "@reduxjs/toolkit/query";
 
 import { toast } from "sonner";
 
@@ -34,84 +31,263 @@ import {
     AppTablePagination,
 } from "@/components/common/AppTablePagination";
 
-import {
-    AppStatusBadge,
-} from "@/components/common/AppStatusBadge";
-
 import { Button } from "@/components/ui/button";
 
 import {
     DropdownMenu,
-    DropdownMenuTrigger,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-import { useAppSelector } from "@/store/hooks";
-
-import {
-    AivenCredentialSelector,
-} from "../../components/AivenCredentialSelector";
-
-import {
-    useAivenCredential,
-} from "../../hooks/useAivenCredential";
 
 import {
     aivenPaths,
 } from "../../constants/aiven.paths";
 
 import {
-    selectAivenDisplayTimeZone,
-} from "../../store/aiven.selectors";
-
-import {
-    formatAivenDateTime,
-    formatAivenStatus,
-} from "../../utils/aivenFormat.utils";
-
-import {
-    normalizeAivenError,
-    getAivenErrorMessage,
-} from "../../utils/aivenError.utils";
-
-import {
     useGetAivenOrganizationsQuery,
-    useGetAivenOrganizationsByCredentialQuery,
-    useSyncAivenOrganizationsMutation,
+    useSyncAivenOrganizationMutation,
 } from "../services/aivenOrganizationApi";
-
-import {
-    OrganizationDialog,
-} from "../components/OrganizationDialog";
 
 import type {
     AivenOrganization,
 } from "../types/aivenOrganization.types";
 
+import {
+    DeleteOrganizationDialog,
+} from "../components/DeleteOrganizationDialog";
+
 
 const EMPTY_ORGANIZATIONS: AivenOrganization[] = [];
 
 
-export default function OrganizationsPage() {
+// =============================================================
+// STATISTICS CARD
+// =============================================================
 
-    const { credentialId } = useAivenCredential();
+interface OrganizationStatCardProps {
+
+    title: string;
+
+    value: number;
+
+    icon: LucideIcon;
+
+    iconClassName: string;
+
+    loading?: boolean;
+
+}
+
+
+function OrganizationStatCard({
+
+    title,
+
+    value,
+
+    icon: Icon,
+
+    iconClassName,
+
+    loading = false,
+
+}: OrganizationStatCardProps) {
 
     return (
-        <OrganizationsWorkspace
-            key={credentialId ?? "all"}
-            credentialId={credentialId}
-        />
+
+        <div className="
+            flex items-center gap-3
+            rounded-lg border
+            bg-card px-4 py-3
+        ">
+
+            <div className={`
+                flex size-10 shrink-0
+                items-center justify-center
+                rounded-md
+                ${iconClassName}
+            `}>
+
+                <Icon className="size-5" />
+
+            </div>
+
+
+            <div className="min-w-0 space-y-0.5">
+
+                <p className="text-xs font-medium text-muted-foreground">
+
+                    {title}
+
+                </p>
+
+
+                {loading ? (
+
+                    <div className="
+                        h-7 w-12 animate-pulse
+                        rounded bg-muted
+                    " />
+
+                ) : (
+
+                    <p className="
+                        text-2xl font-semibold
+                        leading-7 tracking-tight
+                        tabular-nums
+                    ">
+
+                        {value}
+
+                    </p>
+
+                )}
+
+            </div>
+
+        </div>
+
     );
 
 }
 
 
-function OrganizationsWorkspace({
-    credentialId,
+// =============================================================
+// TIER BADGE
+// =============================================================
+
+function OrganizationTier({
+
+    tier,
+
 }: {
-    credentialId: number | null;
+
+    tier: string | null;
+
 }) {
+
+    const normalized = tier?.trim().toLowerCase();
+
+    const isFree = normalized === "free";
+
+    return (
+
+        <span className={`
+            inline-flex items-center
+            rounded px-2 py-0.5
+            text-[11px] font-semibold uppercase
+            ${isFree
+                ? "bg-green-500/10 text-green-700 dark:text-green-400"
+                : normalized
+                    ? "bg-violet-500/10 text-violet-700 dark:text-violet-400"
+                    : "bg-muted text-muted-foreground"
+            }
+        `}>
+
+            {tier || "Unknown"}
+
+        </span>
+
+    );
+
+}
+
+
+// =============================================================
+// DATE FORMAT
+// =============================================================
+
+function formatDateTime(
+
+    value?: string | null,
+
+): string {
+
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return new Intl.DateTimeFormat("en-IN", {
+
+        dateStyle: "medium",
+
+        timeStyle: "short",
+
+        timeZone: "Asia/Kolkata",
+
+    }).format(date);
+
+}
+
+
+// =============================================================
+// ERROR HANDLING
+// =============================================================
+
+function getErrorMessage(error: unknown): string {
+
+    if (error instanceof Error) {
+
+        return error.message;
+
+    }
+
+    if (typeof error === "object" && error !== null) {
+
+        const response = error as {
+
+            status?: number | string;
+
+            error?: string;
+
+            data?: {
+
+                message?: string;
+
+            };
+
+        };
+
+        if (typeof response.data?.message === "string") {
+
+            return response.data.message;
+
+        }
+
+        if (response.status === "FETCH_ERROR") {
+
+            return "Unable to connect to the backend";
+
+        }
+
+        if (typeof response.error === "string") {
+
+            return response.error;
+
+        }
+
+        if (response.status) {
+
+            return `Request failed (${response.status})`;
+
+        }
+
+    }
+
+    return "Something went wrong. Please try again.";
+
+}
+
+
+// =============================================================
+// ORGANIZATIONS PAGE
+// =============================================================
+
+export default function OrganizationsPage() {
 
     const [search, setSearch] = useState("");
 
@@ -119,47 +295,104 @@ function OrganizationsWorkspace({
 
     const [pageSize, setPageSize] = useState(10);
 
-    const [dialogOpen, setDialogOpen] =
-        useState(false);
 
-    const [editingOrganization, setEditingOrganization] =
-        useState<AivenOrganization>();
+    const [syncingOrganizationId, setSyncingOrganizationId] =
+        useState<string | null>(null);
+
+
+    const [deletingOrganization, setDeletingOrganization] =
+        useState<AivenOrganization | null>(null);
+
 
     const syncing = useRef(false);
 
-    const timeZone = useAppSelector(
-        selectAivenDisplayTimeZone,
-    );
 
+    // =========================================================
+    // GET ALL ORGANIZATIONS
+    // =========================================================
 
-    const localQuery =
-        useGetAivenOrganizationsQuery(
-            undefined,
-            {
-                skip: credentialId !== null,
-            },
-        );
+    const {
 
-    const liveQuery =
-        useGetAivenOrganizationsByCredentialQuery(
-            credentialId ?? skipToken,
-        );
+        currentData,
 
-    const query =
-        credentialId === null
-            ? localQuery
-            : liveQuery;
+        isLoading,
+
+        isFetching,
+
+        isError,
+
+        error,
+
+        refetch,
+
+    } = useGetAivenOrganizationsQuery();
 
 
     const organizations =
-        query.currentData ?? EMPTY_ORGANIZATIONS;
+        currentData ?? EMPTY_ORGANIZATIONS;
 
+
+    // =========================================================
+    // SYNC MUTATION
+    // =========================================================
 
     const [
-        syncOrganizations,
-        { isLoading: isSyncing },
-    ] = useSyncAivenOrganizationsMutation();
 
+        syncOrganization,
+
+        { isLoading: isSyncing },
+
+    ] = useSyncAivenOrganizationMutation();
+
+
+    const busy =
+        isSyncing || deletingOrganization !== null;
+
+
+    // =========================================================
+    // STATISTICS
+    // =========================================================
+
+    const statistics = useMemo(() => {
+
+        const free = organizations.filter(
+
+            (organization) =>
+                organization.tier?.trim().toLowerCase() === "free",
+
+        ).length;
+
+
+        const other = organizations.filter(
+
+            (organization) => {
+
+                const tier =
+                    organization.tier?.trim().toLowerCase();
+
+                return Boolean(tier) && tier !== "free";
+
+            },
+
+        ).length;
+
+
+        return {
+
+            total: organizations.length,
+
+            free,
+
+            other,
+
+        };
+
+    }, [organizations]);
+
+
+    // =========================================================
+    // SEARCH
+    // =========================================================
 
     const filteredOrganizations = useMemo(() => {
 
@@ -167,40 +400,45 @@ function OrganizationsWorkspace({
 
         if (!keyword) return organizations;
 
-        return organizations.filter(
-            (organization) => [
+        return organizations.filter((organization) =>
 
-                organization.organizationId,
+            [
 
                 organization.organizationName,
+
+                organization.organizationId,
 
                 organization.accountId,
 
                 organization.tier,
 
-                organization.description,
+            ].some((value) =>
 
-            ].some(
-                (value) =>
-                    value?.toLowerCase().includes(keyword),
+                value?.toLowerCase().includes(keyword),
+
             ),
+
         );
 
     }, [organizations, search]);
 
 
-    const currentPage = Math.min(
+    // =========================================================
+    // PAGINATION
+    // =========================================================
 
-        page,
+    const pageCount = Math.max(
 
-        Math.max(
-            1,
-            Math.ceil(
-                filteredOrganizations.length / pageSize,
-            ),
+        1,
+
+        Math.ceil(
+            filteredOrganizations.length / pageSize,
         ),
 
     );
+
+
+    const currentPage = Math.min(page, pageCount);
 
 
     const visibleOrganizations =
@@ -213,221 +451,406 @@ function OrganizationsWorkspace({
         );
 
 
-    async function handleSync() {
+    // =========================================================
+    // SYNC ORGANIZATION
+    // =========================================================
 
-        if (
-            credentialId === null ||
-            syncing.current
-        ) return;
+    async function handleSync(
+        organization: AivenOrganization,
+    ) {
+
+        if (busy || syncing.current) return;
 
         syncing.current = true;
 
+        setSyncingOrganizationId(
+            organization.organizationId,
+        );
+
         try {
 
-            const result =
-                await syncOrganizations(
-                    credentialId,
-                ).unwrap();
+            const result = await syncOrganization({
 
-            toast.success(
-                `Synchronized ${result.length} organizations`,
-            );
+                organizationId:
+                    organization.organizationId,
+
+            }).unwrap();
+
+
+            if (result.status === "SUCCESS") {
+
+                toast.success(
+
+                    "Organization synchronized",
+
+                    {
+
+                        description:
+                            `${result.resources.projects} projects and `
+                            + `${result.resources.services} services processed.`,
+
+                    },
+
+                );
+
+            } else if (result.status === "PARTIAL_SUCCESS") {
+
+                toast.warning(
+
+                    "Synchronization partially completed",
+
+                    {
+
+                        description: result.message,
+
+                    },
+
+                );
+
+            } else {
+
+                toast.error(
+
+                    result.message
+                    || "Organization synchronization failed",
+
+                );
+
+            }
 
         } catch (error) {
 
-            toast.error(
-                getAivenErrorMessage(error),
-            );
+            toast.error(getErrorMessage(error));
 
         } finally {
 
             syncing.current = false;
+
+            setSyncingOrganizationId(null);
 
         }
 
     }
 
 
-    function handleCreate() {
+    // =========================================================
+    // COPY ORGANIZATION ID
+    // =========================================================
 
-        setEditingOrganization(undefined);
-
-        setDialogOpen(true);
-
-    }
-
-
-    function handleEdit(
-        organization: AivenOrganization,
+    async function handleCopyId(
+        organizationId: string,
     ) {
 
-        setEditingOrganization(organization);
+        try {
 
-        setDialogOpen(true);
+            await navigator.clipboard.writeText(
+                organizationId,
+            );
+
+            toast.success("Organization ID copied");
+
+        } catch {
+
+            toast.error("Unable to copy organization ID");
+
+        }
 
     }
 
 
-    const columns:
-        AppTableColumn<AivenOrganization>[] = [
+    // =========================================================
+    // TABLE COLUMNS
+    // =========================================================
 
-            {
-                id: "name",
-                header: "Organization Name",
-                cell: (organization) => (
+    const columns: AppTableColumn<AivenOrganization>[] = [
 
-                    <Link
-                        to={aivenPaths.organizationDetails(
-                            organization.organizationId,
-                        )}
-                        className="font-medium text-primary hover:underline"
+        // ORGANIZATION NAME
+
+        {
+
+            id: "organizationName",
+
+            header: "Organization Name",
+
+            cell: (organization) => (
+
+                <div className="flex items-center gap-2.5">
+
+                    <div className="
+                        flex size-8 shrink-0
+                        items-center justify-center
+                        rounded-md
+                        bg-blue-500/10
+                        text-blue-700 dark:text-blue-400
+                    ">
+
+                        <Building2 className="size-4" />
+
+                    </div>
+
+
+                    <div className="min-w-0">
+
+                        <Link
+
+                            to={aivenPaths.organizationDetails(
+                                organization.organizationId,
+                            )}
+
+                            className="
+                                text-sm font-medium
+                                text-primary hover:underline
+                            "
+
+                        >
+
+                            {organization.organizationName
+                                || organization.organizationId}
+
+                        </Link>
+
+                    </div>
+
+                </div>
+
+            ),
+
+        },
+
+
+        // ORGANIZATION ID
+
+        {
+
+            id: "organizationId",
+
+            header: "Organization ID",
+
+            cell: (organization) => (
+
+                <div className="flex items-center gap-1">
+
+                    <span
+
+                        className="font-mono text-xs"
+
+                        title={organization.organizationId}
+
                     >
-                        {organization.organizationName}
-                    </Link>
 
-                ),
-            },
-
-            {
-                id: "organizationId",
-                header: "Organization ID",
-                cell: (organization) => (
-
-                    <span className="font-mono text-xs">
                         {organization.organizationId}
+
                     </span>
 
-                ),
-            },
 
-            {
-                id: "tier",
-                header: "Tier",
-                cell: (organization) => (
+                    <Button
 
-                    <AppStatusBadge
-                        label={
-                            formatAivenStatus(
-                                organization.tier,
+                        variant="ghost"
+
+                        size="icon"
+
+                        className="size-6 shrink-0"
+
+                        title="Copy organization ID"
+
+                        aria-label="Copy organization ID"
+
+                        onClick={() =>
+                            handleCopyId(
+                                organization.organizationId,
                             )
                         }
-                        tone={
-                            organization.tier === "business"
-                                ? "info"
-                                : "neutral"
-                        }
-                        showIcon={false}
-                    />
 
-                ),
-            },
+                    >
 
-            {
-                id: "account",
-                header: "Account ID",
-                cell: (organization) =>
+                        <Copy className="size-3 text-muted-foreground" />
 
-                    organization.accountId ?? "—",
+                    </Button>
 
-            },
+                </div>
 
-            {
-                id: "status",
-                header: "Status",
-                cell: (organization) => (
+            ),
 
-                    <AppStatusBadge
-                        label={
-                            organization.enabled
-                                ? "Enabled"
-                                : "Disabled"
-                        }
-                        tone={
-                            organization.enabled
-                                ? "success"
-                                : "neutral"
-                        }
-                    />
+        },
 
-                ),
-            },
 
-            {
-                id: "created",
-                header: "Created At",
-                cell: (organization) =>
-                    formatAivenDateTime(
-                        organization.organizationCreatedAt,
-                        timeZone,
-                    ),
-            },
+        // ACCOUNT ID
 
-            {
-                id: "synced",
-                header: "Last Synced",
-                cell: (organization) =>
-                    formatAivenDateTime(
-                        organization.syncedAt,
-                        timeZone,
-                    ),
-            },
+        {
 
-        ];
+            id: "accountId",
 
+            header: "Account ID",
+
+            cell: (organization) => (
+
+                <span className="font-mono text-xs">
+
+                    {organization.accountId || "—"}
+
+                </span>
+
+            ),
+
+        },
+
+
+        // TIER
+
+        {
+
+            id: "tier",
+
+            header: "Tier",
+
+            cell: (organization) => (
+
+                <OrganizationTier tier={organization.tier} />
+
+            ),
+
+        },
+
+
+        // CREATED AT
+
+        {
+
+            id: "createdAt",
+
+            header: "Created At",
+
+            cell: (organization) => (
+
+                <span className="whitespace-nowrap text-xs">
+
+                    {formatDateTime(organization.createdAt)}
+
+                </span>
+
+            ),
+
+        },
+
+
+        // LAST SYNCHRONIZED
+
+        {
+
+            id: "syncedAt",
+
+            header: "Last Synced",
+
+            cell: (organization) => (
+
+                <span className="whitespace-nowrap text-xs">
+
+                    {formatDateTime(organization.syncedAt)}
+
+                </span>
+
+            ),
+
+        },
+
+    ];
+
+
+    // =========================================================
+    // PAGE RENDER
+    // =========================================================
 
     return (
+
         <div className="space-y-4">
 
+
+            {/* PAGE HEADER */}
+
             <AppPageHeader
+
                 title="Organizations"
-                subtitle="Manage Aiven organizations"
+
                 breadcrumb="Aiven / Organizations"
+
                 icon={<Building2 className="size-5" />}
-                metadata={
-                    <span>
-                        {organizations.length} organizations
-                    </span>
-                }
-                actions={
-                    <>
 
-                        <Button
-                            variant="outline"
-                            disabled={
-                                credentialId === null ||
-                                isSyncing
-                            }
-                            onClick={handleSync}
-                        >
-                            <RefreshCw
-                                className={
-                                    isSyncing
-                                        ? "size-4 animate-spin"
-                                        : "size-4"
-                                }
-                            />
-
-                            Sync Organizations
-
-                        </Button>
-
-                        <Button
-                            disabled={credentialId === null}
-                            onClick={handleCreate}
-                        >
-                            <Plus className="size-4" />
-
-                            Create Organization
-
-                        </Button>
-
-                    </>
-                }
             />
 
 
+            {/* ORGANIZATION STATISTICS */}
+
+            {(!isError || currentData !== undefined) && (
+
+                <div className="
+                    grid grid-cols-1 gap-3
+                    sm:grid-cols-2 lg:grid-cols-3
+                ">
+
+                    <OrganizationStatCard
+
+                        title="Total Organizations"
+
+                        value={statistics.total}
+
+                        icon={Building2}
+
+                        loading={isLoading}
+
+                        iconClassName="
+                            bg-blue-500/10
+                            text-blue-700 dark:text-blue-400
+                        "
+
+                    />
+
+
+                    <OrganizationStatCard
+
+                        title="Free Tier"
+
+                        value={statistics.free}
+
+                        icon={Layers3}
+
+                        loading={isLoading}
+
+                        iconClassName="
+                            bg-green-500/10
+                            text-green-700 dark:text-green-400
+                        "
+
+                    />
+
+
+                    <OrganizationStatCard
+
+                        title="Other Tiers"
+
+                        value={statistics.other}
+
+                        icon={Gem}
+
+                        loading={isLoading}
+
+                        iconClassName="
+                            bg-violet-500/10
+                            text-violet-700 dark:text-violet-400
+                        "
+
+                    />
+
+                </div>
+
+            )}
+
+
+            {/* TABLE TOOLBAR */}
+
             <AppTableToolbar
+
                 search={search}
+
                 onSearchChange={(value) => {
 
                     setSearch(value);
@@ -435,106 +858,283 @@ function OrganizationsWorkspace({
                     setPage(1);
 
                 }}
+
                 searchPlaceholder="Search organizations..."
-                filters={<AivenCredentialSelector />}
-                onRefresh={() => query.refetch()}
-                isRefreshing={query.isFetching}
+
+                onRefresh={() => refetch()}
+
+                isRefreshing={isFetching}
+
             />
 
 
-            {credentialId === null && (
-
-                <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-
-                    Showing locally synchronized organizations.
-                    Select a credential to manage live organizations.
-
-                </div>
-
-            )}
-
+            {/* ORGANIZATIONS TABLE */}
 
             <AppDataTable
+
                 data={visibleOrganizations}
+
                 columns={columns}
-                getRowId={(organization) =>
-                    organization.organizationId
-                }
-                isLoading={query.isLoading}
-                isFetching={query.isFetching}
+
+                getRowId={(organization) => organization.id}
+
+                isLoading={isLoading}
+
+                isFetching={isFetching}
+
                 error={
-                    query.isError
-                        ? normalizeAivenError(query.error)
+
+                    isError
+
+                        ? {
+
+                            title: "Unable to load organizations",
+
+                            message: getErrorMessage(error),
+
+                            retryable: true,
+
+                        }
+
                         : null
+
                 }
-                onRetry={() => query.refetch()}
+
+                onRetry={() => refetch()}
+
                 emptyTitle={
+
                     search.trim()
+
                         ? "No matching organizations"
+
                         : "No organizations found"
+
                 }
+
+                emptyDescription={
+
+                    search.trim()
+
+                        ? "Try changing your search."
+
+                        : "Add or synchronize an Aiven account to import organizations."
+
+                }
+
+                emptyActions={
+
+                    search.trim() ? (
+
+                        <Button
+
+                            variant="outline"
+
+                            size="sm"
+
+                            onClick={() => {
+
+                                setSearch("");
+
+                                setPage(1);
+
+                            }}
+
+                        >
+
+                            Clear Search
+
+                        </Button>
+
+                    ) : undefined
+
+                }
+
+
+                /* ROW ACTIONS */
+
                 rowActions={(organization) => (
 
-                    <DropdownMenu>
+                    <div className="flex items-center gap-1">
 
-                        <DropdownMenuTrigger asChild>
+                        {/* QUICK SYNC */}
 
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`Actions for ${organization.organizationName}`}
-                            >
-                                <MoreHorizontal className="size-4" />
-                            </Button>
+                        <Button
 
-                        </DropdownMenuTrigger>
+                            variant="ghost"
 
+                            size="icon"
 
-                        <DropdownMenuContent align="end">
+                            className="size-8"
 
-                            <DropdownMenuItem asChild>
+                            disabled={busy || isError}
 
-                                <Link
-                                    to={aivenPaths.organizationDetails(
-                                        organization.organizationId,
-                                    )}
-                                >
-                                    <Eye className="size-4" />
+                            title="Sync organization"
 
-                                    View Details
+                            aria-label="Sync organization"
 
-                                </Link>
+                            onClick={() =>
+                                handleSync(organization)
+                            }
 
-                            </DropdownMenuItem>
+                        >
 
-
-                            <DropdownMenuItem
-                                disabled={credentialId === null}
-                                onSelect={() =>
-                                    handleEdit(organization)
+                            <RefreshCw className={`
+                                size-4 text-muted-foreground
+                                ${syncingOrganizationId ===
+                                    organization.organizationId
+                                    ? "animate-spin text-primary"
+                                    : ""
                                 }
+                            `} />
+
+                        </Button>
+
+
+                        {/* MORE ACTIONS */}
+
+                        <DropdownMenu>
+
+                            <DropdownMenuTrigger asChild>
+
+                                <Button
+
+                                    variant="ghost"
+
+                                    size="icon"
+
+                                    className="size-8"
+
+                                    aria-label="Organization actions"
+
+                                >
+
+                                    <MoreHorizontal className="size-4" />
+
+                                </Button>
+
+                            </DropdownMenuTrigger>
+
+
+                            <DropdownMenuContent
+
+                                align="end"
+
+                                className="w-48"
+
                             >
-                                <Pencil className="size-4" />
 
-                                Edit Organization
+                                <DropdownMenuItem asChild>
 
-                            </DropdownMenuItem>
+                                    <Link
 
-                        </DropdownMenuContent>
+                                        to={aivenPaths.organizationDetails(
+                                            organization.organizationId,
+                                        )}
 
-                    </DropdownMenu>
+                                    >
+
+                                        <ExternalLink className="size-4" />
+
+                                        View Details
+
+                                    </Link>
+
+                                </DropdownMenuItem>
+
+
+                                <DropdownMenuItem
+
+                                    disabled={busy || isError}
+
+                                    onClick={() =>
+                                        handleSync(organization)
+                                    }
+
+                                >
+
+                                    <RefreshCw className="size-4" />
+
+                                    Sync Organization
+
+                                </DropdownMenuItem>
+
+
+                                <DropdownMenuItem
+
+                                    onClick={() =>
+                                        handleCopyId(
+                                            organization.organizationId,
+                                        )
+                                    }
+
+                                >
+
+                                    <Copy className="size-4" />
+
+                                    Copy Organization ID
+
+                                </DropdownMenuItem>
+
+
+                                <DropdownMenuSeparator />
+
+
+                                <DropdownMenuItem
+
+                                    disabled={busy || isError}
+
+                                    className="
+                                        text-destructive
+                                        focus:bg-destructive/10
+                                        focus:text-destructive
+                                    "
+
+                                    onClick={() => {
+
+                                        if (syncing.current) return;
+
+                                        setDeletingOrganization(
+                                            organization,
+                                        );
+
+                                    }}
+
+                                >
+
+                                    <Trash2 className="size-4" />
+
+                                    Delete Organization
+
+                                </DropdownMenuItem>
+
+                            </DropdownMenuContent>
+
+                        </DropdownMenu>
+
+                    </div>
 
                 )}
+
             />
 
+
+            {/* PAGINATION */}
 
             {filteredOrganizations.length > 0 && (
 
                 <AppTablePagination
+
                     page={currentPage}
+
                     pageSize={pageSize}
-                    totalItems={filteredOrganizations.length}
+
+                    totalItems={
+                        filteredOrganizations.length
+                    }
+
                     onPageChange={setPage}
+
                     onPageSizeChange={(size) => {
 
                         setPageSize(size);
@@ -542,29 +1142,34 @@ function OrganizationsWorkspace({
                         setPage(1);
 
                     }}
+
                 />
 
             )}
 
 
-            {credentialId !== null && (
+            {/* DELETE ORGANIZATION DIALOG */}
 
-                <OrganizationDialog
-                    open={dialogOpen}
-                    credentialId={credentialId}
-                    organization={editingOrganization}
-                    onClose={() => {
+            {deletingOrganization && (
 
-                        setDialogOpen(false);
+                <DeleteOrganizationDialog
 
-                        setEditingOrganization(undefined);
+                    key={deletingOrganization.organizationId}
 
-                    }}
+                    open={true}
+
+                    organization={deletingOrganization}
+
+                    onClose={() =>
+                        setDeletingOrganization(null)
+                    }
+
                 />
 
             )}
 
         </div>
+
     );
 
 }

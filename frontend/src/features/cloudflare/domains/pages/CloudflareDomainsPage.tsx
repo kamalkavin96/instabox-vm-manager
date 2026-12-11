@@ -212,7 +212,7 @@ export default function CloudflareDomainsPage() {
 
                         {accountId !== "all" ? (
 
-                            <SyncDomainsButton accountId={accountId} />
+                            <SyncDomainsButton accountId={accountId} className=""/>
 
                         ) : (
 

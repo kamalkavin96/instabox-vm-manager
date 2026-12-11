@@ -12,6 +12,6 @@ export {
 export type {
     Organization,
     CreateOrganizationRequest,
-    UpdateOrganizationRequest,
+    UpdateOrganizationNameRequest,
     SyncOrganizationRequest,
 } from "./types/organization.types";

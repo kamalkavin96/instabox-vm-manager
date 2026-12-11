@@ -8,6 +8,7 @@ import {
 import {
     NavLink,
     useLocation,
+    matchPath,
 } from "react-router-dom";
 
 import {
@@ -41,6 +42,13 @@ export default function AppSidebarContent({
 
     const dispatch = useAppDispatch();
     const location = useLocation();
+
+    const activePath = matchPath(
+        "/aiven/organizations/:organizationId/projects/:projectId/*",
+        location.pathname,
+    )
+        ? "/aiven/projects"
+        : location.pathname;
 
     const {
         sidebarCollapsed,
@@ -203,10 +211,10 @@ export default function AppSidebarContent({
                                             key={item.id}
                                             to={item.path}
                                             onClick={closeMobile}
-                                            className={({ isActive }) =>
+                                            className={() =>
                                                 cn(
                                                     "flex h-8 items-center gap-2 rounded-md px-2 text-[13px]",
-                                                    isActive
+                                                    matchPath({ path: item.path, end: false }, activePath)
                                                         ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                                                         : "hover:bg-muted"
                                                 )

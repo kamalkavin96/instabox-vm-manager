@@ -1,29 +1,18 @@
-export type AivenOrganizationTier =
-    | "business"
-    | "personal";
-
-
 export interface AivenOrganization {
 
-    id: number;
+    id: string;
 
     organizationId: string;
 
-    organizationName: string;
+    organizationName: string | null;
 
     accountId: string | null;
 
-    defaultGovernanceUserGroupId: string | null;
-
     tier: string | null;
 
-    description: string | null;
+    createTime: string | null;
 
-    enabled: boolean;
-
-    organizationCreatedAt: string | null;
-
-    organizationUpdatedAt: string | null;
+    updateTime: string | null;
 
     syncedAt: string | null;
 
@@ -34,104 +23,56 @@ export interface AivenOrganization {
 }
 
 
-export interface AivenOrganizationAccess {
-
-    id: number;
-
-    credentialId: number;
-
-    credentialName: string;
-
-    credentialEnabled: boolean;
-
-    credentialExpiresAt: string | null;
+export interface AivenOrganizationSyncRequest {
 
     organizationId: string;
 
-    organizationName: string;
-
-    accessible: boolean;
-
-    lastSeenAt: string | null;
-
-    syncedAt: string | null;
+    userId?: string;
 
 }
 
 
-export interface AivenOrganizationRequest {
+export interface AivenOrganizationSyncResponse {
 
-    organizationName?: string;
+    scope: string;
 
-    primaryBillingGroupId?: string;
+    resourceId: string;
 
-    tier?: AivenOrganizationTier;
+    status: "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
 
-}
+    message: string;
 
+    resources: {
 
-export interface AivenOrganizationScope {
+        accounts: number;
 
-    credentialId: number;
+        organizations: number;
 
-    organizationId: string;
+        projects: number;
 
-}
+        services: number;
 
+    };
 
-export interface AivenOrganizationCreateArgs {
+    startedAt: string;
 
-    credentialId: number;
+    completedAt: string;
 
-    request: AivenOrganizationRequest;
-
-}
-
-
-export interface AivenOrganizationUpdateArgs
-    extends AivenOrganizationScope {
-
-    request: AivenOrganizationRequest;
+    durationMs: number;
 
 }
 
 
-export interface AivenOrganizationProjectsArgs
-    extends AivenOrganizationScope {
+export interface AivenOrganizationDeleteResponse {
 
-    billingGroupId?: string;
+    operation: string;
 
-}
+    resourceId: string;
 
+    status: string;
 
-// Live provider project response
+    message: string;
 
-export interface AivenOrganizationProject {
-
-    project_id: string;
-
-    organization_id: string | null;
-
-    account_id: string | null;
-
-    parent_id: string | null;
-
-    billing_group_id: string | null;
-
-    base_port: number | null;
-
-    tags: Record<string, string> | null;
-
-    features: Record<string, boolean> | null;
-
-    tech_emails: unknown[] | null;
-
-    end_of_life_extension: Record<
-        string,
-        {
-            eol_date: string | null;
-            version: string | null;
-        }
-    > | null;
+    completedAt: string;
 
 }

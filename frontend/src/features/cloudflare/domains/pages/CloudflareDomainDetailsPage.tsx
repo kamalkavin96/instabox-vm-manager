@@ -87,7 +87,7 @@ export default function CloudflareDomainDetailsPage() {
 
         accountId: string;
 
-        domainName: string;
+        domainName?: string;
 
     }>();
 

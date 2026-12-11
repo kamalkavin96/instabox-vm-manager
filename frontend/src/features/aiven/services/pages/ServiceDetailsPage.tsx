@@ -1,518 +1,386 @@
+import { useState } from "react";
 import {
-    Link,
-    useNavigate,
-    useParams,
-} from "react-router-dom";
-
-import { skipToken } from "@reduxjs/toolkit/query";
-
-import {
-    ArrowLeft,
     Server,
+    ArrowLeft,
     RefreshCw,
-    AlertTriangle,
-    Cloud,
-    Database,
+    Trash2,
+    LayoutDashboard,
+    Network,
+    Cpu,
+    Settings2,
+    CircleAlert,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import AppPageHeader from "@/components/common/AppPageHeader";
-
+import { Button } from "@/components/ui/button";
 import {
-    AppLoadingState,
-} from "@/components/common/AppLoadingState";
-
-import {
-    AppErrorState,
-} from "@/components/common/AppErrorState";
-
-import {
-    AppStatusBadge,
-} from "@/components/common/AppStatusBadge";
-
-import {
-    AivenCredentialSelector,
-} from "../../components/AivenCredentialSelector";
-
-import {
-    AivenServiceStatusBadge,
-} from "../../components/AivenServiceStatusBadge";
-
-import {
-    AivenServiceTypeBadge,
-} from "../../components/AivenServiceTypeBadge";
-
-import {
-    useAivenCredential,
-} from "../../hooks/useAivenCredential";
-
-import {
-    parseAivenId,
-} from "../../utils/aivenValidation.utils";
-
-import {
-    getAivenErrorMessage,
-} from "../../utils/aivenError.utils";
+    Tabs,
+    TabsList,
+    TabsTrigger,
+    TabsContent,
+} from "@/components/ui/tabs";
 
 import {
     AIVEN_PATHS,
+    aivenPaths,
 } from "../../constants/aiven.paths";
 
-import {
-    useGetAivenLocalServiceQuery,
-    useGetAivenServiceQuery,
-} from "../services/aivenServiceApi";
+import { useGetAivenServiceQuery } from "../services/aivenServiceApi";
 
 import {
-    getLiveServiceArgs,
-    getServiceTypeLabel,
-    getServiceTypePath,
-} from "../utils/aivenService.utils";
+    ServiceOverview,
+    ServiceConnection,
+    ServiceResources,
+    ServiceConfiguration,
+} from "../components/ServiceInformation";
 
 import {
-    ServiceActions,
-} from "../components/ServiceActions";
+    ServiceTypeBadge,
+    getServiceTypeConfig,
+} from "../components/ServiceTypeBadge";
 
-import {
-    ServiceDetailsTabs,
-} from "../components/ServiceDetailsTabs";
+import { ServiceStatusBadge } from "../components/ServiceStatusBadge";
+import { DeleteServiceDialog } from "../components/DeleteServiceDialog";
+import { getServiceErrorMessage } from "../utils/service.utils";
 
 import type {
-    AivenService,
+    AivenServiceDetailsTab,
 } from "../types/aivenService.types";
 
+const SERVICE_TABS = [
+    {
+        value: "overview",
+        label: "Overview",
+        icon: LayoutDashboard,
+    },
+    {
+        value: "connection",
+        label: "Connection",
+        icon: Network,
+    },
+    {
+        value: "resources",
+        label: "Resources",
+        icon: Cpu,
+    },
+    {
+        value: "configuration",
+        label: "Configuration",
+        icon: Settings2,
+    },
+] as const;
 
 export default function ServiceDetailsPage() {
 
-    const { serviceId: rawServiceId } =
-        useParams<{ serviceId: string }>();
-
-    const serviceId =
-        parseAivenId(rawServiceId);
-
-    const { credentialId } =
-        useAivenCredential();
-
-    const localQuery =
-        useGetAivenLocalServiceQuery(
-            serviceId ?? skipToken,
-        );
-
-    if (serviceId == null) {
-
-        return (
-            <div className="space-y-4">
-
-                <BackButton />
-
-                <AppErrorState
-                    title="Invalid Service"
-                    description="The requested service identifier is invalid."
-                />
-
-            </div>
-        );
-    }
-
-    const localService =
-        localQuery.currentData;
-
-    if (!localService) {
-
-        return (
-            <div className="space-y-4">
-
-                <BackButton />
-
-                {localQuery.isError ? (
-
-                    <AppErrorState
-                        title="Unable to load service"
-                        description={
-                            getAivenErrorMessage(
-                                localQuery.error,
-                            )
-                        }
-                        onRetry={() => {
-                            void localQuery.refetch();
-                        }}
-                        isRetrying={localQuery.isFetching}
-                    />
-
-                ) : (
-
-                    <AppLoadingState
-                        title="Loading service..."
-                    />
-
-                )}
-
-            </div>
-        );
-    }
-
-    return (
-        <ServiceDetailsContent
-            key={`${serviceId}:${credentialId ?? "local"}`}
-            localService={localService}
-            credentialId={credentialId}
-            localFetching={localQuery.isFetching}
-            localError={
-                localQuery.isError
-                    ? localQuery.error
-                    : null
-            }
-            onRefreshLocal={() =>
-                localQuery.refetch().unwrap()
-            }
-        />
-    );
-}
-
-
-interface ContentProps {
-    localService: AivenService;
-    credentialId: number | null;
-    localFetching: boolean;
-    localError: unknown;
-    onRefreshLocal: () => Promise<AivenService>;
-}
-
-
-function ServiceDetailsContent({
-    localService,
-    credentialId,
-    localFetching,
-    localError,
-    onRefreshLocal,
-}: ContentProps) {
-
     const navigate = useNavigate();
 
-    const liveQuery = useGetAivenServiceQuery(
+    const { projectId, serviceName } = useParams<{
+        projectId: string;
+        serviceName: string;
+    }>();
 
-        credentialId !== null
+    const [activeTab, setActiveTab] =
+        useState<AivenServiceDetailsTab>("overview");
 
-            ? getLiveServiceArgs(
-                credentialId,
-                localService,
-            )
+    const [deleteDialogOpen, setDeleteDialogOpen] =
+        useState(false);
 
-            : skipToken,
-
+    const {
+        currentData: service,
+        isLoading,
+        isFetching,
+        isError,
+        error,
+        refetch,
+    } = useGetAivenServiceQuery(
         {
-            refetchOnMountOrArgChange: true,
+            projectId: projectId ?? "",
+            serviceName: serviceName ?? "",
+        },
+        {
+            skip: !projectId || !serviceName,
         },
     );
 
-    const liveService =
-        liveQuery.currentData;
+    const busy = deleteDialogOpen;
 
-    const identityMatches =
-        liveService !== undefined &&
-        liveService.id === localService.id &&
-        liveService.organizationId === localService.organizationId &&
-        liveService.projectId === localService.projectId &&
-        liveService.serviceName === localService.serviceName;
+    const HeaderIcon = service
+        ? getServiceTypeConfig(service.serviceType).icon
+        : Server;
 
-    const hasValidLiveService =
-        credentialId !== null &&
-        identityMatches &&
-        !liveQuery.isError;
-
-    const service =
-        hasValidLiveService && liveService
-            ? liveService
-            : localService;
-
-    const isRefreshing =
-        localFetching || liveQuery.isFetching;
-
-    const actionsDisabled =
-        Boolean(localError) ||
-        isRefreshing ||
-        (
-            credentialId !== null &&
-            !hasValidLiveService
-        );
-
-    // Keep child workspaces mounted during ordinary refreshes.
-    // Disable provider operations when service validation fails.
-
-    const providerOperationsDisabled =
-        Boolean(localError) ||
-        (
-            credentialId !== null &&
-            !hasValidLiveService
-        );
-
-    async function handleRefresh() {
-
-        if (isRefreshing) return;
-
-        try {
-
-            await onRefreshLocal();
-
-        } catch {
-
-            // The local query exposes the request error.
-
-        }
-
-        if (
-            credentialId !== null &&
-            !liveQuery.isUninitialized
-        ) {
-
-            try {
-
-                await liveQuery.refetch().unwrap();
-
-            } catch {
-
-                // The live query exposes the request error.
-
-            }
-        }
+    function handleDeleted() {
+        setDeleteDialogOpen(false);
+        navigate(AIVEN_PATHS.SERVICES, {
+            replace: true,
+        });
     }
 
-    const serviceTypePath =
-        getServiceTypePath(service.serviceType);
-
     return (
-        <div className="min-w-0 space-y-4">
+        <div className="space-y-4">
+
+            {/* PAGE HEADER */}
 
             <AppPageHeader
-                title={service.serviceName}
-                subtitle={
-                    `${getServiceTypeLabel(service.serviceType)} Service`
+                title={
+                    service?.serviceName
+                    || serviceName
+                    || "Service Details"
                 }
-                description={
-                    `${service.organizationId} / ${service.projectId}`
-                }
-                icon={<Server className="size-5" />}
-                breadcrumb={
-
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-
-                        <Link
-                            to={AIVEN_PATHS.SERVICES}
-                            className="hover:text-foreground"
-                        >
-                            Services
-                        </Link>
-
-                        <span>/</span>
-
-                        <Link
-                            to={serviceTypePath}
-                            className="hover:text-foreground"
-                        >
-                            {getServiceTypeLabel(service.serviceType)}
-                        </Link>
-
-                        <span>/</span>
-
-                        <span className="text-foreground">
-                            {service.serviceName}
-                        </span>
-
-                    </div>
-
-                }
-                badge={
-
-                    <AivenServiceStatusBadge
-                        status={service.state}
-                    />
-
-                }
+                breadcrumb="Aiven / Services / Details"
+                icon={<HeaderIcon className="size-5" />}
                 metadata={
+                    service ? (
+                        <div className="flex flex-wrap items-center gap-2">
 
-                    <div className="flex flex-wrap items-center gap-2">
-
-                        <AivenServiceTypeBadge
-                            type={service.serviceType}
-                        />
-
-                        {hasValidLiveService ? (
-
-                            <AppStatusBadge
-                                label="Provider Details"
-                                tone="success"
-                                icon={Cloud}
+                            <ServiceTypeBadge
+                                serviceType={service.serviceType}
                             />
 
-                        ) : (
-
-                            <AppStatusBadge
-                                label="Local Snapshot"
-                                tone="neutral"
-                                icon={Database}
+                            <ServiceStatusBadge
+                                state={service.state}
                             />
 
-                        )}
+                            <Link
+                                to={aivenPaths.projectDetails(
+                                    service.projectId,
+                                )}
+                                className="
+                                    text-xs text-muted-foreground
+                                    hover:text-primary hover:underline
+                                "
+                            >
+                                {service.projectId}
+                            </Link>
 
-                    </div>
+                            {isFetching && !isLoading && (
+                                <RefreshCw className="
+                                    size-3 animate-spin
+                                    text-muted-foreground
+                                " />
+                            )}
 
+                        </div>
+                    ) : undefined
                 }
                 actions={
-
                     <div className="flex flex-wrap items-center gap-2">
-
-                        <AivenCredentialSelector />
 
                         <Button
                             variant="outline"
-                            disabled={isRefreshing}
+                            size="sm"
+                            disabled={busy}
                             onClick={() =>
-                                void handleRefresh()
+                                navigate(AIVEN_PATHS.SERVICES)
                             }
                         >
-
-                            <RefreshCw
-                                className={
-                                    isRefreshing
-                                        ? "size-4 animate-spin"
-                                        : "size-4"
-                                }
-                            />
-
-                            Refresh
-
+                            <ArrowLeft className="size-4" />
+                            Back
                         </Button>
 
-                        <ServiceActions
-                            service={service}
-                            credentialId={credentialId}
-                            showDetails={false}
-                            disabled={actionsDisabled}
-                            onDeleted={() =>
-                                navigate(
-                                    AIVEN_PATHS.SERVICES,
-                                    { replace: true },
-                                )
-                            }
-                        />
+                        {service && (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="size-8"
+                                    title="Refresh service"
+                                    aria-label="Refresh service"
+                                    disabled={busy || isFetching}
+                                    onClick={() => refetch()}
+                                >
+                                    <RefreshCw
+                                        className={`size-3.5 ${
+                                            isFetching
+                                                ? "animate-spin"
+                                                : ""
+                                        }`}
+                                    />
+                                </Button>
+
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="
+                                        text-destructive
+                                        hover:bg-destructive/10
+                                        hover:text-destructive
+                                    "
+                                    disabled={busy || isError || isFetching}
+                                    onClick={() =>
+                                        setDeleteDialogOpen(true)
+                                    }
+                                >
+                                    <Trash2 className="size-3.5" />
+                                    Delete
+                                </Button>
+                            </>
+                        )}
 
                     </div>
-
                 }
             />
 
-            {localError != null && (
+            {/* PAGE CONTENT */}
 
-                <AppErrorState
-                    compact
-                    title="Local service refresh failed"
-                    description={
-                        getAivenErrorMessage(localError)
+            {!projectId || !serviceName ? (
+
+                <div className="rounded-lg border bg-card p-6">
+                    <p className="text-sm text-destructive">
+                        Project ID and service name are required.
+                    </p>
+                </div>
+
+            ) : isLoading || (!service && isFetching) ? (
+
+                <div className="space-y-4">
+
+                    <div className="
+                        h-10 animate-pulse rounded-md bg-muted
+                    " />
+
+                    <div className="
+                        grid grid-cols-1 gap-4 lg:grid-cols-2
+                    ">
+                        <div className="
+                            h-96 animate-pulse rounded-lg
+                            border bg-muted/50
+                        " />
+
+                        <div className="
+                            h-96 animate-pulse rounded-lg
+                            border bg-muted/50
+                        " />
+                    </div>
+
+                </div>
+
+            ) : isError ? (
+
+                <div className="
+                    flex min-h-48 flex-col items-center
+                    justify-center gap-3 rounded-lg
+                    border bg-card p-6
+                ">
+
+                    <CircleAlert className="size-6 text-destructive" />
+
+                    <p className="text-sm font-semibold">
+                        Unable to load service
+                    </p>
+
+                    <p className="text-xs text-muted-foreground">
+                        {getServiceErrorMessage(error)}
+                    </p>
+
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isFetching}
+                        onClick={() => refetch()}
+                    >
+                        <RefreshCw className="size-3.5" />
+                        Retry
+                    </Button>
+
+                </div>
+
+            ) : service ? (
+
+                <Tabs
+                    value={activeTab}
+                    onValueChange={(value) =>
+                        setActiveTab(value as AivenServiceDetailsTab)
                     }
-                    onRetry={() =>
-                        void handleRefresh()
-                    }
-                    isRetrying={isRefreshing}
+                    className="space-y-4"
+                >
+
+                    {/* TAB NAVIGATION */}
+
+                    <div className="overflow-x-auto border-b">
+
+                        <TabsList className="
+                            h-auto w-max min-w-full
+                            justify-start gap-4
+                            rounded-none bg-transparent p-0
+                        ">
+
+                            {SERVICE_TABS.map((tab) => {
+
+                                const Icon = tab.icon;
+
+                                return (
+                                    <TabsTrigger
+                                        key={tab.value}
+                                        value={tab.value}
+                                        className="
+                                            flex-none gap-2
+                                            rounded-none border-0
+                                            border-b-2 border-transparent
+                                            bg-transparent px-3 py-2.5
+                                            text-sm font-medium
+                                            text-muted-foreground
+                                            shadow-none
+                                            hover:text-foreground
+                                            data-[state=active]:border-primary
+                                            data-[state=active]:bg-transparent
+                                            data-[state=active]:text-primary
+                                            data-[state=active]:shadow-none
+                                            dark:data-[state=active]:bg-transparent
+                                        "
+                                    >
+                                        <Icon className="size-4" />
+                                        {tab.label}
+                                    </TabsTrigger>
+                                );
+                            })}
+
+                        </TabsList>
+
+                    </div>
+
+                    {/* TAB CONTENT */}
+
+                    <TabsContent value="overview" className="mt-0">
+                        <ServiceOverview service={service} />
+                    </TabsContent>
+
+                    <TabsContent value="connection" className="mt-0">
+                        <ServiceConnection service={service} />
+                    </TabsContent>
+
+                    <TabsContent value="resources" className="mt-0">
+                        <ServiceResources service={service} />
+                    </TabsContent>
+
+                    <TabsContent value="configuration" className="mt-0">
+                        <ServiceConfiguration service={service} />
+                    </TabsContent>
+
+                </Tabs>
+
+            ) : (
+
+                <div className="rounded-lg border bg-card p-6">
+                    <p className="text-sm text-muted-foreground">
+                        Service not found.
+                    </p>
+                </div>
+
+            )}
+
+            {/* DELETE DIALOG */}
+
+            {service && deleteDialogOpen && (
+                <DeleteServiceDialog
+                    key={service.id}
+                    open={true}
+                    service={service}
+                    onClose={() => setDeleteDialogOpen(false)}
+                    onDeleted={handleDeleted}
                 />
-
             )}
-
-            {credentialId === null && (
-
-                <Notice>
-                    Select an Aiven credential to enable
-                    provider operations. Locally synchronized
-                    information remains available.
-                </Notice>
-
-            )}
-
-            {credentialId !== null &&
-                liveQuery.isFetching &&
-                !hasValidLiveService && (
-
-                    <Notice>
-                        Retrieving and validating service
-                        details from Aiven.
-                    </Notice>
-
-                )}
-
-            {credentialId !== null &&
-                liveQuery.isError && (
-
-                    <AppErrorState
-                        compact
-                        title="Provider service details unavailable"
-                        description={
-                            getAivenErrorMessage(
-                                liveQuery.error,
-                            )
-                        }
-                        onRetry={() =>
-                            void handleRefresh()
-                        }
-                        isRetrying={isRefreshing}
-                    />
-
-                )}
-
-            {credentialId !== null &&
-                liveService &&
-                !identityMatches && (
-
-                    <Notice>
-                        The provider response does not match
-                        the selected service. Provider operations
-                        are disabled.
-                    </Notice>
-
-                )}
-
-            <ServiceDetailsTabs
-                service={service}
-                credentialId={credentialId}
-                actionsDisabled={providerOperationsDisabled}
-            />
-
-        </div>
-    );
-}
-
-
-function BackButton() {
-
-    return (
-        <Button variant="outline" asChild>
-
-            <Link to={AIVEN_PATHS.SERVICES}>
-
-                <ArrowLeft className="size-4" />
-
-                Back to Services
-
-            </Link>
-
-        </Button>
-    );
-}
-
-
-function Notice({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
-
-    return (
-        <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-3">
-
-            <AlertTriangle className="size-4 shrink-0 text-amber-600" />
-
-            <p className="text-xs text-muted-foreground">
-                {children}
-            </p>
 
         </div>
     );

@@ -3,7 +3,6 @@ import {
     Building2,
     FolderTree,
     Server,
-    Cpu,
     Database,
     HardDrive,
     DatabaseZap,

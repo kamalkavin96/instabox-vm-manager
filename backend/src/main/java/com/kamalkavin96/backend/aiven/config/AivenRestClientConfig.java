@@ -2,8 +2,6 @@ package com.kamalkavin96.backend.aiven.config;
 
 import java.net.http.HttpClient;
 
-import com.kamalkavin96.backend.aiven.properties.AivenApiProperties;
-
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -13,6 +11,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+
+import com.kamalkavin96.backend.aiven.properties.AivenApiProperties;
+
 
 @Configuration(proxyBeanMethods = false)
 @RequiredArgsConstructor

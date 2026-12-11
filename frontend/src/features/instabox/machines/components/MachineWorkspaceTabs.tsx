@@ -163,7 +163,7 @@ export default function MachineWorkspaceTabs({
                 value="files"
                 className={MACHINE_SCROLLABLE_TAB_CLASS}
             >
-                <MachineFilesTab machine={machine} />
+                <MachineFilesTab />
             </TabsContent>
 
             {/* Monitoring */}

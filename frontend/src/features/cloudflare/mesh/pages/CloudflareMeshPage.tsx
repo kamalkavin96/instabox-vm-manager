@@ -247,6 +247,7 @@ export default function CloudflareMeshPage() {
 
                             <SyncMeshNodesButton
                                 accountId={accountId}
+                                className=""
                             />
 
                         ) : (

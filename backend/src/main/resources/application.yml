@@ -65,9 +65,9 @@ ssh:
 
 logging:
   level:
-    root: INFO
-    com.kamalkavin96.backend.ssh: INFO
-    net.schmizz.sshj: INFO
+    root: ERROR
+    com.kamalkavin96.backend.ssh: ERROR
+    net.schmizz.sshj: ERROR
 
 instabox:
   api:
@@ -145,37 +145,73 @@ aws:
     read-timeout: 60s
     encryption-key: ${AWS_ENCRYPTION_KEY}
 
+# aiven:
+#   api:
+#     base-url: https://api.aiven.io/v1
+#     connect-timeout: 5s
+#     read-timeout: 30s
+#   security:
+#     encryption-key: ${AIVEN_ENCRYPTION_KEY}
+
+#   kafka:
+#     topics:
+#       mutations-enabled: ${AIVEN_KAFKA_TOPICS_MUTATIONS_ENABLED:false}
+#     consumer-groups:
+#       max-topics: ${AIVEN_KAFKA_CONSUMER_GROUPS_MAX_TOPICS:50}
+#       max-sync-seconds: ${AIVEN_KAFKA_CONSUMER_GROUPS_MAX_SYNC_SECONDS:120}
+#     configuration:
+#       mutations-enabled: ${AIVEN_KAFKA_CONFIGURATION_MUTATIONS_ENABLED:false}
+#       retention-mutations-enabled: ${AIVEN_KAFKA_CONFIGURATION_RETENTION_MUTATIONS_ENABLED:false}
+#     explorer:
+#       enabled: false
+#       publishing-enabled: false
+#       timeout-ms: 10000
+#       max-messages: 100
+#       max-message-bytes: 1048576
+#       max-concurrent-operations: 5
+  
+#   postgresql:
+#     user-mutations:
+#       enabled: true
+#     pool-mutations:
+#       enabled: true
+#     config-mutations:
+#       enabled: true
+#     connection:
+#       enabled: true
+#   users:
+#     mutations-enabled: true
+#     live-details-enabled: true
+#   acls:
+#     mutations-enabled: true
+#     wildcard-enabled: false
+#     admin-enabled: false
+#   native-acl:
+#     mutation-enabled: true
+#     wildcard-enabled: false
+#     cluster-enabled: false
+#     deny-enabled: false
+#     all-operations-enabled: false
+#   consumer-groups:
+#       max-topics: 50
+#       max-sync-seconds: 120
+#   configuration:
+#     mutations-enabled: true
+#     retention-mutations-enabled: false
+#   connection:
+#       enabled: true
+#   explorer:
+#     enabled: true
+#     publishing-enabled: true
+#     timeout-ms: 10000
+#     max-messages: 100
+#     max-message-bytes: 1048576
+#     max-concurrent-operations: 5
+
+
+
+# ================== New Avien Config ==================
+
 aiven:
-  api:
-    base-url: https://api.aiven.io/v1
-    connect-timeout: 5s
-    read-timeout: 30s
   security:
     encryption-key: ${AIVEN_ENCRYPTION_KEY}
-
-  kafka:
-    topics:
-      mutations-enabled: ${AIVEN_KAFKA_TOPICS_MUTATIONS_ENABLED:false}
-    consumer-groups:
-      max-topics: ${AIVEN_KAFKA_CONSUMER_GROUPS_MAX_TOPICS:50}
-      max-sync-seconds: ${AIVEN_KAFKA_CONSUMER_GROUPS_MAX_SYNC_SECONDS:120}
-    configuration:
-      mutations-enabled: ${AIVEN_KAFKA_CONFIGURATION_MUTATIONS_ENABLED:false}
-      retention-mutations-enabled: ${AIVEN_KAFKA_CONFIGURATION_RETENTION_MUTATIONS_ENABLED:false}
-    explorer:
-      enabled: false
-      publishing-enabled: false
-      timeout-ms: 10000
-      max-messages: 100
-      max-message-bytes: 1048576
-      max-concurrent-operations: 5
-  
-  postgresql:
-    user-mutations:
-      enabled: true
-    pool-mutations:
-      enabled: true
-    config-mutations:
-      enabled: true
-    connection:
-      enabled: true

@@ -1,7 +1,6 @@
 import {
     Home,
     HardDrive,
-    Folder,
     FolderOpen,
     Database,
     Clock,

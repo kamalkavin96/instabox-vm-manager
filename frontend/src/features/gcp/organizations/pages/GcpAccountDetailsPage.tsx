@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
     ArrowLeft,
-    ArrowUpRight,
     Pencil,
     Trash2,
     FolderKanban,
@@ -24,7 +23,6 @@ import {
     Card,
     CardContent,
     CardHeader,
-    CardFooter,
 } from "@/components/ui/card";
 
 import {

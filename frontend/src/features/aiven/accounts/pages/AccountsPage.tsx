@@ -1,17 +1,18 @@
-import {
-    useMemo,
-    useState,
-} from "react";
+import { useMemo, useState } from "react";
 
 import {
     Users,
+    UserRound,
+    UserCheck,
+    KeyRound,
     Plus,
     RefreshCw,
+    CheckCircle2,
+    CircleAlert,
+    type LucideIcon,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
-
-import { skipToken } from "@reduxjs/toolkit/query";
 
 import { toast } from "sonner";
 
@@ -30,80 +31,222 @@ import {
     AppTablePagination,
 } from "@/components/common/AppTablePagination";
 
-import {
-    AppStatusBadge,
-} from "@/components/common/AppStatusBadge";
-
 import { Button } from "@/components/ui/button";
-
-import { useAppSelector } from "@/store/hooks";
-
-import {
-    AivenCredentialSelector,
-} from "@/features/aiven/components/AivenCredentialSelector";
-
-import {
-    useAivenCredential,
-} from "../../hooks/useAivenCredential";
 
 import {
     aivenPaths,
 } from "../../constants/aiven.paths";
 
 import {
-    selectAivenDisplayTimeZone,
-} from "../../store/aiven.selectors";
-
-import {
-    formatAivenDateTime,
-} from "../../utils/aivenFormat.utils";
-
-import {
-    normalizeAivenError,
-    getAivenErrorMessage,
-} from "../../utils/aivenError.utils";
-
-import {
     useGetAivenAccountsQuery,
-    useGetAivenAccountsByCredentialQuery,
-    useSyncAivenAccountsMutation,
+    useSyncAllAivenAccountsMutation,
 } from "../services/aivenAccountApi";
-
-import {
-    AccountDialog,
-} from "../components/AccountDialog";
-
-import {
-    AccountActions,
-} from "../components/AccountActions";
 
 import type {
     AivenAccount,
 } from "../types/aivenAccount.types";
 
+import {
+    AddAccountDialog,
+} from "../components/AddAccountDialog";
+
 
 const EMPTY_ACCOUNTS: AivenAccount[] = [];
 
 
-export default function AccountsPage() {
+// =============================================================
+// STAT CARD
+// =============================================================
 
-    const { credentialId } = useAivenCredential();
+interface AccountStatCardProps {
+    title: string;
+    value: number;
+    icon: LucideIcon;
+    iconClassName: string;
+    loading?: boolean;
+}
+
+
+function AccountStatCard({
+    title,
+    value,
+    icon: Icon,
+    iconClassName,
+    loading = false,
+}: AccountStatCardProps) {
 
     return (
-        <AccountsWorkspace
-            key={credentialId ?? "all"}
-            credentialId={credentialId}
-        />
+
+        <div className="
+            flex items-center gap-3
+            rounded-lg border
+            bg-card px-4 py-3
+        ">
+
+            <div className={`
+                flex size-10 shrink-0
+                items-center justify-center
+                rounded-md
+                ${iconClassName}
+            `}>
+
+                <Icon className="size-5" />
+
+            </div>
+
+            <div className="min-w-0 space-y-0.5">
+
+                <p className="text-xs font-medium text-muted-foreground">
+                    {title}
+                </p>
+
+                {loading ? (
+
+                    <div className="
+                        h-7 w-12 animate-pulse
+                        rounded bg-muted
+                    " />
+
+                ) : (
+
+                    <p className="
+                        text-2xl font-semibold
+                        leading-7 tracking-tight
+                        tabular-nums
+                    ">
+                        {value}
+                    </p>
+
+                )}
+
+            </div>
+
+        </div>
+
     );
 
 }
 
 
-function AccountsWorkspace({
-    credentialId,
+// =============================================================
+// ACCOUNT STATUS
+// =============================================================
+
+function isActiveAccount(account: AivenAccount): boolean {
+
+    return account.state?.toLowerCase() === "active";
+
+}
+
+
+function AccountStatus({
+    state,
 }: {
-    credentialId: number | null;
+    state: string | null;
 }) {
+
+    const active = state?.toLowerCase() === "active";
+
+    return (
+
+        <span className={`
+            inline-flex items-center gap-1.5
+            rounded px-2 py-0.5
+            text-[11px] font-semibold uppercase
+            ${active
+                ? "bg-green-500/10 text-green-700 dark:text-green-400"
+                : "bg-muted text-muted-foreground"
+            }
+        `}>
+
+            <span className={`
+                size-1.5 rounded-full
+                ${active
+                    ? "bg-green-600 dark:bg-green-400"
+                    : "bg-muted-foreground"
+                }
+            `} />
+
+            {state || "Unknown"}
+
+        </span>
+
+    );
+
+}
+
+
+// =============================================================
+// DATE FORMAT
+// =============================================================
+
+function formatDateTime(
+    value: string | null | undefined,
+): string {
+
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return new Intl.DateTimeFormat("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Kolkata",
+    }).format(date);
+
+}
+
+
+// =============================================================
+// ERROR MESSAGE
+// =============================================================
+
+function getErrorMessage(error: unknown): string {
+
+    if (error instanceof Error) {
+        return error.message;
+    }
+
+    if (typeof error === "object" && error !== null) {
+
+        const response = error as {
+            status?: number | string;
+            error?: string;
+            data?: {
+                message?: string;
+            };
+        };
+
+        if (typeof response.data?.message === "string") {
+            return response.data.message;
+        }
+
+        if (response.status === "FETCH_ERROR") {
+            return "Unable to connect to the backend";
+        }
+
+        if (typeof response.error === "string") {
+            return response.error;
+        }
+
+        if (response.status) {
+            return `Request failed (${response.status})`;
+        }
+
+    }
+
+    return "Something went wrong. Please try again.";
+
+}
+
+
+// =============================================================
+// ACCOUNTS PAGE
+// =============================================================
+
+export default function AccountsPage() {
 
     const [search, setSearch] = useState("");
 
@@ -111,366 +254,638 @@ function AccountsWorkspace({
 
     const [pageSize, setPageSize] = useState(10);
 
-    const [dialogOpen, setDialogOpen] =
-        useState(false);
-
-    const [editingAccount, setEditingAccount] =
-        useState<AivenAccount>();
-
-    const timeZone = useAppSelector(
-        selectAivenDisplayTimeZone,
-    );
+    const [dialogOpen, setDialogOpen] = useState(false);
 
 
-    // All locally synchronized accounts
+    // =========================================================
+    // API QUERIES
+    // =========================================================
 
-    const allQuery = useGetAivenAccountsQuery(
-        undefined,
-        {
-            skip: credentialId !== null,
-        },
-    );
-
-
-    // Live accounts for the selected credential
-
-    const credentialQuery =
-        useGetAivenAccountsByCredentialQuery(
-            credentialId ?? skipToken,
-        );
-
-
-    const query =
-        credentialId === null
-            ? allQuery
-            : credentialQuery;
-
-
-    const accounts =
-        query.currentData ?? EMPTY_ACCOUNTS;
+    const {
+        currentData,
+        isLoading,
+        isFetching,
+        isError,
+        error,
+        refetch,
+    } = useGetAivenAccountsQuery();
 
 
     const [
-        syncAccounts,
+        syncAllAccounts,
         { isLoading: isSyncing },
-    ] = useSyncAivenAccountsMutation();
+    ] = useSyncAllAivenAccountsMutation();
 
+
+    const accounts = currentData ?? EMPTY_ACCOUNTS;
+
+
+    // =========================================================
+    // ACCOUNT STATISTICS
+    // =========================================================
+
+    const statistics = useMemo(() => {
+
+        return {
+
+            total: accounts.length,
+
+            active: accounts.filter(
+                isActiveAccount,
+            ).length,
+
+            configured: accounts.filter(
+                (account) => account.tokenConfigured,
+            ).length,
+
+        };
+
+    }, [accounts]);
+
+
+    // =========================================================
+    // SEARCH
+    // =========================================================
 
     const filteredAccounts = useMemo(() => {
 
-        const keyword =
-            search.trim().toLowerCase();
+        const keyword = search.trim().toLowerCase();
 
         if (!keyword) return accounts;
 
-        return accounts.filter(
-            (account: AivenAccount) => [
+        return accounts.filter((account) =>
 
-                account.accountName,
-
-                account.accountId,
-
-                account.organizationId,
-
-                account.description,
-
-            ].some(
-                (value) =>
-                    value?.toLowerCase().includes(
-                        keyword,
-                    ),
+            [
+                account.realName,
+                account.email,
+                account.userId,
+                account.state,
+                account.country,
+                account.tenant,
+            ].some((value) =>
+                value?.toLowerCase().includes(keyword),
             ),
+
         );
 
     }, [accounts, search]);
 
 
+    // =========================================================
+    // PAGINATION
+    // =========================================================
+
     const pageCount = Math.max(
         1,
-        Math.ceil(
-            filteredAccounts.length / pageSize,
-        ),
+        Math.ceil(filteredAccounts.length / pageSize),
     );
 
-    const currentPage = Math.min(
-        page,
-        pageCount,
+    const currentPage = Math.min(page, pageCount);
+
+    const visibleAccounts = filteredAccounts.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize,
     );
 
-    const visibleAccounts =
-        filteredAccounts.slice(
-            (currentPage - 1) * pageSize,
-            currentPage * pageSize,
-        );
 
+    // =========================================================
+    // SYNC ALL ACCOUNTS
+    // =========================================================
 
-    async function handleSync() {
+    async function handleSyncAll() {
 
-        if (
-            credentialId === null ||
-            isSyncing
-        ) return;
+        if (isSyncing || dialogOpen || !accounts.length) {
+            return;
+        }
 
         try {
 
-            const result =
-                await syncAccounts(
-                    credentialId,
-                ).unwrap();
+            const result = await syncAllAccounts().unwrap();
 
-            toast.success(
-                `Synchronized ${result.length} accounts`,
-            );
+            if (result.status === "SUCCESS") {
+
+                toast.success(
+                    "Accounts synchronized successfully",
+                    {
+                        description:
+                            `${result.successfulAccounts} accounts, `
+                            + `${result.resources.organizations} organizations, `
+                            + `${result.resources.projects} projects and `
+                            + `${result.resources.services} services processed.`,
+                    },
+                );
+
+            } else if (result.status === "PARTIAL_SUCCESS") {
+
+                toast.warning(
+                    "Synchronization partially completed",
+                    {
+                        description:
+                            `${result.successfulAccounts} successful, `
+                            + `${result.failedAccounts} failed.`,
+                    },
+                );
+
+            } else {
+
+                toast.error("Account synchronization failed");
+
+            }
 
         } catch (error) {
 
-            toast.error(
-                getAivenErrorMessage(error),
-            );
+            const response = error as {
+                data?: {
+                    status?: string;
+                    failedAccounts?: number;
+                };
+            };
+
+            if (response?.data?.status === "FAILED") {
+
+                toast.error(
+                    "Account synchronization failed",
+                    {
+                        description:
+                            `${response.data.failedAccounts ?? 0} accounts failed.`,
+                    },
+                );
+
+            } else {
+
+                toast.error(getErrorMessage(error));
+
+            }
 
         }
 
     }
 
 
-    function handleCreate() {
-
-        setEditingAccount(undefined);
-
-        setDialogOpen(true);
-
-    }
-
-
-    function handleEdit(account: AivenAccount) {
-
-        setEditingAccount(account);
-
-        setDialogOpen(true);
-
-    }
-
+    // =========================================================
+    // TABLE COLUMNS
+    // =========================================================
 
     const columns: AppTableColumn<AivenAccount>[] = [
 
         {
-            id: "name",
+            id: "account",
+
             header: "Account Name",
+
             cell: (account) => (
 
-                <Link
-                    to={aivenPaths.accountDetails(
-                        account.accountId,
-                    )}
-                    className="font-medium text-primary hover:underline"
-                >
-                    {account.accountName}
-                </Link>
+                <div className="flex items-center gap-2.5">
+
+                    <div className="
+                        flex size-8 shrink-0
+                        items-center justify-center
+                        rounded-md
+                        bg-blue-500/10
+                        text-blue-700 dark:text-blue-400
+                    ">
+
+                        <UserRound className="size-4" />
+
+                    </div>
+
+                    <div className="min-w-0">
+
+                        <Link
+                            to={aivenPaths.accountDetails(
+                                account.userId,
+                            )}
+                            className="
+                                text-sm font-medium
+                                text-primary
+                                hover:underline
+                            "
+                        >
+
+                            {account.realName
+                                || account.email
+                                || account.userId}
+
+                        </Link>
+
+                        <p className="text-xs text-muted-foreground">
+
+                            {account.email || "—"}
+
+                        </p>
+
+                    </div>
+
+                </div>
 
             ),
         },
 
+
         {
-            id: "accountId",
-            header: "Account ID",
+            id: "userId",
+
+            header: "User ID",
+
             cell: (account) => (
 
-                <span className="font-mono text-xs">
-                    {account.accountId}
+                <span
+                    className="font-mono text-xs"
+                    title={account.userId}
+                >
+                    {account.userId}
                 </span>
 
             ),
         },
 
-        {
-            id: "organization",
-            header: "Organization ID",
-            cell: (account) =>
-                account.organizationId ?? "—",
-        },
 
         {
-            id: "status",
+            id: "state",
+
             header: "Status",
+
             cell: (account) => (
 
-                <AppStatusBadge
-                    label={
-                        account.enabled
-                            ? "Enabled"
-                            : "Disabled"
-                    }
-                    tone={
-                        account.enabled
-                            ? "success"
-                            : "neutral"
-                    }
-                />
+                <AccountStatus state={account.state} />
 
             ),
         },
 
-        {
-            id: "created",
-            header: "Created At",
-            cell: (account) =>
-                formatAivenDateTime(
-                    account.accountCreatedAt,
-                    timeZone,
-                ),
-        },
 
         {
-            id: "synced",
-            header: "Last Synced",
-            cell: (account) =>
-                formatAivenDateTime(
-                    account.syncedAt,
-                    timeZone,
-                ),
+            id: "token",
+
+            header: "API Token",
+
+            cell: (account) => (
+
+                account.tokenConfigured ? (
+
+                    <div className="
+                        flex items-center gap-1.5
+                        text-xs text-green-700
+                        dark:text-green-400
+                    ">
+
+                        <CheckCircle2 className="size-3.5" />
+
+                        Configured
+
+                    </div>
+
+                ) : (
+
+                    <div className="
+                        flex items-center gap-1.5
+                        text-xs text-muted-foreground
+                    ">
+
+                        <CircleAlert className="size-3.5" />
+
+                        Not configured
+
+                    </div>
+
+                )
+
+            ),
+        },
+
+
+        {
+            id: "country",
+
+            header: "Country",
+
+            cell: (account) => account.country || "—",
+        },
+
+
+        {
+            id: "createdAt",
+
+            header: "Created At",
+
+            cell: (account) => (
+
+                <span className="whitespace-nowrap text-xs">
+
+                    {formatDateTime(account.createdAt)}
+
+                </span>
+
+            ),
+        },
+
+
+        {
+            id: "updatedAt",
+
+            header: "Updated At",
+
+            cell: (account) => (
+
+                <span className="whitespace-nowrap text-xs">
+
+                    {formatDateTime(account.updatedAt)}
+
+                </span>
+
+            ),
         },
 
     ];
 
 
+    // =========================================================
+    // PAGE RENDER
+    // =========================================================
+
     return (
+
         <div className="space-y-4">
 
+
+            {/* ============================================= */}
+            {/* PAGE HEADER                                   */}
+            {/* ============================================= */}
+
             <AppPageHeader
+
                 title="Accounts"
-                subtitle="Manage Aiven accounts"
+
                 breadcrumb="Aiven / Accounts"
+
                 icon={<Users className="size-5" />}
-                metadata={
-                    <span>
-                        {accounts.length} accounts
-                    </span>
-                }
+
                 actions={
 
-                    <>
+                    <div className="flex flex-wrap items-center gap-2">
 
                         <Button
                             variant="outline"
+                            size="sm"
                             disabled={
-                                credentialId === null ||
                                 isSyncing
+                                || isLoading
+                                || isError
+                                || dialogOpen
+                                || accounts.length === 0
                             }
-                            onClick={handleSync}
+                            onClick={handleSyncAll}
                         >
-                            <RefreshCw
-                                className={
-                                    isSyncing
-                                        ? "size-4 animate-spin"
-                                        : "size-4"
-                                }
-                            />
 
-                            Sync Accounts
+                            <RefreshCw className={`
+                                size-4
+                                ${isSyncing ? "animate-spin" : ""}
+                            `} />
+
+                            {isSyncing ? "Synchronizing..." : "Sync All"}
 
                         </Button>
+
 
                         <Button
-                            disabled={credentialId === null}
-                            onClick={handleCreate}
+                            size="sm"
+                            disabled={isSyncing}
+                            onClick={() => setDialogOpen(true)}
                         >
+
                             <Plus className="size-4" />
 
-                            Create Account
+                            Add Account
 
                         </Button>
 
-                    </>
+                    </div>
 
                 }
+
             />
 
 
-            <AppTableToolbar
-                search={search}
-                onSearchChange={(value) => {
-                    setSearch(value);
-                    setPage(1);
-                }}
-                searchPlaceholder="Search accounts..."
-                filters={<AivenCredentialSelector />}
-                onRefresh={() => query.refetch()}
-                isRefreshing={query.isFetching}
-            />
+            {/* ============================================= */}
+            {/* ACCOUNT STATISTICS                            */}
+            {/* ============================================= */}
+
+            {(!isError || currentData !== undefined) && (
+
+                <div className="
+                    grid grid-cols-1 gap-3
+                    sm:grid-cols-2
+                    lg:grid-cols-3
+                ">
+
+                    <AccountStatCard
+
+                        title="Total Accounts"
+
+                        value={statistics.total}
+
+                        icon={Users}
+
+                        loading={isLoading}
+
+                        iconClassName="
+                            bg-blue-500/10
+                            text-blue-700
+                            dark:text-blue-400
+                        "
+
+                    />
 
 
-            {credentialId === null && (
+                    <AccountStatCard
 
-                <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+                        title="Active Accounts"
 
-                    Showing locally synchronized accounts.
-                    Select a credential to manage live accounts.
+                        value={statistics.active}
+
+                        icon={UserCheck}
+
+                        loading={isLoading}
+
+                        iconClassName="
+                            bg-green-500/10
+                            text-green-700
+                            dark:text-green-400
+                        "
+
+                    />
+
+
+                    <AccountStatCard
+
+                        title="Configured Tokens"
+
+                        value={statistics.configured}
+
+                        icon={KeyRound}
+
+                        loading={isLoading}
+
+                        iconClassName="
+                            bg-violet-500/10
+                            text-violet-700
+                            dark:text-violet-400
+                        "
+
+                    />
 
                 </div>
 
             )}
 
 
+            {/* ============================================= */}
+            {/* TABLE TOOLBAR                                 */}
+            {/* ============================================= */}
+
+            <AppTableToolbar
+
+                search={search}
+
+                onSearchChange={(value) => {
+
+                    setSearch(value);
+
+                    setPage(1);
+
+                }}
+
+                searchPlaceholder="Search accounts..."
+
+                onRefresh={() => refetch()}
+
+                isRefreshing={isFetching}
+
+            />
+
+
+            {/* ============================================= */}
+            {/* ACCOUNTS TABLE                                */}
+            {/* ============================================= */}
+
             <AppDataTable
+
                 data={visibleAccounts}
+
                 columns={columns}
-                getRowId={(account) => account.accountId}
-                isLoading={query.isLoading}
-                isFetching={query.isFetching}
+
+                getRowId={(account) => account.id}
+
+                isLoading={isLoading}
+
+                isFetching={isFetching}
+
                 error={
-                    query.isError
-                        ? normalizeAivenError(query.error)
+                    isError
+                        ? {
+                            title: "Unable to load accounts",
+                            message: getErrorMessage(error),
+                            retryable: true,
+                        }
                         : null
                 }
-                onRetry={() => query.refetch()}
+
+                onRetry={() => refetch()}
+
                 emptyTitle={
                     search.trim()
                         ? "No matching accounts"
                         : "No accounts found"
                 }
-                rowActions={(account) => (
 
-                    <AccountActions
-                        account={account}
-                        credentialId={credentialId}
-                        onEdit={handleEdit}
-                    />
+                emptyDescription={
+                    search.trim()
+                        ? "Try changing your search."
+                        : "Add your first Aiven account to get started."
+                }
 
-                )}
+                emptyActions={
+
+                    search.trim() ? (
+
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+
+                                setSearch("");
+
+                                setPage(1);
+
+                            }}
+                        >
+                            Clear Search
+                        </Button>
+
+                    ) : (
+
+                        <Button
+                            size="sm"
+                            disabled={isSyncing}
+                            onClick={() => setDialogOpen(true)}
+                        >
+
+                            <Plus className="size-4" />
+
+                            Add Account
+
+                        </Button>
+
+                    )
+
+                }
+
             />
 
+
+            {/* ============================================= */}
+            {/* PAGINATION                                    */}
+            {/* ============================================= */}
 
             {filteredAccounts.length > 0 && (
 
                 <AppTablePagination
+
                     page={currentPage}
+
                     pageSize={pageSize}
+
                     totalItems={filteredAccounts.length}
+
                     onPageChange={setPage}
+
                     onPageSizeChange={(size) => {
+
                         setPageSize(size);
+
                         setPage(1);
+
                     }}
+
                 />
 
             )}
 
 
-            {credentialId !== null && (
+            {/* ============================================= */}
+            {/* ADD ACCOUNT DIALOG                            */}
+            {/* ============================================= */}
 
-                <AccountDialog
-                    open={dialogOpen}
-                    credentialId={credentialId}
-                    account={editingAccount}
-                    onClose={() => {
-                        setDialogOpen(false);
-                        setEditingAccount(undefined);
-                    }}
-                />
+            <AddAccountDialog
 
-            )}
+                open={dialogOpen}
+
+                onClose={() => setDialogOpen(false)}
+
+            />
+
 
         </div>
+
     );
 
 }

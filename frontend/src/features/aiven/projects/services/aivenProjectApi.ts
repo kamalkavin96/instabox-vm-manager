@@ -2,374 +2,134 @@ import { aivenApi } from "../../api/aivenApi";
 
 import {
     AIVEN_API_TAGS,
-    aivenTags,
+    AIVEN_HIERARCHY_TAGS,
 } from "../../api/aivenApiTags";
 
 import type {
     AivenProject,
-    AivenProjectScope,
-    AivenProjectLocalArgs,
-    AivenProjectArgs,
-    AivenProjectCreateArgs,
-    AivenProjectUpdateArgs,
-    AivenProjectDeleteArgs,
+    AivenProjectSyncRequest,
+    AivenProjectSyncResponse,
+    AivenProjectDeleteResponse,
 } from "../types/aivenProject.types";
 
 
-const TAG = AIVEN_API_TAGS.PROJECT;
-
-const ROOT = "aiven";
-
-const encode = encodeURIComponent;
+const PROJECT_PATH = "aiven/projects";
 
 
-function localProjectsPath(organizationId: string) {
-    return `${ROOT}/organizations/${encode(organizationId)}/projects`;
+function projectPath(projectId: string): string {
+    return `${PROJECT_PATH}/${encodeURIComponent(projectId)}`;
 }
 
 
-function liveProjectsPath({
-    credentialId,
-    organizationId,
-}: AivenProjectScope) {
-    return `${ROOT}/credentials/${credentialId}/organizations/${encode(organizationId)}/projects`;
-}
+export const aivenProjectApi = aivenApi.injectEndpoints({
 
+    endpoints: (builder) => ({
 
-function liveProjectPath(args: AivenProjectArgs) {
-    return `${liveProjectsPath(args)}/${encode(args.projectId)}`;
-}
+        // GET ALL PROJECTS
 
+        getAivenProjects: builder.query<AivenProject[], void>({
 
-function organizationTag(organizationId: string) {
-    return aivenTags.scopedList(
-        TAG,
-        [organizationId],
-    );
-}
+            query: () => PROJECT_PATH,
 
-
-function projectTag(
-    organizationId: string,
-    projectId: string,
-) {
-    return aivenTags.scopedResource(
-        TAG,
-        [organizationId],
-        projectId,
-    );
-}
-
-
-function liveListTag(args: AivenProjectScope) {
-    return aivenTags.scopedList(
-        TAG,
-        [
-            args.credentialId,
-            args.organizationId,
-        ],
-    );
-}
-
-
-function mutationTags(
-    args: AivenProjectScope,
-    projectId?: string,
-) {
-    return [
-        aivenTags.list(TAG),
-
-        organizationTag(args.organizationId),
-
-        liveListTag(args),
-
-        ...(projectId
-            ? [
-                projectTag(
-                    args.organizationId,
-                    projectId,
-                ),
-
-                aivenTags.scopedResource(
-                    TAG,
-                    [
-                        args.credentialId,
-                        args.organizationId,
-                    ],
-                    projectId,
-                ),
-            ]
-            : []),
-    ];
-}
-
-
-export const aivenProjectApi =
-    aivenApi.injectEndpoints({
-
-        endpoints: (builder) => ({
-
-            // All locally synchronized projects
-
-            getAivenProjects:
-                builder.query<AivenProject[], void>({
-
-                    query: () => `${ROOT}/projects`,
-
-                    providesTags: (result) => [
-                        aivenTags.list(TAG),
-
-                        ...(result ?? []).map(
-                            (project) => projectTag(
-                                project.organizationId,
-                                project.projectId,
-                            ),
-                        ),
-                    ],
-
-                }),
-
-
-            // Local projects by organization
-
-            getAivenLocalOrganizationProjects:
-                builder.query<AivenProject[], string>({
-
-                    query: localProjectsPath,
-
-                    providesTags: (
-                        result,
-                        _error,
-                        organizationId,
-                    ) => [
-                            organizationTag(organizationId),
-
-                            ...(result ?? []).map(
-                                (project) => projectTag(
-                                    organizationId,
-                                    project.projectId,
-                                ),
-                            ),
-                        ],
-
-                }),
-
-
-            // Local project details
-
-            getAivenLocalProject:
-                builder.query<
-                    AivenProject,
-                    AivenProjectLocalArgs
-                >({
-
-                    query: ({
-                        organizationId,
-                        projectId,
-                    }) =>
-                        `${localProjectsPath(organizationId)}/${encode(projectId)}`,
-
-                    providesTags: (
-                        _result,
-                        _error,
-                        args,
-                    ) => [
-                            organizationTag(
-                                args.organizationId,
-                            ),
-
-                            projectTag(
-                                args.organizationId,
-                                args.projectId,
-                            ),
-                        ],
-
-                }),
-
-
-            // Live project details
-
-            getAivenProject:
-                builder.query<
-                    AivenProject,
-                    AivenProjectArgs
-                >({
-
-                    query: liveProjectPath,
-
-                    providesTags: (
-                        _result,
-                        _error,
-                        args,
-                    ) => [
-                            organizationTag(
-                                args.organizationId,
-                            ),
-
-                            projectTag(
-                                args.organizationId,
-                                args.projectId,
-                            ),
-
-                            aivenTags.scopedResource(
-                                TAG,
-                                [
-                                    args.credentialId,
-                                    args.organizationId,
-                                ],
-                                args.projectId,
-                            ),
-                        ],
-
-                }),
-
-
-            // Create project
-
-            createAivenProject:
-                builder.mutation<
-                    AivenProject,
-                    AivenProjectCreateArgs
-                >({
-
-                    query: (args) => ({
-                        url: liveProjectsPath(args),
-                        method: "POST",
-                        body: args.request,
-                    }),
-
-                    invalidatesTags: (
-                        result,
-                        error,
-                        args,
-                    ) => error
-                            ? []
-                            : mutationTags(
-                                args,
-                                result?.projectId,
-                            ),
-
-                }),
-
-
-            // Update project
-
-            updateAivenProject:
-                builder.mutation<
-                    AivenProject,
-                    AivenProjectUpdateArgs
-                >({
-
-                    query: (args) => ({
-                        url: liveProjectPath(args),
-                        method: "PATCH",
-                        body: args.request,
-                    }),
-
-                    invalidatesTags: (
-                        result,
-                        error,
-                        args,
-                    ) => error
-                            ? []
-                            : [
-                                ...mutationTags(
-                                    args,
-                                    args.projectId,
-                                ),
-
-                                ...(result &&
-                                    result.projectId !== args.projectId
-
-                                    ? mutationTags(
-                                        args,
-                                        result.projectId,
-                                    )
-
-                                    : []),
-                            ],
-
-                }),
-
-
-            // Delete project
-
-            deleteAivenProject:
-                builder.mutation<
-                    void,
-                    AivenProjectDeleteArgs
-                >({
-
-                    query: (args) => ({
-                        url: liveProjectPath(args),
-                        method: "DELETE",
-
-                        params: {
-                            confirmation:
-                                args.confirmation,
-                        },
-                    }),
-
-                    invalidatesTags: (
-                        _result,
-                        error,
-                        args,
-                    ) => error
-                            ? []
-                            : mutationTags(
-                                args,
-                                args.projectId,
-                            ),
-
-                }),
-
-
-            // Synchronize projects
-
-            syncAivenProjects:
-                builder.mutation<
-                    AivenProject[],
-                    AivenProjectScope
-                >({
-
-                    query: (args) => ({
-                        url: `${liveProjectsPath(args)}/sync`,
-                        method: "POST",
-                    }),
-
-                    invalidatesTags: (
-                        result,
-                        error,
-                        args,
-                    ) => error
-                            ? []
-                            : [
-                                ...mutationTags(args),
-
-                                ...(result ?? []).map(
-                                    (project) => projectTag(
-                                        args.organizationId,
-                                        project.projectId,
-                                    ),
-                                ),
-                            ],
-
-                }),
-
+            providesTags: [AIVEN_API_TAGS.PROJECT],
         }),
 
-        overrideExisting: false,
 
-    });
+        // GET PROJECT DETAILS
+
+        getAivenProject: builder.query<AivenProject, string>({
+
+            query: (projectId) => projectPath(projectId),
+
+            providesTags: [AIVEN_API_TAGS.PROJECT],
+        }),
+
+
+        // GET PROJECTS BY ORGANIZATION
+
+        getAivenProjectsByOrganization:
+            builder.query<AivenProject[], string>({
+
+                query: (organizationId) =>
+                    `${PROJECT_PATH}/organization/`
+                    + encodeURIComponent(organizationId),
+
+                providesTags: [AIVEN_API_TAGS.PROJECT],
+            }),
+
+
+        // COUNT PROJECTS
+
+        getAivenProjectCount: builder.query<number, void>({
+
+            query: () => `${PROJECT_PATH}/count`,
+
+            providesTags: [AIVEN_API_TAGS.PROJECT],
+        }),
+
+
+        // SYNC PROJECT
+
+        syncAivenProject: builder.mutation<
+            AivenProjectSyncResponse,
+            AivenProjectSyncRequest
+        >({
+
+            query: ({ projectId, userId }) => ({
+
+                url: `${projectPath(projectId)}/sync`,
+
+                method: "POST",
+
+                params: userId ? { userId } : undefined,
+            }),
+
+            invalidatesTags: (result) =>
+                result?.status === "SUCCESS"
+                    ? [
+                        AIVEN_API_TAGS.PROJECT,
+                        AIVEN_API_TAGS.SERVICE,
+                    ]
+                    : [],
+        }),
+
+
+        // DELETE PROJECT
+
+        deleteAivenProject: builder.mutation<
+            AivenProjectDeleteResponse,
+            string
+        >({
+
+            query: (projectId) => ({
+
+                url: projectPath(projectId),
+
+                method: "DELETE",
+            }),
+
+            invalidatesTags: (_result, error) =>
+                error ? [] : AIVEN_HIERARCHY_TAGS,
+        }),
+
+    }),
+
+    overrideExisting: false,
+});
 
 
 export const {
+
     useGetAivenProjectsQuery,
-    useGetAivenLocalOrganizationProjectsQuery,
-    useGetAivenLocalProjectQuery,
+
     useGetAivenProjectQuery,
-    useCreateAivenProjectMutation,
-    useUpdateAivenProjectMutation,
+
+    useGetAivenProjectsByOrganizationQuery,
+
+    useGetAivenProjectCountQuery,
+
+    useSyncAivenProjectMutation,
+
     useDeleteAivenProjectMutation,
-    useSyncAivenProjectsMutation,
+
 } = aivenProjectApi;

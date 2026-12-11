@@ -7,9 +7,6 @@ import layoutReducer from "./slices/layoutSlice";
 import fileManagerReducer from
     "@/features/instabox/filemanager/store/fileManagerSlice";
 
-import aivenReducer from
-    "@/features/aiven/store/aivenSlice";
-
 
 export const store = configureStore({
 
@@ -18,10 +15,9 @@ export const store = configureStore({
         [baseApi.reducerPath]: baseApi.reducer,
 
         layout: layoutReducer,
-
         fileManager: fileManagerReducer,
 
-        aiven: aivenReducer,
+
 
     },
 

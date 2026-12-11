@@ -40,7 +40,7 @@ export const organizationApi = baseApi.injectEndpoints({
 
         createOrganization: builder.mutation<Organization, CreateOrganizationRequest>({
             query: (body) => ({ url: ORGANIZATIONS_URL, method: "POST", body, }),
-            invalidatesTags: (result, error) => error ? [] : ["Organization", "Machine"],
+            invalidatesTags: (_result, error) => error ? [] : ["Organization", "Machine"],
         }),
 
         updateOrganization: builder.mutation<Organization, UpdateOrganizationNameRequest>({
@@ -49,7 +49,7 @@ export const organizationApi = baseApi.injectEndpoints({
                 method: "PUT",
                 body: { organizationName },
             }),
-            invalidatesTags: (result, error, { organizationId }) =>
+            invalidatesTags: (_result, error, { organizationId }) =>
                 error ? [] : [{ type: "Organization", organizationId }],
         }),
 
@@ -59,7 +59,7 @@ export const organizationApi = baseApi.injectEndpoints({
                 method: "POST",
                 body: { apiKey },
             }),
-            invalidatesTags: (result, error) => error ? [] : ["Organization", "Machine"],
+            invalidatesTags: (_result, error) => error ? [] : ["Organization", "Machine"],
         }),
 
         deleteOrganization: builder.mutation<void, string>({
@@ -67,7 +67,7 @@ export const organizationApi = baseApi.injectEndpoints({
                 url: `${ORGANIZATIONS_URL}/${orgId}`,
                 method: "DELETE",
             }),
-            invalidatesTags: (result, error) => error ? [] : ["Organization", "Machine"],
+            invalidatesTags: (_result, error) => error ? [] : ["Organization", "Machine"],
         }),
     }),
     overrideExisting: false,

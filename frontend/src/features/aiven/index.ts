@@ -1,17 +1,12 @@
-export { aivenRoutes } from "./routes";
+export {
+    aivenNavigation,
+} from "./aiven.navigation";
 
-export { aivenNavigation } from "./aiven.navigation";
 
 export {
-    AIVEN_SERVICES,
-    AIVEN_BASE_PATH,
-    getAivenService,
-} from "./constants/aiven.constants";
+    aivenRoutes,
+} from "./routes";
 
-export type {
-    AivenServiceType,
-    AivenServiceSlug,
-} from "./constants/aiven.constants";
 
 export {
     AIVEN_PATHS,

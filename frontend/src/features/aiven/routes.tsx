@@ -6,35 +6,12 @@ import {
 } from "react-router-dom";
 
 import {
-    LayoutDashboard,
-    Server,
-    Settings,
-} from "lucide-react";
-
-import AivenPage from "./components/AivenPage";
-
-import {
     AIVEN_PATHS,
     AIVEN_ROUTE_PATTERNS,
 } from "./constants/aiven.paths";
 
 
-// ==================================================
-// Credentials
-// ==================================================
-
-const CredentialsPage = lazy(
-    () => import("./credentials/pages/CredentialsPage"),
-);
-
-const CredentialDetailsPage = lazy(
-    () => import("./credentials/pages/CredentialDetailsPage"),
-);
-
-
-// ==================================================
-// Accounts
-// ==================================================
+// ACCOUNTS
 
 const AccountsPage = lazy(
     () => import("./accounts/pages/AccountsPage"),
@@ -45,9 +22,7 @@ const AccountDetailsPage = lazy(
 );
 
 
-// ==================================================
-// Organizations
-// ==================================================
+// ORGANIZATIONS
 
 const OrganizationsPage = lazy(
     () => import("./organizations/pages/OrganizationsPage"),
@@ -58,9 +33,7 @@ const OrganizationDetailsPage = lazy(
 );
 
 
-// ==================================================
-// Projects
-// ==================================================
+// PROJECTS
 
 const ProjectsPage = lazy(
     () => import("./projects/pages/ProjectsPage"),
@@ -71,9 +44,7 @@ const ProjectDetailsPage = lazy(
 );
 
 
-// ==================================================
-// Common Services
-// ==================================================
+// SERVICES
 
 const ServicesPage = lazy(
     () => import("./services/pages/ServicesPage"),
@@ -84,89 +55,16 @@ const ServiceDetailsPage = lazy(
 );
 
 
-// ==================================================
-// PostgreSQL
-// ==================================================
-
-const PostgreSqlServicesPage = lazy(
-    () => import("./postgresql/pages/PostgreSqlServicesPage"),
-);
-
-
-// ==================================================
-// Apache Kafka
-// ==================================================
-
-const KafkaServicesPage = lazy(
-    () => import("./kafka/pages/KafkaServicesPage"),
-);
-
-
-// ==================================================
-// OpenSearch
-// ==================================================
-
-const OpenSearchServicesPage = lazy(
-    () => import("./opensearch/pages/OpenSearchServicesPage"),
-);
-
-
-// ==================================================
-// Valkey
-// ==================================================
-
-const ValkeyServicesPage = lazy(
-    () => import("./valkey/pages/ValkeyServicesPage"),
-);
-
-
-// ==================================================
-// Aiven Routes
-// ==================================================
+// ROUTES
 
 export const aivenRoutes: RouteObject[] = [
 
-    // Root
-
     {
         path: AIVEN_PATHS.ROOT,
-        element: (
-            <Navigate
-                to={AIVEN_PATHS.OVERVIEW}
-                replace
-            />
-        ),
+        element: <Navigate to={AIVEN_PATHS.ACCOUNTS} replace />,
     },
 
-
-    // Overview
-
-    {
-        path: AIVEN_PATHS.OVERVIEW,
-        element: (
-            <AivenPage
-                title="Overview"
-                description="Aiven infrastructure overview"
-                icon={LayoutDashboard}
-            />
-        ),
-    },
-
-
-    // Credentials
-
-    {
-        path: AIVEN_PATHS.CREDENTIALS,
-        element: <CredentialsPage />,
-    },
-
-    {
-        path: AIVEN_ROUTE_PATTERNS.CREDENTIAL_DETAILS,
-        element: <CredentialDetailsPage />,
-    },
-
-
-    // Accounts
+    // ACCOUNTS
 
     {
         path: AIVEN_PATHS.ACCOUNTS,
@@ -178,8 +76,7 @@ export const aivenRoutes: RouteObject[] = [
         element: <AccountDetailsPage />,
     },
 
-
-    // Organizations
+    // ORGANIZATIONS
 
     {
         path: AIVEN_PATHS.ORGANIZATIONS,
@@ -191,8 +88,7 @@ export const aivenRoutes: RouteObject[] = [
         element: <OrganizationDetailsPage />,
     },
 
-
-    // Projects
+    // PROJECTS
 
     {
         path: AIVEN_PATHS.PROJECTS,
@@ -200,22 +96,11 @@ export const aivenRoutes: RouteObject[] = [
     },
 
     {
-        path: "/aiven/organizations/:organizationId/projects/:projectId",
+        path: AIVEN_ROUTE_PATTERNS.PROJECT_DETAILS,
         element: <ProjectDetailsPage />,
     },
 
-    {
-        path: AIVEN_ROUTE_PATTERNS.PROJECT_DETAILS,
-        element: (
-            <Navigate
-                to={AIVEN_PATHS.PROJECTS}
-                replace
-            />
-        ),
-    },
-
-
-    // Common Services
+    // SERVICES
 
     {
         path: AIVEN_PATHS.SERVICES,
@@ -225,106 +110,6 @@ export const aivenRoutes: RouteObject[] = [
     {
         path: AIVEN_ROUTE_PATTERNS.SERVICE_DETAILS,
         element: <ServiceDetailsPage />,
-    },
-
-    {
-        path: AIVEN_ROUTE_PATTERNS.PROJECT_SERVICE_DETAILS,
-        element: (
-            <AivenPage
-                title="Project Service Details"
-                description="Manage project service information"
-                icon={Server}
-            />
-        ),
-    },
-
-
-    // PostgreSQL
-
-    {
-        path: AIVEN_PATHS.POSTGRESQL,
-        element: <PostgreSqlServicesPage />,
-    },
-
-
-    // Apache Kafka
-
-    {
-        path: AIVEN_PATHS.KAFKA,
-        element: <KafkaServicesPage />,
-    },
-
-
-    // OpenSearch
-
-    {
-        path: AIVEN_PATHS.OPENSEARCH,
-        element: <OpenSearchServicesPage />,
-    },
-
-
-    // Valkey
-
-    {
-        path: AIVEN_PATHS.VALKEY,
-        element: <ValkeyServicesPage />,
-    },
-
-
-    // Legacy Redirects
-
-    {
-        path: "/aiven/postgresql",
-        element: (
-            <Navigate
-                to={AIVEN_PATHS.POSTGRESQL}
-                replace
-            />
-        ),
-    },
-
-    {
-        path: "/aiven/kafka",
-        element: (
-            <Navigate
-                to={AIVEN_PATHS.KAFKA}
-                replace
-            />
-        ),
-    },
-
-    {
-        path: "/aiven/opensearch",
-        element: (
-            <Navigate
-                to={AIVEN_PATHS.OPENSEARCH}
-                replace
-            />
-        ),
-    },
-
-    {
-        path: "/aiven/valkey",
-        element: (
-            <Navigate
-                to={AIVEN_PATHS.VALKEY}
-                replace
-            />
-        ),
-    },
-
-
-    // Settings
-
-    {
-        path: AIVEN_PATHS.SETTINGS,
-        element: (
-            <AivenPage
-                title="Settings"
-                description="Manage Aiven preferences and settings"
-                icon={Settings}
-            />
-        ),
     },
 
 ];

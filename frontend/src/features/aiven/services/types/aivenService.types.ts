@@ -1,210 +1,65 @@
-export type AivenSupportedServiceType =
-    | "pg"
-    | "kafka"
-    | "opensearch"
-    | "valkey";
-
-
 export interface AivenService {
 
-    id: number;
-    localProjectId: number;
+    id: string;
 
     organizationId: string;
     projectId: string;
 
     serviceName: string;
     serviceType: string;
+    serviceTypeDescription: string | null;
     serviceVersion: string | null;
 
+    state: string | null;
     plan: string | null;
-
     cloudName: string | null;
     cloudDescription: string | null;
 
-    state: string | null;
+    planPriceUsd: number | null;
 
     nodeCount: number | null;
     nodeCpuCount: number | null;
     nodeMemoryMb: number | null;
     diskSpaceMb: number | null;
 
+    host: string | null;
+    port: number | null;
+
     terminationProtection: boolean | null;
+    enhancedLogging: boolean | null;
 
-    projectVpcId: string | null;
+    maintenanceDay: string | null;
+    maintenanceTime: string | null;
+    maintenanceEnabled: boolean | null;
 
-    maintenance: unknown;
-    tags: unknown;
-
-    description: string | null;
-
-    enabled: boolean;
-    detailsFetched: boolean;
-
-    serviceCreatedAt: string | null;
-    serviceUpdatedAt: string | null;
-
-    detailsSyncedAt: string | null;
+    createTime: string | null;
+    updateTime: string | null;
+    firstUseTime: string | null;
     syncedAt: string | null;
-
     createdAt: string;
     updatedAt: string;
 }
 
 
-export interface AivenServiceAccess {
+export interface AivenServiceIdentity {
 
-    id: number;
-
-    credentialId: number;
-    credentialName: string;
-    credentialEnabled: boolean;
-    credentialExpiresAt: string | null;
-
-    serviceId: number;
-
-    organizationId: string;
     projectId: string;
-
-    serviceName: string;
-    serviceType: string;
-
-    accessible: boolean;
-
-    lastSeenAt: string | null;
-    syncedAt: string | null;
-}
-
-
-export interface AivenServiceListArgs {
-    serviceType?: string;
-}
-
-
-export interface AivenServiceProjectScope {
-    organizationId: string;
-    projectId: string;
-}
-
-
-export interface AivenServiceProjectCredentialScope
-    extends AivenServiceProjectScope {
-
-    credentialId: number;
-}
-
-
-export interface AivenServiceIdentity
-    extends AivenServiceProjectScope {
-
     serviceName: string;
 }
 
 
-export interface AivenLiveServiceArgs
-    extends AivenServiceIdentity {
+export interface AivenServiceDeleteResponse {
 
-    credentialId: number;
+    operation: string;
+    resourceId: string;
+    status: string;
+    message: string;
+    completedAt: string;
 }
 
 
-export type AivenMaintenanceDay =
-    | "monday"
-    | "tuesday"
-    | "wednesday"
-    | "thursday"
-    | "friday"
-    | "saturday"
-    | "sunday";
-
-
-export interface AivenServiceMaintenance {
-    dow?: AivenMaintenanceDay;
-    time?: string;
-}
-
-
-export interface AivenServiceTechnicalEmail {
-    email: string;
-}
-
-
-export interface AivenServiceCreateRequest {
-
-    service_name: string;
-    service_type: string;
-
-    plan: string;
-    cloud?: string;
-
-    disk_space_mb?: number;
-    termination_protection?: boolean;
-
-    maintenance?: AivenServiceMaintenance;
-
-    tags?: Record<string, string>;
-
-    tech_emails?: AivenServiceTechnicalEmail[];
-
-    project_vpc_id?: string;
-    cmk_id?: string;
-}
-
-
-export interface AivenServiceUpdateRequest {
-
-    cloud?: string;
-    plan?: string;
-
-    disk_space_mb?: number;
-
-    termination_protection?: boolean;
-
-    maintenance?: AivenServiceMaintenance;
-
-    tech_emails?: AivenServiceTechnicalEmail[];
-
-    project_vpc_id?: string;
-    cmk_id?: string;
-}
-
-
-export interface AivenServiceLocalSettingsRequest {
-    description?: string;
-    enabled?: boolean;
-}
-
-
-export interface AivenServiceCreateArgs
-    extends AivenServiceProjectCredentialScope {
-
-    request: AivenServiceCreateRequest;
-}
-
-
-export interface AivenServiceUpdateArgs
-    extends AivenLiveServiceArgs {
-
-    request: AivenServiceUpdateRequest;
-}
-
-
-export interface AivenServiceConfirmationArgs
-    extends AivenLiveServiceArgs {
-
-    confirmation: string;
-}
-
-
-export interface AivenServiceLocalSettingsArgs
-    extends AivenServiceIdentity {
-
-    request: AivenServiceLocalSettingsRequest;
-}
-
-
-export interface AivenServiceMessageResponse {
-
-    message: string | null;
-    errors: unknown[] | null;
-}
+export type AivenServiceDetailsTab =
+    | "overview"
+    | "connection"
+    | "resources"
+    | "configuration";

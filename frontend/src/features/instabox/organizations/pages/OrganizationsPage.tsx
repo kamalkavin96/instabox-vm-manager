@@ -40,7 +40,6 @@ export default function OrganizationsPage() {
         syncOrganizations,
         {
             isLoading: isSyncing,
-            isError: isSyncError,
         },
     ] = useSyncOrganizationsMutation();
 

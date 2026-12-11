@@ -1,119 +1,89 @@
 package com.kamalkavin96.backend.aiven.controller.account;
 
-import com.kamalkavin96.backend.aiven.dto.api.account.request.AivenAccountRequest;
-import com.kamalkavin96.backend.aiven.dto.api.account.response.AivenAccountDetailsResponse;
-import com.kamalkavin96.backend.aiven.dto.api.account.response.AivenAccountAccessResponse;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import com.kamalkavin96.backend.aiven.dto.common.AivenMessageResponse;
+import com.kamalkavin96.backend.aiven.client.AivenAccountApiClient;
+import com.kamalkavin96.backend.aiven.client.AivenOrganizationApiClient;
+import com.kamalkavin96.backend.aiven.client.AivenProjectApiClient;
+import com.kamalkavin96.backend.aiven.client.AivenServiceApiClient;
 
-import com.kamalkavin96.backend.aiven.service.account.AivenAccountService;
+import com.kamalkavin96.backend.aiven.dto.client.response.AivenAccountDetailResponse;
+import com.kamalkavin96.backend.aiven.dto.client.response.AivenOrganizationListResponse;
+import com.kamalkavin96.backend.aiven.dto.client.response.AivenProjectListResponse;
+import com.kamalkavin96.backend.aiven.dto.client.response.AivenServiceListResponse;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-import jakarta.validation.Valid;
-
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import lombok.ToString;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+class RequestData {
 
-import java.util.List;
+    @ToString.Exclude
+    private String token;
+}
 
 @RestController
+@RequestMapping("/test")
 @RequiredArgsConstructor
-@Tag(name = "Aiven Accounts")
-@RequestMapping("/api/v1/aiven")
 public class AivenAccountController {
 
-        private final AivenAccountService accountService;
+    private final AivenAccountApiClient aivenAccountApiClient;
+    private final AivenOrganizationApiClient aivenOrganizationApiClient;
+    private final AivenProjectApiClient aivenProjectApiClient;
+    private final AivenServiceApiClient aivenServiceApiClient;
 
-        @GetMapping("/accounts")
-        @Operation(summary = "List locally synchronized Aiven accounts")
-        public ResponseEntity<List<AivenAccountDetailsResponse>> getAllAccounts() {
+    @PostMapping("/acc")
+    public AivenAccountDetailResponse getAcc(
+            @RequestBody RequestData request) {
 
-                return ResponseEntity.ok(
-                                accountService.getAllAccounts());
-        }
+        return aivenAccountApiClient.getAccountByToken(
+                request.getToken()
+        );
+    }
 
-        @GetMapping("/credentials/{credentialId}/accounts")
-        @Operation(summary = "Fetch live Aiven accounts")
-        public ResponseEntity<List<AivenAccountDetailsResponse>> getAccounts(
-                        @PathVariable Long credentialId) {
+    @PostMapping("/org")
+    public AivenOrganizationListResponse getOrg(
+            @RequestBody RequestData request) {
 
-                return ResponseEntity.ok(
-                                accountService.getAccounts(credentialId));
-        }
+        return aivenOrganizationApiClient.getOrganizationByToken(
+                request.getToken()
+        );
+    }
 
-        @GetMapping("/credentials/{credentialId}/accounts/{accountId}")
-        @Operation(summary = "Get live Aiven account details")
-        public ResponseEntity<AivenAccountDetailsResponse> getAccount(
-                        @PathVariable Long credentialId,
-                        @PathVariable String accountId) {
+    @PostMapping("/org/{organizationId}/projects")
+    public AivenProjectListResponse getProjects(
+            @RequestBody RequestData request,
+            @PathVariable("organizationId") String organizationId) {
 
-                return ResponseEntity.ok(
-                                accountService.getAccount(
-                                                credentialId,
-                                                accountId));
-        }
+        return aivenProjectApiClient.getProjectsByOrganizationId(
+                request.getToken(),
+                organizationId
+        );
+    }
 
-        @PostMapping("/credentials/{credentialId}/accounts")
-        @Operation(summary = "Create Aiven account")
-        public ResponseEntity<AivenAccountDetailsResponse> createAccount(
-                        @PathVariable Long credentialId,
-                        @Valid @RequestBody AivenAccountRequest request) {
+    @PostMapping("/project/{projectId}/services")
+    public AivenServiceListResponse getServices(
+            @RequestBody RequestData request,
+            @PathVariable("projectId") String projectId,
+            @RequestParam(
+                    name = "includeSecrets",
+                    defaultValue = "false"
+            ) boolean includeSecrets) {
 
-                return ResponseEntity
-                                .status(HttpStatus.CREATED)
-                                .body(
-                                                accountService.createAccount(
-                                                                credentialId,
-                                                                request));
-        }
-
-        @PutMapping("/credentials/{credentialId}/accounts/{accountId}")
-        @Operation(summary = "Update Aiven account")
-        public ResponseEntity<AivenAccountDetailsResponse> updateAccount(
-                        @PathVariable Long credentialId,
-                        @PathVariable String accountId,
-                        @Valid @RequestBody AivenAccountRequest request) {
-
-                return ResponseEntity.ok(
-                                accountService.updateAccount(
-                                                credentialId,
-                                                accountId,
-                                                request));
-        }
-
-        @DeleteMapping("/credentials/{credentialId}/accounts/{accountId}")
-        @Operation(summary = "Delete Aiven account")
-        public ResponseEntity<AivenMessageResponse> deleteAccount(
-                        @PathVariable Long credentialId,
-                        @PathVariable String accountId) {
-
-                return ResponseEntity.ok(
-                                accountService.deleteAccount(
-                                                credentialId,
-                                                accountId));
-        }
-
-        @PostMapping("/credentials/{credentialId}/accounts/sync")
-        @Operation(summary = "Synchronize Aiven accounts")
-        public ResponseEntity<List<AivenAccountDetailsResponse>> syncAccounts(
-                        @PathVariable Long credentialId) {
-
-                return ResponseEntity.ok(
-                                accountService.syncAccounts(credentialId));
-        }
-
-        @GetMapping("/accounts/{accountId}/access")
-        @Operation(summary = "List synchronized account credential access")
-        public ResponseEntity<List<AivenAccountAccessResponse>> getAccountAccessDetails(
-
-                        @PathVariable String accountId) {
-
-                return ResponseEntity.ok(
-                                accountService.getAccountAccessDetails(accountId));
-        }
+        return aivenServiceApiClient.getServicesByProjectId(
+                request.getToken(),
+                projectId,
+                includeSecrets
+        );
+    }
 }

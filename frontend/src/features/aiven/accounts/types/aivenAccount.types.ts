@@ -1,103 +1,80 @@
 export interface AivenAccount {
-
-    id: number;
-
-    accountId: string;
-
-    accountName: string;
-
-    organizationId: string | null;
-
-    parentAccountId: string | null;
-
-    rootAccountId: string | null;
-
-    tenantId: string | null;
-
-    accountOwnerTeamId: string | null;
-
-    primaryBillingGroupId: string | null;
-
-    features: unknown;
-
-    description: string | null;
-
-    enabled: boolean;
-
-    accountCreatedAt: string | null;
-
-    accountUpdatedAt: string | null;
-
-    syncedAt: string | null;
-
+    id: string;
+    userId: string;
+    realName: string | null;
+    email: string | null;
+    state: string | null;
+    tenant: string | null;
+    country: string | null;
+    department: string | null;
+    jobTitle: string | null;
+    tokenConfigured: boolean;
+    createTime: string | null;
     createdAt: string;
-
     updatedAt: string;
-
 }
 
 
-export interface AivenAccountAccess {
-
-    id: number;
-
-    credentialId: number;
-
-    credentialName: string;
-
-    credentialEnabled: boolean;
-
-    accountId: string;
-
-    accountName: string;
-
-    accessSource: string | null;
-
-    accountMember: boolean | null;
-
-    accountOwner: boolean | null;
-
-    accessible: boolean;
-
-    lastSeenAt: string | null;
-
-    syncedAt: string | null;
-
+export interface AivenAddAccountRequest {
+    apiToken: string;
 }
 
 
-export interface AivenAccountRequest {
-
-    accountName: string;
-
-    parentAccountId?: string;
-
-    primaryBillingGroupId?: string;
-
+export interface AivenResourceCount {
+    accounts: number;
+    organizations: number;
+    projects: number;
+    services: number;
 }
 
 
-export interface AivenAccountScope {
+export type AivenSyncStatus =
+    | "SUCCESS"
+    | "PARTIAL_SUCCESS"
+    | "FAILED";
 
-    credentialId: number;
 
-    accountId: string;
-
+export interface AivenBulkSyncResponse {
+    scope: string;
+    status: AivenSyncStatus;
+    totalAccounts: number;
+    successfulAccounts: number;
+    failedAccounts: number;
+    resources: AivenResourceCount;
+    results: AivenAccountSyncResult[];
+    startedAt: string;
+    completedAt: string;
+    durationMs: number;
 }
 
 
-export interface AivenAccountCreateArgs {
+export interface AivenAccountSyncResult {
+    scope: string;
+    resourceId: string;
+    status: AivenSyncStatus;
+    message: string;
+    resources: AivenResourceCount;
+    startedAt: string;
+    completedAt: string;
+    durationMs: number;
+}
 
-    credentialId: number;
-
-    request: AivenAccountRequest;
-
+export interface AivenUpdateTokenRequest {
+    apiToken: string;
 }
 
 
-export interface AivenAccountUpdateArgs
-    extends AivenAccountScope {
-
-    request: AivenAccountRequest;
-
+export interface AivenOperationResponse {
+    operation: string;
+    resourceId: string;
+    status: string;
+    message: string;
+    completedAt: string;
 }
+
+
+export type AivenAccountDetailsTab =
+    | "overview"
+    | "organizations"
+    | "projects"
+    | "services";

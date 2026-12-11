@@ -2,421 +2,154 @@ import { aivenApi } from "../../api/aivenApi";
 
 import {
     AIVEN_API_TAGS,
-    aivenTags,
+    AIVEN_HIERARCHY_TAGS,
 } from "../../api/aivenApiTags";
-
-import {
-    aivenApiPaths,
-} from "../../api/aivenApiPaths";
 
 import type {
     AivenOrganization,
-    AivenOrganizationAccess,
-    AivenOrganizationScope,
-    AivenOrganizationCreateArgs,
-    AivenOrganizationUpdateArgs,
-    AivenOrganizationProjectsArgs,
-    AivenOrganizationProject,
+    AivenOrganizationSyncRequest,
+    AivenOrganizationSyncResponse,
+    AivenOrganizationDeleteResponse,
 } from "../types/aivenOrganization.types";
 
 
-const TAG = AIVEN_API_TAGS.ORGANIZATION;
-
-const PROJECT_TAG = AIVEN_API_TAGS.PROJECT;
-
-const paths = aivenApiPaths.organizations;
+const ORGANIZATION_PATH = "aiven/organizations";
 
 
-function mutationTags(
-    credentialId: number,
-    organizationId: string,
-) {
+function organizationPath(organizationId: string): string {
 
-    return [
-
-        aivenTags.list(TAG),
-
-        aivenTags.resource(
-            TAG,
-            organizationId,
-        ),
-
-        aivenTags.credentialList(
-            TAG,
-            credentialId,
-        ),
-
-        aivenTags.credentialResource(
-            TAG,
-            credentialId,
-            organizationId,
-        ),
-
-    ];
+    return `${ORGANIZATION_PATH}/${encodeURIComponent(organizationId)}`;
 
 }
 
 
-export const aivenOrganizationApi =
-    aivenApi.injectEndpoints({
+export const aivenOrganizationApi = aivenApi.injectEndpoints({
 
-        endpoints: (builder) => ({
+    endpoints: (builder) => ({
 
-            // Local organizations
+        // GET ALL ORGANIZATIONS
 
-            getAivenOrganizations:
-                builder.query<AivenOrganization[], void>({
+        getAivenOrganizations:
+            builder.query<AivenOrganization[], void>({
 
-                    query: () => paths.list,
+                query: () => ORGANIZATION_PATH,
 
-                    providesTags: (result) => [
+                providesTags: [
+                    AIVEN_API_TAGS.ORGANIZATION,
+                ],
 
-                        aivenTags.list(TAG),
-
-                        ...(result ?? []).map(
-                            (organization) =>
-                                aivenTags.resource(
-                                    TAG,
-                                    organization.organizationId,
-                                ),
-                        ),
-
-                    ],
-
-                }),
+            }),
 
 
-            // Live organizations
+        // GET ORGANIZATION DETAILS
 
-            getAivenOrganizationsByCredential:
-                builder.query<AivenOrganization[], number>({
+        getAivenOrganization:
+            builder.query<AivenOrganization, string>({
 
-                    query: (credentialId) =>
-                        paths.byCredential(credentialId),
+                query: (organizationId) =>
+                    organizationPath(organizationId),
 
-                    providesTags: (
-                        result,
-                        _error,
-                        credentialId,
-                    ) => [
+                providesTags: [
+                    AIVEN_API_TAGS.ORGANIZATION,
+                ],
 
-                            aivenTags.credentialList(
-                                TAG,
-                                credentialId,
-                            ),
+            }),
 
-                            ...(result ?? []).flatMap(
-                                (organization) => [
 
-                                    aivenTags.resource(
-                                        TAG,
-                                        organization.organizationId,
-                                    ),
+        // COUNT ORGANIZATIONS
 
-                                    aivenTags.credentialResource(
-                                        TAG,
-                                        credentialId,
-                                        organization.organizationId,
-                                    ),
+        getAivenOrganizationCount:
+            builder.query<number, void>({
 
-                                ],
-                            ),
+                query: () => `${ORGANIZATION_PATH}/count`,
 
-                        ],
+                providesTags: [
+                    AIVEN_API_TAGS.ORGANIZATION,
+                ],
+
+            }),
+
+
+        // SYNC ORGANIZATION
+
+        syncAivenOrganization:
+            builder.mutation<
+                AivenOrganizationSyncResponse,
+                AivenOrganizationSyncRequest
+            >({
+
+                query: ({ organizationId, userId }) => ({
+
+                    url: `${organizationPath(organizationId)}/sync`,
+
+                    method: "POST",
+
+                    params: userId
+                        ? { userId }
+                        : undefined,
 
                 }),
 
+                invalidatesTags: (result) =>
 
-            // Organization details
+                    result?.status === "SUCCESS"
 
-            getAivenOrganization:
-                builder.query<
-                    AivenOrganization,
-                    AivenOrganizationScope
-                >({
+                        ? [
 
-                    query: ({
-                        credentialId,
-                        organizationId,
-                    }) =>
-                        paths.details(
-                            credentialId,
-                            organizationId,
-                        ),
+                            AIVEN_API_TAGS.ORGANIZATION,
 
-                    providesTags: (
-                        _result,
-                        _error,
-                        {
-                            credentialId,
-                            organizationId,
-                        },
-                    ) => [
+                            AIVEN_API_TAGS.PROJECT,
 
-                            aivenTags.resource(
-                                TAG,
-                                organizationId,
-                            ),
+                            AIVEN_API_TAGS.SERVICE,
 
-                            aivenTags.credentialResource(
-                                TAG,
-                                credentialId,
-                                organizationId,
-                            ),
+                        ]
 
-                        ],
+                        : [],
+
+            }),
+
+
+        // DELETE ORGANIZATION
+
+        deleteAivenOrganization:
+            builder.mutation<
+                AivenOrganizationDeleteResponse,
+                string
+            >({
+
+                query: (organizationId) => ({
+
+                    url: organizationPath(organizationId),
+
+                    method: "DELETE",
 
                 }),
 
+                invalidatesTags: (_result, error) =>
 
-            // Organization access
+                    error
+                        ? []
+                        : AIVEN_HIERARCHY_TAGS,
 
-            getAivenOrganizationAccess:
-                builder.query<
-                    AivenOrganizationAccess[],
-                    string
-                >({
+            }),
 
-                    query: (organizationId) =>
-                        paths.access(organizationId),
+    }),
 
-                    providesTags: (
-                        _result,
-                        _error,
-                        organizationId,
-                    ) => [
+    overrideExisting: false,
 
-                            aivenTags.list(TAG),
-
-                            aivenTags.resource(
-                                TAG,
-                                organizationId,
-                            ),
-
-                        ],
-
-                }),
-
-
-            // Create organization
-
-            createAivenOrganization:
-                builder.mutation<
-                    AivenOrganization,
-                    AivenOrganizationCreateArgs
-                >({
-
-                    query: ({
-                        credentialId,
-                        request,
-                    }) => ({
-
-                        url: paths.byCredential(
-                            credentialId,
-                        ),
-
-                        method: "POST",
-
-                        body: request,
-
-                    }),
-
-                    invalidatesTags: (
-                        result,
-                        error,
-                        { credentialId },
-                    ) =>
-
-                        error || !result
-
-                            ? []
-
-                            : mutationTags(
-                                credentialId,
-                                result.organizationId,
-                            ),
-
-                }),
-
-
-            // Update organization
-
-            updateAivenOrganization:
-                builder.mutation<
-                    AivenOrganization,
-                    AivenOrganizationUpdateArgs
-                >({
-
-                    query: ({
-                        credentialId,
-                        organizationId,
-                        request,
-                    }) => ({
-
-                        url: paths.details(
-                            credentialId,
-                            organizationId,
-                        ),
-
-                        method: "PATCH",
-
-                        body: request,
-
-                    }),
-
-                    invalidatesTags: (
-                        _result,
-                        error,
-                        {
-                            credentialId,
-                            organizationId,
-                        },
-                    ) =>
-
-                        error
-
-                            ? []
-
-                            : mutationTags(
-                                credentialId,
-                                organizationId,
-                            ),
-
-                }),
-
-
-            // Synchronize organizations
-
-            syncAivenOrganizations:
-                builder.mutation<
-                    AivenOrganization[],
-                    number
-                >({
-
-                    query: (credentialId) => ({
-
-                        url: paths.sync(credentialId),
-
-                        method: "POST",
-
-                    }),
-
-                    invalidatesTags: (
-                        result,
-                        error,
-                        credentialId,
-                    ) =>
-
-                        error
-
-                            ? []
-
-                            : [
-
-                                aivenTags.list(TAG),
-
-                                aivenTags.credentialList(
-                                    TAG,
-                                    credentialId,
-                                ),
-
-                                ...(result ?? []).map(
-                                    (organization) =>
-                                        aivenTags.resource(
-                                            TAG,
-                                            organization.organizationId,
-                                        ),
-                                ),
-
-                            ],
-
-                }),
-
-
-            // Live organization projects
-
-            getAivenOrganizationProjects:
-                builder.query<
-                    AivenOrganizationProject[],
-                    AivenOrganizationProjectsArgs
-                >({
-
-                    query: ({
-                        credentialId,
-                        organizationId,
-                        billingGroupId,
-                    }) => ({
-
-                        url:
-                            paths.details(
-                                credentialId,
-                                organizationId,
-                            ) + "/projects",
-
-                        params: billingGroupId
-
-                            ? { billingGroupId }
-
-                            : undefined,
-
-                    }),
-
-                    providesTags: (
-                        result,
-                        _error,
-                        {
-                            credentialId,
-                            organizationId,
-                        },
-                    ) => [
-
-                            aivenTags.scopedList(
-                                PROJECT_TAG,
-                                [
-                                    credentialId,
-                                    organizationId,
-                                ],
-                            ),
-
-                            ...(result ?? []).map(
-                                (project) =>
-                                    aivenTags.scopedResource(
-                                        PROJECT_TAG,
-                                        [
-                                            credentialId,
-                                            organizationId,
-                                        ],
-                                        project.project_id,
-                                    ),
-                            ),
-
-                        ],
-
-                }),
-
-        }),
-
-        overrideExisting: false,
-
-    });
+});
 
 
 export const {
 
     useGetAivenOrganizationsQuery,
 
-    useGetAivenOrganizationsByCredentialQuery,
-
     useGetAivenOrganizationQuery,
 
-    useGetAivenOrganizationAccessQuery,
+    useGetAivenOrganizationCountQuery,
 
-    useCreateAivenOrganizationMutation,
+    useSyncAivenOrganizationMutation,
 
-    useUpdateAivenOrganizationMutation,
-
-    useSyncAivenOrganizationsMutation,
-
-    useGetAivenOrganizationProjectsQuery,
+    useDeleteAivenOrganizationMutation,
 
 } = aivenOrganizationApi;
