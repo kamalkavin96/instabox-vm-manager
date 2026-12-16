@@ -26,202 +26,191 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class HuggingFaceBucketPersistenceService {
 
-    private final HuggingFaceBucketRepository
-            huggingFaceBucketRepository;
+        private final HuggingFaceBucketRepository huggingFaceBucketRepository;
 
-    private final HuggingFaceAccountRepository
-            huggingFaceAccountRepository;
+        private final HuggingFaceAccountRepository huggingFaceAccountRepository;
 
-    // --------------------------------------------------
-    // Synchronize all buckets for an account
-    // --------------------------------------------------
+        // --------------------------------------------------
+        // Synchronize all buckets for an account
+        // --------------------------------------------------
 
-    @Transactional
-    public List<HuggingFaceBucketResponse> reconcileBuckets(
-            String accountId,
-            List<HuggingFaceBucketEntity> sourceBuckets) {
+        @Transactional
+        public List<HuggingFaceBucketResponse> reconcileBuckets(
+                        String accountId,
+                        List<HuggingFaceBucketEntity> sourceBuckets) {
 
-        validateAccount(accountId);
+                validateAccount(accountId);
 
-        if (sourceBuckets == null) {
+                if (sourceBuckets == null) {
 
-            throw new IllegalArgumentException(
-                    "Source bucket list must not be null"
-            );
+                        throw new IllegalArgumentException(
+                                        "Source bucket list must not be null");
+                }
+
+                // Validate source data before database changes
+
+                for (HuggingFaceBucketEntity bucket : sourceBuckets) {
+
+                        if (!accountId.equals(bucket.getAccountId())
+                                        || bucket.getBucketId() == null
+                                        || bucket.getBucketId().isBlank()) {
+
+                                throw new IllegalArgumentException(
+                                                "Invalid source bucket");
+                        }
+                }
+
+                // Fetch existing buckets
+
+                List<HuggingFaceBucketEntity> existingBuckets = huggingFaceBucketRepository
+                                .findByAccountId(accountId);
+
+                // Convert existing records to a lookup map
+
+                Map<String, HuggingFaceBucketEntity> existingBucketMap = existingBuckets.stream()
+                                .collect(Collectors.toMap(
+                                                HuggingFaceBucketEntity::getBucketId,
+                                                Function.identity()));
+
+                // Collect source bucket identifiers
+
+                Set<String> sourceBucketIds = sourceBuckets.stream()
+                                .map(HuggingFaceBucketEntity::getBucketId)
+                                .collect(Collectors.toSet());
+
+                if (sourceBucketIds.size() != sourceBuckets.size()) {
+
+                        throw new IllegalArgumentException(
+                                        "Duplicate bucket identifiers in source response");
+                }
+
+                List<HuggingFaceBucketEntity> bucketsToSave = new ArrayList<>();
+
+                int insertedCount = 0;
+
+                int updatedCount = 0;
+
+                // Insert or update buckets
+
+                for (HuggingFaceBucketEntity source : sourceBuckets) {
+
+                        HuggingFaceBucketEntity existing = existingBucketMap.get(source.getBucketId());
+
+                        if (existing != null) {
+
+                                source.setId(existing.getId());
+
+                                updatedCount++;
+
+                        } else {
+
+                                insertedCount++;
+                        }
+
+                        bucketsToSave.add(source);
+                }
+
+                // Find buckets that no longer exist at the source
+
+                List<HuggingFaceBucketEntity> deletedBuckets = existingBuckets.stream()
+                                .filter(bucket -> !sourceBucketIds.contains(
+                                                bucket.getBucketId()))
+                                .toList();
+
+                // Save new and updated records
+
+                List<HuggingFaceBucketEntity> savedBuckets = huggingFaceBucketRepository.saveAll(
+                                bucketsToSave);
+
+                // Delete stale local records
+
+                if (!deletedBuckets.isEmpty()) {
+
+                        huggingFaceBucketRepository.deleteAll(
+                                        deletedBuckets);
+                }
+
+                log.info(
+                                "Hugging Face bucket sync completed. "
+                                                + "Account: {}, Inserted: {}, "
+                                                + "Updated: {}, Deleted: {}",
+                                accountId,
+                                insertedCount,
+                                updatedCount,
+                                deletedBuckets.size());
+
+                return HuggingFaceBucketMapper.toResponseList(
+                                savedBuckets);
         }
 
-        // Validate source data before database changes
+        // --------------------------------------------------
+        // Insert or update an individual bucket
+        // --------------------------------------------------
 
-        for (HuggingFaceBucketEntity bucket : sourceBuckets) {
+        @Transactional
+        public HuggingFaceBucketResponse upsertBucket(
+                        HuggingFaceBucketEntity entity) {
 
-            if (!accountId.equals(bucket.getAccountId())
-                    || bucket.getBucketId() == null
-                    || bucket.getBucketId().isBlank()) {
+                validateAccount(entity.getAccountId());
 
-                throw new IllegalArgumentException(
-                        "Invalid source bucket"
-                );
-            }
-        }
-
-        // Fetch existing buckets
-
-        List<HuggingFaceBucketEntity> existingBuckets =
                 huggingFaceBucketRepository
-                        .findByAccountId(accountId);
+                                .findByAccountIdAndBucketId(
+                                                entity.getAccountId(),
+                                                entity.getBucketId())
+                                .ifPresent(existing -> entity.setId(existing.getId()));
 
-        // Convert existing records to a lookup map
+                HuggingFaceBucketEntity savedEntity = huggingFaceBucketRepository.save(entity);
 
-        Map<String, HuggingFaceBucketEntity> existingBucketMap =
-                existingBuckets.stream()
-                        .collect(Collectors.toMap(
-                                HuggingFaceBucketEntity::getBucketId,
-                                Function.identity()
-                        ));
+                log.info(
+                                "Hugging Face bucket synchronized: {}",
+                                entity.getBucketId());
 
-        // Collect source bucket identifiers
-
-        Set<String> sourceBucketIds =
-                sourceBuckets.stream()
-                        .map(HuggingFaceBucketEntity::getBucketId)
-                        .collect(Collectors.toSet());
-
-        if (sourceBucketIds.size() != sourceBuckets.size()) {
-
-            throw new IllegalArgumentException(
-                    "Duplicate bucket identifiers in source response"
-            );
+                return HuggingFaceBucketMapper.toResponse(
+                                savedEntity);
         }
 
-        List<HuggingFaceBucketEntity> bucketsToSave =
-                new ArrayList<>();
+        // --------------------------------------------------
+        // Delete a local bucket record
+        // --------------------------------------------------
 
-        int insertedCount = 0;
+        @Transactional
+        public long deleteLocalBucket(
+                        String accountId,
+                        String bucketId) {
 
-        int updatedCount = 0;
-
-        // Insert or update buckets
-
-        for (HuggingFaceBucketEntity source : sourceBuckets) {
-
-            HuggingFaceBucketEntity existing =
-                    existingBucketMap.get(source.getBucketId());
-
-            if (existing != null) {
-
-                source.setId(existing.getId());
-
-                updatedCount++;
-
-            } else {
-
-                insertedCount++;
-            }
-
-            bucketsToSave.add(source);
+                return huggingFaceBucketRepository
+                                .deleteByAccountIdAndBucketId(
+                                                accountId,
+                                                bucketId);
         }
 
-        // Find buckets that no longer exist at the source
+        // --------------------------------------------------
+        // Validate account
+        // --------------------------------------------------
 
-        List<HuggingFaceBucketEntity> deletedBuckets =
-                existingBuckets.stream()
-                        .filter(bucket ->
-                                !sourceBucketIds.contains(
-                                        bucket.getBucketId()
-                                ))
-                        .toList();
+        private void validateAccount(String accountId) {
 
-        // Save new and updated records
+                if (!huggingFaceAccountRepository
+                                .existsByAccountId(accountId)) {
 
-        List<HuggingFaceBucketEntity> savedBuckets =
-                huggingFaceBucketRepository.saveAll(
-                        bucketsToSave
-                );
-
-        // Delete stale local records
-
-        if (!deletedBuckets.isEmpty()) {
-
-            huggingFaceBucketRepository.deleteAll(
-                    deletedBuckets
-            );
+                        throw new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND,
+                                        "Hugging Face account not found: " + accountId);
+                }
         }
 
-        log.info(
-                "Hugging Face bucket sync completed. "
-                        + "Account: {}, Inserted: {}, "
-                        + "Updated: {}, Deleted: {}",
-                accountId,
-                insertedCount,
-                updatedCount,
-                deletedBuckets.size()
-        );
+        // --------------------------------------------------
+        // Reconcile renamed bucket in local database
+        // --------------------------------------------------
 
-        return HuggingFaceBucketMapper.toResponseList(
-                savedBuckets
-        );
-    }
+        @Transactional
+        public HuggingFaceBucketResponse reconcileRenamedBucket(
+                        String accountId,
+                        String oldBucketId,
+                        HuggingFaceBucketEntity renamedBucket) {
 
-    // --------------------------------------------------
-    // Insert or update an individual bucket
-    // --------------------------------------------------
-
-    @Transactional
-    public HuggingFaceBucketResponse upsertBucket(
-            HuggingFaceBucketEntity entity) {
-
-        validateAccount(entity.getAccountId());
-
-        huggingFaceBucketRepository
-                .findByAccountIdAndBucketId(
-                        entity.getAccountId(),
-                        entity.getBucketId()
-                )
-                .ifPresent(existing ->
-                        entity.setId(existing.getId()));
-
-        HuggingFaceBucketEntity savedEntity =
-                huggingFaceBucketRepository.save(entity);
-
-        log.info(
-                "Hugging Face bucket synchronized: {}",
-                entity.getBucketId()
-        );
-
-        return HuggingFaceBucketMapper.toResponse(
-                savedEntity
-        );
-    }
-
-    // --------------------------------------------------
-    // Delete a local bucket record
-    // --------------------------------------------------
-
-    @Transactional
-    public long deleteLocalBucket(
-            String accountId,
-            String bucketId) {
-
-        return huggingFaceBucketRepository
-                .deleteByAccountIdAndBucketId(
-                        accountId,
-                        bucketId
-                );
-    }
-
-    // --------------------------------------------------
-    // Validate account
-    // --------------------------------------------------
-
-    private void validateAccount(String accountId) {
-
-        if (!huggingFaceAccountRepository
-                .existsByAccountId(accountId)) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Hugging Face account not found: " + accountId
-            );
+                HuggingFaceBucketResponse savedBucket = upsertBucket(renamedBucket);
+                deleteLocalBucket(accountId, oldBucketId);
+                return savedBucket;
         }
-    }
 }

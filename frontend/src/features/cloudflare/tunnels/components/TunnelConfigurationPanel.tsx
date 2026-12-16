@@ -165,7 +165,7 @@ export function TunnelConfigurationPanel({
 
             hostname: "",
             path: "",
-            service: "http://localhost:8081",
+            service: "http://localhost:8080",
 
         });
 
@@ -610,7 +610,7 @@ export function TunnelConfigurationPanel({
 
                                     <Input
                                         value={row.service}
-                                        placeholder="http://localhost:8081"
+                                        placeholder="http://localhost:8080"
                                         disabled={editingDisabled}
                                         onChange={(event) =>
                                             updateRow(

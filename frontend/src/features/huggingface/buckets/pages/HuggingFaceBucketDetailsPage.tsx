@@ -22,6 +22,8 @@ import {
     Clock,
     Cloud,
     AlertCircle,
+    Trash2,
+    Loader2,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -43,17 +45,24 @@ import {
     useGetHuggingFaceBucketQuery,
     useSyncHuggingFaceBucketMutation,
     useGetHuggingFaceBucketMetadataQuery,
+    useDeleteHuggingFaceBucketMutation,
 } from "../api/huggingFaceBucketApi";
 
 import BucketVisibilityBadge from "../components/BucketVisibilityBadge";
 import BucketFileExplorer from "../components/BucketFileExplorer";
+import RenameBucketButton from "../components/RenameBucketButton";
 
 import {
     formatBytes,
     formatDate,
     getProviderName,
     getRegionName,
+    getBucketDetailsPath,
 } from "../utils/bucket.utils";
+
+// --------------------------------------------------
+// Detail Item
+// --------------------------------------------------
 
 interface DetailItemProps {
     label: string;
@@ -78,6 +87,10 @@ const DetailItem = ({
     </div>
 
 );
+
+// --------------------------------------------------
+// Copy Field
+// --------------------------------------------------
 
 interface CopyFieldProps {
     label: string;
@@ -147,6 +160,10 @@ const CopyField = ({
     );
 };
 
+// --------------------------------------------------
+// Bucket Details Page
+// --------------------------------------------------
+
 const HuggingFaceBucketDetailsPage = () => {
 
     const navigate = useNavigate();
@@ -161,15 +178,24 @@ const HuggingFaceBucketDetailsPage = () => {
         bucketName: string;
     }>();
 
-    const [activeTab, setActiveTab] = useState("overview");
+    const [activeTab, setActiveTab] =
+        useState("overview");
+
+    // --------------------------------------------------
+    // Bucket identifier
+    // --------------------------------------------------
 
     const identifier =
         accountId && owner && bucketName
             ? { accountId, owner, bucketName }
             : null;
 
+    // --------------------------------------------------
+    // Bucket details query
+    // --------------------------------------------------
+
     const {
-        data: bucket,
+        currentData: bucket,
         isLoading,
         isFetching,
         isError,
@@ -179,8 +205,12 @@ const HuggingFaceBucketDetailsPage = () => {
         identifier ?? skipToken
     );
 
+    // --------------------------------------------------
+    // Bucket metadata query
+    // --------------------------------------------------
+
     const {
-        data: metadata,
+        currentData: metadata,
         isLoading: metadataLoading,
         isFetching: metadataFetching,
         isError: metadataError,
@@ -193,10 +223,30 @@ const HuggingFaceBucketDetailsPage = () => {
 
     );
 
+    // --------------------------------------------------
+    // Mutations
+    // --------------------------------------------------
+
     const [
         syncBucket,
         { isLoading: syncing },
     ] = useSyncHuggingFaceBucketMutation();
+
+    const [
+        deleteBucket,
+        { isLoading: isDeleting },
+    ] = useDeleteHuggingFaceBucketMutation();
+
+    // --------------------------------------------------
+    // Action state
+    // --------------------------------------------------
+
+    const isActionBusy =
+        isFetching || syncing || isDeleting;
+
+    // --------------------------------------------------
+    // Back to bucket listing
+    // --------------------------------------------------
 
     const handleBack = () => {
 
@@ -207,6 +257,10 @@ const HuggingFaceBucketDetailsPage = () => {
         );
 
     };
+
+    // --------------------------------------------------
+    // Synchronize bucket
+    // --------------------------------------------------
 
     const handleSync = async () => {
 
@@ -232,6 +286,10 @@ const HuggingFaceBucketDetailsPage = () => {
         }
     };
 
+    // --------------------------------------------------
+    // Refresh bucket
+    // --------------------------------------------------
+
     const handleRefresh = () => {
 
         refetch();
@@ -242,6 +300,39 @@ const HuggingFaceBucketDetailsPage = () => {
 
         }
     };
+
+    // --------------------------------------------------
+    // Delete bucket
+    // --------------------------------------------------
+
+    const handleDelete = async () => {
+
+        if (!accountId || !owner || !bucketName) {
+            return;
+        }
+
+        try {
+
+            await deleteBucket({
+                accountId,
+                owner,
+                bucketName,
+            }).unwrap();
+
+            toast.success("Bucket deleted successfully");
+
+            navigate("/huggingface/buckets");
+
+        } catch {
+
+            toast.error("Failed to delete bucket");
+
+        }
+    };
+
+    // --------------------------------------------------
+    // Copy raw JSON
+    // --------------------------------------------------
 
     const handleCopyJson = async () => {
 
@@ -259,6 +350,10 @@ const HuggingFaceBucketDetailsPage = () => {
 
         }
     };
+
+    // --------------------------------------------------
+    // Invalid identifier
+    // --------------------------------------------------
 
     if (!identifier) {
 
@@ -281,7 +376,11 @@ const HuggingFaceBucketDetailsPage = () => {
         );
     }
 
-    if (isLoading) {
+    // --------------------------------------------------
+    // Loading state
+    // --------------------------------------------------
+
+    if (isLoading || (isFetching && !bucket)) {
 
         return (
 
@@ -308,6 +407,10 @@ const HuggingFaceBucketDetailsPage = () => {
         );
     }
 
+    // --------------------------------------------------
+    // Error state
+    // --------------------------------------------------
+
     if (isError || !bucket) {
 
         const notFound =
@@ -332,7 +435,7 @@ const HuggingFaceBucketDetailsPage = () => {
                 <p className="text-sm text-muted-foreground">
 
                     {notFound
-                        ? "The bucket may have been removed during synchronization."
+                        ? "The bucket may have been removed or renamed during synchronization."
                         : "Unable to retrieve the stored bucket details."}
 
                 </p>
@@ -358,6 +461,10 @@ const HuggingFaceBucketDetailsPage = () => {
         );
     }
 
+    // --------------------------------------------------
+    // Bucket statistics
+    // --------------------------------------------------
+
     const stats = [
         {
             label: "Storage Used",
@@ -376,6 +483,10 @@ const HuggingFaceBucketDetailsPage = () => {
         },
     ];
 
+    // --------------------------------------------------
+    // Render
+    // --------------------------------------------------
+
     return (
 
         <div className="space-y-6">
@@ -387,6 +498,8 @@ const HuggingFaceBucketDetailsPage = () => {
 
                     <div className="flex flex-wrap gap-2">
 
+                        {/* Back Button */}
+
                         <Button
                             variant="outline"
                             onClick={handleBack}
@@ -395,10 +508,12 @@ const HuggingFaceBucketDetailsPage = () => {
                             Buckets
                         </Button>
 
+                        {/* Refresh Button */}
+
                         <Button
                             variant="outline"
                             onClick={handleRefresh}
-                            disabled={isFetching || syncing}
+                            disabled={isActionBusy}
                         >
 
                             <RefreshCw
@@ -409,9 +524,11 @@ const HuggingFaceBucketDetailsPage = () => {
 
                         </Button>
 
+                        {/* Sync Button */}
+
                         <Button
                             onClick={handleSync}
-                            disabled={syncing}
+                            disabled={isActionBusy}
                         >
 
                             <RefreshCw
@@ -419,8 +536,52 @@ const HuggingFaceBucketDetailsPage = () => {
                             />
 
                             {syncing
-                                ? "Syncing Bucket..."
-                                : "Sync Bucket"}
+                                ? "Syncing..."
+                                : "Sync"}
+
+                        </Button>
+
+                        {/* Rename Bucket Button */}
+
+                        <RenameBucketButton
+                            key={bucket.bucketId}
+                            bucket={bucket}
+                            disabled={isActionBusy}
+                            onSuccess={renamedBucket => {
+
+                                setActiveTab("overview");
+
+                                navigate(
+                                    getBucketDetailsPath(renamedBucket),
+                                    {
+                                        replace: true,
+                                    }
+                                );
+
+                            }}
+                        />
+
+                        {/* Delete Bucket Button */}
+
+                        <Button
+                            variant="destructive"
+                            onClick={handleDelete}
+                            disabled={isActionBusy}
+                        >
+
+                            {isDeleting ? (
+
+                                <Loader2 className="size-4 animate-spin" />
+
+                            ) : (
+
+                                <Trash2 className="size-4" />
+
+                            )}
+
+                            {isDeleting
+                                ? "Deleting..."
+                                : "Delete"}
 
                         </Button>
 
@@ -817,7 +978,7 @@ const HuggingFaceBucketDetailsPage = () => {
 
                         </div>
 
-                        {metadataLoading ? (
+                        {metadataLoading || (metadataFetching && !metadata) ? (
 
                             <div className="p-4">
 

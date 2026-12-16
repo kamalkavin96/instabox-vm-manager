@@ -14,6 +14,7 @@ import {
     Search,
     RefreshCw,
     AlertCircle,
+    Plus,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -43,6 +44,7 @@ import {
 
 import BucketCard from "../components/BucketCard";
 import SyncBucketsButton from "../components/SyncBucketsButton";
+import CreateBucketDialog from "../components/CreateBucketDialog";
 
 import {
     formatBytes,
@@ -63,6 +65,9 @@ const HuggingFaceBucketsPage = () => {
     const [visibility, setVisibility] = useState("all");
 
     const [syncingAll, setSyncingAll] = useState(false);
+
+    const [createDialogOpen, setCreateDialogOpen] =
+        useState(false);
 
     const {
         data: accounts = [],
@@ -335,6 +340,24 @@ const HuggingFaceBucketsPage = () => {
 
                         )}
 
+                        {/* Create Bucket Button */}
+
+                        <Button
+                            onClick={() => setCreateDialogOpen(true)}
+                            disabled={
+                                syncingAll ||
+                                accountsLoading ||
+                                accountsError ||
+                                !accounts.length
+                            }
+                        >
+
+                            <Plus className="size-4" />
+
+                            Create Bucket
+
+                        </Button>
+
                     </div>
                 }
             />
@@ -570,6 +593,27 @@ const HuggingFaceBucketsPage = () => {
                     ))}
 
                 </div>
+
+            )}
+
+            {/* Create Bucket Dialog */}
+
+            {createDialogOpen && (
+
+                <CreateBucketDialog
+                    open={createDialogOpen}
+                    onOpenChange={setCreateDialogOpen}
+                    defaultAccountId={selectedAccount}
+                    onSuccess={bucket => {
+
+                        handleAccountChange(bucket.accountId);
+
+                        setSearch("");
+
+                        setVisibility("all");
+
+                    }}
+                />
 
             )}
 

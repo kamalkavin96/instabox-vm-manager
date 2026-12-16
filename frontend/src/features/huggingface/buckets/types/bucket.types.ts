@@ -61,3 +61,37 @@ export interface HuggingFaceBucketFilesRequest
 }
 
 export type BucketMetadata = Record<string, unknown>;
+
+
+export interface HuggingFaceCreateBucketRequest {
+
+    accountId: string;
+
+    bucketName: string;
+
+    private: boolean;
+
+    region?: string;
+
+    cdn?: HuggingFaceBucketCdnRegion[];
+
+}
+
+export type HuggingFaceCdnProvider = "gcp" | "aws";
+
+export type HuggingFaceCdnRegionCode = "us" | "eu";
+
+export interface HuggingFaceBucketCdnRegion {
+
+    provider: HuggingFaceCdnProvider;
+
+    region: HuggingFaceCdnRegionCode;
+
+}
+
+export interface HuggingFaceRenameBucketRequest
+    extends HuggingFaceBucketIdentifier {
+
+    newBucketName: string;
+
+}

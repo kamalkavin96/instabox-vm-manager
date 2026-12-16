@@ -1,0 +1,28 @@
+spring:
+  boot:
+    admin:
+      context-path: /admin
+
+      server:
+        enabled: true
+
+      ui:
+        title: Cloud Manager Admin
+        brand: Cloud Manager
+
+      client:
+        enabled: true
+
+        url: http://localhost:${server.port:8080}/admin
+
+        auto-registration: true
+        auto-deregistration: true
+
+        instance:
+          name: ${spring.application.name:cloud-manager}
+
+          service-url: http://localhost:${server.port:8080}
+
+          management-url: http://localhost:${server.port:8080}/actuator
+
+          health-url: http://localhost:${server.port:8080}/actuator/health

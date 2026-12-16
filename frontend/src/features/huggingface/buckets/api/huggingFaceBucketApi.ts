@@ -6,6 +6,8 @@ import type {
     HuggingFaceBucketFile,
     HuggingFaceBucketFilesRequest,
     BucketMetadata,
+    HuggingFaceCreateBucketRequest,
+    HuggingFaceRenameBucketRequest,
 } from "../types/bucket.types";
 
 const BASE_URL = "/huggingface/buckets";
@@ -216,6 +218,129 @@ export const huggingFaceBucketApi = baseApi
 
             }),
 
+            // Delete individual bucket
+
+            deleteHuggingFaceBucket: builder.mutation<
+                void,
+                HuggingFaceBucketIdentifier
+            >({
+
+                query: (identifier) => ({
+                    url: bucketPath(identifier),
+                    method: "DELETE",
+                }),
+
+                invalidatesTags: (_result, error, identifier) =>
+                    error
+                        ? []
+                        : [
+                            {
+                                type: "HuggingFaceBucket",
+                                id: "LIST",
+                            },
+                            {
+                                type: "HuggingFaceBucket",
+                                id: accountTag(identifier.accountId),
+                            },
+                            {
+                                type: "HuggingFaceBucket",
+                                id: bucketTag(identifier),
+                            },
+                        ],
+
+            }),
+
+            // Create a new bucket
+
+            createHuggingFaceBucket: builder.mutation<
+                HuggingFaceBucket,
+                HuggingFaceCreateBucketRequest
+            >({
+
+                query: ({ accountId, ...body }) => ({
+
+                    url: accountPath(accountId),
+
+                    method: "POST",
+
+                    body,
+
+                }),
+
+                invalidatesTags: (_result, error, { accountId }) =>
+                    error
+                        ? []
+                        : [
+                            {
+                                type: "HuggingFaceBucket",
+                                id: "LIST",
+                            },
+                            {
+                                type: "HuggingFaceBucket",
+                                id: accountTag(accountId),
+                            },
+                        ],
+
+            }),
+
+            // --------------------------------------------------
+            // Rename bucket
+            // --------------------------------------------------
+
+            renameHuggingFaceBucket: builder.mutation<
+                HuggingFaceBucket,
+                HuggingFaceRenameBucketRequest
+            >({
+
+                query: ({
+                    newBucketName,
+                    ...identifier
+                }) => ({
+
+                    url: `${bucketPath(identifier)}/rename`,
+
+                    method: "PATCH",
+
+                    body: {
+                        newBucketName,
+                    },
+
+                }),
+
+                invalidatesTags: (_result, _error, request) => [
+
+                    {
+                        type: "HuggingFaceBucket",
+                        id: "LIST",
+                    },
+
+                    {
+                        type: "HuggingFaceBucket",
+                        id: accountTag(request.accountId),
+                    },
+
+                    {
+                        type: "HuggingFaceBucket",
+                        id: bucketTag({
+                            accountId: request.accountId,
+                            owner: request.owner,
+                            bucketName: request.bucketName,
+                        }),
+                    },
+
+                    {
+                        type: "HuggingFaceBucket",
+                        id: bucketTag({
+                            accountId: request.accountId,
+                            owner: request.owner,
+                            bucketName: request.newBucketName,
+                        }),
+                    },
+
+                ],
+
+            }),
+
         }),
 
         overrideExisting: false,
@@ -237,5 +362,8 @@ export const {
     useGetHuggingFaceBucketMetadataQuery,
 
     useGetHuggingFaceBucketFilesQuery,
+    useDeleteHuggingFaceBucketMutation,
+    useCreateHuggingFaceBucketMutation,
+    useRenameHuggingFaceBucketMutation,
 
 } = huggingFaceBucketApi;

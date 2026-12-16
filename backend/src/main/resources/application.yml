@@ -40,10 +40,14 @@ spring:
     deserialization:
       fail-on-null-for-primitives: false
 
+  config:
+    import:
+    - optional:classpath:config/spring-boot-admin.yml
+    - optional:classpath:config/actuator.yml
+
 
 server:
-  port: 8081
-
+  port: 8080
 
 ssh:
   enabled: true

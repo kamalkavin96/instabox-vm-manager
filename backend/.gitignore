@@ -32,3 +32,6 @@ build/
 ### VS Code ###
 .vscode/
 *.pem
+logs
+**/.DS_*
+/*.log
