@@ -22,6 +22,15 @@ import com.kamalkavin96.backend.aiven.dto.response.AivenAccountSummaryResponse;
 import com.kamalkavin96.backend.aiven.constant.AivenErrorCode;
 import com.kamalkavin96.backend.aiven.exception.AivenException;
 
+import org.springframework.transaction.annotation.Transactional;
+
+import com.kamalkavin96.backend.aiven.entity.AivenAccountOrganizationEntity;
+
+import com.kamalkavin96.backend.aiven.repository.AivenAccountOrganizationRepository;
+import com.kamalkavin96.backend.aiven.repository.AivenOrganizationRepository;
+
+import com.kamalkavin96.backend.aiven.dto.response.AivenAccountOrganizationResponse;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,6 +46,10 @@ public class AivenAccountService {
         private final AivenPersistenceService persistenceService;
 
         private final AivenDeletionService deletionService;
+
+        private final AivenAccountOrganizationRepository accountOrganizationRepository;
+
+        private final AivenOrganizationRepository organizationRepository;
 
         // =========================================================
         // ADD ACCOUNT
@@ -250,5 +263,59 @@ public class AivenAccountService {
                                 .updatedAt(entity.getUpdatedAt())
 
                                 .build();
+        }
+
+        // =========================================================
+        // GET ACCOUNT ORGANIZATIONS
+        // =========================================================
+
+        @Transactional(readOnly = true)
+        public List<AivenAccountOrganizationResponse> getAccountOrganizations(
+                        String userId) {
+
+                // Validate account existence.
+
+                requireAccount(userId);
+
+                // Retrieve associated organization IDs.
+
+                List<String> organizationIds = accountOrganizationRepository
+                                .findAllByUserId(userId)
+                                .stream()
+                                .map(AivenAccountOrganizationEntity::getOrganizationId)
+                                .filter(StringUtils::hasText)
+                                .distinct()
+                                .toList();
+
+                if (organizationIds.isEmpty()) {
+
+                        return List.of();
+
+                }
+
+                // Retrieve and map organization details.
+
+                return organizationRepository
+                                .findAllByOrganizationIdIn(organizationIds)
+                                .stream()
+                                .map(entity -> new AivenAccountOrganizationResponse(
+
+                                                entity.getOrganizationId(),
+
+                                                entity.getOrganizationName(),
+
+                                                entity.getAccountId(),
+
+                                                entity.getTier(),
+
+                                                entity.getCreateTime(),
+
+                                                entity.getUpdateTime(),
+
+                                                entity.getSyncedAt()
+
+                                ))
+                                .toList();
+
         }
 }

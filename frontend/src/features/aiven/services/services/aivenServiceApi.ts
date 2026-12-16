@@ -29,6 +29,11 @@ function servicePath({
     return `${projectServicesPath(projectId)}/${encodeURIComponent(serviceName)}`;
 }
 
+export interface AccountOrganizationMapping {
+    userId: string;
+    organizationId: string;
+}
+
 
 export const aivenServiceApi = aivenApi.injectEndpoints({
 
@@ -108,6 +113,17 @@ export const aivenServiceApi = aivenApi.injectEndpoints({
                 error ? [] : AIVEN_HIERARCHY_TAGS,
         }),
 
+        getAivenAccountOrganizationMappings: builder.query<
+            AccountOrganizationMapping[],
+            void
+        >({
+            query: () => "aiven/accounts/organization-mappings",
+            providesTags: [
+                AIVEN_API_TAGS.ACCOUNT,
+                AIVEN_API_TAGS.ORGANIZATION,
+            ],
+        }),
+
     }),
 
     overrideExisting: false,
@@ -122,5 +138,6 @@ export const {
     useGetAivenServicesByOrganizationQuery,
     useGetAivenServiceCountQuery,
     useDeleteAivenServiceMutation,
+    useGetAivenAccountOrganizationMappingsQuery,
 
 } = aivenServiceApi;

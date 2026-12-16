@@ -13,6 +13,7 @@ import type {
     AivenBulkSyncResponse,
     AivenAccountSyncResult,
     AivenOperationResponse,
+    AivenAccountOrganization,
 } from "../types/aivenAccount.types";
 
 
@@ -50,6 +51,22 @@ export const aivenAccountApi = aivenApi.injectEndpoints({
                 query: (userId) => accountPath(userId),
 
                 providesTags: [AIVEN_API_TAGS.ACCOUNT],
+
+            }),
+
+
+        // GET ACCOUNT ORGANIZATIONS
+
+        getAivenAccountOrganizations:
+            builder.query<AivenAccountOrganization[], string>({
+
+                query: (userId) =>
+                    `${accountPath(userId)}/organizations`,
+
+                providesTags: [
+                    AIVEN_API_TAGS.ACCOUNT,
+                    AIVEN_API_TAGS.ORGANIZATION,
+                ],
 
             }),
 
@@ -118,6 +135,8 @@ export const {
 
     useGetAivenAccountQuery,
 
+    useGetAivenAccountOrganizationsQuery,
+
     useSyncAllAivenAccountsMutation,
 
     useSyncAivenAccountMutation,
@@ -144,7 +163,9 @@ async function executeTokenRequest(
     const baseUrl = import.meta.env.VITE_API_BASE_URL;
 
     if (!baseUrl) {
+
         throw new Error("API base URL is not configured");
+
     }
 
     const response = await fetch(
@@ -165,7 +186,6 @@ async function executeTokenRequest(
         },
 
     );
-
 
     if (!response.ok) {
 
@@ -203,7 +223,9 @@ export function addAivenAccount(
 
 export function updateAivenAccountToken(
     userId: string,
-    request: AivenUpdateTokenRequest,
+    request: AivenResourceCount extends never
+        ? never
+        : AivenUpdateTokenRequest,
 ): Promise<AivenResourceCount> {
 
     return executeTokenRequest(

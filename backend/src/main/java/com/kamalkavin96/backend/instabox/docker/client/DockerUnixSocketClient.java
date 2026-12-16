@@ -21,14 +21,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class DockerUnixSocketClient {
 
-    private static final String DOCKER_SOCKET =
-            "/var/run/docker.sock";
-
-    private static final Set<String> ALLOWED_METHODS =
-            Set.of("GET", "POST", "DELETE");
-
+    private static final String DOCKER_SOCKET = "/var/run/docker.sock";
+    private static final Set<String> ALLOWED_METHODS = Set.of("GET", "POST", "DELETE");
     private final SshSessionManager ssh;
-
     private final ObjectMapper mapper;
 
     // =========================================================
@@ -38,13 +33,9 @@ public class DockerUnixSocketClient {
     public JsonNode get(String machineId, String path) {
 
         String response = execute(machineId, "GET", path);
-
         try {
-
             return mapper.readTree(response);
-
         } catch (Exception exception) {
-
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Invalid Docker JSON response",
@@ -58,7 +49,6 @@ public class DockerUnixSocketClient {
     // =========================================================
 
     public void post(String machineId, String path) {
-
         execute(machineId, "POST", path);
     }
 
@@ -67,7 +57,6 @@ public class DockerUnixSocketClient {
     // =========================================================
 
     public void delete(String machineId, String path) {
-
         execute(machineId, "DELETE", path);
     }
 
@@ -75,18 +64,12 @@ public class DockerUnixSocketClient {
     // EXECUTE DOCKER API
     // =========================================================
 
-    public String execute(
-            String machineId,
-            String method,
-            String path) {
+    public String execute(String machineId, String method, String path) {
 
         validateRequest(machineId, method, path);
-
         var status = ssh.getStatus(machineId);
 
-        if (!status.connected()
-                || !"INSTABOX".equalsIgnoreCase(status.provider())) {
-
+        if (!status.connected() || !"INSTABOX".equalsIgnoreCase(status.provider())) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Instabox SSH connection unavailable"
@@ -107,19 +90,10 @@ public class DockerUnixSocketClient {
             );
 
             if (result.timedOut()) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.GATEWAY_TIMEOUT,
-                        "Docker request timed out"
-                );
+                throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "Docker request timed out");
             }
-
             if (result.outputTruncated()) {
-
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_GATEWAY,
-                        "Docker response exceeded output limit"
-                );
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Docker response exceeded output limit");
             }
 
             if (!result.success()) {

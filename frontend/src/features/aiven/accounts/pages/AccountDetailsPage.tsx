@@ -695,11 +695,10 @@ export default function AccountDetailsPage() {
                             value="organizations"
                             className="mt-0"
                         >
-
                             <AccountResourceTab
                                 resource="organizations"
+                                userId={account.userId}
                             />
-
                         </TabsContent>
 
 

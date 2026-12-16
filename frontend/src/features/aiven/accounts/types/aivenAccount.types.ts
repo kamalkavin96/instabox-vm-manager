@@ -78,3 +78,23 @@ export type AivenAccountDetailsTab =
     | "organizations"
     | "projects"
     | "services";
+
+
+
+export interface AivenAccountOrganization {
+
+    organizationId: string;
+
+    organizationName: string | null;
+
+    accountId: string | null;
+
+    tier: string | null;
+
+    createTime: string | null;
+
+    updateTime: string | null;
+
+    syncedAt: string | null;
+
+}

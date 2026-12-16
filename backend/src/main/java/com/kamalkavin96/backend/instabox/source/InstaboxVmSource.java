@@ -38,11 +38,8 @@ public class InstaboxVmSource implements VmSource {
     @Transactional(readOnly = true)
     public List<SshConnectionDto> load() {
 
-        List<InstaboxMachineEntity> allMachines =
-                machines.findAll();
-
+        List<InstaboxMachineEntity> allMachines = machines.findAll();
         if (allMachines.isEmpty()) {
-
             return List.of();
         }
 
@@ -59,93 +56,51 @@ public class InstaboxVmSource implements VmSource {
                         ));
 
         List<SshConnectionDto> result = new ArrayList<>();
-
         for (InstaboxMachineEntity machine : allMachines) {
 
-            InstaBoxSshConfigEntity config =
-                    configsByMachineId.get(machine.getMachineId());
-
+            InstaBoxSshConfigEntity config = configsByMachineId.get(machine.getMachineId());
             if (!isValid(config)) {
-
                 continue;
             }
-
             result.add(toConnection(machine, config));
         }
-
         return result;
     }
 
-    private SshConnectionDto toConnection(
-            InstaboxMachineEntity machine,
-            InstaBoxSshConfigEntity config) {
+    private SshConnectionDto toConnection(InstaboxMachineEntity machine, InstaBoxSshConfigEntity config) {
 
-        boolean hasPrivateKey =
-                StringUtils.hasText(config.getSecretKeyCiphertext());
-
+        boolean hasPrivateKey = StringUtils.hasText(config.getSecretKeyCiphertext());
         return SshConnectionDto.builder()
-
                 .vmId(machine.getMachineId())
-
                 .vmName(
                         StringUtils.hasText(machine.getName())
                                 ? machine.getName()
                                 : machine.getMachineId()
                 )
-
                 .provider("INSTABOX")
-
                 .organizationId(machine.getOrganizationId())
-
                 .operatingSystem("Linux")
-
                 .host(config.getHost())
-
                 .port(config.getPort())
-
                 .username(config.getUsername())
-
-                .authType(
-                        hasPrivateKey
-                                ? SshAuthType.PUBLIC_KEY
-                                : SshAuthType.NONE
-                )
-
-                .privateKeyContent(
-                        hasPrivateKey
-                                ? config.getSecretKeyCiphertext()
-                                : null
-                )
-
-                .hostKeyVerification(
-                        HostKeyVerificationType.KNOWN_HOSTS
-                )
-
+                .authType(hasPrivateKey ? SshAuthType.PUBLIC_KEY : SshAuthType.NONE)
+                .privateKeyContent( hasPrivateKey ? config.getSecretKeyCiphertext() : null)
+                .hostKeyVerification(HostKeyVerificationType.KNOWN_HOSTS)
                 .knownHostsPath(knownHosts)
-
                 .enabled(true)
-
                 .autoReconnect(true)
-
                 .maxRetryAttempts(-1)
-
                 .persistentShell(false)
-
                 .build();
     }
 
     private boolean isValid(InstaBoxSshConfigEntity config) {
 
         return config != null
-
                 && StringUtils.hasText(config.getHost())
-
                 && StringUtils.hasText(config.getUsername())
-
                 && config.getPort() != null
-
                 && config.getPort() >= 1
-
                 && config.getPort() <= 65535;
     }
 }

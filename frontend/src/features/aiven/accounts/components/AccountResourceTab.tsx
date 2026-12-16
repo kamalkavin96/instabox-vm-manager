@@ -5,11 +5,21 @@ import {
     type LucideIcon,
 } from "lucide-react";
 
+import {
+    AccountOrganizationsTab,
+} from "./AccountOrganizationsTab";
+
 
 type ResourceType =
     | "organizations"
     | "projects"
     | "services";
+
+
+interface AccountResourceTabProps {
+    resource: ResourceType;
+    userId?: string;
+}
 
 
 const RESOURCE_CONFIG: Record<
@@ -47,14 +57,22 @@ const RESOURCE_CONFIG: Record<
 
 export function AccountResourceTab({
     resource,
-}: {
-    resource: ResourceType;
-}) {
+    userId,
+}: Readonly<AccountResourceTabProps>) {
+
+    if (resource === "organizations" && userId) {
+
+        return (
+            <AccountOrganizationsTab
+                userId={userId}
+            />
+        );
+
+    }
 
     const config = RESOURCE_CONFIG[resource];
 
     const Icon = config.icon;
-
 
     return (
 
@@ -65,13 +83,10 @@ export function AccountResourceTab({
                 <Icon className="size-4 text-muted-foreground" />
 
                 <h3 className="text-sm font-semibold">
-
                     {config.title}
-
                 </h3>
 
             </div>
-
 
             <div className="
                 flex min-h-56 flex-col
@@ -88,25 +103,18 @@ export function AccountResourceTab({
 
                 </div>
 
-
                 <div className="space-y-1">
 
                     <p className="text-sm font-medium">
-
                         {config.title}
-
                     </p>
 
                     <p className="text-xs text-muted-foreground">
-
                         {config.description}
-
                     </p>
 
                     <p className="pt-1 text-xs text-muted-foreground">
-
                         Resource retrieval API is not connected yet.
-
                     </p>
 
                 </div>

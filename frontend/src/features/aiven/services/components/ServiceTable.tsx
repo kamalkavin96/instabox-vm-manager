@@ -5,6 +5,10 @@ import {
     ExternalLink,
     Copy,
     Trash2,
+    Database,
+    Activity,
+    ChevronDown,
+    type LucideIcon,
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
@@ -36,16 +40,12 @@ import {
 import { aivenPaths } from "../../constants/aiven.paths";
 
 import {
-    ServiceTypeBadge,
-    ServiceTypeIcon,
     getServiceTypeConfig,
 } from "./ServiceTypeBadge";
 
 import { ServiceStatusBadge } from "./ServiceStatusBadge";
 
-import {
-    DeleteServiceDialog,
-} from "./DeleteServiceDialog";
+import { DeleteServiceDialog } from "./DeleteServiceDialog";
 
 import {
     formatServiceDate,
@@ -56,6 +56,10 @@ import type {
     AivenService,
 } from "../types/aivenService.types";
 
+
+// ============================================================
+// TYPES
+// ============================================================
 
 interface ServiceTableProps {
 
@@ -71,8 +75,480 @@ interface ServiceTableProps {
     showProject?: boolean;
     showOrganization?: boolean;
     allowDelete?: boolean;
+
+    showToolbar?: boolean;
+
+    externalFiltersActive?: boolean;
+    onClearExternalFilters?: () => void;
 }
 
+
+// ============================================================
+// SERVICE TYPE ICON COLORS
+// ============================================================
+
+const SERVICE_ICON_COLORS: Record<string, string> = {
+
+    pg: "text-blue-600 dark:text-blue-400",
+
+    postgresql: "text-blue-600 dark:text-blue-400",
+
+    mysql: "text-orange-600 dark:text-orange-400",
+
+    kafka: "text-violet-600 dark:text-violet-400",
+
+    opensearch: "text-cyan-600 dark:text-cyan-400",
+
+    valkey: "text-red-600 dark:text-red-400",
+
+    redis: "text-red-600 dark:text-red-400",
+
+};
+
+
+// ============================================================
+// UTILITIES
+// ============================================================
+
+async function copyToClipboard(
+    value: string,
+    label: string,
+) {
+
+    try {
+
+        await navigator.clipboard.writeText(value);
+
+        toast.success(`${label} copied`);
+
+    } catch {
+
+        toast.error(`Unable to copy ${label.toLowerCase()}`);
+
+    }
+}
+
+
+function uniqueValues(values: string[]): string[] {
+
+    return [...new Set(values)]
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b));
+}
+
+
+// ============================================================
+// SERVICE NAME CELL
+// ============================================================
+
+function ServiceNameCell({
+    service,
+}: {
+    service: AivenService;
+}) {
+
+    const config = getServiceTypeConfig(service.serviceType);
+
+    const Icon = config.icon;
+
+    return (
+        <div className="flex min-w-0 items-center gap-2.5">
+
+            {/* BLUE SERVICE ICON */}
+
+            <div
+                className="
+                    flex size-8 shrink-0 items-center
+                    justify-center rounded-md
+                    border border-blue-500/15
+                    bg-blue-500/10
+                "
+            >
+                <Icon
+                    className="
+                        size-4
+                        text-blue-600 dark:text-blue-400
+                    "
+                />
+            </div>
+
+
+            {/* SERVICE NAME AND VERSION */}
+
+            <div className="min-w-0 space-y-0.5">
+
+                <Link
+                    to={aivenPaths.serviceDetails(
+                        service.projectId,
+                        service.serviceName,
+                    )}
+                    title={service.serviceName}
+                    className="
+                        block max-w-64 truncate
+                        text-sm font-medium
+                        text-primary hover:underline
+                    "
+                >
+                    {service.serviceName}
+                </Link>
+
+                <p className="text-[11px] text-muted-foreground">
+
+                    {config.label}
+
+                    {service.serviceVersion && (
+                        <>
+                            {" · "}
+                            v{service.serviceVersion}
+                        </>
+                    )}
+
+                </p>
+
+            </div>
+
+        </div>
+    );
+}
+
+
+// ============================================================
+// SERVICE TYPE CELL
+// ============================================================
+
+function ServiceTypeCell({
+    serviceType,
+}: {
+    serviceType: string;
+}) {
+
+    const config = getServiceTypeConfig(serviceType);
+
+    const Icon = config.icon;
+
+    const normalizedType =
+        serviceType?.trim().toLowerCase() || "";
+
+    const iconColor =
+        SERVICE_ICON_COLORS[normalizedType]
+        || "text-muted-foreground";
+
+    return (
+        <span
+            className="
+                inline-flex h-6 items-center gap-1.5
+                whitespace-nowrap rounded-md
+                border border-border
+                bg-muted/40 px-2
+                text-[11px] font-medium
+                text-foreground
+            "
+        >
+
+            {/* SERVICE-SPECIFIC COLORED ICON */}
+
+            <Icon
+                className={`
+                    size-3.5 shrink-0
+                    ${iconColor}
+                `}
+            />
+
+            {/* NEUTRAL BADGE TEXT */}
+
+            {config.label}
+
+        </span>
+    );
+}
+
+
+// ============================================================
+// SERVICE ROW ACTIONS
+// ============================================================
+
+function ServiceRowActions({
+    service,
+    allowDelete,
+    disabled,
+    onDelete,
+}: {
+    service: AivenService;
+    allowDelete: boolean;
+    disabled: boolean;
+    onDelete: (service: AivenService) => void;
+}) {
+
+    const endpoint =
+        service.host && service.port != null
+            ? `${service.host}:${service.port}`
+            : null;
+
+    return (
+        <DropdownMenu>
+
+            <DropdownMenuTrigger asChild>
+
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    aria-label={`Actions for ${service.serviceName}`}
+                >
+                    <MoreHorizontal className="size-4" />
+                </Button>
+
+            </DropdownMenuTrigger>
+
+
+            <DropdownMenuContent
+                align="end"
+                className="w-52"
+            >
+
+                {/* VIEW SERVICE */}
+
+                <DropdownMenuItem asChild>
+
+                    <Link
+                        to={aivenPaths.serviceDetails(
+                            service.projectId,
+                            service.serviceName,
+                        )}
+                    >
+                        <ExternalLink className="size-4" />
+
+                        View Details
+                    </Link>
+
+                </DropdownMenuItem>
+
+
+                {/* VIEW PROJECT */}
+
+                <DropdownMenuItem asChild>
+
+                    <Link
+                        to={aivenPaths.projectDetails(
+                            service.projectId,
+                        )}
+                    >
+                        <ExternalLink className="size-4" />
+
+                        View Project
+                    </Link>
+
+                </DropdownMenuItem>
+
+
+                <DropdownMenuSeparator />
+
+
+                {/* COPY SERVICE NAME */}
+
+                <DropdownMenuItem
+                    onClick={() => {
+                        void copyToClipboard(
+                            service.serviceName,
+                            "Service name",
+                        );
+                    }}
+                >
+                    <Copy className="size-4" />
+
+                    Copy Service Name
+                </DropdownMenuItem>
+
+
+                {/* COPY PROJECT ID */}
+
+                <DropdownMenuItem
+                    onClick={() => {
+                        void copyToClipboard(
+                            service.projectId,
+                            "Project ID",
+                        );
+                    }}
+                >
+                    <Copy className="size-4" />
+
+                    Copy Project ID
+                </DropdownMenuItem>
+
+
+                {/* COPY HOST */}
+
+                <DropdownMenuItem
+                    disabled={!service.host}
+                    onClick={() => {
+
+                        if (service.host) {
+
+                            void copyToClipboard(
+                                service.host,
+                                "Host",
+                            );
+
+                        }
+
+                    }}
+                >
+                    <Copy className="size-4" />
+
+                    Copy Host
+                </DropdownMenuItem>
+
+
+                {/* COPY ENDPOINT */}
+
+                <DropdownMenuItem
+                    disabled={!endpoint}
+                    onClick={() => {
+
+                        if (endpoint) {
+
+                            void copyToClipboard(
+                                endpoint,
+                                "Endpoint",
+                            );
+
+                        }
+
+                    }}
+                >
+                    <Copy className="size-4" />
+
+                    Copy Endpoint
+                </DropdownMenuItem>
+
+
+                {/* DELETE SERVICE */}
+
+                {allowDelete && (
+                    <>
+
+                        <DropdownMenuSeparator />
+
+                        <DropdownMenuItem
+                            disabled={disabled}
+                            className="
+                                text-destructive
+                                focus:bg-destructive/10
+                                focus:text-destructive
+                            "
+                            onClick={() => onDelete(service)}
+                        >
+                            <Trash2 className="size-4" />
+
+                            Delete Service
+                        </DropdownMenuItem>
+
+                    </>
+                )}
+
+            </DropdownMenuContent>
+
+        </DropdownMenu>
+    );
+}
+
+
+// ============================================================
+// INTERNAL FILTER SELECT
+// ============================================================
+
+function InternalFilterSelect({
+    label,
+    value,
+    options,
+    icon: Icon,
+    onChange,
+    getLabel,
+}: {
+    label: string;
+    value: string;
+    options: string[];
+    icon: LucideIcon;
+    onChange: (value: string) => void;
+    getLabel?: (value: string) => string;
+}) {
+
+    const selectedOptionMissing =
+        Boolean(value) && !options.includes(value);
+
+    return (
+        <div
+            className={`
+                relative flex min-w-36 items-center
+                rounded-md border bg-background
+                transition-colors
+                ${value
+                    ? "border-foreground/30 bg-muted/30"
+                    : "hover:border-foreground/30"}
+            `}
+        >
+
+            <Icon
+                className="
+                    pointer-events-none absolute left-2.5
+                    size-3.5 text-muted-foreground
+                "
+            />
+
+            <select
+                aria-label={label}
+                value={value}
+                onChange={event =>
+                    onChange(event.target.value)
+                }
+                className="
+                    h-8 w-full appearance-none
+                    rounded-md bg-transparent
+                    pl-8 pr-7 text-xs
+                    outline-none
+                    focus-visible:ring-1
+                    focus-visible:ring-ring
+                "
+            >
+
+                <option value="">
+                    {label}
+                </option>
+
+                {selectedOptionMissing && (
+                    <option value={value}>
+                        {getLabel ? getLabel(value) : value}
+                    </option>
+                )}
+
+                {options.map(option => (
+                    <option
+                        key={option}
+                        value={option}
+                    >
+                        {getLabel
+                            ? getLabel(option)
+                            : option}
+                    </option>
+                ))}
+
+            </select>
+
+            <ChevronDown
+                className="
+                    pointer-events-none absolute right-2
+                    size-3.5 text-muted-foreground
+                "
+            />
+
+        </div>
+    );
+}
+
+
+// ============================================================
+// MAIN SERVICE TABLE
+// ============================================================
 
 export function ServiceTable({
 
@@ -89,7 +565,17 @@ export function ServiceTable({
     showOrganization = false,
     allowDelete = true,
 
+    showToolbar = true,
+
+    externalFiltersActive = false,
+    onClearExternalFilters,
+
 }: ServiceTableProps) {
+
+
+    // ========================================================
+    // STATE
+    // ========================================================
 
     const [search, setSearch] = useState("");
 
@@ -105,472 +591,547 @@ export function ServiceTable({
         useState<AivenService | null>(null);
 
 
-    // FILTER OPTIONS
+    // ========================================================
+    // INTERNAL FILTER OPTIONS
+    // ========================================================
 
-    const serviceTypes = useMemo(() =>
+    const serviceTypes = useMemo(() => {
 
-        [...new Set(
-            services.map((service) => service.serviceType)
-        )].filter(Boolean).sort(),
+        return uniqueValues(
+            services.map(service => service.serviceType),
+        );
 
-        [services],
-    );
+    }, [services]);
 
 
-    const serviceStates = useMemo(() =>
+    const serviceStates = useMemo(() => {
 
-        [...new Set(
+        return uniqueValues(
             services.map(
-                (service) => service.state || "UNKNOWN"
-            )
-        )].sort(),
+                service => service.state || "UNKNOWN",
+            ),
+        );
 
-        [services],
-    );
+    }, [services]);
 
 
-    // SEARCH AND FILTER
+    // ========================================================
+    // FILTERED SERVICES
+    // ========================================================
 
     const filteredServices = useMemo(() => {
 
+        // Parent page already controls filtering.
+
+        if (!showToolbar) {
+            return services;
+        }
+
         const keyword = search.trim().toLowerCase();
 
-        return services.filter((service) => {
+        return services.filter(service => {
 
             const matchesType =
-                !typeFilter
-                || service.serviceType === typeFilter;
+                !typeFilter ||
+                service.serviceType === typeFilter;
+
 
             const matchesState =
-                !stateFilter
-                || (service.state || "UNKNOWN") === stateFilter;
+                !stateFilter ||
+                (service.state || "UNKNOWN") === stateFilter;
+
 
             const matchesSearch =
-                !keyword
-                || [
+                !keyword ||
+                [
                     service.serviceName,
+
                     service.serviceType,
-                    getServiceTypeConfig(service.serviceType).label,
+
+                    getServiceTypeConfig(
+                        service.serviceType,
+                    ).label,
+
+                    service.serviceVersion,
+
+                    service.serviceTypeDescription,
+
                     service.projectId,
+
                     service.organizationId,
+
                     service.plan,
+
+                    service.state,
+
                     service.cloudName,
+
+                    service.cloudDescription,
+
                     service.host,
-                ].some((value) =>
+
+                    service.port?.toString(),
+
+                ].some(value =>
                     value?.toLowerCase().includes(keyword),
                 );
 
-            return matchesType
-                && matchesState
-                && matchesSearch;
+
+            return (
+                matchesType &&
+                matchesState &&
+                matchesSearch
+            );
+
         });
 
-    }, [services, search, typeFilter, stateFilter]);
+    }, [
+        services,
+        search,
+        typeFilter,
+        stateFilter,
+        showToolbar,
+    ]);
 
 
+    // ========================================================
     // PAGINATION
+    // ========================================================
 
     const pageCount = Math.max(
         1,
         Math.ceil(filteredServices.length / pageSize),
     );
 
+
     const currentPage = Math.min(page, pageCount);
 
-    const visibleServices = filteredServices.slice(
-        (currentPage - 1) * pageSize,
-        currentPage * pageSize,
-    );
+
+    const visibleServices = useMemo(() => {
+
+        const start = (currentPage - 1) * pageSize;
+
+        return filteredServices.slice(
+            start,
+            start + pageSize,
+        );
+
+    }, [
+        filteredServices,
+        currentPage,
+        pageSize,
+    ]);
+
+
+    // ========================================================
+    // FILTER STATE
+    // ========================================================
+
+    const hasInternalFilters =
+        showToolbar &&
+        Boolean(
+            search.trim() ||
+            typeFilter ||
+            stateFilter,
+        );
+
+
+    const hasFilters =
+        externalFiltersActive || hasInternalFilters;
 
 
     function clearFilters() {
 
         setSearch("");
+
         setTypeFilter("");
+
         setStateFilter("");
+
         setPage(1);
+
+        onClearExternalFilters?.();
     }
 
 
-    async function handleCopy(value: string) {
-
-        try {
-
-            await navigator.clipboard.writeText(value);
-
-            toast.success("Copied to clipboard");
-
-        } catch {
-
-            toast.error("Unable to copy value");
-        }
-    }
-
-
+    // ========================================================
     // TABLE COLUMNS
+    // ========================================================
 
     const columns: AppTableColumn<AivenService>[] = [
 
+        // SERVICE NAME — BLUE ICON
+
         {
             id: "serviceName",
+
             header: "Service Name",
 
-            cell: (service) => (
-
-                <div className="flex items-center gap-2.5">
-
-                    <ServiceTypeIcon
-                        serviceType={service.serviceType}
-                    />
-
-                    <div className="min-w-0">
-
-                        <Link
-                            to={aivenPaths.serviceDetails(
-                                service.projectId,
-                                service.serviceName,
-                            )}
-                            className="
-                                text-sm font-medium
-                                text-primary hover:underline
-                            "
-                        >
-                            {service.serviceName}
-                        </Link>
-
-                        <p className="text-xs text-muted-foreground">
-                            {service.serviceVersion
-                                ? `Version ${service.serviceVersion}`
-                                : getServiceTypeConfig(
-                                    service.serviceType
-                                ).label}
-                        </p>
-
-                    </div>
-
-                </div>
+            cell: service => (
+                <ServiceNameCell service={service} />
             ),
         },
 
+
+        // SERVICE TYPE — COLORED ICON BADGE
+
         {
             id: "serviceType",
+
             header: "Type",
 
-            cell: (service) => (
-                <ServiceTypeBadge
+            cell: service => (
+                <ServiceTypeCell
                     serviceType={service.serviceType}
                 />
             ),
         },
+
     ];
 
+
+    // PROJECT COLUMN
 
     if (showProject) {
 
         columns.push({
 
             id: "projectId",
+
             header: "Project",
 
-            cell: (service) => (
+            cell: service => (
 
                 <Link
-                    to={aivenPaths.projectDetails(service.projectId)}
-                    className="text-sm text-primary hover:underline"
+                    to={aivenPaths.projectDetails(
+                        service.projectId,
+                    )}
+                    title={service.projectId}
+                    className="
+                        block max-w-44 truncate
+                        text-xs font-medium
+                        text-primary hover:underline
+                    "
                 >
                     {service.projectId}
                 </Link>
 
             ),
         });
+
     }
 
+
+    // ORGANIZATION COLUMN
 
     if (showOrganization) {
 
         columns.push({
 
             id: "organizationId",
+
             header: "Organization",
 
-            cell: (service) => (
+            cell: service => (
 
                 <Link
                     to={aivenPaths.organizationDetails(
                         service.organizationId,
                     )}
-                    className="text-xs text-primary hover:underline"
+                    title={service.organizationId}
+                    className="
+                        block max-w-44 truncate
+                        text-xs font-medium
+                        text-primary hover:underline
+                    "
                 >
                     {service.organizationId}
                 </Link>
 
             ),
         });
+
     }
 
 
     columns.push(
 
+        // PLAN
+
         {
             id: "plan",
+
             header: "Plan",
 
-            cell: (service) => (
-                <span className="rounded bg-muted px-2 py-1 text-xs">
+            cell: service => (
+
+                <span
+                    className="
+                        inline-flex whitespace-nowrap
+                        rounded border bg-muted/30
+                        px-1.5 py-0.5 text-[11px]
+                    "
+                >
                     {service.plan || "—"}
                 </span>
+
             ),
         },
+
+
+        // STATE
 
         {
             id: "state",
+
             header: "State",
 
-            cell: (service) => (
-                <ServiceStatusBadge state={service.state} />
+            cell: service => (
+
+                <ServiceStatusBadge
+                    state={service.state}
+                />
+
             ),
         },
+
+
+        // CLOUD
 
         {
             id: "cloudName",
+
             header: "Cloud",
 
-            cell: (service) => (
-                <span className="text-xs">
+            cell: service => (
+
+                <span
+                    title={service.cloudDescription || undefined}
+                    className="
+                        block max-w-36 truncate
+                        text-xs text-muted-foreground
+                    "
+                >
                     {service.cloudName || "—"}
                 </span>
+
             ),
         },
+
+
+        // LAST SYNCHRONIZED
 
         {
             id: "syncedAt",
+
             header: "Last Synced",
 
-            cell: (service) => (
-                <span className="whitespace-nowrap text-xs">
+            cell: service => (
+
+                <span
+                    className="
+                        whitespace-nowrap text-xs
+                        text-muted-foreground
+                    "
+                >
                     {formatServiceDate(service.syncedAt)}
                 </span>
+
             ),
         },
+
+
+        // ACTIONS
 
         {
             id: "actions",
+
             header: "Actions",
 
-            cell: (service) => (
+            cell: service => (
 
-                <DropdownMenu>
+                <ServiceRowActions
 
-                    <DropdownMenuTrigger asChild>
+                    service={service}
 
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8"
-                            aria-label="Service actions"
-                        >
-                            <MoreHorizontal className="size-4" />
-                        </Button>
+                    allowDelete={allowDelete}
 
-                    </DropdownMenuTrigger>
+                    disabled={
+                        isError ||
+                        isFetching ||
+                        Boolean(deletingService)
+                    }
 
-                    <DropdownMenuContent
-                        align="end"
-                        className="w-48"
-                    >
+                    onDelete={setDeletingService}
 
-                        <DropdownMenuItem asChild>
+                />
 
-                            <Link to={aivenPaths.serviceDetails(
-                                service.projectId,
-                                service.serviceName,
-                            )}>
-                                <ExternalLink className="size-4" />
-                                View Details
-                            </Link>
-
-                        </DropdownMenuItem>
-
-                        <DropdownMenuItem
-                            onClick={() =>
-                                handleCopy(service.serviceName)
-                            }
-                        >
-                            <Copy className="size-4" />
-                            Copy Service Name
-                        </DropdownMenuItem>
-
-                        <DropdownMenuItem
-                            disabled={!service.host}
-                            onClick={() => {
-                                if (service.host) {
-                                    handleCopy(service.host);
-                                }
-                            }}
-                        >
-                            <Copy className="size-4" />
-                            Copy Host
-                        </DropdownMenuItem>
-
-                        {allowDelete && (
-
-                            <>
-
-                                <DropdownMenuSeparator />
-
-                                <DropdownMenuItem
-                                    disabled={isError || !!deletingService}
-                                    className="
-                                        text-destructive
-                                        focus:bg-destructive/10
-                                        focus:text-destructive
-                                    "
-                                    onClick={() =>
-                                        setDeletingService(service)
-                                    }
-                                >
-                                    <Trash2 className="size-4" />
-                                    Delete Service
-                                </DropdownMenuItem>
-
-                            </>
-
-                        )}
-
-                    </DropdownMenuContent>
-
-                </DropdownMenu>
             ),
         },
+
     );
 
 
-    const hasFilters =
-        Boolean(search.trim() || typeFilter || stateFilter);
-
+    // ========================================================
+    // RENDER
+    // ========================================================
 
     return (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
 
-            <AppTableToolbar
-                search={search}
-                onSearchChange={(value) => {
-                    setSearch(value);
-                    setPage(1);
-                }}
-                searchPlaceholder="Search services..."
-                onRefresh={onRefresh}
-                isRefreshing={isFetching}
-            />
+            {/* INTERNAL TOOLBAR */}
 
+            {showToolbar && (
+                <div className="space-y-2">
 
-            {/* FILTERS */}
+                    <AppTableToolbar
 
-            <div className="flex flex-wrap items-center gap-2">
+                        search={search}
 
-                <select
-                    aria-label="Filter service type"
-                    value={typeFilter}
-                    className="
-                        h-8 rounded-md border bg-background
-                        px-3 text-xs
-                    "
-                    onChange={(event) => {
-                        setTypeFilter(event.target.value);
-                        setPage(1);
-                    }}
-                >
+                        onSearchChange={value => {
 
-                    <option value="">All Service Types</option>
+                            setSearch(value);
 
-                    {serviceTypes.map((type) => (
+                            setPage(1);
 
-                        <option key={type} value={type}>
-                            {getServiceTypeConfig(type).label}
-                        </option>
+                        }}
 
-                    ))}
+                        searchPlaceholder="Search services..."
 
-                </select>
+                        onRefresh={onRefresh}
+
+                        isRefreshing={isFetching}
+
+                    />
 
 
-                <select
-                    aria-label="Filter service state"
-                    value={stateFilter}
-                    className="
-                        h-8 rounded-md border bg-background
-                        px-3 text-xs
-                    "
-                    onChange={(event) => {
-                        setStateFilter(event.target.value);
-                        setPage(1);
-                    }}
-                >
+                    {/* INTERNAL FILTER CONTROLS */}
 
-                    <option value="">All States</option>
+                    <div className="flex flex-wrap items-center gap-2">
 
-                    {serviceStates.map((state) => (
+                        <InternalFilterSelect
 
-                        <option key={state} value={state}>
-                            {state}
-                        </option>
+                            label="All Service Types"
 
-                    ))}
+                            icon={Database}
 
-                </select>
+                            value={typeFilter}
+
+                            options={serviceTypes}
+
+                            getLabel={value =>
+                                getServiceTypeConfig(value).label
+                            }
+
+                            onChange={value => {
+
+                                setTypeFilter(value);
+
+                                setPage(1);
+
+                            }}
+
+                        />
 
 
-                {hasFilters && (
+                        <InternalFilterSelect
 
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={clearFilters}
-                    >
-                        Clear Filters
-                    </Button>
+                            label="All States"
 
-                )}
+                            icon={Activity}
 
-                <span className="ml-auto text-xs text-muted-foreground">
-                    {isLoading
-                        ? "Loading..."
-                        : isError
-                            ? "Unable to load latest results"
-                            : `${filteredServices.length} services`}
-                </span>
+                            value={stateFilter}
 
-            </div>
+                            options={serviceStates}
+
+                            onChange={value => {
+
+                                setStateFilter(value);
+
+                                setPage(1);
+
+                            }}
+
+                        />
+
+
+                        {hasInternalFilters && (
+
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 text-xs"
+                                onClick={clearFilters}
+                            >
+                                Clear Filters
+                            </Button>
+
+                        )}
+
+
+                        <span
+                            className="
+                                ml-auto text-xs
+                                text-muted-foreground
+                            "
+                        >
+
+                            {isLoading
+                                ? "Loading..."
+                                : isError
+                                    ? "Unable to load latest results"
+                                    : `${filteredServices.length} of ${services.length} services`
+                            }
+
+                        </span>
+
+                    </div>
+
+                </div>
+            )}
 
 
             {/* DATA TABLE */}
 
             <AppDataTable
+
                 data={visibleServices}
+
                 columns={columns}
-                getRowId={(service) => service.id}
+
+                getRowId={service => service.id}
+
                 isLoading={isLoading}
+
                 isFetching={isFetching}
+
                 error={
                     isError
                         ? {
                             title: "Unable to load services",
-                            message: getServiceErrorMessage(error),
+
+                            message:
+                                getServiceErrorMessage(error),
+
                             retryable: true,
                         }
                         : null
                 }
+
                 onRetry={onRefresh}
+
                 emptyTitle={
                     hasFilters
                         ? "No matching services"
                         : "No services found"
                 }
+
                 emptyDescription={
                     hasFilters
-                        ? "Try changing your filters."
+                        ? "Try changing or clearing your filters."
                         : "Synchronize resources to import services."
                 }
+
                 emptyActions={
                     hasFilters ? (
 
@@ -584,25 +1145,37 @@ export function ServiceTable({
 
                     ) : undefined
                 }
+
             />
 
 
             {/* PAGINATION */}
 
-            {filteredServices.length > 0 && (
+            {!isLoading &&
+                !isError &&
+                filteredServices.length > 0 && (
 
-                <AppTablePagination
-                    page={currentPage}
-                    pageSize={pageSize}
-                    totalItems={filteredServices.length}
-                    onPageChange={setPage}
-                    onPageSizeChange={(size) => {
-                        setPageSize(size);
-                        setPage(1);
-                    }}
-                />
+                    <AppTablePagination
 
-            )}
+                        page={currentPage}
+
+                        pageSize={pageSize}
+
+                        totalItems={filteredServices.length}
+
+                        onPageChange={setPage}
+
+                        onPageSizeChange={size => {
+
+                            setPageSize(size);
+
+                            setPage(1);
+
+                        }}
+
+                    />
+
+                )}
 
 
             {/* DELETE DIALOG */}
@@ -610,10 +1183,17 @@ export function ServiceTable({
             {deletingService && (
 
                 <DeleteServiceDialog
+
                     key={deletingService.id}
+
                     open={true}
+
                     service={deletingService}
-                    onClose={() => setDeletingService(null)}
+
+                    onClose={() =>
+                        setDeletingService(null)
+                    }
+
                 />
 
             )}

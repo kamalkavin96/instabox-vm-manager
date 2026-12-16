@@ -1,5 +1,7 @@
 package com.kamalkavin96.backend.aiven.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,4 +18,8 @@ public interface AivenOrganizationRepository
     boolean existsByOrganizationId(String organizationId);
 
     long deleteByOrganizationId(String organizationId);
+
+    List<AivenOrganizationEntity> findAllByOrganizationIdIn(
+        Collection<String> organizationIds
+);
 }

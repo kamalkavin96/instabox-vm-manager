@@ -19,61 +19,28 @@ import java.time.Instant;
 public class SshConnectionAttempt {
 
     private final SshClientFactory clientFactory;
-
     private final SshRetryPolicy retryPolicy;
-
     private final IndependentCommandExecutor commandExecutor;
 
-    public void execute(
-            ManagedSshConnection connection,
-            long attempt) {
+    public void execute(ManagedSshConnection connection, long attempt) {
 
         SshSession session = null;
         boolean published = false;
-
         var config = connection.config();
 
         try {
-
-            log.debug(
-                    "Starting SSH connection: vmId={}, attempt={}",
-                    config.vmId(),
-                    attempt
+            log.debug("Starting SSH connection: vmId={}, attempt={}", config.vmId(), attempt);
+            log.debug("Creating SSH client: vmId={}", config.vmId()
             );
 
-            log.debug(
-                    "Creating SSH client: vmId={}",
-                    config.vmId()
-            );
-
-            var client = clientFactory.createClient(
-                    config,
-                    null
-            );
-
-            log.debug(
-                    "SSH client authenticated successfully: vmId={}",
-                    config.vmId()
-            );
-
+            var client = clientFactory.createClient(config, null);
+            log.debug("SSH client authenticated successfully: vmId={}", config.vmId());
             session = new SshSession(client, config);
-
-            log.debug(
-                    "SSH session created: vmId={}",
-                    config.vmId()
+            log.debug("SSH session created: vmId={}", config.vmId());
+            log.debug("Executing SSH readiness probe: vmId={}", config.vmId()
             );
 
-            log.debug(
-                    "Executing SSH readiness probe: vmId={}",
-                    config.vmId()
-            );
-
-            var probe = commandExecutor.execute(
-                    session,
-                    "true",
-                    config.timeout().connectTimeoutMs(),
-                    1024
-            );
+            var probe = commandExecutor.execute(session, "true", config.timeout().connectTimeoutMs(), 1024);
 
             log.debug(
                     "SSH readiness probe completed: vmId={}, " +
@@ -85,39 +52,19 @@ public class SshConnectionAttempt {
             );
 
             if (!probe.success()) {
-
-                throw new IOException(
-                        "SSH readiness verification failed"
-                );
+                throw new IOException("SSH readiness verification failed");
             }
-
-            published = connection.publish(
-                    attempt,
-                    session
-            );
-
+            published = connection.publish(attempt, session);
             if (!published) {
-
                 log.warn(
                         "SSH connection could not be published: " +
                         "vmId={}, attempt={}",
                         config.vmId(),
                         attempt
                 );
-
-                connection.fail(
-                        attempt,
-                        "SSH connection attempt became unavailable",
-                        retryAt(connection)
-                );
-
+                connection.fail(attempt, "SSH connection attempt became unavailable", retryAt(connection));
             } else {
-
-                log.info(
-                        "SSH connection established: vmId={}, attempt={}",
-                        config.vmId(),
-                        attempt
-                );
+                log.info("SSH connection established: vmId={}, attempt={}", config.vmId(), attempt);
             }
 
         } catch (Exception exception) {
@@ -138,12 +85,7 @@ public class SshConnectionAttempt {
             );
 
             Instant nextRetryAt = retryAt(connection);
-
-            connection.fail(
-                    attempt,
-                    error,
-                    nextRetryAt
-            );
+            connection.fail(attempt, error, nextRetryAt);
 
             log.debug(
                     "SSH connection failure recorded: " +
@@ -156,35 +98,22 @@ public class SshConnectionAttempt {
         } finally {
 
             if (!published) {
-
                 SshResourceUtils.closeQuietly(session);
-
-                log.debug(
-                        "Unpublished SSH session cleaned up: vmId={}",
-                        config.vmId()
-                );
+                log.debug("Unpublished SSH session cleaned up: vmId={}", config.vmId());
             }
         }
     }
 
-    private Instant retryAt(
-            ManagedSshConnection connection) {
+    private Instant retryAt(ManagedSshConnection connection) {
 
         var retry = connection.config().retry();
-
         int attempt = connection.retryAttempts();
-
         if (attempt < Integer.MAX_VALUE) {
             attempt++;
         }
-
         if (!retry.canRetry(attempt - 1)) {
             return null;
         }
-
-        return retryPolicy.nextRetryAt(
-                retry,
-                attempt
-        );
+        return retryPolicy.nextRetryAt(retry,attempt);
     }
 }
