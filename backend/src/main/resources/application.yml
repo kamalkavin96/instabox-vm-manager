@@ -154,3 +154,47 @@ aws:
 aiven:
   security:
     encryption-key: ${AIVEN_ENCRYPTION_KEY}
+
+mongodb:
+  atlas:
+
+    api:
+      base-url: https://cloud.mongodb.com/api/atlas/v2
+      oauth-token-url: https://cloud.mongodb.com/api/oauth/token
+      media-type: application/vnd.atlas.2025-03-12+json
+      connect-timeout: 10s
+      read-timeout: 30s
+      connection-request-timeout: 10s
+      max-connections: 50
+      max-connections-per-route: 10
+      page-size: 100
+
+    auth:
+      token-expiry-buffer: 60s
+
+    sync:
+      max-concurrency: 5
+      max-retries: 3
+      retry-delay: 2s
+
+    security:
+      encryption-key: ${ATLAS_ENCRYPTION_KEY:}
+
+
+
+    connection:
+      connect-timeout: 10s
+      socket-timeout: 15s
+      server-selection-timeout: 10s
+      max-pool-size: 10
+      min-pool-size: 0
+      max-idle-time: 60s
+      tls-enabled: true
+      allowed-hosts:
+        - "*.mongodb.net"
+      allowed-ports:
+        - 27017
+      allow-insecure-tls: false
+      
+    recovery:
+      enabled: true

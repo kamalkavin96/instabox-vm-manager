@@ -8,6 +8,7 @@ import { tailscaleNavigation } from "@/features/tailscale/navigation";
 import { gcpNavigation } from "@/features/gcp";
 import { awsNavigation } from "@/features/aws";
 import { aivenNavigation } from "@/features/aiven/aiven.navigation";
+import { mongodbAtlasNavigation } from "@/features/mongodb-atlas/navigation";
 
 export const navigationGroups: NavigationGroup[] = [
     instaboxNavigation,
@@ -18,4 +19,5 @@ export const navigationGroups: NavigationGroup[] = [
     gcpNavigation,
     awsNavigation,
     aivenNavigation,
+    mongodbAtlasNavigation,
 ];
