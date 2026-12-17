@@ -4,6 +4,7 @@ import {
     Building2,
     FolderKanban,
     Server,
+    Activity,
 } from "lucide-react";
 
 import type {
@@ -51,6 +52,12 @@ export const aivenNavigation: NavigationGroup = {
             title: "Services",
             path: AIVEN_PATHS.SERVICES,
             icon: Server,
+        },
+        {
+            id: "monitoring",
+            title: "Monitoring",
+            path: "/aiven/monitoring",
+            icon: Activity,
         },
 
     ],

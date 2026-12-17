@@ -6,7 +6,7 @@ import {
     Database,
     HardDrive,
     DatabaseZap,
-
+    Activity,
 } from "lucide-react";
 
 import type {
@@ -31,33 +31,35 @@ export const oracleNavigation: NavigationGroup = {
             icon: FolderTree,
             path: "/oracle/compartments",
         },
-
         {
             id: "instances",
             title: "Compute Instances",
             icon: Server,
             path: "/oracle/instances",
         },
-
         {
             id: "storage",
             title: "Volumes",
             path: "/oracle/storage",
             icon: HardDrive,
         },
-
         {
             id: "heatwave",
             title: "MySQL HeatWave",
             icon: Database,
             path: "/oracle/heatwave",
         },
-
         {
             id: "object-storage",
             title: "Object Storage",
             path: "/oracle/object-storage",
             icon: DatabaseZap,
+        },
+        {
+            id: "monitoring",
+            title: "Monitoring",
+            path: "/oracle/monitoring",
+            icon: Activity,
         },
     ],
 };

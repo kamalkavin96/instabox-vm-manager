@@ -9,6 +9,7 @@ import {
     AIVEN_PATHS,
     AIVEN_ROUTE_PATTERNS,
 } from "./constants/aiven.paths";
+import MonitoringPage from "./monitoring/pages/MonitoringPage";
 
 
 // ACCOUNTS
@@ -111,5 +112,9 @@ export const aivenRoutes: RouteObject[] = [
         path: AIVEN_ROUTE_PATTERNS.SERVICE_DETAILS,
         element: <ServiceDetailsPage />,
     },
+    {
+        path: "/aiven/monitoring",
+        element: <MonitoringPage />,
+    }
 
 ];

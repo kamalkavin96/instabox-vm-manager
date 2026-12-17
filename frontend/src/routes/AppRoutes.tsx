@@ -26,6 +26,7 @@ import { tailscaleRoutes } from "@/features/tailscale";
 import { gcpRoutes } from "@/features/gcp";
 import { awsRoutes } from "@/features/aws";
 import { aivenRoutes } from "@/features/aiven";
+import MonitoringPage from "@/features/instabox/pages/MonitoringPage";
 
 
 // Lazy-loaded pages
@@ -149,6 +150,10 @@ const applicationRoutes: RouteObject[] = [
     {
         path: "instabox/sftp",
         element: <FileManagerPage />,
+    },
+    {
+        path: "instabox/monitoring",
+        element: <MonitoringPage />,
     },
 
     ...organizationRoutes,
