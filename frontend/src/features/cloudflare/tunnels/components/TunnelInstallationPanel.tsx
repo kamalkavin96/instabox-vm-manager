@@ -30,13 +30,9 @@ import {
   getDockerCommand,
   getDockerCompose,
 } from '../utils/tunnel.utils';
+import { API_BASE_URL } from '@/config/apiConfig';
 
 type TokenType = 'installation' | 'management';
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(
-  /\/$/,
-  ''
-);
 
 interface CommandBlockProps {
   command: string;

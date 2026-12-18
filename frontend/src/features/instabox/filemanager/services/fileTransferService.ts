@@ -6,6 +6,7 @@ import {
 } from '../constants/fileManager.constants';
 
 import type { FileTransferResponse, FileTransport } from '../types/fileManager.types';
+import { API_BASE_URL } from '@/config/apiConfig';
 
 // ============================================================
 // INTERFACES
@@ -52,7 +53,7 @@ interface DownloadOptions {
 // ============================================================
 
 export const fileTransferHttpClient = axios.create({
-  baseURL: '/api/v1',
+  baseURL: API_BASE_URL,
 
   timeout: FILE_TRANSFER_CONFIG.REQUEST_TIMEOUT_MS,
 

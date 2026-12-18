@@ -1,15 +1,11 @@
+import { API_BASE_URL } from '@/config/apiConfig';
 import type {
   GcpAccount,
   GcpAccountRequest,
   GcpVerificationResponse,
 } from '../types/gcpOrganization.types';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(
-  /\/$/,
-  ''
-);
-
-const BASE = `${API_BASE}/gcp/organizations/accounts`;
+const BASE = `${API_BASE_URL}/gcp/organizations/accounts`;
 
 async function credentialRequest<T>(
   url: string,

@@ -1,22 +1,29 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import {
+  createApi,
+  fetchBaseQuery,
+} from "@reduxjs/toolkit/query/react";
+
+import { API_BASE_URL } from "@/config/apiConfig";
 
 export const baseApi = createApi({
-  reducerPath: 'api',
+
+  reducerPath: "api",
 
   baseQuery: fetchBaseQuery({
-    baseUrl: import.meta.env.VITE_API_BASE_URL,
+    baseUrl: API_BASE_URL,
   }),
 
   tagTypes: [
-    'Machine',
-    'Organization',
-    'Port',
-    'Docker',
-    'CloudflareAccount',
-    'CloudflareWorker',
-    'HuggingFaceBucket',
-    'FileManager',
+    "Machine",
+    "Organization",
+    "Port",
+    "Docker",
+    "CloudflareAccount",
+    "CloudflareWorker",
+    "HuggingFaceBucket",
+    "FileManager",
   ],
 
   endpoints: () => ({}),
+
 });

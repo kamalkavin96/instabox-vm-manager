@@ -1,10 +1,11 @@
+import { API_BASE_URL } from '@/config/apiConfig';
 import type {
   TailscaleAccount,
   TailscaleAccountRequest,
   TailscaleVerificationResponse,
 } from '../types/tailscaleAccount.types';
 
-const BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/tailscale/accounts`;
+const BASE_URL = `${API_BASE_URL}/tailscale/accounts`;
 
 async function request<T>(
   path: string,

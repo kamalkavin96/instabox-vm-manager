@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/config/apiConfig';
 import { aivenApi } from '../../api/aivenApi';
 
 import { AIVEN_API_TAGS, AIVEN_HIERARCHY_TAGS } from '../../api/aivenApiTags';
@@ -112,14 +113,9 @@ async function executeTokenRequest(
 
   request: AivenAddAccountRequest | AivenUpdateTokenRequest
 ): Promise<AivenResourceCount> {
-  const baseUrl = import.meta.env.VITE_API_BASE_URL;
-
-  if (!baseUrl) {
-    throw new Error('API base URL is not configured');
-  }
 
   const response = await fetch(
-    `${baseUrl.replace(/\/+$/, '')}/${path}`,
+    `${API_BASE_URL}/${path}`,
 
     {
       method,

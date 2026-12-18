@@ -15,6 +15,7 @@ import '@xterm/xterm/css/xterm.css';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { getWebSocketUrl } from '@/config/apiConfig';
 
 type TerminalStatus = 'Connected' | 'Connecting' | 'Disconnected' | 'Error';
 
@@ -70,14 +71,11 @@ export default function MachineTerminalTab({ machineId }: Readonly<Props>) {
     terminal.open(container);
 
     // WebSocket URL
-    const url = new URL(
-      `${import.meta.env.VITE_WS_BASE_URL}/ws/machines/${encodeURIComponent(machineId)}/terminal`,
-      window.location.origin
+    const socket = new WebSocket(
+      getWebSocketUrl(
+        `/ws/machines/${encodeURIComponent(machineId)}/terminal`
+      )
     );
-
-    url.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-
-    const socket = new WebSocket(url);
 
     setStatus('Connecting');
 

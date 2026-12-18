@@ -18,6 +18,7 @@ import type {
   CloudflareMeshNode,
   MeshTokenResponse,
 } from '../types/mesh.types';
+import { API_BASE_URL } from '@/config/apiConfig';
 
 interface Props {
   node: CloudflareMeshNode;
@@ -26,11 +27,6 @@ interface Props {
 
   onOpenChange: (open: boolean) => void;
 }
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(
-  /\/$/,
-  ''
-);
 
 const INSTALL_COMMAND = `curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg | sudo gpg --yes --dearmor -o /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
 

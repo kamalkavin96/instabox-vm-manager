@@ -1,15 +1,11 @@
+import { API_BASE_URL } from '@/config/apiConfig';
 import type {
   AwsAccount,
   AwsAccountRequest,
   AwsIdentity,
 } from '../types/awsAccount.types';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(
-  /\/$/,
-  ''
-);
-
-const BASE = `${API_BASE}/aws/accounts`;
+const BASE = `${API_BASE_URL}/aws/accounts`;
 
 async function credentialRequest<T>(
   path: string,

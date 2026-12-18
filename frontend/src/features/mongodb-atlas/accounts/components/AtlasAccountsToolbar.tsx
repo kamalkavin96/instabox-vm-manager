@@ -143,10 +143,8 @@ const SYNC_STATUS_OPTIONS: FilterOption[] = [
 
 const ENABLED_OPTIONS: FilterOption[] = [
   { value: 'ALL', label: 'All Accounts' },
-
-  { value: 'true', label: 'Enabled' },
-
-  { value: 'false', label: 'Disabled' },
+  { value: 'ENABLED', label: 'Enabled' },
+  { value: 'DISABLED', label: 'Disabled' },
 ];
 
 // =============================================================

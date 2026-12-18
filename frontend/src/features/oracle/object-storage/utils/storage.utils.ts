@@ -1,3 +1,5 @@
+import { API_BASE_URL } from "@/config/apiConfig";
+
 export function formatBytes(bytes?: number | null): string {
   if (bytes == null) return 'Unknown';
 
@@ -19,14 +21,11 @@ export function getDownloadUrl(
 
   objectName: string
 ): string {
-  const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(
-    /\/$/,
-    ''
-  );
+
 
   const params = new URLSearchParams({
     objectName,
   });
 
-  return `${baseUrl}/oracle/object-storage/${id}/objects/download?${params}`;
+  return `${API_BASE_URL}/oracle/object-storage/${id}/objects/download?${params}`;
 }

@@ -40,3 +40,5 @@ logs
 filemanager-upgrade-*
 huggingface-upgrade-*
 huggingface-files-*
+.env
+src/main/resources/static/*

@@ -220,3 +220,19 @@ export interface AtlasUpdateCredentialsArgs {
 
   request: AtlasUpdateCredentialsRequest;
 }
+
+// ==================================================
+// ACCOUNT FILTER TYPES
+// ==================================================
+
+export type AtlasAuthTypeFilter =
+  'ALL' | AtlasAuthType;
+
+export type AtlasAccountStatusFilter =
+  'ALL' | AtlasAccountStatus;
+
+export type AtlasSyncStatusFilter =
+  'ALL' | AtlasSyncStatus;
+
+export type AtlasEnabledFilter =
+  'ALL' | 'ENABLED' | 'DISABLED';

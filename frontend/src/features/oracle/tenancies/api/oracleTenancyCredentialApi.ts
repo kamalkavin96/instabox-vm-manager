@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/config/apiConfig';
 import type {
   OracleTenancy,
   OracleTenancyCreateRequest,
@@ -5,11 +6,6 @@ import type {
   OracleCredentialVerificationResponse,
   OracleApiError,
 } from '../types/tenancy.types';
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(
-  /\/+$/,
-  ''
-);
 
 const BASE_URL = `${API_BASE_URL}/oracle/tenancies`;
 

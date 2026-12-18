@@ -26,14 +26,11 @@ import { getAtlasErrorMessage } from '../../common/utils/atlasError.utils';
 import type {
   AtlasAccountResponse,
   AtlasAccountListParams,
-} from '../types/atlasAccount.types';
-
-import type {
   AtlasAuthTypeFilter,
   AtlasAccountStatusFilter,
   AtlasSyncStatusFilter,
   AtlasEnabledFilter,
-} from '../components/AtlasAccountsToolbar';
+} from '../types/atlasAccount.types';
 
 // ==================================================
 // SEARCH DEBOUNCE
