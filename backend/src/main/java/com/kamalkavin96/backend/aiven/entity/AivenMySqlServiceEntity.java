@@ -16,8 +16,12 @@ import java.math.BigDecimal;
 @Entity
 @Table(
     name = "aiven_mysql_services",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_aiven_mysql_service", columnNames = {"project_id", "service_name"}) },
-    indexes = {@Index(name = "idx_aiven_mysql_org", columnList = "organization_id")}
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_aiven_mysql_service", columnNames = {"project_id", "service_name"})
+    },
+    indexes = {
+        @Index(name = "idx_aiven_mysql_org", columnList = "organization_id")
+    }
 )
 @Getter
 @Setter

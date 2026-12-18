@@ -20,8 +20,14 @@ import java.util.Map;
 @AllArgsConstructor
 @Table(
     name = "oracle_heatwave_db_systems",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_oracle_heatwave_tenancy_db", columnNames = {"tenancy_id", "db_system_id"}) },
-    indexes = { @Index(name = "idx_heatwave_tenancy", columnList = "tenancy_id"), @Index(name = "idx_heatwave_compartment", columnList = "compartment_id"), @Index(name = "idx_heatwave_region", columnList = "region") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_oracle_heatwave_tenancy_db", columnNames = {"tenancy_id", "db_system_id"})
+    },
+    indexes = {
+        @Index(name = "idx_heatwave_tenancy", columnList = "tenancy_id"),
+        @Index(name = "idx_heatwave_compartment", columnList = "compartment_id"),
+        @Index(name = "idx_heatwave_region", columnList = "region")
+    }
 )
 public class OracleHeatWaveEntity {
     @Id

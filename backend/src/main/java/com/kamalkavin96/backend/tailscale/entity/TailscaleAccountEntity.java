@@ -15,7 +15,9 @@ import java.time.OffsetDateTime;
 @Entity
 @Table(
     name = "tailscale_accounts",
-    uniqueConstraints = {@UniqueConstraint(name = "uk_tailscale_tailnet", columnNames = "tailnet")}
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_tailscale_tailnet", columnNames = "tailnet")
+    }
 )
 public class TailscaleAccountEntity {
     @Id

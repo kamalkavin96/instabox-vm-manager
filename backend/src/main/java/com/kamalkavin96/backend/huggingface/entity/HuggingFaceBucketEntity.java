@@ -23,8 +23,12 @@ import java.util.Map;
 @Entity
 @Table(
     name = "huggingface_buckets",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_hf_account_bucket", columnNames = {"account_id", "bucket_id"}) },
-    indexes = {@Index(name = "idx_hf_bucket_account", columnList = "account_id")}
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_hf_account_bucket", columnNames = {"account_id", "bucket_id"})
+    },
+    indexes = {
+        @Index(name = "idx_hf_bucket_account", columnList = "account_id")
+    }
 )
 @Data
 @NoArgsConstructor

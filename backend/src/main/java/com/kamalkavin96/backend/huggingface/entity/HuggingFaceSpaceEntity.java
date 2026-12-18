@@ -16,8 +16,12 @@ import java.util.Map;
 @Entity
 @Table(
     name = "huggingface_spaces",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_hf_account_space", columnNames = {"account_id", "space_id"}) },
-    indexes = {@Index(name = "idx_hf_space_account", columnList = "account_id")}
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_hf_account_space", columnNames = {"account_id", "space_id"})
+    },
+    indexes = {
+        @Index(name = "idx_hf_space_account", columnList = "account_id")
+    }
 )
 @Data
 @NoArgsConstructor

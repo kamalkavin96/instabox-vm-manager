@@ -20,8 +20,13 @@ import java.util.Map;
 @AllArgsConstructor
 @Table(
     name = "cloudflare_domains",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_cf_domain_account_name", columnNames = {"account_id", "domain_name"}) },
-    indexes = { @Index(name = "idx_cf_domain_account", columnList = "account_id"), @Index(name = "idx_cf_domain_expiry", columnList = "domain_expires_at") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_cf_domain_account_name", columnNames = {"account_id", "domain_name"})
+    },
+    indexes = {
+        @Index(name = "idx_cf_domain_account", columnList = "account_id"),
+        @Index(name = "idx_cf_domain_expiry", columnList = "domain_expires_at")
+    }
 )
 public class CloudflareDomainEntity {
     @Id

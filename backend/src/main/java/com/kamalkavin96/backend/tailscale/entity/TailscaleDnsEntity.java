@@ -17,7 +17,9 @@ import java.util.Map;
 @Entity
 @Table(
     name = "tailscale_dns_configs",
-    uniqueConstraints = {@UniqueConstraint(name = "uk_tailscale_dns_account", columnNames = "account_id")}
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_tailscale_dns_account", columnNames = "account_id")
+    }
 )
 public class TailscaleDnsEntity {
     @Id

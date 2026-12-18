@@ -14,7 +14,9 @@ import java.time.OffsetDateTime;
 @Entity
 @Table(
     name = "gcp_accounts",
-    uniqueConstraints = {@UniqueConstraint(name = "uk_gcp_account_email", columnNames = "client_email")}
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_gcp_account_email", columnNames = "client_email")
+    }
 )
 public class GcpAccountEntity {
     @Id

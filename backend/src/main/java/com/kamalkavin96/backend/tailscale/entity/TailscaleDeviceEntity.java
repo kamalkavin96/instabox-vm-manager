@@ -17,12 +17,12 @@ import java.util.Map;
 @Entity
 @Table(
     name = "tailscale_devices",
-    uniqueConstraints = { 
-        @UniqueConstraint( name = "uk_tailscale_account_device", columnNames = {"account_id", "device_id"}) 
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_tailscale_account_device", columnNames = {"account_id", "device_id"})
     },
-    indexes = { 
-        @Index(name = "idx_tailscale_device_account", columnList = "account_id"), 
-        @Index(name = "idx_tailscale_device_hostname", columnList = "hostname") 
+    indexes = {
+        @Index(name = "idx_tailscale_device_account", columnList = "account_id"),
+        @Index(name = "idx_tailscale_device_hostname", columnList = "hostname")
     }
 )
 public class TailscaleDeviceEntity {

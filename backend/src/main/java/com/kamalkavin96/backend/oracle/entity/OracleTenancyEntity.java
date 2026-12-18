@@ -22,7 +22,9 @@ import java.util.Map;
 @AllArgsConstructor
 @Table(
     name = "oracle_tenancies",
-    uniqueConstraints = {@UniqueConstraint(name = "uk_oracle_tenancy_id", columnNames = "tenancy_id")}
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_oracle_tenancy_id", columnNames = "tenancy_id")
+    }
 )
 public class OracleTenancyEntity {
     @Id

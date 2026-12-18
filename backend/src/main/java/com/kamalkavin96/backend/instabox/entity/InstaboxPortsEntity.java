@@ -23,7 +23,9 @@ import java.time.OffsetDateTime;
 @Entity
 @Table(
     name = "instabox_ports",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_machine_port", columnNames = {"machine_id", "port_id"}) }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_machine_port", columnNames = {"machine_id", "port_id"})
+    }
 )
 public class InstaboxPortsEntity {
     @Id

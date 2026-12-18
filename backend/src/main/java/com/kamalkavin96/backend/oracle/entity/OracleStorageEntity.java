@@ -22,8 +22,16 @@ import java.util.Map;
 @AllArgsConstructor
 @Table(
     name = "oracle_storage_resources",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_oracle_storage_resource", columnNames = {"tenancy_id", "resource_id"}) },
-    indexes = { @Index(name = "idx_storage_tenancy", columnList = "tenancy_id"), @Index(name = "idx_storage_compartment", columnList = "compartment_id"), @Index(name = "idx_storage_type", columnList = "resource_type"), @Index(name = "idx_storage_region", columnList = "region"), @Index(name = "idx_storage_scope", columnList = "tenancy_id,compartment_id,region,resource_type") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_oracle_storage_resource", columnNames = {"tenancy_id", "resource_id"})
+    },
+    indexes = {
+        @Index(name = "idx_storage_tenancy", columnList = "tenancy_id"),
+        @Index(name = "idx_storage_compartment", columnList = "compartment_id"),
+        @Index(name = "idx_storage_type", columnList = "resource_type"),
+        @Index(name = "idx_storage_region", columnList = "region"),
+        @Index(name = "idx_storage_scope", columnList = "tenancy_id,compartment_id,region,resource_type")
+    }
 )
 public class OracleStorageEntity {
     @Id

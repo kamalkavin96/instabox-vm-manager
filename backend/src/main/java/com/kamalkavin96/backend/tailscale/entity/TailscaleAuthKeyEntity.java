@@ -16,8 +16,12 @@ import java.util.List;
 @Entity
 @Table(
     name = "tailscale_auth_keys",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_tailscale_account_auth_key", columnNames = {"account_id", "key_id"}) },
-    indexes = {@Index(name = "idx_tailscale_auth_key_account", columnList = "account_id")}
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_tailscale_account_auth_key", columnNames = {"account_id", "key_id"})
+    },
+    indexes = {
+        @Index(name = "idx_tailscale_auth_key_account", columnList = "account_id")
+    }
 )
 public class TailscaleAuthKeyEntity {
     @Id

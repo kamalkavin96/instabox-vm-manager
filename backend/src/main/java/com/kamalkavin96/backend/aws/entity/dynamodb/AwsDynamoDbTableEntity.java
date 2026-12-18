@@ -16,8 +16,14 @@ import java.util.Map;
 @Setter
 @Table(
     name = "aws_dynamodb_tables",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_aws_dynamodb_account_region_table", columnNames = {"account_id", "region", "table_name"}) },
-    indexes = { @Index(name = "idx_aws_dynamodb_account", columnList = "account_id"), @Index(name = "idx_aws_dynamodb_region", columnList = "region"), @Index(name = "idx_aws_dynamodb_status", columnList = "table_status") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_aws_dynamodb_account_region_table", columnNames = {"account_id", "region", "table_name"})
+    },
+    indexes = {
+        @Index(name = "idx_aws_dynamodb_account", columnList = "account_id"),
+        @Index(name = "idx_aws_dynamodb_region", columnList = "region"),
+        @Index(name = "idx_aws_dynamodb_status", columnList = "table_status")
+    }
 )
 public class AwsDynamoDbTableEntity {
     @Id

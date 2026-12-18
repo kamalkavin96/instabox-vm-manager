@@ -16,8 +16,14 @@ import java.util.Map;
 @Entity
 @Table(
     name = "cloudflare_zones",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_cf_account_zone", columnNames = {"account_id", "zone_id"}) },
-    indexes = { @Index(name = "idx_cf_zone_account", columnList = "account_id"), @Index(name = "idx_cf_zone_status", columnList = "status"), @Index(name = "idx_cf_zone_name", columnList = "name") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_cf_account_zone", columnNames = {"account_id", "zone_id"})
+    },
+    indexes = {
+        @Index(name = "idx_cf_zone_account", columnList = "account_id"),
+        @Index(name = "idx_cf_zone_status", columnList = "status"),
+        @Index(name = "idx_cf_zone_name", columnList = "name")
+    }
 )
 @Data
 @AllArgsConstructor

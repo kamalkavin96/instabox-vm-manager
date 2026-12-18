@@ -22,8 +22,14 @@ import java.time.Instant;
 @Entity
 @Table(
     name = "instabox_docker_containers",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_ib_dc_machine_container", columnNames = {"machine_id", "container_id"}) },
-    indexes = { @Index(name = "idx_ib_dc_machine_id", columnList = "machine_id"), @Index(name = "idx_ib_dc_container_id", columnList = "container_id"), @Index(name = "idx_ib_dc_state", columnList = "state") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_ib_dc_machine_container", columnNames = {"machine_id", "container_id"})
+    },
+    indexes = {
+        @Index(name = "idx_ib_dc_machine_id", columnList = "machine_id"),
+        @Index(name = "idx_ib_dc_container_id", columnList = "container_id"),
+        @Index(name = "idx_ib_dc_state", columnList = "state")
+    }
 )
 @Getter
 @Setter

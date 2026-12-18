@@ -16,8 +16,16 @@ import java.util.UUID;
 @Getter
 @Setter
 @Builder
-@NoArgsConstructor(onConstructor_ = {@JsonCreator(mode = JsonCreator.Mode.DEFAULT)})
-@AllArgsConstructor(onConstructor_ = {@JsonCreator(mode = JsonCreator.Mode.DISABLED)})
+@NoArgsConstructor(
+    onConstructor_ = {
+        @JsonCreator(mode = JsonCreator.Mode.DEFAULT)
+    }
+)
+@AllArgsConstructor(
+    onConstructor_ = {
+        @JsonCreator(mode = JsonCreator.Mode.DISABLED)
+    }
+)
 public class SshConnectionDto {
     @NotBlank
     @Builder.Default

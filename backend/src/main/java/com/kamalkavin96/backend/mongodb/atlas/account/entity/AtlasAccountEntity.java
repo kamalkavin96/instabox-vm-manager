@@ -25,8 +25,15 @@ import java.time.Instant;
 @Entity
 @Table(
     name = "atlas_accounts",
-    uniqueConstraints = { @UniqueConstraint(name = "uk_atlas_accounts_public_key", columnNames = "public_key"), @UniqueConstraint(name = "uk_atlas_accounts_client_id", columnNames = "client_id") },
-    indexes = { @Index(name = "idx_atlas_accounts_name", columnList = "account_name"), @Index(name = "idx_atlas_accounts_status", columnList = "status"), @Index(name = "idx_atlas_accounts_sync_status", columnList = "sync_status") }
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_atlas_accounts_public_key", columnNames = "public_key"),
+        @UniqueConstraint(name = "uk_atlas_accounts_client_id", columnNames = "client_id")
+    },
+    indexes = {
+        @Index(name = "idx_atlas_accounts_name", columnList = "account_name"),
+        @Index(name = "idx_atlas_accounts_status", columnList = "status"),
+        @Index(name = "idx_atlas_accounts_sync_status", columnList = "sync_status")
+    }
 )
 public class AtlasAccountEntity extends AtlasBaseEntity {
     // Account Information

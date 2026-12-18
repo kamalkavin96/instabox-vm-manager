@@ -12,8 +12,14 @@ import java.time.Instant;
 @Entity
 @Table(
     name = "aiven_services",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_aiven_service", columnNames = {"project_id", "service_name"}) },
-    indexes = { @Index(name = "idx_aiven_service_org", columnList = "organization_id"), @Index(name = "idx_aiven_service_type", columnList = "service_type"), @Index(name = "idx_aiven_service_state", columnList = "state") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_aiven_service", columnNames = {"project_id", "service_name"})
+    },
+    indexes = {
+        @Index(name = "idx_aiven_service_org", columnList = "organization_id"),
+        @Index(name = "idx_aiven_service_type", columnList = "service_type"),
+        @Index(name = "idx_aiven_service_state", columnList = "state")
+    }
 )
 @Getter
 @Setter

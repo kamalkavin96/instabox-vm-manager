@@ -16,8 +16,12 @@ import tools.jackson.databind.JsonNode;
 @Entity
 @Table(
     name = "aiven_opensearch_services",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_aiven_opensearch_service", columnNames = {"project_id", "service_name"}) },
-    indexes = {@Index(name = "idx_aiven_opensearch_org", columnList = "organization_id")}
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_aiven_opensearch_service", columnNames = {"project_id", "service_name"})
+    },
+    indexes = {
+        @Index(name = "idx_aiven_opensearch_org", columnList = "organization_id")
+    }
 )
 @Getter
 @Setter

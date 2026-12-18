@@ -16,8 +16,15 @@ import java.util.Map;
 @Setter
 @Table(
     name = "gcp_projects",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_gcp_account_project", columnNames = {"account_id", "project_number"}) },
-    indexes = { @Index(name = "idx_gcp_project_account", columnList = "account_id"), @Index(name = "idx_gcp_project_id", columnList = "project_id"), @Index(name = "idx_gcp_project_parent", columnList = "parent"), @Index(name = "idx_gcp_project_state", columnList = "state") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_gcp_account_project", columnNames = {"account_id", "project_number"})
+    },
+    indexes = {
+        @Index(name = "idx_gcp_project_account", columnList = "account_id"),
+        @Index(name = "idx_gcp_project_id", columnList = "project_id"),
+        @Index(name = "idx_gcp_project_parent", columnList = "parent"),
+        @Index(name = "idx_gcp_project_state", columnList = "state")
+    }
 )
 public class GcpProjectEntity {
     @Id

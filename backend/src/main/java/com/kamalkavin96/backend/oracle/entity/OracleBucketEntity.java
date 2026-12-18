@@ -18,8 +18,14 @@ import java.util.Map;
 @NoArgsConstructor
 @Table(
     name = "oracle_object_storage_buckets",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_oracle_bucket", columnNames = {"tenancy_id", "region", "namespace_name", "bucket_name"}) },
-    indexes = { @Index(name = "idx_bucket_tenancy", columnList = "tenancy_id"), @Index(name = "idx_bucket_compartment", columnList = "compartment_id"), @Index(name = "idx_bucket_region", columnList = "region") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_oracle_bucket", columnNames = {"tenancy_id", "region", "namespace_name", "bucket_name"})
+    },
+    indexes = {
+        @Index(name = "idx_bucket_tenancy", columnList = "tenancy_id"),
+        @Index(name = "idx_bucket_compartment", columnList = "compartment_id"),
+        @Index(name = "idx_bucket_region", columnList = "region")
+    }
 )
 public class OracleBucketEntity {
     @Id

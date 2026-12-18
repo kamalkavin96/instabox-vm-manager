@@ -19,8 +19,13 @@ import java.util.Map;
 @AllArgsConstructor
 @Table(
     name = "oracle_instances",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_oracle_instance", columnNames = {"tenancy_id", "instance_id"}) },
-    indexes = { @Index(name = "idx_oracle_instance_scope", columnList = "tenancy_id,compartment_id,region"), @Index(name = "idx_oracle_instance_state", columnList = "lifecycle_state") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_oracle_instance", columnNames = {"tenancy_id", "instance_id"})
+    },
+    indexes = {
+        @Index(name = "idx_oracle_instance_scope", columnList = "tenancy_id,compartment_id,region"),
+        @Index(name = "idx_oracle_instance_state", columnList = "lifecycle_state")
+    }
 )
 public class OracleInstanceEntity {
     @Id

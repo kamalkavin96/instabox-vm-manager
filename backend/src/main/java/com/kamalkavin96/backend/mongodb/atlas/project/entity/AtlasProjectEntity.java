@@ -29,8 +29,17 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "atlas_projects",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_atlas_project_account_project", columnNames = {"account_id", "project_id"}) },
-    indexes = { @Index(name = "idx_atlas_project_account_id", columnList = "account_id"), @Index(name = "idx_atlas_project_org_id", columnList = "organization_id"), @Index(name = "idx_atlas_project_external_id", columnList = "project_id"), @Index(name = "idx_atlas_project_name", columnList = "project_name"), @Index(name = "idx_atlas_project_resource_status", columnList = "resource_status"), @Index(name = "idx_atlas_project_sync_status", columnList = "sync_status") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_atlas_project_account_project", columnNames = {"account_id", "project_id"})
+    },
+    indexes = {
+        @Index(name = "idx_atlas_project_account_id", columnList = "account_id"),
+        @Index(name = "idx_atlas_project_org_id", columnList = "organization_id"),
+        @Index(name = "idx_atlas_project_external_id", columnList = "project_id"),
+        @Index(name = "idx_atlas_project_name", columnList = "project_name"),
+        @Index(name = "idx_atlas_project_resource_status", columnList = "resource_status"),
+        @Index(name = "idx_atlas_project_sync_status", columnList = "sync_status")
+    }
 )
 public class AtlasProjectEntity extends AtlasBaseEntity {
     // Parent References

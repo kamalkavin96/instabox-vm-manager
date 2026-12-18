@@ -16,7 +16,9 @@ import java.time.Instant;
 @Entity
 @Table(
     name = "aiven_projects",
-    indexes = {@Index(name = "idx_aiven_project_org", columnList = "organization_id")}
+    indexes = {
+        @Index(name = "idx_aiven_project_org", columnList = "organization_id")
+    }
 )
 @Getter
 @Setter

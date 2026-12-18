@@ -19,7 +19,11 @@ import java.time.Instant;
 @Entity
 @Table(
     name = "instabox_docker_container_ports",
-    indexes = { @Index(name = "idx_ib_dcp_machine_container", columnList = "machine_id, container_id"), @Index(name = "idx_ib_dcp_public_port", columnList = "public_port"), @Index(name = "idx_ib_dcp_private_port", columnList = "private_port") }
+    indexes = {
+        @Index(name = "idx_ib_dcp_machine_container", columnList = "machine_id, container_id"),
+        @Index(name = "idx_ib_dcp_public_port", columnList = "public_port"),
+        @Index(name = "idx_ib_dcp_private_port", columnList = "private_port")
+    }
 )
 @Getter
 @Setter

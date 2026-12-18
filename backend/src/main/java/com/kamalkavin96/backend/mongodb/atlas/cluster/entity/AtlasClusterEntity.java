@@ -31,8 +31,21 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "atlas_clusters",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_atlas_cluster_account_project_name", columnNames = {"account_id", "project_id", "cluster_name"}) },
-    indexes = { @Index(name = "idx_atlas_cluster_account_id", columnList = "account_id"), @Index(name = "idx_atlas_cluster_org_id", columnList = "organization_id"), @Index(name = "idx_atlas_cluster_project_id", columnList = "project_id"), @Index(name = "idx_atlas_cluster_external_id", columnList = "cluster_id"), @Index(name = "idx_atlas_cluster_name", columnList = "cluster_name"), @Index(name = "idx_atlas_cluster_provider", columnList = "provider_name"), @Index(name = "idx_atlas_cluster_state", columnList = "state_name"), @Index(name = "idx_atlas_cluster_resource_status", columnList = "resource_status"), @Index(name = "idx_atlas_cluster_sync_status", columnList = "sync_status"), @Index(name = "idx_atlas_cluster_deployment_type", columnList = "deployment_type") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_atlas_cluster_account_project_name", columnNames = {"account_id", "project_id", "cluster_name"})
+    },
+    indexes = {
+        @Index(name = "idx_atlas_cluster_account_id", columnList = "account_id"),
+        @Index(name = "idx_atlas_cluster_org_id", columnList = "organization_id"),
+        @Index(name = "idx_atlas_cluster_project_id", columnList = "project_id"),
+        @Index(name = "idx_atlas_cluster_external_id", columnList = "cluster_id"),
+        @Index(name = "idx_atlas_cluster_name", columnList = "cluster_name"),
+        @Index(name = "idx_atlas_cluster_provider", columnList = "provider_name"),
+        @Index(name = "idx_atlas_cluster_state", columnList = "state_name"),
+        @Index(name = "idx_atlas_cluster_resource_status", columnList = "resource_status"),
+        @Index(name = "idx_atlas_cluster_sync_status", columnList = "sync_status"),
+        @Index(name = "idx_atlas_cluster_deployment_type", columnList = "deployment_type")
+    }
 )
 public class AtlasClusterEntity extends AtlasBaseEntity {
     // Parent References

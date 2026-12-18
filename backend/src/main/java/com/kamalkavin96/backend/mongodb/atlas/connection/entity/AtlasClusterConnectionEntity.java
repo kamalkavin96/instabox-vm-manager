@@ -26,8 +26,17 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "atlas_cluster_connections",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_atlas_connection_cluster_name", columnNames = {"cluster_id", "connection_name"}) },
-    indexes = { @Index(name = "idx_atlas_connection_account_id", columnList = "account_id"), @Index(name = "idx_atlas_connection_org_id", columnList = "organization_id"), @Index(name = "idx_atlas_connection_project_id", columnList = "project_id"), @Index(name = "idx_atlas_connection_cluster_id", columnList = "cluster_id"), @Index(name = "idx_atlas_connection_status", columnList = "connection_status"), @Index(name = "idx_atlas_connection_cluster_default", columnList = "cluster_id, default_connection") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_atlas_connection_cluster_name", columnNames = {"cluster_id", "connection_name"})
+    },
+    indexes = {
+        @Index(name = "idx_atlas_connection_account_id", columnList = "account_id"),
+        @Index(name = "idx_atlas_connection_org_id", columnList = "organization_id"),
+        @Index(name = "idx_atlas_connection_project_id", columnList = "project_id"),
+        @Index(name = "idx_atlas_connection_cluster_id", columnList = "cluster_id"),
+        @Index(name = "idx_atlas_connection_status", columnList = "connection_status"),
+        @Index(name = "idx_atlas_connection_cluster_default", columnList = "cluster_id, default_connection")
+    }
 )
 public class AtlasClusterConnectionEntity extends AtlasBaseEntity {
     // Parent References

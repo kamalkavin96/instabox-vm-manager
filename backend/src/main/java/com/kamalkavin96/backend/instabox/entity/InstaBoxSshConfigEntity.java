@@ -20,7 +20,9 @@ import java.time.Instant;
 @Entity
 @Table(
     name = "instabox_ssh_configs",
-    indexes = {@Index(name = "idx_ib_ssh_machine_id", columnList = "machine_id", unique = true)}
+    indexes = {
+        @Index(name = "idx_ib_ssh_machine_id", columnList = "machine_id", unique = true)
+    }
 )
 @Data
 @AllArgsConstructor

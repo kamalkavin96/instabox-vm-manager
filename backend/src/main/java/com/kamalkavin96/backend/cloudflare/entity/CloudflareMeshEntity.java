@@ -20,8 +20,12 @@ import java.util.Map;
 @AllArgsConstructor
 @Table(
     name = "cloudflare_mesh_nodes",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_cloudflare_mesh_account_node", columnNames = {"account_id", "node_id"}) },
-    indexes = {@Index(name = "idx_cloudflare_mesh_account", columnList = "account_id")}
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_cloudflare_mesh_account_node", columnNames = {"account_id", "node_id"})
+    },
+    indexes = {
+        @Index(name = "idx_cloudflare_mesh_account", columnList = "account_id")
+    }
 )
 public class CloudflareMeshEntity {
     @Id

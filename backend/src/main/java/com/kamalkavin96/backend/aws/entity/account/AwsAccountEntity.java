@@ -15,8 +15,12 @@ import java.time.OffsetDateTime;
 @Entity
 @Table(
     name = "aws_accounts",
-    uniqueConstraints = {@UniqueConstraint(name = "uk_aws_account_number", columnNames = "account_number")},
-    indexes = {@Index(name = "idx_aws_account_region", columnList = "default_region")}
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_aws_account_number", columnNames = "account_number")
+    },
+    indexes = {
+        @Index(name = "idx_aws_account_region", columnList = "default_region")
+    }
 )
 public class AwsAccountEntity {
     @Id

@@ -29,8 +29,16 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "atlas_organizations",
-    uniqueConstraints = { @UniqueConstraint( name = "uk_atlas_org_account_org", columnNames = {"account_id", "organization_id"}) },
-    indexes = { @Index(name = "idx_atlas_org_account_id", columnList = "account_id"), @Index(name = "idx_atlas_org_external_id", columnList = "organization_id"), @Index(name = "idx_atlas_org_name", columnList = "organization_name"), @Index(name = "idx_atlas_org_resource_status", columnList = "resource_status"), @Index(name = "idx_atlas_org_sync_status", columnList = "sync_status") }
+    uniqueConstraints = {
+        @UniqueConstraint( name = "uk_atlas_org_account_org", columnNames = {"account_id", "organization_id"})
+    },
+    indexes = {
+        @Index(name = "idx_atlas_org_account_id", columnList = "account_id"),
+        @Index(name = "idx_atlas_org_external_id", columnList = "organization_id"),
+        @Index(name = "idx_atlas_org_name", columnList = "organization_name"),
+        @Index(name = "idx_atlas_org_resource_status", columnList = "resource_status"),
+        @Index(name = "idx_atlas_org_sync_status", columnList = "sync_status")
+    }
 )
 public class AtlasOrganizationEntity extends AtlasBaseEntity {
     // Parent Account
