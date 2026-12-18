@@ -1,3 +1,7 @@
+import { Trash2, Loader2, ExternalLink, Download } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useRemoveHfFileMutation, errorMessage, hubLink } from '../../shared/hubManagementApi';
+import { reportReceipt } from '../../shared/ResourceActions';
 import { useMemo, useState } from 'react';
 
 import {
@@ -47,6 +51,18 @@ interface Props {
 
 const BucketFileExplorer = ({ identifier, bucketUri }: Props) => {
   const [prefix, setPrefix] = useState('');
+  const bucketWeb = hubLink({ kind: 'buckets', accountId: identifier.accountId, owner: identifier.owner, name: identifier.bucketName });
+  const [deletePath, setDeletePath] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState('');
+  const [remove, removing] = useRemoveHfFileMutation();
+  const deleteFile = async () => {
+    if (!deletePath || confirmation !== deletePath || removing.isLoading) return;
+    try {
+      const r = await remove({ kind: 'buckets', accountId: identifier.accountId, owner: identifier.owner, name: identifier.bucketName, path: deletePath }).unwrap();
+      reportReceipt(r, 'File deleted');
+      setDeletePath(null);
+    } catch (e) { toast.error(errorMessage(e)); }
+  };
 
   const [search, setSearch] = useState('');
 
@@ -164,6 +180,7 @@ const BucketFileExplorer = ({ identifier, bucketUri }: Props) => {
             ))}
           </div>
 
+          <Button variant="outline" size="sm" asChild><a href={bucketWeb} target="_blank" rel="noreferrer"><ExternalLink className="size-4" /> Upload / manage in Hub</a></Button>
           <Button
             variant="outline"
             size="icon"
@@ -314,6 +331,8 @@ const BucketFileExplorer = ({ identifier, bucketUri }: Props) => {
                       >
                         <Copy className="size-4" />
                       </Button>
+                      {!directory && <Button variant="ghost" size="icon" title="Download in Hub" aria-label="Download file" asChild><a href={bucketWeb + '/resolve/' + file.path.split('/').map(encodeURIComponent).join('/') + '?download=true'} target="_blank" rel="noreferrer"><Download className="size-4" /></a></Button>}
+                      {!directory && <Button variant="ghost" size="icon" className="text-destructive" aria-label={`Delete ${file.path}`} disabled={removing.isLoading} onClick={() => { setDeletePath(file.path); setConfirmation(''); }}><Trash2 className="size-4" /></Button>}
                     </TableCell>
                   </TableRow>
                 );
@@ -322,6 +341,12 @@ const BucketFileExplorer = ({ identifier, bucketUri }: Props) => {
           </Table>
         )}
       </div>
+      <Dialog open={deletePath !== null} onOpenChange={v => { if (!v && !removing.isLoading) setDeletePath(null); }}>
+        <DialogContent><DialogHeader><DialogTitle>Delete bucket file</DialogTitle><DialogDescription>Permanent deletion of {deletePath}. Type the complete file path to confirm.</DialogDescription></DialogHeader>
+          <Input aria-label="Confirm file path" value={confirmation} onChange={e => setConfirmation(e.target.value)} />
+          <DialogFooter><Button variant="outline" disabled={removing.isLoading} onClick={() => setDeletePath(null)}>Cancel</Button><Button variant="destructive" disabled={removing.isLoading || confirmation !== deletePath} onClick={() => void deleteFile()}>{removing.isLoading && <Loader2 className="size-4 animate-spin" />} Delete file</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

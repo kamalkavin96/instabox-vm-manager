@@ -1,294 +1,33 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-
-import {
-  AlertCircle,
-  BadgeCheck,
-  Crown,
-  KeyRound,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Search,
-  Users,
-} from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Users, Plus, RefreshCw, MoreHorizontal } from 'lucide-react';
 import AppPageHeader from '@/components/common/AppPageHeader';
-
-import AccountCard from '../components/AccountCard';
-import AddAccountModal from '../components/AddAccountModal';
-import DeleteAccountModal from '../components/DeleteAccountModal';
-
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useGetHuggingFaceAccountsQuery } from '../api/huggingFaceAccountApi';
 import type { HuggingFaceAccount } from '../types/account.types';
-
+import AddAccountModal from '../components/AddAccountModal';
+import DeleteAccountModal from '../components/DeleteAccountModal';
+import InventoryTable, { ResourceName, CompactStats, SearchField, type Column } from '../../shared/InventoryTable';
 export default function HuggingFaceAccountsPage() {
-  const navigate = useNavigate();
-
   const [search, setSearch] = useState('');
-  const [addModalOpen, setAddModalOpen] = useState(false);
-
-  const [deleteAccount, setDeleteAccount] = useState<HuggingFaceAccount | null>(
-    null
-  );
-
-  const {
-    data: accounts = [],
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useGetHuggingFaceAccountsQuery();
-
-  const filteredAccounts = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) return accounts;
-
-    return accounts.filter((account) =>
-      [account.name, account.fullname, account.email, account.accountId].some(
-        (value) => value?.toLowerCase().includes(query)
-      )
-    );
-  }, [accounts, search]);
-
-  const statistics = useMemo(
-    () => [
-      {
-        label: 'Total Accounts',
-        value: accounts.length,
-        icon: Users,
-        color: 'text-blue-500',
-        background: 'bg-blue-500/10',
-      },
-      {
-        label: 'Verified Accounts',
-        value: accounts.filter((account) => account.emailVerified).length,
-        icon: BadgeCheck,
-        color: 'text-emerald-500',
-        background: 'bg-emerald-500/10',
-      },
-      {
-        label: 'PRO Accounts',
-        value: accounts.filter((account) => account.isPro).length,
-        icon: Crown,
-        color: 'text-amber-500',
-        background: 'bg-amber-500/10',
-      },
-      {
-        label: 'Write Access',
-        value: accounts.filter((account) => account.tokenRole === 'write')
-          .length,
-        icon: KeyRound,
-        color: 'text-violet-500',
-        background: 'bg-violet-500/10',
-      },
-    ],
-    [accounts]
-  );
-
-  const handleViewAccount = (account: HuggingFaceAccount) => {
-    navigate(`/huggingface/accounts/${encodeURIComponent(account.accountId)}`);
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Page Header */}
-
-      <AppPageHeader
-        title="Accounts"
-        subtitle="Manage your connected Hugging Face accounts."
-        actions={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              disabled={isFetching}
-              onClick={() => refetch()}
-            >
-              <RefreshCw
-                className={`size-4 ${isFetching ? 'animate-spin' : ''}`}
-              />
-              Refresh
-            </Button>
-
-            <Button onClick={() => setAddModalOpen(true)}>
-              <Plus className="size-4" />
-              Add Account
-            </Button>
-          </div>
-        }
-      />
-
-      {/* Statistics */}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statistics.map((stat) => {
-          const Icon = stat.icon;
-
-          return (
-            <div
-              key={stat.label}
-              className="bg-card flex items-center justify-between rounded-xl
-                border p-5 shadow-sm"
-            >
-              <div>
-                <p className="text-muted-foreground text-sm">{stat.label}</p>
-
-                {isLoading ? (
-                  <Skeleton className="mt-2 h-8 w-12" />
-                ) : (
-                  <h2 className="mt-1 text-3xl font-semibold tracking-tight">
-                    {isError ? '—' : stat.value}
-                  </h2>
-                )}
-              </div>
-
-              <div className={`rounded-xl p-3 ${stat.background}`}>
-                <Icon className={`size-5 ${stat.color}`} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Search Toolbar */}
-
-      <div
-        className="flex flex-col justify-between gap-3 sm:flex-row
-          sm:items-center"
-      >
-        <div>
-          <h2 className="text-lg font-semibold">Connected Accounts</h2>
-
-          <p className="text-muted-foreground text-sm">
-            {filteredAccounts.length} of {accounts.length} accounts
-          </p>
-        </div>
-
-        <div className="relative w-full sm:w-80">
-          <Search
-            className="text-muted-foreground absolute top-1/2 left-3 size-4
-              -translate-y-1/2"
-          />
-
-          <Input
-            placeholder="Search accounts..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="pl-9"
-          />
-        </div>
-      </div>
-
-      {/* Loading State */}
-
-      {isLoading && (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3].map((item) => (
-            <Skeleton key={item} className="h-[300px] rounded-xl" />
-          ))}
-        </div>
-      )}
-
-      {/* Error State */}
-
-      {isError && !isLoading && (
-        <div
-          className="flex flex-col items-center rounded-xl border border-dashed
-            py-16 text-center"
-        >
-          <AlertCircle className="text-destructive mb-3 size-10" />
-
-          <h3 className="font-semibold">Unable to load accounts</h3>
-
-          <p className="text-muted-foreground mt-1 text-sm">
-            Check your backend connection and try again.
-          </p>
-
-          <Button
-            variant="outline"
-            className="mt-4"
-            disabled={isFetching}
-            onClick={() => refetch()}
-          >
-            {isFetching && <Loader2 className="size-4 animate-spin" />}
-            Try Again
-          </Button>
-        </div>
-      )}
-
-      {/* Empty State */}
-
-      {!isLoading && !isError && accounts.length === 0 && (
-        <div
-          className="bg-card flex flex-col items-center rounded-xl border
-            border-dashed py-20 text-center"
-        >
-          <div className="bg-muted mb-4 rounded-2xl p-4">
-            <Users className="text-muted-foreground size-8" />
-          </div>
-
-          <h3 className="text-lg font-semibold">No Hugging Face accounts</h3>
-
-          <p className="text-muted-foreground mt-1 max-w-sm text-sm">
-            Connect your first account to manage buckets, models, datasets and
-            Spaces.
-          </p>
-
-          <Button className="mt-5" onClick={() => setAddModalOpen(true)}>
-            <Plus className="size-4" />
-            Add Account
-          </Button>
-        </div>
-      )}
-
-      {/* No Search Results */}
-
-      {!isLoading &&
-        !isError &&
-        accounts.length > 0 &&
-        filteredAccounts.length === 0 && (
-          <div className="rounded-xl border border-dashed py-16 text-center">
-            <Search className="text-muted-foreground mx-auto mb-3 size-8" />
-
-            <h3 className="font-medium">No matching accounts</h3>
-
-            <Button variant="ghost" onClick={() => setSearch('')}>
-              Clear Search
-            </Button>
-          </div>
-        )}
-
-      {/* Account Grid */}
-
-      {!isLoading && !isError && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredAccounts.map((account) => (
-            <AccountCard
-              key={account.accountId}
-              account={account}
-              onView={handleViewAccount}
-              onDelete={setDeleteAccount}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Modals */}
-
-      <AddAccountModal
-        open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
-      />
-
-      <DeleteAccountModal
-        account={deleteAccount}
-        onClose={() => setDeleteAccount(null)}
-      />
-    </div>
-  );
+  const [add, setAdd] = useState(false);
+  const [remove, setRemove] = useState<HuggingFaceAccount | null>(null);
+  const q = useGetHuggingFaceAccountsQuery();
+  const accounts = q.data ?? [];
+  const rows = accounts.filter(a => [a.name, a.fullname, a.email, a.accountId].some(v => v?.toLowerCase().includes(search.trim().toLowerCase()))).sort((a,b) => a.name.localeCompare(b.name));
+  const to = (a: HuggingFaceAccount) => '/huggingface/accounts/' + encodeURIComponent(a.accountId);
+  const columns: Column<HuggingFaceAccount>[] = [
+    { title: 'Account', render: a => <ResourceName name={a.name} id={a.accountId} to={to(a)} icon={Users} /> },
+    { title: 'Email', render: a => a.email || '—' },
+    { title: 'Plan', render: a => a.isPro ? 'PRO' : 'Standard' },
+    { title: 'Token role', render: a => a.tokenRole ?? '—' },
+    { title: 'Synced', render: a => a.syncedAt ? new Date(a.syncedAt).toLocaleString() : '—', className: 'text-xs whitespace-nowrap' },
+    { title: 'Actions', className: 'text-right', render: a => <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${a.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem asChild><Link to={to(a)}>Manage</Link></DropdownMenuItem>{['spaces','buckets','models','datasets'].map(k => <DropdownMenuItem key={k} asChild><Link to={`/huggingface/${k}?accountId=${encodeURIComponent(a.accountId)}`} className="capitalize">{k}</Link></DropdownMenuItem>)}<DropdownMenuItem className="text-destructive" onSelect={() => setRemove(a)}>Remove account</DropdownMenuItem></DropdownMenuContent></DropdownMenu> },
+  ];
+  return <div className="space-y-4"><AppPageHeader title="Accounts" icon={<Users className="size-6 text-blue-500" />} metadata={<CompactStats items={[{ label: 'Total', value: accounts.length }, { label: 'PRO', value: accounts.filter(a => a.isPro).length }, { label: 'Write tokens', value: accounts.filter(a => a.tokenRole === 'write').length }]} />} actions={<div className="flex gap-2"><Button variant="outline" disabled={q.isFetching} onClick={() => void q.refetch()}><RefreshCw className={`size-4 ${q.isFetching ? 'animate-spin' : ''}`} /> Refresh</Button><Button onClick={() => setAdd(true)}><Plus className="size-4" /> Add account</Button></div>} />
+    <SearchField value={search} onChange={setSearch} />
+    <InventoryTable key={search} rows={rows} columns={columns} rowKey={a => a.accountId} loading={q.isLoading} fetching={q.isFetching} error={q.isError} onRetry={() => void q.refetch()} />
+    <AddAccountModal open={add} onClose={() => setAdd(false)} /><DeleteAccountModal account={remove} onClose={() => setRemove(null)} />
+  </div>;
 }

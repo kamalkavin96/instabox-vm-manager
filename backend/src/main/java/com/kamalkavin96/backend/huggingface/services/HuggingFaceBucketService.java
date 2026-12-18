@@ -227,9 +227,14 @@ public class HuggingFaceBucketService {
                 account.getApiKey(), owner, bucketName, request.privateBucket(), request.region(), request.cdn());
         log.info("Hugging Face bucket created remotely: {}/{}", owner, bucketName);
         // Synchronize complete bucket metadata
-        HuggingFaceBucketResponse response = syncBucket(accountId, owner, bucketName);
-        log.info("Hugging Face bucket created and synchronized: {}/{}", owner, bucketName);
-        return response;
+        try {
+            HuggingFaceBucketResponse response = syncBucket(accountId, owner, bucketName);
+            log.info("Hugging Face bucket created and synchronized: {}/{}", owner, bucketName);
+            return response;
+        } catch (RuntimeException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Bucket created remotely, but local synchronization failed. Sync the account before retrying.", exception);
+        }
     }
 
     // --------------------------------------------------

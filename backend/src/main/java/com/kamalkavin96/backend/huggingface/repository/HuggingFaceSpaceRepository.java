@@ -18,5 +18,6 @@ public interface HuggingFaceSpaceRepository extends JpaRepository<HuggingFaceSpa
 
     long deleteByAccountId(String accountId);
 
+    @org.springframework.transaction.annotation.Transactional
     long deleteByAccountIdAndSpaceId(String accountId, String spaceId);
 }

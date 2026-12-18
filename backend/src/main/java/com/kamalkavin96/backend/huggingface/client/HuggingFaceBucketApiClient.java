@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpClientErrorException;
+import com.kamalkavin96.backend.huggingface.exception.HuggingFaceApiException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -231,8 +231,8 @@ public class HuggingFaceBucketApiClient {
     ) {
         try {
             deleteBucket(apiKey, owner, bucketName);
-        } catch (HttpClientErrorException.NotFound exception) {
-            if (!missingOk) {
+        } catch (HuggingFaceApiException exception) {
+            if (!missingOk || exception.getStatusCode() != 404) {
                 throw exception;
             }
         }

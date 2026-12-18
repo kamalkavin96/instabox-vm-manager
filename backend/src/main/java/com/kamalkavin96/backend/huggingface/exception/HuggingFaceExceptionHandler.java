@@ -17,4 +17,10 @@ public class HuggingFaceExceptionHandler {
                                 "provider", "huggingface",
                                 "message", exception.getMessage()));
     }
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleStatus(org.springframework.web.server.ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode()).body(Map.of(
+                "status", exception.getStatusCode().value(), "provider", "huggingface",
+                "message", java.util.Objects.requireNonNullElse(exception.getReason(), "Request failed")));
+    }
 }

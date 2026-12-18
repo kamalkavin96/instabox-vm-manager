@@ -1,3 +1,6 @@
+import { RepositoryFiles } from '../../repositories/pages/HuggingFaceRepositoryDetailsPage';
+import { CompactStats } from '../../shared/InventoryTable';
+import ResourceActions from '../../shared/ResourceActions';
 import { useState, type ReactNode } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
@@ -239,7 +242,7 @@ export default function HuggingFaceSpaceDetailsPage() {
   // Get Space details
 
   const {
-    data: space,
+    currentData: space,
     isLoading,
     isFetching,
     isError,
@@ -387,6 +390,15 @@ export default function HuggingFaceSpaceDetailsPage() {
               Refresh
             </Button>
 
+            <ResourceActions
+              resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }}
+              privateValue={space.privateSpace}
+              sdk={space.sdk}
+              stage={space.stage}
+              disabled={isSyncing}
+              onDeleted={handleBack}
+              onRenamed={(name) => navigate(`/huggingface/spaces/${encodeURIComponent(identifier.accountId)}/${encodeURIComponent(identifier.owner)}/${encodeURIComponent(name)}`, { replace: true })}
+            />
             <Button disabled={isSyncing} onClick={handleSyncSpace}>
               {isSyncing ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -500,33 +512,7 @@ export default function HuggingFaceSpaceDetailsPage() {
 
       {/* Resource Cards */}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {resourceCards.map((resource) => {
-          const Icon = resource.icon;
-
-          return (
-            <div
-              key={resource.label}
-              className="bg-card flex items-center justify-between gap-3
-                rounded-xl border p-5 shadow-sm"
-            >
-              <div className="min-w-0">
-                <p className="text-muted-foreground text-xs">
-                  {resource.label}
-                </p>
-
-                <h3 className="mt-2 text-xl font-semibold break-words">
-                  {resource.value}
-                </h3>
-              </div>
-
-              <div className={`rounded-xl p-3 ${resource.background}`}>
-                <Icon className={`size-5 ${resource.color}`} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <CompactStats items={resourceCards} />
 
       {/* Tabs */}
 
@@ -539,6 +525,7 @@ export default function HuggingFaceSpaceDetailsPage() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
 
           <TabsTrigger value="runtime">Runtime</TabsTrigger>
+          <TabsTrigger value="files">Files & revisions</TabsTrigger>
 
           <TabsTrigger value="space-json">Space JSON</TabsTrigger>
 
@@ -717,6 +704,9 @@ export default function HuggingFaceSpaceDetailsPage() {
 
         {/* Complete Space Metadata */}
 
+        <TabsContent value="files">
+          {activeTab === 'files' && <RepositoryFiles key={space.spaceId} resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }} />}
+        </TabsContent>
         <TabsContent value="space-json">
           <JsonViewer
             title="Complete Space Metadata"

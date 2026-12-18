@@ -1,3 +1,5 @@
+import { CompactStats } from '../../shared/InventoryTable';
+import ResourceActions from '../../shared/ResourceActions';
 import { useState } from 'react';
 
 import type { ReactNode } from 'react';
@@ -239,6 +241,7 @@ const HuggingFaceBucketDetailsPage = () => {
       return;
     }
 
+    if (window.prompt(`Permanently delete this bucket and all its files? Type ${bucketName} to confirm.`) !== bucketName) return;
     try {
       await deleteBucket({
         accountId,
@@ -408,6 +411,11 @@ const HuggingFaceBucketDetailsPage = () => {
               {syncing ? 'Syncing...' : 'Sync'}
             </Button>
 
+            <ResourceActions
+              resource={{ kind: 'buckets', accountId: identifier.accountId, owner: identifier.owner, name: identifier.bucketName }}
+              privateValue={bucket.privateBucket}
+              disabled={isActionBusy}
+            />
             {/* Rename Bucket Button */}
 
             <RenameBucketButton
@@ -493,21 +501,7 @@ const HuggingFaceBucketDetailsPage = () => {
 
       {/* Statistics */}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {stats.map((stat) => (
-          <div key={stat.label} className="bg-card rounded-xl border p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground text-sm">
-                {stat.label}
-              </span>
-
-              <stat.icon className="text-primary size-5" />
-            </div>
-
-            <p className="mt-3 text-2xl font-bold">{stat.value}</p>
-          </div>
-        ))}
-      </div>
+      <CompactStats items={stats} />
 
       {/* Tabs */}
 

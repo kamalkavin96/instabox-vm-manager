@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { huggingFaceRepositoryRoutes } from '../repositories/repository.routes';
 
 const HuggingFaceSpacesPage = lazy(
   () => import('./pages/HuggingFaceSpacesPage')
@@ -9,6 +10,7 @@ const HuggingFaceSpaceDetailsPage = lazy(
 );
 
 export const huggingFaceSpaceRoutes = [
+  ...huggingFaceRepositoryRoutes,
   {
     path: '/huggingface/spaces',
     element: <HuggingFaceSpacesPage />,

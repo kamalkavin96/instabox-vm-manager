@@ -4,7 +4,7 @@ import com.kamalkavin96.backend.huggingface.dto.response.space.HuggingFaceSpaceR
 import com.kamalkavin96.backend.huggingface.dto.response.space.HuggingFaceSpaceRuntimeResponseDto;
 
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.core.ParameterizedTypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -15,22 +15,21 @@ import java.util.List;
 @Component
 public class HuggingFaceSpaceApiClient {
     private final RestClient restClient;
+    private final HuggingFaceHubManagementClient hub;
+    private final ObjectMapper mapper;
 
     public HuggingFaceSpaceApiClient(
             @Qualifier("huggingFaceRestClient")
-            RestClient restClient
+            RestClient restClient, HuggingFaceHubManagementClient hub, ObjectMapper mapper
     ) {
         this.restClient = restClient;
+        this.hub = hub;
+        this.mapper = mapper;
     }
 
     public List<HuggingFaceSpaceResponseDto> getSpaces(String apiKey, String author) {
-        return restClient
-                .get()
-                .uri(uriBuilder ->
-                        uriBuilder.path("/api/spaces").queryParam("author", author).queryParam("full", true).build())
-                .headers(headers -> headers.setBearerAuth(apiKey))
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<HuggingFaceSpaceResponseDto>>() {});
+        return hub.list(apiKey, "spaces", author).stream()
+                .map(node -> mapper.treeToValue(node, HuggingFaceSpaceResponseDto.class)).toList();
     }
 
     public HuggingFaceSpaceResponseDto getSpace(String apiKey, String owner, String spaceName) {

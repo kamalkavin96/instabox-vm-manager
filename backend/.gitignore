@@ -38,3 +38,4 @@ logs
 .venv
 .java-*
 filemanager-upgrade-*
+huggingface-upgrade-*
