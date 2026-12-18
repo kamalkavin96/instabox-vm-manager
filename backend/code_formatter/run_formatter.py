@@ -171,7 +171,7 @@ def load_formatters(stage):
 
     if stage in {"all", "base"}:
 
-        from format_java import BaseFormatter
+        from format_java_1 import BaseFormatter
 
         base_formatter = BaseFormatter()
 
@@ -218,7 +218,7 @@ def load_formatters(stage):
 
     if stage in {"all", "annotations"}:
 
-        from format_java_annotations import format_annotations
+        from format_java_annotations_4 import format_annotations
 
         parser()
 

@@ -12,5 +12,4 @@ public record HuggingFaceBucketCdnRegion(
         @NotBlank
         @Pattern(regexp = "^(us|eu)$", message = "Unsupported CDN region")
         String region
-    ) {
-}
+    ) {}

@@ -29,7 +29,8 @@ public class TailscaleDnsMapper {
             JsonNode nameservers,
             JsonNode preferences,
             JsonNode searchPaths,
-            JsonNode splitDns) {
+            JsonNode splitDns
+    ) {
         TailscaleDnsEntity entity = new TailscaleDnsEntity();
         entity.setAccountId(accountId);
         entity.setTailnet(tailnet);
@@ -40,8 +41,7 @@ public class TailscaleDnsMapper {
             throw new IllegalStateException("Missing MagicDNS preference");
         }
         entity.setMagicDnsEnabled(magicDns.asBoolean());
-        entity.setPreferences(objectMapper.convertValue(preferences, new TypeReference<Map<String, Object>>() {
-        }));
+        entity.setPreferences(objectMapper.convertValue(preferences, new TypeReference<Map<String, Object>>() {}));
         entity.setSplitDns(toSplitDns(splitDns));
         entity.setSyncedAt(OffsetDateTime.now(ZoneOffset.UTC));
         return entity;

@@ -37,11 +37,14 @@ public class AivenAccountManagementController {
     // ADD ACCOUNT
     // =========================================================
     @PostMapping
-    @Operation(summary = "Register Aiven account", description = """
-            Registers or updates an Aiven account and
-            synchronizes its organizations, projects
-            and services.
-            """)
+    @Operation(
+            summary = "Register Aiven account",
+            description =
+                    """
+                    Registers or updates an Aiven account and
+                    synchronizes its organizations, projects
+                    and services.
+                    """)
     public ResponseEntity<AivenPersistenceResult> addAccount(
             @Valid
             @RequestBody
@@ -96,11 +99,14 @@ public class AivenAccountManagementController {
     // UPDATE ACCOUNT TOKEN
     // =========================================================
     @PutMapping("/{userId}/token")
-    @Operation(summary = "Update account API token", description = """
-            Validates the new API token, verifies the
-            account identity and synchronizes the
-            account hierarchy.
-            """)
+    @Operation(
+            summary = "Update account API token",
+            description =
+                    """
+                    Validates the new API token, verifies the
+                    account identity and synchronizes the
+                    account hierarchy.
+                    """)
     public ResponseEntity<AivenPersistenceResult> updateAccountToken(
             @PathVariable
             String userId,
@@ -115,12 +121,15 @@ public class AivenAccountManagementController {
     // DELETE ACCOUNT
     // =========================================================
     @DeleteMapping("/{userId}")
-    @Operation(summary = "Delete locally registered account", description = """
-            Removes the local account and its exclusively
-            associated organizations, projects and services.
-            Shared organizations are preserved.
-            Does not delete resources from Aiven Cloud.
-            """)
+    @Operation(
+            summary = "Delete locally registered account",
+            description =
+                    """
+                    Removes the local account and its exclusively
+                    associated organizations, projects and services.
+                    Shared organizations are preserved.
+                    Does not delete resources from Aiven Cloud.
+                    """)
     public ResponseEntity<AivenOperationResponse> deleteAccount(
             @PathVariable
             String userId
@@ -133,8 +142,8 @@ public class AivenAccountManagementController {
     public record AccountOrganizationMapping(
 
             String userId,
-            String organizationId) {
-    }
+            String organizationId
+        ) {}
 
     @GetMapping("/organization-mappings")
     @Operation(summary = "Get account organization mappings")
@@ -149,11 +158,14 @@ public class AivenAccountManagementController {
     // GET ACCOUNT ORGANIZATIONS
     // =========================================================
     @GetMapping("/{userId}/organizations")
-    @Operation(summary = "Get organizations associated with an Aiven account", description = """
-            Returns all locally synchronized organizations
-            associated with the specified Aiven account.
-            Does not make external API calls to Aiven Cloud.
-            """)
+    @Operation(
+            summary = "Get organizations associated with an Aiven account",
+            description =
+                    """
+                    Returns all locally synchronized organizations
+                    associated with the specified Aiven account.
+                    Does not make external API calls to Aiven Cloud.
+                    """)
     public ResponseEntity<List<AivenAccountOrganizationResponse>> getAccountOrganizations(
             @PathVariable
             String userId
