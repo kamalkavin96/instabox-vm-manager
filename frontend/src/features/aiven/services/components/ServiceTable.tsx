@@ -40,6 +40,10 @@ import { getServiceTypeConfig } from './ServiceTypeBadge';
 import { ServiceStatusBadge } from './ServiceStatusBadge';
 
 import { DeleteServiceDialog } from './DeleteServiceDialog';
+import { ServicePowerDialog } from './ServicePowerDialog';
+import { ServicePowerMenuItems } from './ServicePowerMenuItems';
+
+import type { AivenPowerAction } from '../types/aivenServiceLifecycle.types';
 
 import {
   formatServiceDate,
@@ -198,11 +202,13 @@ function ServiceRowActions({
   allowDelete,
   disabled,
   onDelete,
+  onPower,
 }: {
   service: AivenService;
   allowDelete: boolean;
   disabled: boolean;
   onDelete: (service: AivenService) => void;
+  onPower: (service: AivenService, action: AivenPowerAction) => void;
 }) {
   const endpoint =
     service.host && service.port != null
@@ -297,6 +303,13 @@ function ServiceRowActions({
           <Copy className="size-4" />
           Copy Endpoint
         </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
+        <ServicePowerMenuItems
+          disabled={disabled}
+          onSelect={(action) => onPower(service, action)}
+        />
 
         {/* DELETE SERVICE */}
 
@@ -423,6 +436,11 @@ export function ServiceTable({
   const [deletingService, setDeletingService] = useState<AivenService | null>(
     null
   );
+
+  const [powerSelection, setPowerSelection] = useState<{
+    service: AivenService;
+    action: AivenPowerAction;
+  } | null>(null);
 
   // ========================================================
   // INTERNAL FILTER OPTIONS
@@ -664,9 +682,12 @@ export function ServiceTable({
 
           allowDelete={allowDelete}
 
-          disabled={isError || isFetching || Boolean(deletingService)}
+          disabled={
+            isError || isFetching || Boolean(deletingService) || Boolean(powerSelection)
+          }
 
           onDelete={setDeletingService}
+          onPower={(service, action) => setPowerSelection({ service, action })}
         />
       ),
     }
@@ -818,6 +839,17 @@ export function ServiceTable({
 
             setPage(1);
           }}
+        />
+      )}
+
+      {/* POWER CONFIRMATION AND STATUS MONITORING */}
+
+      {powerSelection && (
+        <ServicePowerDialog
+          key={`${powerSelection.service.id}:${powerSelection.action}`}
+          service={powerSelection.service}
+          action={powerSelection.action}
+          onClose={() => setPowerSelection(null)}
         />
       )}
 

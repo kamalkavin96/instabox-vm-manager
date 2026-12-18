@@ -7,6 +7,8 @@ import {
   Trash2,
   Copy,
   ExternalLink,
+  Power,
+  ChevronDown,
 } from 'lucide-react';
 
 import { Link, useNavigate } from 'react-router-dom';
@@ -31,6 +33,10 @@ import { ServiceTypeBadge, getServiceTypeConfig } from './ServiceTypeBadge';
 import { ServiceStatusBadge } from './ServiceStatusBadge';
 
 import { DeleteServiceDialog } from './DeleteServiceDialog';
+import { ServicePowerDialog } from './ServicePowerDialog';
+import { ServicePowerMenuItems } from './ServicePowerMenuItems';
+
+import type { AivenPowerAction } from '../types/aivenServiceLifecycle.types';
 
 import type { AivenService } from '../types/aivenService.types';
 
@@ -50,6 +56,7 @@ export default function ServiceDetailsHeader({
   const navigate = useNavigate();
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [powerAction, setPowerAction] = useState<AivenPowerAction | null>(null);
 
   const config = getServiceTypeConfig(service.serviceType);
 
@@ -121,7 +128,7 @@ export default function ServiceDetailsHeader({
               variant="outline"
               size="sm"
               className="h-8"
-              disabled={deleteDialogOpen}
+              disabled={deleteDialogOpen || powerAction !== null}
               onClick={() => navigate(AIVEN_PATHS.SERVICES)}
             >
               <ArrowLeft className="size-3.5" />
@@ -136,13 +143,34 @@ export default function ServiceDetailsHeader({
               className="size-8"
               title="Refresh service"
               aria-label="Refresh service"
-              disabled={fetching || deleteDialogOpen}
+              disabled={fetching || deleteDialogOpen || powerAction !== null}
               onClick={onRefresh}
             >
               <RefreshCw
                 className={`size-3.5 ${fetching ? 'animate-spin' : ''} `}
               />
             </Button>
+
+            {/* POWER CONTROLS */}
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  disabled={fetching || deleteDialogOpen || powerAction !== null}
+                  aria-label="Service power controls"
+                >
+                  <Power className="size-3.5" />
+                  Power
+                  <ChevronDown className="size-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <ServicePowerMenuItems onSelect={setPowerAction} />
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {/* ACTION MENU */}
 
@@ -153,7 +181,7 @@ export default function ServiceDetailsHeader({
                   size="icon"
                   className="size-8"
                   aria-label="Service actions"
-                  disabled={deleteDialogOpen}
+                  disabled={deleteDialogOpen || powerAction !== null}
                 >
                   <MoreHorizontal className="size-4" />
                 </Button>
@@ -215,6 +243,17 @@ export default function ServiceDetailsHeader({
           </div>
         }
       />
+
+      {/* POWER CONFIRMATION AND STATUS MONITORING */}
+
+      {powerAction && (
+        <ServicePowerDialog
+          key={`${service.id}:${powerAction}`}
+          service={service}
+          action={powerAction}
+          onClose={() => setPowerAction(null)}
+        />
+      )}
 
       {/* DELETE CONFIRMATION */}
 
