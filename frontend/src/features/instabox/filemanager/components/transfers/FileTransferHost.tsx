@@ -1,20 +1,17 @@
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react';
 
-import FileTransferPanel from "./FileTransferPanel";
+import FileTransferPanel from './FileTransferPanel';
 
 interface FileTransferHostProps {
-    children: ReactNode;
+  children: ReactNode;
 }
 
-export default function FileTransferHost({
-    children,
-}: FileTransferHostProps) {
+export default function FileTransferHost({ children }: FileTransferHostProps) {
+  return (
+    <>
+      {children}
 
-    return (
-        <>
-            {children}
-
-            <FileTransferPanel />
-        </>
-    );
+      <FileTransferPanel />
+    </>
+  );
 }

@@ -5,71 +5,45 @@ import com.kamalkavin96.backend.mongodb.atlas.common.enums.AtlasSyncStatus;
 public record AtlasProjectSyncResult(
 
         AtlasResourceSyncResult projects,
-
         AtlasResourceSyncResult clusters
+    ) {
+        public static AtlasProjectSyncResult empty() {
+            return new AtlasProjectSyncResult(AtlasResourceSyncResult.empty(), AtlasResourceSyncResult.empty());
+        }
 
-) {
+        public static AtlasProjectSyncResult failedResult() {
+            return new AtlasProjectSyncResult(AtlasResourceSyncResult.failedResult(), AtlasResourceSyncResult.empty());
+        }
 
-    public static AtlasProjectSyncResult empty() {
+        public AtlasProjectSyncResult merge(AtlasProjectSyncResult other) {
+            return new AtlasProjectSyncResult(projects.merge(other.projects()), clusters.merge(other.clusters()));
+        }
 
-        return new AtlasProjectSyncResult(
+        public AtlasResourceSyncResult combined() {
+            return projects.merge(clusters);
+        }
 
-                AtlasResourceSyncResult.empty(),
+        public AtlasSyncStatus status() {
+            return combined().status();
+        }
 
-                AtlasResourceSyncResult.empty());
-    }
+        public long totalCreated() {
+            return combined().created();
+        }
 
-    public static AtlasProjectSyncResult failedResult() {
+        public long totalUpdated() {
+            return combined().updated();
+        }
 
-        return new AtlasProjectSyncResult(
+        public long totalUnavailable() {
+            return combined().unavailable();
+        }
 
-                AtlasResourceSyncResult.failedResult(),
+        public long totalFailed() {
+            return combined().failed();
+        }
 
-                AtlasResourceSyncResult.empty());
-    }
-
-    public AtlasProjectSyncResult merge(
-            AtlasProjectSyncResult other) {
-
-        return new AtlasProjectSyncResult(
-
-                projects.merge(other.projects()),
-
-                clusters.merge(other.clusters()));
-    }
-
-    public AtlasResourceSyncResult combined() {
-
-        return projects.merge(clusters);
-    }
-
-    public AtlasSyncStatus status() {
-
-        return combined().status();
-    }
-
-    public long totalCreated() {
-
-        return combined().created();
-    }
-
-    public long totalUpdated() {
-
-        return combined().updated();
-    }
-
-    public long totalUnavailable() {
-
-        return combined().unavailable();
-    }
-
-    public long totalFailed() {
-
-        return combined().failed();
-    }
-
-    public long totalProcessed() {
-
-        return combined().total();
-    }
+        public long totalProcessed() {
+            return combined().total();
+        }
 }

@@ -18,66 +18,45 @@ import java.util.Map;
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/ssh/vms")
 public class SshCommandController {
-
     private final SshSessionManager sshManager;
 
     @PostMapping("/{vmId}/commands")
     public SshCommandResult execute(
-
-            @PathVariable String vmId,
-
-            @Valid @RequestBody
+            @PathVariable
+            String vmId,
+            @Valid
+            @RequestBody
             SshCommandRequest request
-
-    ) throws IOException {
-
+    )
+            throws IOException {
         return sshManager.execute(vmId, request);
     }
 
     @PostMapping("/commands")
     public Map<String, SshCommandResult> executeOnAll(
-
-            @Valid @RequestBody
+            @Valid
+            @RequestBody
             SshBulkCommandRequest request
-
     ) {
-
-        return sshManager.executeOnAll(
-
-                request.request(),
-
-                request.vmIds()
-        );
+        return sshManager.executeOnAll(request.request(), request.vmIds());
     }
 
     @PostMapping(
-            value = "/{vmId}/commands/text",
-            consumes = MediaType.TEXT_PLAIN_VALUE
+        value = "/{vmId}/commands/text",
+        consumes = MediaType.TEXT_PLAIN_VALUE
     )
     public SshCommandResult executeText(
-
-            @PathVariable String vmId,
-
-            @RequestBody String command,
-
+            @PathVariable
+            String vmId,
+            @RequestBody
+            String command,
             @RequestParam(defaultValue = "false")
             boolean persistent,
-
             @RequestParam(required = false)
             Integer timeoutMs
-
-    ) throws IOException {
-
-        var request = SshCommandRequest.builder()
-
-                .command(command)
-
-                .persistent(persistent)
-
-                .timeoutMs(timeoutMs)
-
-                .build();
-
+    )
+            throws IOException {
+        var request = SshCommandRequest.builder().command(command).persistent(persistent).timeoutMs(timeoutMs).build();
         return sshManager.execute(vmId, request);
     }
 }

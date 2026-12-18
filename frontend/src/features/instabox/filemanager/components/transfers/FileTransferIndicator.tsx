@@ -1,88 +1,57 @@
-import {
+import { ArrowLeftRight, Loader2 } from 'lucide-react';
 
-    ArrowLeftRight,
+import { Button } from '@/components/ui/button';
 
-    Loader2,
-
-} from "lucide-react";
-
-import {
-    Button,
-} from "@/components/ui/button";
-
-import {
-    useFileTransfers,
-} from "../../hooks/useFileTransfers";
+import { useFileTransfers } from '../../hooks/useFileTransfers';
 
 export default function FileTransferIndicator() {
+  const {
+    statistics,
 
-    const {
+    panelOpen,
 
-        statistics,
+    setPanelOpen,
+  } = useFileTransfers();
 
-        panelOpen,
+  const pendingCount = statistics.active + statistics.queued;
 
-        setPanelOpen,
+  return (
+    <Button
+      variant="outline"
 
-    } = useFileTransfers();
+      size="sm"
 
-    const pendingCount =
+      className="relative h-8 gap-2"
 
-        statistics.active +
+      title="File transfer manager"
 
-        statistics.queued;
+      aria-label="File transfer manager"
 
-    return (
+      onClick={() => setPanelOpen(!panelOpen)}
+    >
+      {statistics.active > 0 ? (
+        <Loader2 className="size-3.5 animate-spin" />
+      ) : (
+        <ArrowLeftRight className="size-3.5" />
+      )}
 
-        <Button
+      <span className="hidden sm:inline">Transfers</span>
 
-            variant="outline"
-
-            size="sm"
-
-            className="relative h-8 gap-2"
-
-            title="File transfer manager"
-
-            aria-label="File transfer manager"
-
-            onClick={() =>
-                setPanelOpen(!panelOpen)
-            }
+      {pendingCount > 0 && (
+        <span
+          className="bg-primary text-primary-foreground flex min-w-5
+            items-center justify-center rounded-full px-1.5 py-0.5 text-[10px]"
         >
+          {pendingCount}
+        </span>
+      )}
 
-            {statistics.active > 0 ? (
-
-                <Loader2 className="size-3.5 animate-spin" />
-
-            ) : (
-
-                <ArrowLeftRight className="size-3.5" />
-
-            )}
-
-            <span className="hidden sm:inline">
-
-                Transfers
-
-            </span>
-
-            {pendingCount > 0 && (
-
-                <span className="flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground">
-
-                    {pendingCount}
-
-                </span>
-
-            )}
-
-            {statistics.failed > 0 && (
-
-                <span className="absolute -right-1 -top-1 size-2.5 rounded-full border-2 border-background bg-destructive" />
-
-            )}
-
-        </Button>
-    );
+      {statistics.failed > 0 && (
+        <span
+          className="border-background bg-destructive absolute -top-1 -right-1
+            size-2.5 rounded-full border-2"
+        />
+      )}
+    </Button>
+  );
 }

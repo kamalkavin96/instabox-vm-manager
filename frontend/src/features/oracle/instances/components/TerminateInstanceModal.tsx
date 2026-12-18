@@ -1,168 +1,130 @@
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 
 import {
-    useTerminateOracleInstanceMutation,
-} from "../api/oracleInstanceApi";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
-import type {
-    OracleInstance,
-} from "../types/instance.types";
+import { useTerminateOracleInstanceMutation } from '../api/oracleInstanceApi';
 
-import {
-    getErrorMessage,
-} from "../../tenancies/utils/tenancy.utils";
+import type { OracleInstance } from '../types/instance.types';
+
+import { getErrorMessage } from '../../tenancies/utils/tenancy.utils';
 
 export default function TerminateInstanceModal({
-    instance,
-    open,
-    onOpenChange,
+  instance,
+  open,
+  onOpenChange,
 }: {
-    instance: OracleInstance;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
+  instance: OracleInstance;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
+  const [confirmation, setConfirmation] = useState('');
 
-    const [confirmation, setConfirmation] = useState("");
+  const [preserveBootVolume, setPreserveBootVolume] = useState(true);
 
-    const [preserveBootVolume, setPreserveBootVolume] =
-        useState(true);
+  const [terminate, { isLoading }] = useTerminateOracleInstanceMutation();
 
-    const [terminate, { isLoading }] =
-        useTerminateOracleInstanceMutation();
+  useEffect(() => {
+    setConfirmation('');
+    setPreserveBootVolume(true);
+  }, [open]);
 
-    useEffect(() => {
+  async function handleTerminate() {
+    if (confirmation !== instance.displayName) return;
 
-        setConfirmation("");
-        setPreserveBootVolume(true);
+    try {
+      await terminate({
+        tenancyId: instance.tenancyId,
+        instanceId: instance.instanceId,
+        preserveBootVolume,
+      }).unwrap();
 
-    }, [open]);
+      toast.success('Termination request accepted');
 
-    async function handleTerminate() {
-
-        if (confirmation !== instance.displayName) return;
-
-        try {
-
-            await terminate({
-                tenancyId: instance.tenancyId,
-                instanceId: instance.instanceId,
-                preserveBootVolume,
-            }).unwrap();
-
-            toast.success("Termination request accepted");
-
-            onOpenChange(false);
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(error, "Termination failed"),
-            );
-        }
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Termination failed'));
     }
+  }
 
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!isLoading) onOpenChange(value);
-            }}
-        >
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) onOpenChange(value);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-destructive">
+            Terminate Instance
+          </DialogTitle>
 
-            <DialogContent>
+          <DialogDescription>
+            This permanently terminates the actual OCI virtual machine. This
+            operation cannot be undone.
+          </DialogDescription>
+        </DialogHeader>
 
-                <DialogHeader>
+        <div className="space-y-4">
+          <div
+            className="flex items-center justify-between rounded-lg border p-4"
+          >
+            <div>
+              <p className="text-sm font-medium">Preserve Boot Volume</p>
 
-                    <DialogTitle className="text-destructive">
-                        Terminate Instance
-                    </DialogTitle>
+              <p className="text-muted-foreground text-xs">
+                Retained storage may continue to incur charges.
+              </p>
+            </div>
 
-                    <DialogDescription>
-                        This permanently terminates the actual OCI virtual
-                        machine. This operation cannot be undone.
-                    </DialogDescription>
+            <Switch
+              checked={preserveBootVolume}
+              disabled={isLoading}
+              onCheckedChange={setPreserveBootVolume}
+            />
+          </div>
 
-                </DialogHeader>
+          <p className="text-sm">
+            Type <strong>{instance.displayName}</strong> to confirm.
+          </p>
 
-                <div className="space-y-4">
+          <Input
+            value={confirmation}
+            disabled={isLoading}
+            onChange={(e) => setConfirmation(e.target.value)}
+          />
+        </div>
 
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+        <DialogFooter>
+          <Button
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
 
-                        <div>
-
-                            <p className="text-sm font-medium">
-                                Preserve Boot Volume
-                            </p>
-
-                            <p className="text-xs text-muted-foreground">
-                                Retained storage may continue to incur charges.
-                            </p>
-
-                        </div>
-
-                        <Switch
-                            checked={preserveBootVolume}
-                            disabled={isLoading}
-                            onCheckedChange={setPreserveBootVolume}
-                        />
-
-                    </div>
-
-                    <p className="text-sm">
-                        Type <strong>{instance.displayName}</strong> to confirm.
-                    </p>
-
-                    <Input
-                        value={confirmation}
-                        disabled={isLoading}
-                        onChange={(e) =>
-                            setConfirmation(e.target.value)
-                        }
-                    />
-
-                </div>
-
-                <DialogFooter>
-
-                    <Button
-                        variant="outline"
-                        disabled={isLoading}
-                        onClick={() => onOpenChange(false)}
-                    >
-                        Cancel
-                    </Button>
-
-                    <Button
-                        variant="destructive"
-                        disabled={
-                            isLoading ||
-                            confirmation !== instance.displayName
-                        }
-                        onClick={() => void handleTerminate()}
-                    >
-                        {isLoading
-                            ? "Terminating..."
-                            : "Terminate Instance"}
-                    </Button>
-
-                </DialogFooter>
-
-            </DialogContent>
-
-        </Dialog>
-    );
+          <Button
+            variant="destructive"
+            disabled={isLoading || confirmation !== instance.displayName}
+            onClick={() => void handleTerminate()}
+          >
+            {isLoading ? 'Terminating...' : 'Terminate Instance'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

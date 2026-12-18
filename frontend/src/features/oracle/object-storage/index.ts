@@ -1,17 +1,9 @@
-export { oracleObjectStorageRoutes } from "./routes";
+export { oracleObjectStorageRoutes } from './routes';
 
-export * from "./api/oracleObjectStorageApi";
+export * from './api/oracleObjectStorageApi';
 
-export * from "./types/objectStorage.types";
+export * from './types/objectStorage.types';
 
-export {
+export { default as SyncBucketsButton } from './components/SyncBucketsButton';
 
-    default as SyncBucketsButton,
-
-} from "./components/SyncBucketsButton";
-
-export {
-
-    default as BucketCard,
-
-} from "./components/BucketCard";
+export { default as BucketCard } from './components/BucketCard';

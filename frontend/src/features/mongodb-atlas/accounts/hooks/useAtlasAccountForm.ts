@@ -1,265 +1,195 @@
-import {
-    useState,
-    useCallback,
-} from "react";
+import { useState, useCallback } from 'react';
 
-import type {
-    AtlasAuthType,
-} from "../../common/types/atlas.enums";
+import type { AtlasAuthType } from '../../common/types/atlas.enums';
 
 import {
-
-    createAtlasAccountFormValues,
-
-    validateAtlasAccountForm,
-
-    hasAtlasAccountFormErrors,
-
-    buildAtlasCreateAccountRequest,
-
-} from "../utils/atlasAccountValidation.utils";
+  createAtlasAccountFormValues,
+  validateAtlasAccountForm,
+  hasAtlasAccountFormErrors,
+  buildAtlasCreateAccountRequest,
+} from '../utils/atlasAccountValidation.utils';
 
 import type {
-
-    AtlasAccountFormValues,
-
-    AtlasAccountFormErrors,
-
-} from "../utils/atlasAccountValidation.utils";
-
+  AtlasAccountFormValues,
+  AtlasAccountFormErrors,
+} from '../utils/atlasAccountValidation.utils';
 
 export function useAtlasAccountForm() {
+  // ==============================================
+  // STATE
+  // ==============================================
 
-    // ==============================================
-    // STATE
-    // ==============================================
+  const [values, setValues] = useState<AtlasAccountFormValues>(
+    createAtlasAccountFormValues
+  );
 
-    const [values, setValues] =
-        useState<AtlasAccountFormValues>(
-            createAtlasAccountFormValues,
-        );
+  const [errors, setErrors] = useState<AtlasAccountFormErrors>({});
 
-    const [errors, setErrors] =
-        useState<AtlasAccountFormErrors>({});
+  // ==============================================
+  // UPDATE FIELD
+  // ==============================================
 
+  const setField = useCallback(
+    <K extends keyof AtlasAccountFormValues>(
+      field: K,
 
-    // ==============================================
-    // UPDATE FIELD
-    // ==============================================
+      value: AtlasAccountFormValues[K]
+    ) => {
+      setValues((previous) => ({
+        ...previous,
 
-    const setField = useCallback(
+        [field]: value,
+      }));
 
-        <K extends keyof AtlasAccountFormValues>(
+      setErrors((previous) => {
+        const next = { ...previous };
 
-            field: K,
+        delete next[field];
 
-            value: AtlasAccountFormValues[K],
+        return next;
+      });
+    },
 
-        ) => {
+    []
+  );
 
-            setValues(previous => ({
+  // ==============================================
+  // CHANGE AUTHENTICATION TYPE
+  // ==============================================
 
-                ...previous,
+  const setAuthType = useCallback(
+    (authType: AtlasAuthType) => {
+      setValues((previous) => ({
+        ...previous,
 
-                [field]: value,
+        authType,
 
-            }));
+        publicKey: '',
 
-            setErrors(previous => {
+        privateKey: '',
 
-                const next = { ...previous };
+        clientId: '',
 
-                delete next[field];
+        clientSecret: '',
+      }));
 
-                return next;
+      setErrors((previous) => ({
+        accountName: previous.accountName,
 
-            });
+        description: previous.description,
+      }));
+    },
 
-        },
+    []
+  );
 
-        [],
+  // ==============================================
+  // VALIDATE
+  // ==============================================
 
-    );
+  const validate = useCallback(() => {
+    const validationErrors = validateAtlasAccountForm(values);
 
+    setErrors(validationErrors);
 
-    // ==============================================
-    // CHANGE AUTHENTICATION TYPE
-    // ==============================================
+    return !hasAtlasAccountFormErrors(validationErrors);
+  }, [values]);
 
-    const setAuthType = useCallback(
+  // ==============================================
+  // BUILD REQUEST
+  // ==============================================
 
-        (authType: AtlasAuthType) => {
+  const buildRequest = useCallback(() => {
+    return buildAtlasCreateAccountRequest(values);
+  }, [values]);
 
-            setValues(previous => ({
+  // ==============================================
+  // CLEAR SENSITIVE CREDENTIALS
+  // ==============================================
 
-                ...previous,
+  const clearCredentials = useCallback(() => {
+    setValues((previous) => ({
+      ...previous,
 
-                authType,
+      publicKey: '',
 
-                publicKey: "",
+      privateKey: '',
 
-                privateKey: "",
+      clientId: '',
 
-                clientId: "",
+      clientSecret: '',
+    }));
+  }, []);
 
-                clientSecret: "",
+  // ==============================================
+  // RESET FORM
+  // ==============================================
 
-            }));
+  const reset = useCallback(() => {
+    setValues(createAtlasAccountFormValues());
 
-            setErrors(previous => ({
+    setErrors({});
+  }, []);
 
-                accountName: previous.accountName,
+  // ==============================================
+  // APPLY BACKEND VALIDATION ERRORS
+  // ==============================================
 
-                description: previous.description,
+  const applyFieldErrors = useCallback(
+    (fieldErrors: Record<string, string>) => {
+      const next: AtlasAccountFormErrors = {};
 
-            }));
+      const supportedFields: Array<keyof AtlasAccountFormValues> = [
+        'accountName',
 
-        },
+        'description',
 
-        [],
+        'authType',
 
-    );
+        'publicKey',
 
+        'privateKey',
 
-    // ==============================================
-    // VALIDATE
-    // ==============================================
+        'clientId',
 
-    const validate = useCallback(() => {
+        'clientSecret',
+      ];
 
-        const validationErrors =
-            validateAtlasAccountForm(values);
+      for (const field of supportedFields) {
+        const message = fieldErrors[field];
 
-        setErrors(validationErrors);
+        if (typeof message === 'string') {
+          next[field] = message;
+        }
+      }
 
-        return !hasAtlasAccountFormErrors(
-            validationErrors,
-        );
+      setErrors(next);
+    },
 
-    }, [values]);
+    []
+  );
 
+  // ==============================================
+  // RETURN
+  // ==============================================
 
-    // ==============================================
-    // BUILD REQUEST
-    // ==============================================
+  return {
+    values,
 
-    const buildRequest = useCallback(() => {
+    errors,
 
-        return buildAtlasCreateAccountRequest(values);
+    setField,
 
-    }, [values]);
+    setAuthType,
 
+    validate,
 
-    // ==============================================
-    // CLEAR SENSITIVE CREDENTIALS
-    // ==============================================
+    buildRequest,
 
-    const clearCredentials = useCallback(() => {
+    clearCredentials,
 
-        setValues(previous => ({
+    applyFieldErrors,
 
-            ...previous,
-
-            publicKey: "",
-
-            privateKey: "",
-
-            clientId: "",
-
-            clientSecret: "",
-
-        }));
-
-    }, []);
-
-
-    // ==============================================
-    // RESET FORM
-    // ==============================================
-
-    const reset = useCallback(() => {
-
-        setValues(createAtlasAccountFormValues());
-
-        setErrors({});
-
-    }, []);
-
-
-    // ==============================================
-    // APPLY BACKEND VALIDATION ERRORS
-    // ==============================================
-
-    const applyFieldErrors = useCallback(
-
-        (fieldErrors: Record<string, string>) => {
-
-            const next: AtlasAccountFormErrors = {};
-
-            const supportedFields:
-                Array<keyof AtlasAccountFormValues> = [
-
-                    "accountName",
-
-                    "description",
-
-                    "authType",
-
-                    "publicKey",
-
-                    "privateKey",
-
-                    "clientId",
-
-                    "clientSecret",
-
-                ];
-
-            for (const field of supportedFields) {
-
-                const message = fieldErrors[field];
-
-                if (typeof message === "string") {
-
-                    next[field] = message;
-
-                }
-
-            }
-
-            setErrors(next);
-
-        },
-
-        [],
-
-    );
-
-
-    // ==============================================
-    // RETURN
-    // ==============================================
-
-    return {
-
-        values,
-
-        errors,
-
-        setField,
-
-        setAuthType,
-
-        validate,
-
-        buildRequest,
-
-        clearCredentials,
-
-        applyFieldErrors,
-
-        reset,
-
-    };
-
+    reset,
+  };
 }

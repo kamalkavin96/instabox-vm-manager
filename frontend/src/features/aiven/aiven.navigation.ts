@@ -1,65 +1,56 @@
 import {
-    Cloud,
-    Users,
-    Building2,
-    FolderKanban,
-    Server,
-    Activity,
-} from "lucide-react";
+  Cloud,
+  Users,
+  Building2,
+  FolderKanban,
+  Server,
+  Activity,
+} from 'lucide-react';
 
-import type {
-    NavigationGroup,
-} from "@/components/layout/sidebar/sidebar.types";
+import type { NavigationGroup } from '@/components/layout/sidebar/sidebar.types';
 
-import {
-    AIVEN_PATHS,
-} from "./constants/aiven.paths";
-
+import { AIVEN_PATHS } from './constants/aiven.paths';
 
 export const aivenNavigation: NavigationGroup = {
+  id: 'aiven',
 
-    id: "aiven",
+  title: 'Aiven',
 
-    title: "Aiven",
+  icon: Cloud,
 
-    icon: Cloud,
+  items: [
+    {
+      id: 'accounts',
+      title: 'Accounts',
+      path: AIVEN_PATHS.ACCOUNTS,
+      icon: Users,
+    },
 
-    items: [
+    {
+      id: 'organizations',
+      title: 'Organizations',
+      path: AIVEN_PATHS.ORGANIZATIONS,
+      icon: Building2,
+    },
 
-        {
-            id: "accounts",
-            title: "Accounts",
-            path: AIVEN_PATHS.ACCOUNTS,
-            icon: Users,
-        },
+    {
+      id: 'projects',
+      title: 'Projects',
+      path: AIVEN_PATHS.PROJECTS,
+      icon: FolderKanban,
+    },
 
-        {
-            id: "organizations",
-            title: "Organizations",
-            path: AIVEN_PATHS.ORGANIZATIONS,
-            icon: Building2,
-        },
-
-        {
-            id: "projects",
-            title: "Projects",
-            path: AIVEN_PATHS.PROJECTS,
-            icon: FolderKanban,
-        },
-
-        {
-            id: "services",
-            title: "Services",
-            path: AIVEN_PATHS.SERVICES,
-            icon: Server,
-        },
-        {
-            id: "monitoring",
-            title: "Monitoring",
-            path: "/aiven/monitoring",
-            icon: Activity,
-        },
-
-    ],
-
+    {
+      id: 'services',
+      title: 'Services',
+      path: AIVEN_PATHS.SERVICES,
+      icon: Server,
+    },
+    {
+      id: 'monitoring',
+      title: 'Monitoring',
+      path: '/aiven/monitoring',
+      icon: Activity,
+    },
+  ],
 };

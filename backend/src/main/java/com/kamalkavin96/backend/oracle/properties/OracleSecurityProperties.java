@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.oracle.properties;
 
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -14,7 +15,6 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "oracle.security")
 public class OracleSecurityProperties {
-
     @NotBlank
     private String encryptionKey;
 }

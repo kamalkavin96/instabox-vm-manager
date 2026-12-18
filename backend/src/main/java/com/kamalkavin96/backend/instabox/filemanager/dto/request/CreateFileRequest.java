@@ -12,6 +12,4 @@ public record CreateFileRequest(
         @NotBlank(message = "File name is required")
         @Size(max = 255)
         String name
-
-) {
-}
+    ) {}

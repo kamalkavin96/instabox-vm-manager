@@ -1,100 +1,71 @@
-import {
-    Users,
-    FolderKanban,
-    Server,
-    type LucideIcon,
-} from "lucide-react";
+import { Users, FolderKanban, Server, type LucideIcon } from 'lucide-react';
 
-
-type ResourceType =
-    | "accounts"
-    | "projects"
-    | "services";
-
+type ResourceType = 'accounts' | 'projects' | 'services';
 
 const RESOURCE_CONFIG: Record<
-    ResourceType,
-    {
-        title: string;
-        icon: LucideIcon;
-        description: string;
-    }
+  ResourceType,
+  {
+    title: string;
+    icon: LucideIcon;
+    description: string;
+  }
 > = {
-    accounts: {
-        title: "Accounts",
-        icon: Users,
-        description:
-            "Registered accounts associated with this organization.",
-    },
+  accounts: {
+    title: 'Accounts',
+    icon: Users,
+    description: 'Registered accounts associated with this organization.',
+  },
 
-    projects: {
-        title: "Projects",
-        icon: FolderKanban,
-        description:
-            "Projects belonging to this organization.",
-    },
+  projects: {
+    title: 'Projects',
+    icon: FolderKanban,
+    description: 'Projects belonging to this organization.',
+  },
 
-    services: {
-        title: "Services",
-        icon: Server,
-        description:
-            "Cloud services belonging to this organization.",
-    },
+  services: {
+    title: 'Services',
+    icon: Server,
+    description: 'Cloud services belonging to this organization.',
+  },
 };
 
-
 export function OrganizationResourceTab({
-    resource,
+  resource,
 }: {
-    resource: ResourceType;
+  resource: ResourceType;
 }) {
-    const config = RESOURCE_CONFIG[resource];
-    const Icon = config.icon;
+  const config = RESOURCE_CONFIG[resource];
+  const Icon = config.icon;
 
-    return (
-        <section className="rounded-lg border bg-card">
+  return (
+    <section className="bg-card rounded-lg border">
+      <div className="flex items-center gap-2 border-b px-4 py-3">
+        <Icon className="text-muted-foreground size-4" />
 
-            <div className="flex items-center gap-2 border-b px-4 py-3">
+        <h3 className="text-sm font-semibold">{config.title}</h3>
+      </div>
 
-                <Icon className="size-4 text-muted-foreground" />
+      <div
+        className="flex min-h-56 flex-col items-center justify-center gap-3 p-6
+          text-center"
+      >
+        <div
+          className="bg-muted flex size-12 items-center justify-center
+            rounded-lg"
+        >
+          <Icon className="text-muted-foreground size-6" />
+        </div>
 
-                <h3 className="text-sm font-semibold">
-                    {config.title}
-                </h3>
+        <div className="space-y-1">
+          <p className="text-sm font-medium">{config.title}</p>
 
-            </div>
+          <p className="text-muted-foreground text-xs">{config.description}</p>
 
-            <div className="
-                flex min-h-56 flex-col
-                items-center justify-center
-                gap-3 p-6 text-center
-            ">
-
-                <div className="
-                    flex size-12 items-center
-                    justify-center rounded-lg bg-muted
-                ">
-                    <Icon className="size-6 text-muted-foreground" />
-                </div>
-
-                <div className="space-y-1">
-
-                    <p className="text-sm font-medium">
-                        {config.title}
-                    </p>
-
-                    <p className="text-xs text-muted-foreground">
-                        {config.description}
-                    </p>
-
-                    <p className="pt-1 text-xs text-muted-foreground">
-                        Resource retrieval API is not connected yet.
-                    </p>
-
-                </div>
-
-            </div>
-
-        </section>
-    );
+          <p className="text-muted-foreground pt-1 text-xs">
+            Resource retrieval API is not connected yet.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
 }

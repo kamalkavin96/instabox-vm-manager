@@ -1,46 +1,43 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense } from 'react';
 
-import type { RouteObject } from "react-router-dom";
+import type { RouteObject } from 'react-router-dom';
 
-import { Loader2 } from "lucide-react";
+import { Loader2 } from 'lucide-react';
 
 const CloudflareAccountsPage = lazy(
-    () => import("./pages/CloudflareAccountsPage")
+  () => import('./pages/CloudflareAccountsPage')
 );
 
 const CloudflareAccountDetailsPage = lazy(
-    () => import("./pages/CloudflareAccountDetailsPage")
+  () => import('./pages/CloudflareAccountDetailsPage')
 );
 
 function PageLoading() {
-    return (
-        <div className="flex min-h-64 items-center justify-center">
-
-            <Loader2 className="size-7 animate-spin text-muted-foreground" />
-
-        </div>
-    );
+  return (
+    <div className="flex min-h-64 items-center justify-center">
+      <Loader2 className="text-muted-foreground size-7 animate-spin" />
+    </div>
+  );
 }
 
 export const cloudflareAccountRoutes: RouteObject[] = [
+  {
+    path: '/cloudflare/accounts',
 
-    {
-        path: "/cloudflare/accounts",
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <CloudflareAccountsPage />
+      </Suspense>
+    ),
+  },
 
-        element: (
-            <Suspense fallback={<PageLoading />}>
-                <CloudflareAccountsPage />
-            </Suspense>
-        ),
-    },
+  {
+    path: '/cloudflare/accounts/:accountId',
 
-    {
-        path: "/cloudflare/accounts/:accountId",
-
-        element: (
-            <Suspense fallback={<PageLoading />}>
-                <CloudflareAccountDetailsPage />
-            </Suspense>
-        ),
-    },
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <CloudflareAccountDetailsPage />
+      </Suspense>
+    ),
+  },
 ];

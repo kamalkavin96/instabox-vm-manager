@@ -7,55 +7,33 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class AtlasAccountMapper {
-
     // ==================================================
     // CONVERT ENTITY TO SAFE RESPONSE
     // ==================================================
-
-    public AtlasAccountResponse toResponse(
-            AtlasAccountEntity entity) {
-
+    public AtlasAccountResponse toResponse(AtlasAccountEntity entity) {
         return new AtlasAccountResponse(
-
                 entity.getId(),
-
                 entity.getAccountName(),
-
                 entity.getDescription(),
-
                 entity.getAuthType(),
-
                 entity.getPublicKey(),
-
                 entity.getClientId(),
-
                 hasValue(entity.getPrivateKey()),
-
                 hasValue(entity.getClientSecret()),
-
                 entity.isEnabled(),
-
                 entity.getStatus(),
-
                 entity.getSyncStatus(),
-
                 entity.getSyncError(),
-
                 entity.getLastValidatedAt(),
-
                 entity.getSyncedAt(),
-
                 entity.getCreatedAt(),
-
                 entity.getUpdatedAt());
     }
 
     // ==================================================
     // CHECK CONFIGURED CREDENTIAL
     // ==================================================
-
     private boolean hasValue(String value) {
-
         return value != null && !value.isBlank();
     }
 }

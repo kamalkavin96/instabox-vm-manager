@@ -1,79 +1,55 @@
-import {
-    useRef,
-    useState,
-} from "react";
+import { useRef, useState } from 'react';
 
-import {
-    ATLAS_DELETE_CONFIRMATION,
-} from "../utils/atlasDelete.utils";
+import { ATLAS_DELETE_CONFIRMATION } from '../utils/atlasDelete.utils';
 
 export function useAtlasDeleteConfirmation() {
+  const submittingRef = useRef(false);
 
-    const submittingRef = useRef(false);
+  const [confirmation, setConfirmation] = useState('');
 
-    const [confirmation, setConfirmation] =
-        useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [isSubmitting, setIsSubmitting] =
-        useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
 
-    const [submissionError, setSubmissionError] =
-        useState<string | null>(null);
+  const isConfirmed = confirmation === ATLAS_DELETE_CONFIRMATION;
 
-    const isConfirmed =
-        confirmation === ATLAS_DELETE_CONFIRMATION;
+  const submit = async (onConfirm: () => void | Promise<void>) => {
+    if (!isConfirmed || submittingRef.current) {
+      return;
+    }
 
-    const submit = async (
-        onConfirm: () => void | Promise<void>,
-    ) => {
+    submittingRef.current = true;
 
-        if (
-            !isConfirmed
-            || submittingRef.current
-        ) {
-            return;
-        }
+    setIsSubmitting(true);
 
-        submittingRef.current = true;
+    setSubmissionError(null);
 
-        setIsSubmitting(true);
+    try {
+      await onConfirm();
+    } catch {
+      setSubmissionError(
+        'Unable to remove the resource. Refresh and verify its current state before retrying.'
+      );
+    } finally {
+      submittingRef.current = false;
 
-        setSubmissionError(null);
+      setIsSubmitting(false);
+    }
+  };
 
-        try {
+  return {
+    confirmation,
 
-            await onConfirm();
+    setConfirmation,
 
-        } catch {
+    isConfirmed,
 
-            setSubmissionError(
-                "Unable to remove the resource. Refresh and verify its current state before retrying.",
-            );
+    isSubmitting,
 
-        } finally {
+    submissionError,
 
-            submittingRef.current = false;
+    submit,
 
-            setIsSubmitting(false);
-
-        }
-    };
-
-    return {
-
-        confirmation,
-
-        setConfirmation,
-
-        isConfirmed,
-
-        isSubmitting,
-
-        submissionError,
-
-        submit,
-
-        isLocked: () => submittingRef.current,
-
-    };
+    isLocked: () => submittingRef.current,
+  };
 }

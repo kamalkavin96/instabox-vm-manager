@@ -1,15 +1,12 @@
 package com.kamalkavin96.backend.oracle.mapper;
 
 import com.kamalkavin96.backend.oracle.entity.OracleHeatWaveEntity;
-
 import com.kamalkavin96.backend.oracle.dto.response.heatwave
         .OracleHeatWaveResponse;
-
 import com.oracle.bmc.mysql.model.DbSystem;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +20,8 @@ public final class OracleHeatWaveMapper {
     public static OracleHeatWaveEntity toEntity(
             String tenancyId,
             String region,
-            DbSystem db) {
+            DbSystem db
+    ) {
 
         OracleHeatWaveEntity entity =
                 new OracleHeatWaveEntity();
@@ -117,7 +115,8 @@ public final class OracleHeatWaveMapper {
     }
 
     public static Map<String, Object> toDetails(
-            OracleHeatWaveEntity entity) {
+            OracleHeatWaveEntity entity
+    ) {
 
         Map<String, Object> details =
                 new LinkedHashMap<>();
@@ -167,7 +166,8 @@ public final class OracleHeatWaveMapper {
     }
 
     public static OracleHeatWaveResponse toResponse(
-            OracleHeatWaveEntity entity) {
+            OracleHeatWaveEntity entity
+    ) {
 
         return new OracleHeatWaveResponse(
 
@@ -204,7 +204,8 @@ public final class OracleHeatWaveMapper {
     }
 
     public static List<OracleHeatWaveResponse> toResponseList(
-            List<OracleHeatWaveEntity> entities) {
+            List<OracleHeatWaveEntity> entities
+    ) {
 
         return entities.stream()
                 .map(OracleHeatWaveMapper::toResponse)
@@ -212,7 +213,8 @@ public final class OracleHeatWaveMapper {
     }
 
     private static OffsetDateTime toOffsetDateTime(
-            Date date) {
+            Date date
+    ) {
 
         return date == null
                 ? null

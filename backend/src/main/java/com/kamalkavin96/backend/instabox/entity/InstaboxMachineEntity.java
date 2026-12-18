@@ -1,6 +1,5 @@
 package com.kamalkavin96.backend.instabox.entity;
 
-
 import jakarta.persistence.*;
 
 import lombok.AllArgsConstructor;
@@ -19,7 +18,6 @@ import java.util.Map;
 @AllArgsConstructor
 @NoArgsConstructor
 public class InstaboxMachineEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

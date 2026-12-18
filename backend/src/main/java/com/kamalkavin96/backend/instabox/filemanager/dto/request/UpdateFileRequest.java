@@ -15,6 +15,4 @@ public record UpdateFileRequest(
 
         @NotBlank
         String version
-
-) {
-}
+    ) {}

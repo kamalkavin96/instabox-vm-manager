@@ -1,59 +1,48 @@
-import axios, {
-    type AxiosProgressEvent,
-} from "axios";
+import axios, { type AxiosProgressEvent } from 'axios';
 
 import {
-    FILE_TRANSFER_CONFIG,
-    fileManagerPath,
-} from "../constants/fileManager.constants";
+  FILE_TRANSFER_CONFIG,
+  fileManagerPath,
+} from '../constants/fileManager.constants';
 
-import type {
-    FileTransferResponse,
-} from "../types/fileManager.types";
+import type { FileTransferResponse } from '../types/fileManager.types';
 
 // ============================================================
 // INTERFACES
 // ============================================================
 
 export interface TransferProgress {
+  loaded: number;
 
-    loaded: number;
+  total?: number;
 
-    total?: number;
+  percentage?: number;
 
-    percentage?: number;
+  speed?: number;
 
-    speed?: number;
-
-    remainingSeconds?: number;
+  remainingSeconds?: number;
 }
 
 interface UploadOptions {
+  machineId: string;
 
-    machineId: string;
+  path: string;
 
-    path: string;
+  file: File;
 
-    file: File;
+  signal: AbortSignal;
 
-    signal: AbortSignal;
-
-    onProgress?: (
-        progress: TransferProgress
-    ) => void;
+  onProgress?: (progress: TransferProgress) => void;
 }
 
 interface DownloadOptions {
+  machineId: string;
 
-    machineId: string;
+  path: string;
 
-    path: string;
+  signal: AbortSignal;
 
-    signal: AbortSignal;
-
-    onProgress?: (
-        progress: TransferProgress
-    ) => void;
+  onProgress?: (progress: TransferProgress) => void;
 }
 
 // ============================================================
@@ -61,43 +50,32 @@ interface DownloadOptions {
 // ============================================================
 
 export const fileTransferHttpClient = axios.create({
+  baseURL: '/api/v1',
 
-    baseURL: "/api/v1",
+  timeout: FILE_TRANSFER_CONFIG.REQUEST_TIMEOUT_MS,
 
-    timeout:
-        FILE_TRANSFER_CONFIG.REQUEST_TIMEOUT_MS,
-
-    withCredentials: true,
+  withCredentials: true,
 });
 
 // ============================================================
 // PROGRESS CONVERSION
 // ============================================================
 
-function convertProgress(
-    event: AxiosProgressEvent
-): TransferProgress {
+function convertProgress(event: AxiosProgressEvent): TransferProgress {
+  return {
+    loaded: event.loaded,
 
-    return {
+    total: event.total,
 
-        loaded: event.loaded,
+    percentage:
+      event.total && event.total > 0
+        ? Math.min(100, Math.round((event.loaded / event.total) * 100))
+        : undefined,
 
-        total: event.total,
+    speed: event.rate,
 
-        percentage:
-            event.total && event.total > 0
-                ? Math.min(
-                    100,
-                    Math.round(
-                        (event.loaded / event.total) * 100
-                    )
-                )
-                : undefined,
-
-        speed: event.rate,
-
-        remainingSeconds: event.estimated,
-    };
+    remainingSeconds: event.estimated,
+  };
 }
 
 // ============================================================
@@ -105,136 +83,103 @@ function convertProgress(
 // ============================================================
 
 export const fileTransferService = {
+  // ========================================================
+  // UPLOAD FILE
+  // ========================================================
 
-    // ========================================================
-    // UPLOAD FILE
-    // ========================================================
+  async upload({
+    machineId,
 
-    async upload({
+    path,
 
-        machineId,
+    file,
 
-        path,
+    signal,
 
-        file,
+    onProgress,
+  }: UploadOptions): Promise<FileTransferResponse> {
+    const formData = new FormData();
+
+    formData.append('path', path);
+
+    formData.append('files', file, file.name);
+
+    const response = await fileTransferHttpClient.post<FileTransferResponse>(
+      `${fileManagerPath(machineId)}/upload`,
+
+      formData,
+
+      {
+        signal,
+
+        onUploadProgress: (event: AxiosProgressEvent): void => {
+          onProgress?.(convertProgress(event));
+        },
+      }
+    );
+
+    return response.data;
+  },
+
+  // ========================================================
+  // DOWNLOAD FILE
+  // ========================================================
+
+  async download({
+    machineId,
+
+    path,
+
+    signal,
+
+    onProgress,
+  }: DownloadOptions): Promise<Blob> {
+    const response = await fileTransferHttpClient.get<Blob>(
+      `${fileManagerPath(machineId)}/download`,
+
+      {
+        params: {
+          path,
+        },
+
+        responseType: 'blob',
 
         signal,
 
-        onProgress,
+        onDownloadProgress: (event: AxiosProgressEvent): void => {
+          onProgress?.(convertProgress(event));
+        },
+      }
+    );
 
-    }: UploadOptions): Promise<FileTransferResponse> {
+    return response.data;
+  },
 
-        const formData = new FormData();
+  // ========================================================
+  // PREVIEW FILE
+  // ========================================================
 
-        formData.append("path", path);
+  async preview(
+    machineId: string,
 
-        formData.append(
-            "files",
-            file,
-            file.name
-        );
+    path: string,
 
-        const response =
-            await fileTransferHttpClient.post<FileTransferResponse>(
+    signal?: AbortSignal
+  ): Promise<Blob> {
+    const response = await fileTransferHttpClient.get<Blob>(
+      `${fileManagerPath(machineId)}/preview`,
 
-                `${fileManagerPath(machineId)}/upload`,
+      {
+        params: {
+          path,
+        },
 
-                formData,
-
-                {
-
-                    signal,
-
-                    onUploadProgress: (
-                        event: AxiosProgressEvent
-                    ): void => {
-
-                        onProgress?.(
-                            convertProgress(event)
-                        );
-                    },
-                }
-            );
-
-        return response.data;
-    },
-
-    // ========================================================
-    // DOWNLOAD FILE
-    // ========================================================
-
-    async download({
-
-        machineId,
-
-        path,
+        responseType: 'blob',
 
         signal,
+      }
+    );
 
-        onProgress,
-
-    }: DownloadOptions): Promise<Blob> {
-
-        const response =
-            await fileTransferHttpClient.get<Blob>(
-
-                `${fileManagerPath(machineId)}/download`,
-
-                {
-
-                    params: {
-                        path,
-                    },
-
-                    responseType: "blob",
-
-                    signal,
-
-                    onDownloadProgress: (
-                        event: AxiosProgressEvent
-                    ): void => {
-
-                        onProgress?.(
-                            convertProgress(event)
-                        );
-                    },
-                }
-            );
-
-        return response.data;
-    },
-
-    // ========================================================
-    // PREVIEW FILE
-    // ========================================================
-
-    async preview(
-
-        machineId: string,
-
-        path: string,
-
-        signal?: AbortSignal
-
-    ): Promise<Blob> {
-
-        const response =
-            await fileTransferHttpClient.get<Blob>(
-
-                `${fileManagerPath(machineId)}/preview`,
-
-                {
-
-                    params: {
-                        path,
-                    },
-
-                    responseType: "blob",
-
-                    signal,
-                }
-            );
-
-        return response.data;
-    },
+    return response.data;
+  },
 };

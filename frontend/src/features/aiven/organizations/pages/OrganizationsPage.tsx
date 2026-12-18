@@ -1,1175 +1,765 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from 'react';
 
 import {
-    Building2,
-    Layers3,
-    Gem,
-    RefreshCw,
-    Trash2,
-    MoreHorizontal,
-    Copy,
-    ExternalLink,
-    type LucideIcon,
-} from "lucide-react";
+  Building2,
+  Layers3,
+  Gem,
+  RefreshCw,
+  Trash2,
+  MoreHorizontal,
+  Copy,
+  ExternalLink,
+  type LucideIcon,
+} from 'lucide-react';
 
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import AppPageHeader from "@/components/common/AppPageHeader";
-
-import {
-    AppDataTable,
-    type AppTableColumn,
-} from "@/components/common/AppDataTable";
+import AppPageHeader from '@/components/common/AppPageHeader';
 
 import {
-    AppTableToolbar,
-} from "@/components/common/AppTableToolbar";
+  AppDataTable,
+  type AppTableColumn,
+} from '@/components/common/AppDataTable';
+
+import { AppTableToolbar } from '@/components/common/AppTableToolbar';
+
+import { AppTablePagination } from '@/components/common/AppTablePagination';
+
+import { Button } from '@/components/ui/button';
 
 import {
-    AppTablePagination,
-} from "@/components/common/AppTablePagination";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
-import { Button } from "@/components/ui/button";
-
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { aivenPaths } from '../../constants/aiven.paths';
 
 import {
-    aivenPaths,
-} from "../../constants/aiven.paths";
+  useGetAivenOrganizationsQuery,
+  useSyncAivenOrganizationMutation,
+} from '../services/aivenOrganizationApi';
 
-import {
-    useGetAivenOrganizationsQuery,
-    useSyncAivenOrganizationMutation,
-} from "../services/aivenOrganizationApi";
+import type { AivenOrganization } from '../types/aivenOrganization.types';
 
-import type {
-    AivenOrganization,
-} from "../types/aivenOrganization.types";
-
-import {
-    DeleteOrganizationDialog,
-} from "../components/DeleteOrganizationDialog";
-
+import { DeleteOrganizationDialog } from '../components/DeleteOrganizationDialog';
 
 const EMPTY_ORGANIZATIONS: AivenOrganization[] = [];
-
 
 // =============================================================
 // STATISTICS CARD
 // =============================================================
 
 interface OrganizationStatCardProps {
+  title: string;
 
-    title: string;
+  value: number;
 
-    value: number;
+  icon: LucideIcon;
 
-    icon: LucideIcon;
+  iconClassName: string;
 
-    iconClassName: string;
-
-    loading?: boolean;
-
+  loading?: boolean;
 }
-
 
 function OrganizationStatCard({
+  title,
 
-    title,
+  value,
 
-    value,
+  icon: Icon,
 
-    icon: Icon,
+  iconClassName,
 
-    iconClassName,
-
-    loading = false,
-
+  loading = false,
 }: OrganizationStatCardProps) {
+  return (
+    <div className="bg-card flex items-center gap-3 rounded-lg border px-4 py-3">
+      <div
+        className={`flex size-10 shrink-0 items-center justify-center rounded-md
+          ${iconClassName} `}
+      >
+        <Icon className="size-5" />
+      </div>
 
-    return (
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-muted-foreground text-xs font-medium">{title}</p>
 
-        <div className="
-            flex items-center gap-3
-            rounded-lg border
-            bg-card px-4 py-3
-        ">
-
-            <div className={`
-                flex size-10 shrink-0
-                items-center justify-center
-                rounded-md
-                ${iconClassName}
-            `}>
-
-                <Icon className="size-5" />
-
-            </div>
-
-
-            <div className="min-w-0 space-y-0.5">
-
-                <p className="text-xs font-medium text-muted-foreground">
-
-                    {title}
-
-                </p>
-
-
-                {loading ? (
-
-                    <div className="
-                        h-7 w-12 animate-pulse
-                        rounded bg-muted
-                    " />
-
-                ) : (
-
-                    <p className="
-                        text-2xl font-semibold
-                        leading-7 tracking-tight
-                        tabular-nums
-                    ">
-
-                        {value}
-
-                    </p>
-
-                )}
-
-            </div>
-
-        </div>
-
-    );
-
+        {loading ? (
+          <div className="bg-muted h-7 w-12 animate-pulse rounded" />
+        ) : (
+          <p
+            className="text-2xl leading-7 font-semibold tracking-tight
+              tabular-nums"
+          >
+            {value}
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }
-
 
 // =============================================================
 // TIER BADGE
 // =============================================================
 
-function OrganizationTier({
+function OrganizationTier({ tier }: { tier: string | null }) {
+  const normalized = tier?.trim().toLowerCase();
 
-    tier,
+  const isFree = normalized === 'free';
 
-}: {
-
-    tier: string | null;
-
-}) {
-
-    const normalized = tier?.trim().toLowerCase();
-
-    const isFree = normalized === "free";
-
-    return (
-
-        <span className={`
-            inline-flex items-center
-            rounded px-2 py-0.5
-            text-[11px] font-semibold uppercase
-            ${isFree
-                ? "bg-green-500/10 text-green-700 dark:text-green-400"
-                : normalized
-                    ? "bg-violet-500/10 text-violet-700 dark:text-violet-400"
-                    : "bg-muted text-muted-foreground"
-            }
-        `}>
-
-            {tier || "Unknown"}
-
-        </span>
-
-    );
-
+  return (
+    <span
+      className={`inline-flex items-center rounded px-2 py-0.5 text-[11px]
+        font-semibold uppercase ${
+          isFree
+            ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+            : normalized
+              ? 'bg-violet-500/10 text-violet-700 dark:text-violet-400'
+              : 'bg-muted text-muted-foreground'
+        } `}
+    >
+      {tier || 'Unknown'}
+    </span>
+  );
 }
-
 
 // =============================================================
 // DATE FORMAT
 // =============================================================
 
-function formatDateTime(
+function formatDateTime(value?: string | null): string {
+  if (!value) return '—';
 
-    value?: string | null,
+  const date = new Date(value);
 
-): string {
+  if (Number.isNaN(date.getTime())) return '—';
 
-    if (!value) return "—";
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
 
-    const date = new Date(value);
+    timeStyle: 'short',
 
-    if (Number.isNaN(date.getTime())) return "—";
-
-    return new Intl.DateTimeFormat("en-IN", {
-
-        dateStyle: "medium",
-
-        timeStyle: "short",
-
-        timeZone: "Asia/Kolkata",
-
-    }).format(date);
-
+    timeZone: 'Asia/Kolkata',
+  }).format(date);
 }
-
 
 // =============================================================
 // ERROR HANDLING
 // =============================================================
 
 function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
 
-    if (error instanceof Error) {
+  if (typeof error === 'object' && error !== null) {
+    const response = error as {
+      status?: number | string;
 
-        return error.message;
+      error?: string;
 
+      data?: {
+        message?: string;
+      };
+    };
+
+    if (typeof response.data?.message === 'string') {
+      return response.data.message;
     }
 
-    if (typeof error === "object" && error !== null) {
-
-        const response = error as {
-
-            status?: number | string;
-
-            error?: string;
-
-            data?: {
-
-                message?: string;
-
-            };
-
-        };
-
-        if (typeof response.data?.message === "string") {
-
-            return response.data.message;
-
-        }
-
-        if (response.status === "FETCH_ERROR") {
-
-            return "Unable to connect to the backend";
-
-        }
-
-        if (typeof response.error === "string") {
-
-            return response.error;
-
-        }
-
-        if (response.status) {
-
-            return `Request failed (${response.status})`;
-
-        }
-
+    if (response.status === 'FETCH_ERROR') {
+      return 'Unable to connect to the backend';
     }
 
-    return "Something went wrong. Please try again.";
+    if (typeof response.error === 'string') {
+      return response.error;
+    }
 
+    if (response.status) {
+      return `Request failed (${response.status})`;
+    }
+  }
+
+  return 'Something went wrong. Please try again.';
 }
-
 
 // =============================================================
 // ORGANIZATIONS PAGE
 // =============================================================
 
 export default function OrganizationsPage() {
+  const [search, setSearch] = useState('');
 
-    const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
-    const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-    const [pageSize, setPageSize] = useState(10);
+  const [syncingOrganizationId, setSyncingOrganizationId] = useState<
+    string | null
+  >(null);
 
+  const [deletingOrganization, setDeletingOrganization] =
+    useState<AivenOrganization | null>(null);
 
-    const [syncingOrganizationId, setSyncingOrganizationId] =
-        useState<string | null>(null);
+  const syncing = useRef(false);
 
+  // =========================================================
+  // GET ALL ORGANIZATIONS
+  // =========================================================
 
-    const [deletingOrganization, setDeletingOrganization] =
-        useState<AivenOrganization | null>(null);
+  const {
+    currentData,
 
+    isLoading,
 
-    const syncing = useRef(false);
+    isFetching,
 
+    isError,
 
-    // =========================================================
-    // GET ALL ORGANIZATIONS
-    // =========================================================
+    error,
 
-    const {
+    refetch,
+  } = useGetAivenOrganizationsQuery();
 
-        currentData,
+  const organizations = currentData ?? EMPTY_ORGANIZATIONS;
 
-        isLoading,
+  // =========================================================
+  // SYNC MUTATION
+  // =========================================================
 
-        isFetching,
+  const [syncOrganization, { isLoading: isSyncing }] =
+    useSyncAivenOrganizationMutation();
 
-        isError,
+  const busy = isSyncing || deletingOrganization !== null;
 
-        error,
+  // =========================================================
+  // STATISTICS
+  // =========================================================
 
-        refetch,
+  const statistics = useMemo(() => {
+    const free = organizations.filter(
+      (organization) => organization.tier?.trim().toLowerCase() === 'free'
+    ).length;
 
-    } = useGetAivenOrganizationsQuery();
+    const other = organizations.filter((organization) => {
+      const tier = organization.tier?.trim().toLowerCase();
 
+      return Boolean(tier) && tier !== 'free';
+    }).length;
 
-    const organizations =
-        currentData ?? EMPTY_ORGANIZATIONS;
+    return {
+      total: organizations.length,
 
+      free,
 
-    // =========================================================
-    // SYNC MUTATION
-    // =========================================================
+      other,
+    };
+  }, [organizations]);
 
-    const [
+  // =========================================================
+  // SEARCH
+  // =========================================================
 
-        syncOrganization,
+  const filteredOrganizations = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
 
-        { isLoading: isSyncing },
+    if (!keyword) return organizations;
 
-    ] = useSyncAivenOrganizationMutation();
+    return organizations.filter((organization) =>
+      [
+        organization.organizationName,
 
+        organization.organizationId,
 
-    const busy =
-        isSyncing || deletingOrganization !== null;
+        organization.accountId,
 
-
-    // =========================================================
-    // STATISTICS
-    // =========================================================
-
-    const statistics = useMemo(() => {
-
-        const free = organizations.filter(
-
-            (organization) =>
-                organization.tier?.trim().toLowerCase() === "free",
-
-        ).length;
-
-
-        const other = organizations.filter(
-
-            (organization) => {
-
-                const tier =
-                    organization.tier?.trim().toLowerCase();
-
-                return Boolean(tier) && tier !== "free";
-
-            },
-
-        ).length;
-
-
-        return {
-
-            total: organizations.length,
-
-            free,
-
-            other,
-
-        };
-
-    }, [organizations]);
-
-
-    // =========================================================
-    // SEARCH
-    // =========================================================
-
-    const filteredOrganizations = useMemo(() => {
-
-        const keyword = search.trim().toLowerCase();
-
-        if (!keyword) return organizations;
-
-        return organizations.filter((organization) =>
-
-            [
-
-                organization.organizationName,
-
-                organization.organizationId,
-
-                organization.accountId,
-
-                organization.tier,
-
-            ].some((value) =>
-
-                value?.toLowerCase().includes(keyword),
-
-            ),
-
-        );
-
-    }, [organizations, search]);
-
-
-    // =========================================================
-    // PAGINATION
-    // =========================================================
-
-    const pageCount = Math.max(
-
-        1,
-
-        Math.ceil(
-            filteredOrganizations.length / pageSize,
-        ),
-
+        organization.tier,
+      ].some((value) => value?.toLowerCase().includes(keyword))
     );
+  }, [organizations, search]);
 
+  // =========================================================
+  // PAGINATION
+  // =========================================================
 
-    const currentPage = Math.min(page, pageCount);
+  const pageCount = Math.max(
+    1,
 
+    Math.ceil(filteredOrganizations.length / pageSize)
+  );
 
-    const visibleOrganizations =
-        filteredOrganizations.slice(
+  const currentPage = Math.min(page, pageCount);
 
-            (currentPage - 1) * pageSize,
+  const visibleOrganizations = filteredOrganizations.slice(
+    (currentPage - 1) * pageSize,
 
-            currentPage * pageSize,
+    currentPage * pageSize
+  );
 
+  // =========================================================
+  // SYNC ORGANIZATION
+  // =========================================================
+
+  async function handleSync(organization: AivenOrganization) {
+    if (busy || syncing.current) return;
+
+    syncing.current = true;
+
+    setSyncingOrganizationId(organization.organizationId);
+
+    try {
+      const result = await syncOrganization({
+        organizationId: organization.organizationId,
+      }).unwrap();
+
+      if (result.status === 'SUCCESS') {
+        toast.success(
+          'Organization synchronized',
+
+          {
+            description:
+              `${result.resources.projects} projects and ` +
+              `${result.resources.services} services processed.`,
+          }
         );
+      } else if (result.status === 'PARTIAL_SUCCESS') {
+        toast.warning(
+          'Synchronization partially completed',
 
-
-    // =========================================================
-    // SYNC ORGANIZATION
-    // =========================================================
-
-    async function handleSync(
-        organization: AivenOrganization,
-    ) {
-
-        if (busy || syncing.current) return;
-
-        syncing.current = true;
-
-        setSyncingOrganizationId(
-            organization.organizationId,
+          {
+            description: result.message,
+          }
         );
+      } else {
+        toast.error(result.message || 'Organization synchronization failed');
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      syncing.current = false;
 
-        try {
-
-            const result = await syncOrganization({
-
-                organizationId:
-                    organization.organizationId,
-
-            }).unwrap();
-
-
-            if (result.status === "SUCCESS") {
-
-                toast.success(
-
-                    "Organization synchronized",
-
-                    {
-
-                        description:
-                            `${result.resources.projects} projects and `
-                            + `${result.resources.services} services processed.`,
-
-                    },
-
-                );
-
-            } else if (result.status === "PARTIAL_SUCCESS") {
-
-                toast.warning(
-
-                    "Synchronization partially completed",
-
-                    {
-
-                        description: result.message,
-
-                    },
-
-                );
-
-            } else {
-
-                toast.error(
-
-                    result.message
-                    || "Organization synchronization failed",
-
-                );
-
-            }
-
-        } catch (error) {
-
-            toast.error(getErrorMessage(error));
-
-        } finally {
-
-            syncing.current = false;
-
-            setSyncingOrganizationId(null);
-
-        }
-
+      setSyncingOrganizationId(null);
     }
+  }
 
+  // =========================================================
+  // COPY ORGANIZATION ID
+  // =========================================================
 
-    // =========================================================
-    // COPY ORGANIZATION ID
-    // =========================================================
+  async function handleCopyId(organizationId: string) {
+    try {
+      await navigator.clipboard.writeText(organizationId);
 
-    async function handleCopyId(
-        organizationId: string,
-    ) {
-
-        try {
-
-            await navigator.clipboard.writeText(
-                organizationId,
-            );
-
-            toast.success("Organization ID copied");
-
-        } catch {
-
-            toast.error("Unable to copy organization ID");
-
-        }
-
+      toast.success('Organization ID copied');
+    } catch {
+      toast.error('Unable to copy organization ID');
     }
+  }
 
+  // =========================================================
+  // TABLE COLUMNS
+  // =========================================================
 
-    // =========================================================
-    // TABLE COLUMNS
-    // =========================================================
+  const columns: AppTableColumn<AivenOrganization>[] = [
+    // ORGANIZATION NAME
 
-    const columns: AppTableColumn<AivenOrganization>[] = [
+    {
+      id: 'organizationName',
 
-        // ORGANIZATION NAME
+      header: 'Organization Name',
 
-        {
+      cell: (organization) => (
+        <div className="flex items-center gap-2.5">
+          <div
+            className="flex size-8 shrink-0 items-center justify-center
+              rounded-md bg-blue-500/10 text-blue-700 dark:text-blue-400"
+          >
+            <Building2 className="size-4" />
+          </div>
 
-            id: "organizationName",
+          <div className="min-w-0">
+            <Link
+              to={aivenPaths.organizationDetails(organization.organizationId)}
 
-            header: "Organization Name",
+              className="text-primary text-sm font-medium hover:underline"
+            >
+              {organization.organizationName || organization.organizationId}
+            </Link>
+          </div>
+        </div>
+      ),
+    },
 
-            cell: (organization) => (
+    // ORGANIZATION ID
 
-                <div className="flex items-center gap-2.5">
+    {
+      id: 'organizationId',
 
-                    <div className="
-                        flex size-8 shrink-0
-                        items-center justify-center
-                        rounded-md
-                        bg-blue-500/10
-                        text-blue-700 dark:text-blue-400
-                    ">
+      header: 'Organization ID',
 
-                        <Building2 className="size-4" />
+      cell: (organization) => (
+        <div className="flex items-center gap-1">
+          <span
+            className="font-mono text-xs"
 
-                    </div>
+            title={organization.organizationId}
+          >
+            {organization.organizationId}
+          </span>
 
+          <Button
+            variant="ghost"
 
-                    <div className="min-w-0">
+            size="icon"
 
-                        <Link
+            className="size-6 shrink-0"
 
-                            to={aivenPaths.organizationDetails(
-                                organization.organizationId,
-                            )}
+            title="Copy organization ID"
 
-                            className="
-                                text-sm font-medium
-                                text-primary hover:underline
-                            "
+            aria-label="Copy organization ID"
 
-                        >
+            onClick={() => handleCopyId(organization.organizationId)}
+          >
+            <Copy className="text-muted-foreground size-3" />
+          </Button>
+        </div>
+      ),
+    },
 
-                            {organization.organizationName
-                                || organization.organizationId}
+    // ACCOUNT ID
 
-                        </Link>
+    {
+      id: 'accountId',
 
-                    </div>
+      header: 'Account ID',
 
-                </div>
+      cell: (organization) => (
+        <span className="font-mono text-xs">
+          {organization.accountId || '—'}
+        </span>
+      ),
+    },
 
-            ),
+    // TIER
 
-        },
+    {
+      id: 'tier',
 
+      header: 'Tier',
 
-        // ORGANIZATION ID
+      cell: (organization) => <OrganizationTier tier={organization.tier} />,
+    },
 
-        {
+    // CREATED AT
 
-            id: "organizationId",
+    {
+      id: 'createdAt',
 
-            header: "Organization ID",
+      header: 'Created At',
 
-            cell: (organization) => (
+      cell: (organization) => (
+        <span className="text-xs whitespace-nowrap">
+          {formatDateTime(organization.createdAt)}
+        </span>
+      ),
+    },
 
-                <div className="flex items-center gap-1">
+    // LAST SYNCHRONIZED
 
-                    <span
+    {
+      id: 'syncedAt',
 
-                        className="font-mono text-xs"
+      header: 'Last Synced',
 
-                        title={organization.organizationId}
+      cell: (organization) => (
+        <span className="text-xs whitespace-nowrap">
+          {formatDateTime(organization.syncedAt)}
+        </span>
+      ),
+    },
+  ];
 
-                    >
+  // =========================================================
+  // PAGE RENDER
+  // =========================================================
 
-                        {organization.organizationId}
+  return (
+    <div className="space-y-4">
+      {/* PAGE HEADER */}
 
-                    </span>
+      <AppPageHeader
+        title="Organizations"
 
+        breadcrumb="Aiven / Organizations"
 
-                    <Button
+        icon={<Building2 className="size-5" />}
+      />
 
-                        variant="ghost"
+      {/* ORGANIZATION STATISTICS */}
 
-                        size="icon"
+      {(!isError || currentData !== undefined) && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <OrganizationStatCard
+            title="Total Organizations"
 
-                        className="size-6 shrink-0"
+            value={statistics.total}
 
-                        title="Copy organization ID"
+            icon={Building2}
 
-                        aria-label="Copy organization ID"
+            loading={isLoading}
 
-                        onClick={() =>
-                            handleCopyId(
-                                organization.organizationId,
-                            )
-                        }
-
-                    >
-
-                        <Copy className="size-3 text-muted-foreground" />
-
-                    </Button>
-
-                </div>
-
-            ),
-
-        },
-
-
-        // ACCOUNT ID
-
-        {
-
-            id: "accountId",
-
-            header: "Account ID",
-
-            cell: (organization) => (
-
-                <span className="font-mono text-xs">
-
-                    {organization.accountId || "—"}
-
-                </span>
-
-            ),
-
-        },
-
-
-        // TIER
-
-        {
-
-            id: "tier",
-
-            header: "Tier",
-
-            cell: (organization) => (
-
-                <OrganizationTier tier={organization.tier} />
-
-            ),
-
-        },
-
-
-        // CREATED AT
-
-        {
-
-            id: "createdAt",
-
-            header: "Created At",
-
-            cell: (organization) => (
-
-                <span className="whitespace-nowrap text-xs">
-
-                    {formatDateTime(organization.createdAt)}
-
-                </span>
-
-            ),
-
-        },
-
-
-        // LAST SYNCHRONIZED
-
-        {
-
-            id: "syncedAt",
-
-            header: "Last Synced",
-
-            cell: (organization) => (
-
-                <span className="whitespace-nowrap text-xs">
-
-                    {formatDateTime(organization.syncedAt)}
-
-                </span>
-
-            ),
-
-        },
-
-    ];
-
-
-    // =========================================================
-    // PAGE RENDER
-    // =========================================================
-
-    return (
-
-        <div className="space-y-4">
-
-
-            {/* PAGE HEADER */}
-
-            <AppPageHeader
-
-                title="Organizations"
-
-                breadcrumb="Aiven / Organizations"
-
-                icon={<Building2 className="size-5" />}
-
-            />
-
-
-            {/* ORGANIZATION STATISTICS */}
-
-            {(!isError || currentData !== undefined) && (
-
-                <div className="
-                    grid grid-cols-1 gap-3
-                    sm:grid-cols-2 lg:grid-cols-3
-                ">
-
-                    <OrganizationStatCard
-
-                        title="Total Organizations"
-
-                        value={statistics.total}
-
-                        icon={Building2}
-
-                        loading={isLoading}
-
-                        iconClassName="
+            iconClassName="
                             bg-blue-500/10
                             text-blue-700 dark:text-blue-400
                         "
+          />
 
-                    />
+          <OrganizationStatCard
+            title="Free Tier"
 
+            value={statistics.free}
 
-                    <OrganizationStatCard
+            icon={Layers3}
 
-                        title="Free Tier"
+            loading={isLoading}
 
-                        value={statistics.free}
-
-                        icon={Layers3}
-
-                        loading={isLoading}
-
-                        iconClassName="
+            iconClassName="
                             bg-green-500/10
                             text-green-700 dark:text-green-400
                         "
+          />
 
-                    />
+          <OrganizationStatCard
+            title="Other Tiers"
 
+            value={statistics.other}
 
-                    <OrganizationStatCard
+            icon={Gem}
 
-                        title="Other Tiers"
+            loading={isLoading}
 
-                        value={statistics.other}
-
-                        icon={Gem}
-
-                        loading={isLoading}
-
-                        iconClassName="
+            iconClassName="
                             bg-violet-500/10
                             text-violet-700 dark:text-violet-400
                         "
-
-                    />
-
-                </div>
-
-            )}
-
-
-            {/* TABLE TOOLBAR */}
-
-            <AppTableToolbar
-
-                search={search}
-
-                onSearchChange={(value) => {
-
-                    setSearch(value);
-
-                    setPage(1);
-
-                }}
-
-                searchPlaceholder="Search organizations..."
-
-                onRefresh={() => refetch()}
-
-                isRefreshing={isFetching}
-
-            />
-
-
-            {/* ORGANIZATIONS TABLE */}
-
-            <AppDataTable
-
-                data={visibleOrganizations}
-
-                columns={columns}
-
-                getRowId={(organization) => organization.id}
-
-                isLoading={isLoading}
-
-                isFetching={isFetching}
-
-                error={
-
-                    isError
-
-                        ? {
-
-                            title: "Unable to load organizations",
-
-                            message: getErrorMessage(error),
-
-                            retryable: true,
-
-                        }
-
-                        : null
-
-                }
-
-                onRetry={() => refetch()}
-
-                emptyTitle={
-
-                    search.trim()
-
-                        ? "No matching organizations"
-
-                        : "No organizations found"
-
-                }
-
-                emptyDescription={
-
-                    search.trim()
-
-                        ? "Try changing your search."
-
-                        : "Add or synchronize an Aiven account to import organizations."
-
-                }
-
-                emptyActions={
-
-                    search.trim() ? (
-
-                        <Button
-
-                            variant="outline"
-
-                            size="sm"
-
-                            onClick={() => {
-
-                                setSearch("");
-
-                                setPage(1);
-
-                            }}
-
-                        >
-
-                            Clear Search
-
-                        </Button>
-
-                    ) : undefined
-
-                }
-
-
-                /* ROW ACTIONS */
-
-                rowActions={(organization) => (
-
-                    <div className="flex items-center gap-1">
-
-                        {/* QUICK SYNC */}
-
-                        <Button
-
-                            variant="ghost"
-
-                            size="icon"
-
-                            className="size-8"
-
-                            disabled={busy || isError}
-
-                            title="Sync organization"
-
-                            aria-label="Sync organization"
-
-                            onClick={() =>
-                                handleSync(organization)
-                            }
-
-                        >
-
-                            <RefreshCw className={`
-                                size-4 text-muted-foreground
-                                ${syncingOrganizationId ===
-                                    organization.organizationId
-                                    ? "animate-spin text-primary"
-                                    : ""
-                                }
-                            `} />
-
-                        </Button>
-
-
-                        {/* MORE ACTIONS */}
-
-                        <DropdownMenu>
-
-                            <DropdownMenuTrigger asChild>
-
-                                <Button
-
-                                    variant="ghost"
-
-                                    size="icon"
-
-                                    className="size-8"
-
-                                    aria-label="Organization actions"
-
-                                >
-
-                                    <MoreHorizontal className="size-4" />
-
-                                </Button>
-
-                            </DropdownMenuTrigger>
-
-
-                            <DropdownMenuContent
-
-                                align="end"
-
-                                className="w-48"
-
-                            >
-
-                                <DropdownMenuItem asChild>
-
-                                    <Link
-
-                                        to={aivenPaths.organizationDetails(
-                                            organization.organizationId,
-                                        )}
-
-                                    >
-
-                                        <ExternalLink className="size-4" />
-
-                                        View Details
-
-                                    </Link>
-
-                                </DropdownMenuItem>
-
-
-                                <DropdownMenuItem
-
-                                    disabled={busy || isError}
-
-                                    onClick={() =>
-                                        handleSync(organization)
-                                    }
-
-                                >
-
-                                    <RefreshCw className="size-4" />
-
-                                    Sync Organization
-
-                                </DropdownMenuItem>
-
-
-                                <DropdownMenuItem
-
-                                    onClick={() =>
-                                        handleCopyId(
-                                            organization.organizationId,
-                                        )
-                                    }
-
-                                >
-
-                                    <Copy className="size-4" />
-
-                                    Copy Organization ID
-
-                                </DropdownMenuItem>
-
-
-                                <DropdownMenuSeparator />
-
-
-                                <DropdownMenuItem
-
-                                    disabled={busy || isError}
-
-                                    className="
-                                        text-destructive
-                                        focus:bg-destructive/10
-                                        focus:text-destructive
-                                    "
-
-                                    onClick={() => {
-
-                                        if (syncing.current) return;
-
-                                        setDeletingOrganization(
-                                            organization,
-                                        );
-
-                                    }}
-
-                                >
-
-                                    <Trash2 className="size-4" />
-
-                                    Delete Organization
-
-                                </DropdownMenuItem>
-
-                            </DropdownMenuContent>
-
-                        </DropdownMenu>
-
-                    </div>
-
-                )}
-
-            />
-
-
-            {/* PAGINATION */}
-
-            {filteredOrganizations.length > 0 && (
-
-                <AppTablePagination
-
-                    page={currentPage}
-
-                    pageSize={pageSize}
-
-                    totalItems={
-                        filteredOrganizations.length
-                    }
-
-                    onPageChange={setPage}
-
-                    onPageSizeChange={(size) => {
-
-                        setPageSize(size);
-
-                        setPage(1);
-
-                    }}
-
-                />
-
-            )}
-
-
-            {/* DELETE ORGANIZATION DIALOG */}
-
-            {deletingOrganization && (
-
-                <DeleteOrganizationDialog
-
-                    key={deletingOrganization.organizationId}
-
-                    open={true}
-
-                    organization={deletingOrganization}
-
-                    onClose={() =>
-                        setDeletingOrganization(null)
-                    }
-
-                />
-
-            )}
-
+          />
         </div>
+      )}
 
-    );
+      {/* TABLE TOOLBAR */}
 
+      <AppTableToolbar
+        search={search}
+
+        onSearchChange={(value) => {
+          setSearch(value);
+
+          setPage(1);
+        }}
+
+        searchPlaceholder="Search organizations..."
+
+        onRefresh={() => refetch()}
+
+        isRefreshing={isFetching}
+      />
+
+      {/* ORGANIZATIONS TABLE */}
+
+      <AppDataTable
+        data={visibleOrganizations}
+
+        columns={columns}
+
+        getRowId={(organization) => organization.id}
+
+        isLoading={isLoading}
+
+        isFetching={isFetching}
+
+        error={
+          isError
+            ? {
+                title: 'Unable to load organizations',
+
+                message: getErrorMessage(error),
+
+                retryable: true,
+              }
+            : null
+        }
+
+        onRetry={() => refetch()}
+
+        emptyTitle={
+          search.trim() ? 'No matching organizations' : 'No organizations found'
+        }
+
+        emptyDescription={
+          search.trim()
+            ? 'Try changing your search.'
+            : 'Add or synchronize an Aiven account to import organizations.'
+        }
+
+        emptyActions={
+          search.trim() ? (
+            <Button
+              variant="outline"
+
+              size="sm"
+
+              onClick={() => {
+                setSearch('');
+
+                setPage(1);
+              }}
+            >
+              Clear Search
+            </Button>
+          ) : undefined
+        }
+
+        /* ROW ACTIONS */
+
+        rowActions={(organization) => (
+          <div className="flex items-center gap-1">
+            {/* QUICK SYNC */}
+
+            <Button
+              variant="ghost"
+
+              size="icon"
+
+              className="size-8"
+
+              disabled={busy || isError}
+
+              title="Sync organization"
+
+              aria-label="Sync organization"
+
+              onClick={() => handleSync(organization)}
+            >
+              <RefreshCw
+                className={`text-muted-foreground size-4 ${
+                  syncingOrganizationId === organization.organizationId
+                    ? 'text-primary animate-spin'
+                    : ''
+                } `}
+              />
+            </Button>
+
+            {/* MORE ACTIONS */}
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+
+                  size="icon"
+
+                  className="size-8"
+
+                  aria-label="Organization actions"
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent
+                align="end"
+
+                className="w-48"
+              >
+                <DropdownMenuItem asChild>
+                  <Link
+                    to={aivenPaths.organizationDetails(
+                      organization.organizationId
+                    )}
+                  >
+                    <ExternalLink className="size-4" />
+                    View Details
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  disabled={busy || isError}
+
+                  onClick={() => handleSync(organization)}
+                >
+                  <RefreshCw className="size-4" />
+                  Sync Organization
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={() => handleCopyId(organization.organizationId)}
+                >
+                  <Copy className="size-4" />
+                  Copy Organization ID
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem
+                  disabled={busy || isError}
+
+                  className="text-destructive focus:bg-destructive/10
+                    focus:text-destructive"
+
+                  onClick={() => {
+                    if (syncing.current) return;
+
+                    setDeletingOrganization(organization);
+                  }}
+                >
+                  <Trash2 className="size-4" />
+                  Delete Organization
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+      />
+
+      {/* PAGINATION */}
+
+      {filteredOrganizations.length > 0 && (
+        <AppTablePagination
+          page={currentPage}
+
+          pageSize={pageSize}
+
+          totalItems={filteredOrganizations.length}
+
+          onPageChange={setPage}
+
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+
+            setPage(1);
+          }}
+        />
+      )}
+
+      {/* DELETE ORGANIZATION DIALOG */}
+
+      {deletingOrganization && (
+        <DeleteOrganizationDialog
+          key={deletingOrganization.organizationId}
+
+          open={true}
+
+          organization={deletingOrganization}
+
+          onClose={() => setDeletingOrganization(null)}
+        />
+      )}
+    </div>
+  );
 }

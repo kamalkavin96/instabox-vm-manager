@@ -4,8 +4,6 @@ import jakarta.validation.constraints.NotNull;
 
 public record TailscaleDeviceKeyRequest(
 
-    @NotNull
-    Boolean keyExpiryDisabled
-
-) {
-}
+        @NotNull
+        Boolean keyExpiryDisabled
+    ) {}

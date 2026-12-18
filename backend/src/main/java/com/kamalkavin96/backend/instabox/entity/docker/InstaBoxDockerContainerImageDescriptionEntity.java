@@ -8,27 +8,27 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import java.time.Instant;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @Entity
-@Table(name = "instabox_docker_container_image_descriptions", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_ib_dcid_machine_container", columnNames = { "machine_id", "container_id" })
-}, indexes = {
-        @Index(name = "idx_ib_dcid_machine_container", columnList = "machine_id, container_id"),
-        @Index(name = "idx_ib_dcid_digest", columnList = "digest")
-})
+@Table(
+    name = "instabox_docker_container_image_descriptions",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_ib_dcid_machine_container", columnNames = {"machine_id", "container_id"}) },
+    indexes = { @Index(name = "idx_ib_dcid_machine_container", columnList = "machine_id, container_id"), @Index(name = "idx_ib_dcid_digest", columnList = "digest") }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class InstaBoxDockerContainerImageDescriptionEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

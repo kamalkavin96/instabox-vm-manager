@@ -1,7 +1,9 @@
 package com.kamalkavin96.backend.cloudflare.config;
 
-import java.net.http.HttpClient;
-import java.nio.charset.StandardCharsets;
+import com.kamalkavin96.backend.cloudflare.exception.CloudflareApiException;
+import com.kamalkavin96.backend.cloudflare.properties.CloudflareApiProperties;
+
+import lombok.RequiredArgsConstructor;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,28 +12,23 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-import com.kamalkavin96.backend.cloudflare.exception.CloudflareApiException;
-import com.kamalkavin96.backend.cloudflare.properties.CloudflareApiProperties;
-
-import lombok.RequiredArgsConstructor;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 
 @Configuration
 @RequiredArgsConstructor
 public class CloudflareRestClientConfig {
-
     private final CloudflareApiProperties properties;
 
     @Bean("cloudflareRestClient")
     public RestClient cloudflareRestClient() {
-
-        HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(properties.getConnectTimeout())
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .build();
-
+        HttpClient httpClient =
+                HttpClient.newBuilder()
+                        .connectTimeout(properties.getConnectTimeout())
+                        .followRedirects(HttpClient.Redirect.NEVER)
+                        .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.getReadTimeout());
-
         return RestClient.builder()
                 .baseUrl(properties.getBaseUrl())
                 .requestFactory(requestFactory)
@@ -39,19 +36,9 @@ public class CloudflareRestClientConfig {
                 .defaultStatusHandler(
                         HttpStatusCode::isError,
                         (request, response) -> {
-
-                            String responseBody = new String(
-                                    response.getBody().readAllBytes(),
-                                    StandardCharsets.UTF_8
-                            );
-
-                            throw new CloudflareApiException(
-                                    response.getStatusCode().value(),
-                                    responseBody
-                            );
-                        }
-                )
-
+                            String responseBody = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
+                            throw new CloudflareApiException(response.getStatusCode().value(), responseBody);
+                        })
                 .build();
     }
 }

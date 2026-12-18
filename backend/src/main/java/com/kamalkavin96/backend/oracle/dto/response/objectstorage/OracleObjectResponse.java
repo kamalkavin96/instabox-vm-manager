@@ -5,18 +5,10 @@ import java.time.OffsetDateTime;
 public record OracleObjectResponse(
 
         String name,
-
         Long size,
-
         String etag,
-
         String storageTier,
-
         String archivalState,
-
         OffsetDateTime timeCreated,
-
         OffsetDateTime timeModified
-
-) {
-}
+    ) {}

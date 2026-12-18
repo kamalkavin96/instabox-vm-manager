@@ -1,189 +1,142 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
-import {
-    AlertTriangle,
-    Loader2,
-    Trash2,
-} from "lucide-react";
+import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import AppModal from "@/components/common/AppModal";
+import AppModal from '@/components/common/AppModal';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
-import {
-    useDeleteAwsDynamoDbTableMutation,
-} from "../api/awsDynamoDbApi";
+import { useDeleteAwsDynamoDbTableMutation } from '../api/awsDynamoDbApi';
 
-import type {
-    AwsDynamoDbTable,
-} from "../types/awsDynamoDb.types";
+import type { AwsDynamoDbTable } from '../types/awsDynamoDb.types';
 
-import { getApiError } from "../utils/dynamoDbUtils";
+import { getApiError } from '../utils/dynamoDbUtils';
 
 interface Props {
+  open: boolean;
 
-    open: boolean;
+  table: AwsDynamoDbTable;
 
-    table: AwsDynamoDbTable;
+  onClose: () => void;
 
-    onClose: () => void;
-
-    onSuccess?: () => void;
+  onSuccess?: () => void;
 }
 
 export default function DeleteDynamoDbTableModal({
-
-    open,
-    table,
-    onClose,
-    onSuccess,
-
+  open,
+  table,
+  onClose,
+  onSuccess,
 }: Props) {
+  const [confirmation, setConfirmation] = useState('');
 
-    const [confirmation, setConfirmation] = useState("");
+  const [deleteTable, { isLoading }] = useDeleteAwsDynamoDbTableMutation();
 
-    const [deleteTable, { isLoading }] =
-        useDeleteAwsDynamoDbTableMutation();
+  useEffect(() => {
+    setConfirmation('');
+  }, [open, table.tableName]);
 
-    useEffect(() => {
+  const allowed =
+    confirmation === table.tableName &&
+    !table.deletionProtectionEnabled &&
+    table.tableStatus === 'ACTIVE';
 
-        setConfirmation("");
+  const submit = async () => {
+    if (!allowed || isLoading) return;
 
-    }, [open, table.tableName]);
+    try {
+      await deleteTable({
+        accountId: table.accountId,
 
-    const allowed =
-        confirmation === table.tableName &&
-        !table.deletionProtectionEnabled &&
-        table.tableStatus === "ACTIVE";
+        region: table.region,
 
-    const submit = async () => {
+        tableName: table.tableName,
 
-        if (!allowed || isLoading) return;
+        confirmation,
+      }).unwrap();
 
-        try {
+      toast.success('Table deletion submitted');
 
-            await deleteTable({
+      onSuccess?.();
 
-                accountId: table.accountId,
+      onClose();
+    } catch (error) {
+      toast.error(getApiError(error));
+    }
+  };
 
-                region: table.region,
+  return (
+    <AppModal
+      open={open}
+      onClose={onClose}
+      busy={isLoading}
+      title="Delete DynamoDB Table"
+      description="This operation permanently deletes the AWS table."
+      icon={<Trash2 className="text-destructive size-5" />}
+      width={460}
+      height={400}
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" disabled={isLoading} onClick={onClose}>
+            Cancel
+          </Button>
 
-                tableName: table.tableName,
-
-                confirmation,
-
-            }).unwrap();
-
-            toast.success("Table deletion submitted");
-
-            onSuccess?.();
-
-            onClose();
-
-        } catch (error) {
-
-            toast.error(getApiError(error));
-        }
-    };
-
-    return (
-
-        <AppModal
-            open={open}
-            onClose={onClose}
-            busy={isLoading}
-            title="Delete DynamoDB Table"
-            description="This operation permanently deletes the AWS table."
-            icon={<Trash2 className="size-5 text-destructive" />}
-            width={460}
-            height={400}
-            footer={
-
-                <div className="flex flex-wrap justify-end gap-2">
-
-                    <Button
-                        variant="outline"
-                        disabled={isLoading}
-                        onClick={onClose}
-                    >
-                        Cancel
-                    </Button>
-
-                    <Button
-                        variant="destructive"
-                        disabled={!allowed || isLoading}
-                        onClick={submit}
-                        className="gap-2"
-                    >
-
-                        {isLoading && (
-                            <Loader2 className="size-4 animate-spin" />
-                        )}
-
-                        Delete Table
-
-                    </Button>
-
-                </div>
-            }
+          <Button
+            variant="destructive"
+            disabled={!allowed || isLoading}
+            onClick={submit}
+            className="gap-2"
+          >
+            {isLoading && <Loader2 className="size-4 animate-spin" />}
+            Delete Table
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <div
+          className="border-destructive/20 bg-destructive/5 flex items-start
+            gap-3 rounded-lg border p-3"
         >
+          <AlertTriangle className="text-destructive size-5 shrink-0" />
 
-            <div className="space-y-4">
+          <div className="min-w-0 space-y-1">
+            <p className="text-sm font-semibold break-all">{table.tableName}</p>
 
-                <div className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+            <p className="text-muted-foreground text-xs">
+              Region: {table.region}
+            </p>
 
-                    <AlertTriangle className="size-5 shrink-0 text-destructive" />
+            <p className="text-destructive text-xs">
+              All items and indexes in this table will be deleted.
+            </p>
+          </div>
+        </div>
 
-                    <div className="min-w-0 space-y-1">
+        {table.deletionProtectionEnabled && (
+          <p className="text-xs text-amber-600">
+            Disable deletion protection before deleting this table.
+          </p>
+        )}
 
-                        <p className="break-all text-sm font-semibold">
-                            {table.tableName}
-                        </p>
+        <div className="space-y-2">
+          <Label htmlFor="ddb-delete-confirmation">
+            Enter the exact table name to confirm
+          </Label>
 
-                        <p className="text-xs text-muted-foreground">
-                            Region: {table.region}
-                        </p>
-
-                        <p className="text-xs text-destructive">
-                            All items and indexes in this table will be deleted.
-                        </p>
-
-                    </div>
-
-                </div>
-
-                {table.deletionProtectionEnabled && (
-
-                    <p className="text-xs text-amber-600">
-                        Disable deletion protection before deleting this table.
-                    </p>
-
-                )}
-
-                <div className="space-y-2">
-
-                    <Label htmlFor="ddb-delete-confirmation">
-                        Enter the exact table name to confirm
-                    </Label>
-
-                    <Input
-                        id="ddb-delete-confirmation"
-                        value={confirmation}
-                        placeholder={table.tableName}
-                        disabled={isLoading}
-                        onChange={event =>
-                            setConfirmation(event.target.value)
-                        }
-                    />
-
-                </div>
-
-            </div>
-
-        </AppModal>
-    );
+          <Input
+            id="ddb-delete-confirmation"
+            value={confirmation}
+            placeholder={table.tableName}
+            disabled={isLoading}
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+        </div>
+      </div>
+    </AppModal>
+  );
 }

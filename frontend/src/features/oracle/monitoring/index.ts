@@ -1,3 +1,1 @@
-export { oracleMonitoringRoutes } from "./routes";
-
-
+export { oracleMonitoringRoutes } from './routes';

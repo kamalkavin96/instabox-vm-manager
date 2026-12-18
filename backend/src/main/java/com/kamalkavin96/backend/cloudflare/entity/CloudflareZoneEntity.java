@@ -1,56 +1,28 @@
 package com.kamalkavin96.backend.cloudflare.entity;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import jakarta.persistence.*;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+
 @Entity
 @Table(
-        name = "cloudflare_zones",
-
-        uniqueConstraints = {
-
-                @UniqueConstraint(
-                        name = "uk_cf_account_zone",
-                        columnNames = {
-                                "account_id",
-                                "zone_id"
-                        }
-                )
-        },
-
-        indexes = {
-
-                @Index(
-                        name = "idx_cf_zone_account",
-                        columnList = "account_id"
-                ),
-
-                @Index(
-                        name = "idx_cf_zone_status",
-                        columnList = "status"
-                ),
-
-                @Index(
-                        name = "idx_cf_zone_name",
-                        columnList = "name"
-                )
-        }
+    name = "cloudflare_zones",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_cf_account_zone", columnNames = {"account_id", "zone_id"}) },
+    indexes = { @Index(name = "idx_cf_zone_account", columnList = "account_id"), @Index(name = "idx_cf_zone_status", columnList = "status"), @Index(name = "idx_cf_zone_name", columnList = "name") }
 )
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class CloudflareZoneEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -80,24 +52,15 @@ public class CloudflareZoneEntity {
     private Long developmentMode;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "name_servers",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "name_servers", columnDefinition = "jsonb")
     private List<String> nameServers;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "original_name_servers",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "original_name_servers", columnDefinition = "jsonb")
     private List<String> originalNameServers;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "vanity_name_servers",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "vanity_name_servers", columnDefinition = "jsonb")
     private List<String> vanityNameServers;
 
     @Column(name = "original_registrar")
@@ -128,17 +91,11 @@ public class CloudflareZoneEntity {
     private String planLegacyId;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "zone_metadata",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "zone_metadata", columnDefinition = "jsonb")
     private Map<String, Object> zoneMetadata;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "zone_details",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "zone_details", columnDefinition = "jsonb")
     private Map<String, Object> zoneDetails;
 
     @Column(name = "zone_created_at")

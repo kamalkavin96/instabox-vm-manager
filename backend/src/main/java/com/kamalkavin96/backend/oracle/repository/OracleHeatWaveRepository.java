@@ -7,53 +7,29 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
-public interface OracleHeatWaveRepository
-        extends JpaRepository<OracleHeatWaveEntity, Long> {
+public interface OracleHeatWaveRepository extends JpaRepository<OracleHeatWaveEntity, Long> {
+    List<OracleHeatWaveEntity> findAllByOrderByDisplayNameAsc();
 
-    List<OracleHeatWaveEntity>
-    findAllByOrderByDisplayNameAsc();
+    List<OracleHeatWaveEntity> findByTenancyIdOrderByDisplayNameAsc(String tenancyId);
 
-    List<OracleHeatWaveEntity>
-    findByTenancyIdOrderByDisplayNameAsc(
-            String tenancyId
-    );
-
-    List<OracleHeatWaveEntity>
-    findByTenancyIdAndCompartmentIdOrderByDisplayNameAsc(
+    List<OracleHeatWaveEntity> findByTenancyIdAndCompartmentIdOrderByDisplayNameAsc(
             String tenancyId,
             String compartmentId
     );
 
-    List<OracleHeatWaveEntity>
-    findByTenancyIdAndRegionOrderByDisplayNameAsc(
-            String tenancyId,
-            String region
-    );
+    List<OracleHeatWaveEntity> findByTenancyIdAndRegionOrderByDisplayNameAsc(String tenancyId, String region);
 
-    List<OracleHeatWaveEntity>
-    findByTenancyIdAndCompartmentIdAndRegionOrderByDisplayNameAsc(
+    List<OracleHeatWaveEntity> findByTenancyIdAndCompartmentIdAndRegionOrderByDisplayNameAsc(
             String tenancyId,
             String compartmentId,
             String region
     );
 
-    Optional<OracleHeatWaveEntity>
-    findByTenancyIdAndDbSystemId(
-            String tenancyId,
-            String dbSystemId
-    );
+    Optional<OracleHeatWaveEntity> findByTenancyIdAndDbSystemId(String tenancyId, String dbSystemId);
 
-    boolean existsByTenancyIdAndDbSystemId(
-            String tenancyId,
-            String dbSystemId
-    );
+    boolean existsByTenancyIdAndDbSystemId(String tenancyId, String dbSystemId);
 
-    long deleteByTenancyId(
-            String tenancyId
-    );
+    long deleteByTenancyId(String tenancyId);
 
-    long deleteByTenancyIdAndDbSystemId(
-            String tenancyId,
-            String dbSystemId
-    );
+    long deleteByTenancyIdAndDbSystemId(String tenancyId, String dbSystemId);
 }

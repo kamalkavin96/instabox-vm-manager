@@ -9,32 +9,19 @@ import java.util.List;
 public record AtlasProjectResponse(
 
         String id,
-
         String name,
-
         String orgId,
-
         Long clusterCount,
-
         Instant created,
-
         Boolean withDefaultAlertsSettings,
-
         String regionUsageRestrictions,
-
         List<Tag> tags,
-
         List<AtlasLinkResponse> links
-
-) {
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Tag(
-
-            String key,
-
-            String value
-
     ) {
-    }
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record Tag(
+
+                String key,
+                String value
+            ) {}
 }

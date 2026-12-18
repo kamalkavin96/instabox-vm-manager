@@ -1,115 +1,103 @@
 import type {
-    AtlasResourceStatus,
-    AtlasSyncStatus,
-} from "../../common/types/atlas.enums";
+  AtlasResourceStatus,
+  AtlasSyncStatus,
+} from '../../common/types/atlas.enums';
 
 import type {
-    AtlasUUID,
-    AtlasTimestamp,
-    AtlasJsonObject,
-    AtlasResourceEntity,
-    AtlasPageParams,
-    AtlasPageResponse,
-} from "../../common/types/atlas.common.types";
-
+  AtlasUUID,
+  AtlasTimestamp,
+  AtlasJsonObject,
+  AtlasResourceEntity,
+  AtlasPageParams,
+  AtlasPageResponse,
+} from '../../common/types/atlas.common.types';
 
 // ==================================================
 // PROJECT RESPONSE
 // ==================================================
 
-export interface AtlasProjectResponse
-    extends AtlasResourceEntity {
+export interface AtlasProjectResponse extends AtlasResourceEntity {
+  accountId: AtlasUUID;
 
-    accountId: AtlasUUID;
+  organizationId: AtlasUUID;
 
-    organizationId: AtlasUUID;
+  projectId: string;
 
-    projectId: string;
+  projectName: string;
 
-    projectName: string;
+  description: string | null;
 
-    description: string | null;
+  atlasCreatedAt: AtlasTimestamp | null;
 
-    atlasCreatedAt: AtlasTimestamp | null;
-
-    metadata: AtlasJsonObject | null;
+  metadata: AtlasJsonObject | null;
 }
-
 
 // ==================================================
 // PROJECT LIST PARAMETERS
 // ==================================================
 
-export interface AtlasProjectListParams
-    extends AtlasPageParams {
+export interface AtlasProjectListParams extends AtlasPageParams {
+  accountId?: AtlasUUID;
 
-    accountId?: AtlasUUID;
+  organizationId?: AtlasUUID;
 
-    organizationId?: AtlasUUID;
+  resourceStatus?: AtlasResourceStatus;
 
-    resourceStatus?: AtlasResourceStatus;
-
-    syncStatus?: AtlasSyncStatus;
+  syncStatus?: AtlasSyncStatus;
 }
-
 
 // ==================================================
 // PROJECT SCOPE
 // ==================================================
 
 export interface AtlasProjectScope {
+  accountId?: AtlasUUID;
 
-    accountId?: AtlasUUID;
-
-    organizationId?: AtlasUUID;
+  organizationId?: AtlasUUID;
 }
-
 
 // ==================================================
 // PROJECT PAGE RESPONSE
 // ==================================================
 
-export type AtlasProjectPageResponse =
-    AtlasPageResponse<AtlasProjectResponse>;
-
+export type AtlasProjectPageResponse = AtlasPageResponse<AtlasProjectResponse>;
 
 // ==================================================
 // PROJECT SUMMARY
 // ==================================================
 
 export interface AtlasProjectSummaryResponse {
+  accountId: AtlasUUID | null;
 
-    accountId: AtlasUUID | null;
+  organizationId: AtlasUUID | null;
 
-    organizationId: AtlasUUID | null;
+  projectId: AtlasUUID | null;
 
-    projectId: AtlasUUID | null;
+  totalProjects: number;
 
-    totalProjects: number;
+  activeProjects: number;
 
-    activeProjects: number;
+  unavailableProjects: number;
 
-    unavailableProjects: number;
+  unknownProjects: number;
 
-    unknownProjects: number;
+  syncedProjects: number;
 
-    syncedProjects: number;
+  syncingProjects: number;
 
-    syncingProjects: number;
+  partiallySyncedProjects: number;
 
-    partiallySyncedProjects: number;
+  failedProjects: number;
 
-    failedProjects: number;
+  totalClusters: number;
 
-    totalClusters: number;
+  freeClusters: number;
 
-    freeClusters: number;
+  flexClusters: number;
 
-    flexClusters: number;
+  dedicatedClusters: number;
 
-    dedicatedClusters: number;
+  unknownClusters: number;
 
-    unknownClusters: number;
-
-    totalConnections: number;
+  totalConnections: number;
 }

@@ -10,17 +10,11 @@ import java.io.OutputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ShellChannel implements Closeable {
-
     private final Session session;
     private final Session.Shell shell;
+    private final AtomicBoolean closed = new AtomicBoolean(false);
 
-    private final AtomicBoolean closed =
-            new AtomicBoolean(false);
-
-    public ShellChannel(
-            Session session,
-            Session.Shell shell) {
-
+    public ShellChannel(Session session, Session.Shell shell) {
         this.session = session;
         this.shell = shell;
     }
@@ -39,11 +33,9 @@ public final class ShellChannel implements Closeable {
 
     @Override
     public void close() {
-
         if (!closed.compareAndSet(false, true)) {
             return;
         }
-
         SshResourceUtils.closeQuietly(shell);
         SshResourceUtils.closeQuietly(session);
     }

@@ -8,10 +8,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class IssueTokenRequestDto {
-
     private String name;
     private Long ttlSeconds = null;
     private Boolean noExpiry = true;
     private Boolean background = false;
-
 }

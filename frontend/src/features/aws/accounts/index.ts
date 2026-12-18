@@ -1,11 +1,9 @@
-export * from "./routes";
+export * from './routes';
 
-export * from "./api/awsAccountApi";
+export * from './api/awsAccountApi';
 
-export * from "./types/awsAccount.types";
+export * from './types/awsAccount.types';
 
-export { default as AwsAccountCard }
-    from "./components/AwsAccountCard";
+export { default as AwsAccountCard } from './components/AwsAccountCard';
 
-export { default as SyncAwsAccountsButton }
-    from "./components/SyncAwsAccountsButton";
+export { default as SyncAwsAccountsButton } from './components/SyncAwsAccountsButton';

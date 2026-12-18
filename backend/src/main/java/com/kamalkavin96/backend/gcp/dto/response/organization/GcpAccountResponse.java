@@ -15,6 +15,4 @@ public record GcpAccountResponse(
         OffsetDateTime syncedAt,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
-
-) {
-}
+    ) {}

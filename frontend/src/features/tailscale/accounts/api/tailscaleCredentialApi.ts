@@ -1,66 +1,46 @@
 import type {
-    TailscaleAccount,
-    TailscaleAccountRequest,
-    TailscaleVerificationResponse,
-} from "../types/tailscaleAccount.types";
+  TailscaleAccount,
+  TailscaleAccountRequest,
+  TailscaleVerificationResponse,
+} from '../types/tailscaleAccount.types';
 
-const BASE_URL =
-    `${import.meta.env.VITE_API_BASE_URL}/tailscale/accounts`;
+const BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/tailscale/accounts`;
 
 async function request<T>(
-    path: string,
-    method: string,
-    body: TailscaleAccountRequest
+  path: string,
+  method: string,
+  body: TailscaleAccountRequest
 ): Promise<T> {
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method,
 
-    const response = await fetch(`${BASE_URL}${path}`, {
+    credentials: 'include',
 
-        method,
+    cache: 'no-store',
 
-        credentials: "include",
+    headers: {
+      'Content-Type': 'application/json',
+    },
 
-        cache: "no-store",
+    body: JSON.stringify(body),
+  });
 
-        headers: {
-            "Content-Type": "application/json",
-        },
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
 
-        body: JSON.stringify(body),
-    });
+    throw new Error(error?.message ?? 'Tailscale account request failed');
+  }
 
-    if (!response.ok) {
-
-        const error = await response.json()
-            .catch(() => null);
-
-        throw new Error(
-            error?.message ??
-            "Tailscale account request failed"
-        );
-    }
-
-    return response.json();
+  return response.json();
 }
 
 export const tailscaleCredentialApi = {
+  create: (body: TailscaleAccountRequest) =>
+    request<TailscaleAccount>('', 'POST', body),
 
-    create: (body: TailscaleAccountRequest) =>
-        request<TailscaleAccount>("", "POST", body),
+  update: (accountId: number, body: TailscaleAccountRequest) =>
+    request<TailscaleAccount>(`/${accountId}`, 'PUT', body),
 
-    update: (
-        accountId: number,
-        body: TailscaleAccountRequest
-    ) =>
-        request<TailscaleAccount>(
-            `/${accountId}`,
-            "PUT",
-            body
-        ),
-
-    verify: (body: TailscaleAccountRequest) =>
-        request<TailscaleVerificationResponse>(
-            "/verify",
-            "POST",
-            body
-        ),
+  verify: (body: TailscaleAccountRequest) =>
+    request<TailscaleVerificationResponse>('/verify', 'POST', body),
 };

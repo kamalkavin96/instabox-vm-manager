@@ -10,6 +10,4 @@ public record CloudflareMeshCreateRequest(
         String name,
 
         Boolean ha
-
-) {
-}
+    ) {}

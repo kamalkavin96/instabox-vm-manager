@@ -12,13 +12,13 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SshReconnectScheduler {
-
     private final SshConnectionService connectionService;
 
-    @Scheduled(fixedDelayString = "${ssh.retry.scan-interval-ms:5000}",
-            initialDelayString = "${ssh.retry.scan-interval-ms:5000}")
+    @Scheduled(
+        fixedDelayString = "${ssh.retry.scan-interval-ms:5000}",
+        initialDelayString = "${ssh.retry.scan-interval-ms:5000}"
+    )
     public void reconcile() {
-
         try {
             connectionService.reconcile();
         } catch (Exception exception) {

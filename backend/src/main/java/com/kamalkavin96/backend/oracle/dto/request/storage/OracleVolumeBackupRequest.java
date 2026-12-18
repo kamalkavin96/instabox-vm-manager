@@ -11,6 +11,4 @@ public record OracleVolumeBackupRequest(
         @NotBlank
         @Pattern(regexp = "FULL|INCREMENTAL")
         String backupType
-
-) {
-}
+    ) {}

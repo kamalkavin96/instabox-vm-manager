@@ -1,30 +1,25 @@
 package com.kamalkavin96.backend.tailscale.entity;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
+import jakarta.persistence.*;
+
+import lombok.Getter;
+import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
 
 @Getter
 @Setter
 @Entity
 @Table(
     name = "tailscale_dns_configs",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_tailscale_dns_account",
-            columnNames = "account_id"
-        )
-    }
+    uniqueConstraints = {@UniqueConstraint(name = "uk_tailscale_dns_account", columnNames = "account_id")}
 )
 public class TailscaleDnsEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -39,31 +34,19 @@ public class TailscaleDnsEntity {
     private Boolean magicDnsEnabled;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-        name = "global_nameservers",
-        columnDefinition = "jsonb"
-    )
+    @Column(name = "global_nameservers", columnDefinition = "jsonb")
     private List<String> nameservers;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-        name = "search_domains",
-        columnDefinition = "jsonb"
-    )
+    @Column(name = "search_domains", columnDefinition = "jsonb")
     private List<String> searchPaths;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-        name = "split_dns",
-        columnDefinition = "jsonb"
-    )
+    @Column(name = "split_dns", columnDefinition = "jsonb")
     private Map<String, List<String>> splitDns;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-        name = "dns_preferences",
-        columnDefinition = "jsonb"
-    )
+    @Column(name = "dns_preferences", columnDefinition = "jsonb")
     private Map<String, Object> preferences;
 
     @Column(name = "created_at", nullable = false)

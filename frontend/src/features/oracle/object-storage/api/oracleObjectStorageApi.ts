@@ -1,477 +1,330 @@
-import { baseApi } from "@/store/api/baseApi";
+import { baseApi } from '@/store/api/baseApi';
 
 import type {
+  OracleBucket,
+  OracleObjectList,
+  ObjectListArgs,
+  BucketCreateRequest,
+  BucketUpdateRequest,
+  BucketSyncResponse,
+} from '../types/objectStorage.types';
 
-    OracleBucket,
-
-    OracleObjectList,
-
-    ObjectListArgs,
-
-    BucketCreateRequest,
-
-    BucketUpdateRequest,
-
-    BucketSyncResponse,
-
-} from "../types/objectStorage.types";
-
-const BASE_URL = "/oracle/object-storage";
+const BASE_URL = '/oracle/object-storage';
 
 const tenancyPath = (tenancyId: string) =>
-
-    `${BASE_URL}/tenancy/${encodeURIComponent(tenancyId)}`;
+  `${BASE_URL}/tenancy/${encodeURIComponent(tenancyId)}`;
 
 export const oracleObjectStorageApi = baseApi
 
-    .enhanceEndpoints({
+  .enhanceEndpoints({
+    addTagTypes: ['OracleBucket', 'OracleObject'],
+  })
 
-        addTagTypes: [
+  .injectEndpoints({
+    endpoints: (builder) => ({
+      getOracleBuckets: builder.query<OracleBucket[], void>({
+        query: () => BASE_URL,
 
-            "OracleBucket",
+        providesTags: ['OracleBucket'],
+      }),
 
-            "OracleObject",
+      getOracleBucketsByTenancy: builder.query<OracleBucket[], string>({
+        query: tenancyPath,
 
-        ],
+        providesTags: ['OracleBucket'],
+      }),
 
-    })
+      getOracleBucket: builder.query<OracleBucket, number>({
+        query: (id) => `${BASE_URL}/${id}`,
 
-    .injectEndpoints({
+        providesTags: (_result, _error, id) => [{ type: 'OracleBucket', id }],
+      }),
 
-        endpoints: builder => ({
+      getOracleNamespace: builder.query<
+        { namespace: string },
+        { tenancyId: string; region: string }
+      >({
+        query: ({ tenancyId, region }) => ({
+          url: `${tenancyPath(tenancyId)}/namespace`,
 
-            getOracleBuckets: builder.query<
-                OracleBucket[],
-                void
-            >({
+          params: { region },
+        }),
+      }),
 
-                query: () => BASE_URL,
+      syncAllOracleBuckets: builder.mutation<BucketSyncResponse, void>({
+        query: () => ({
+          url: `${BASE_URL}/sync-all`,
 
-                providesTags: ["OracleBucket"],
+          method: 'POST',
 
-            }),
-
-            getOracleBucketsByTenancy: builder.query<
-                OracleBucket[],
-                string
-            >({
-
-                query: tenancyPath,
-
-                providesTags: ["OracleBucket"],
-
-            }),
-
-            getOracleBucket: builder.query<
-                OracleBucket,
-                number
-            >({
-
-                query: id => `${BASE_URL}/${id}`,
-
-                providesTags: (_result, _error, id) => [
-
-                    { type: "OracleBucket", id },
-
-                ],
-
-            }),
-
-            getOracleNamespace: builder.query<
-                { namespace: string },
-                { tenancyId: string; region: string }
-            >({
-
-                query: ({ tenancyId, region }) => ({
-
-                    url: `${tenancyPath(tenancyId)}/namespace`,
-
-                    params: { region },
-
-                }),
-
-            }),
-
-            syncAllOracleBuckets: builder.mutation<
-                BucketSyncResponse,
-                void
-            >({
-
-                query: () => ({
-
-                    url: `${BASE_URL}/sync-all`,
-
-                    method: "POST",
-
-                    timeout: 600_000,
-
-                }),
-
-                invalidatesTags: ["OracleBucket"],
-
-            }),
-
-            syncOracleTenancyBuckets: builder.mutation<
-                BucketSyncResponse,
-                string
-            >({
-
-                query: tenancyId => ({
-
-                    url: `${tenancyPath(tenancyId)}/sync-all`,
-
-                    method: "POST",
-
-                    timeout: 300_000,
-
-                }),
-
-                invalidatesTags: ["OracleBucket"],
-
-            }),
-
-            syncOracleBucket: builder.mutation<
-                OracleBucket,
-                number
-            >({
-
-                query: id => ({
-
-                    url: `${BASE_URL}/${id}/sync`,
-
-                    method: "POST",
-
-                }),
-
-                invalidatesTags: ["OracleBucket"],
-
-            }),
-
-            createOracleBucket: builder.mutation<
-                OracleBucket,
-                {
-
-                    tenancyId: string;
-
-                    body: BucketCreateRequest;
-
-                }
-            >({
-
-                query: ({ tenancyId, body }) => ({
-
-                    url: tenancyPath(tenancyId),
-
-                    method: "POST",
-
-                    body,
-
-                }),
-
-                invalidatesTags: ["OracleBucket"],
-
-            }),
-
-            updateOracleBucket: builder.mutation<
-                OracleBucket,
-                {
-
-                    id: number;
-
-                    body: BucketUpdateRequest;
-
-                }
-            >({
-
-                query: ({ id, body }) => ({
-
-                    url: `${BASE_URL}/${id}`,
-
-                    method: "PUT",
-
-                    body,
-
-                }),
-
-                invalidatesTags: ["OracleBucket"],
-
-            }),
-
-            deleteOracleBucket: builder.mutation<
-                void,
-                number
-            >({
-
-                query: id => ({
-
-                    url: `${BASE_URL}/${id}`,
-
-                    method: "DELETE",
-
-                }),
-
-                invalidatesTags: [
-
-                    "OracleBucket",
-
-                    "OracleObject",
-
-                ],
-
-            }),
-
-            getOracleObjects: builder.query<
-                OracleObjectList,
-                ObjectListArgs
-            >({
-
-                query: ({ id, ...params }) => ({
-
-                    url: `${BASE_URL}/${id}/objects`,
-
-                    params,
-
-                }),
-
-                providesTags: (_result, _error, { id }) => [
-
-                    { type: "OracleObject", id },
-
-                ],
-
-            }),
-
-            uploadOracleObject: builder.mutation<
-                void,
-                {
-
-                    id: number;
-
-                    objectName: string;
-
-                    file: File;
-
-                    overwrite?: boolean;
-
-                }
-            >({
-
-                query: ({
-
-                    id,
-
-                    objectName,
-
-                    file,
-
-                    overwrite = false,
-
-                }) => {
-
-                    const body = new FormData();
-
-                    body.append("file", file);
-
-                    return {
-
-                        url: `${BASE_URL}/${id}/objects/upload`,
-
-                        method: "POST",
-
-                        params: {
-
-                            objectName,
-
-                            overwrite,
-
-                        },
-
-                        body,
-
-                        timeout: 600_000,
-
-                    };
-                },
-
-                invalidatesTags: (_result, _error, { id }) => [
-
-                    { type: "OracleObject", id },
-
-                ],
-
-            }),
-
-            createOracleFolder: builder.mutation<
-                void,
-                { id: number; folderName: string }
-            >({
-
-                query: ({ id, folderName }) => ({
-
-                    url: `${BASE_URL}/${id}/folders`,
-
-                    method: "POST",
-
-                    params: { folderName },
-
-                }),
-
-                invalidatesTags: (_result, _error, { id }) => [
-
-                    { type: "OracleObject", id },
-
-                ],
-
-            }),
-
-            renameOracleObject: builder.mutation<
-                void,
-                {
-
-                    id: number;
-
-                    oldName: string;
-
-                    newName: string;
-
-                }
-            >({
-
-                query: ({ id, ...params }) => ({
-
-                    url: `${BASE_URL}/${id}/objects/rename`,
-
-                    method: "POST",
-
-                    params,
-
-                }),
-
-                invalidatesTags: (_result, _error, { id }) => [
-
-                    { type: "OracleObject", id },
-
-                ],
-
-            }),
-
-            deleteOracleObject: builder.mutation<
-                void,
-                {
-
-                    id: number;
-
-                    objectName: string;
-
-                    versionId?: string;
-
-                }
-            >({
-
-                query: ({ id, ...params }) => ({
-
-                    url: `${BASE_URL}/${id}/objects`,
-
-                    method: "DELETE",
-
-                    params,
-
-                }),
-
-                invalidatesTags: (_result, _error, { id }) => [
-
-                    { type: "OracleObject", id },
-
-                ],
-
-            }),
-
-            getOracleObjectMetadata: builder.query<
-                Record<string, unknown>,
-                { id: number; objectName: string }
-            >({
-
-                query: ({ id, objectName }) => ({
-
-                    url: `${BASE_URL}/${id}/objects/metadata`,
-
-                    params: { objectName },
-
-                }),
-
-            }),
-
-            restoreOracleObject: builder.mutation<
-                void,
-                {
-
-                    id: number;
-
-                    objectName: string;
-
-                    hours?: number;
-
-                }
-            >({
-
-                query: ({ id, ...params }) => ({
-
-                    url: `${BASE_URL}/${id}/objects/restore`,
-
-                    method: "POST",
-
-                    params,
-
-                }),
-
-                invalidatesTags: (_result, _error, { id }) => [
-
-                    { type: "OracleObject", id },
-
-                ],
-
-            }),
-
+          timeout: 600_000,
         }),
 
-        overrideExisting: false,
+        invalidatesTags: ['OracleBucket'],
+      }),
 
-    });
+      syncOracleTenancyBuckets: builder.mutation<BucketSyncResponse, string>({
+        query: (tenancyId) => ({
+          url: `${tenancyPath(tenancyId)}/sync-all`,
+
+          method: 'POST',
+
+          timeout: 300_000,
+        }),
+
+        invalidatesTags: ['OracleBucket'],
+      }),
+
+      syncOracleBucket: builder.mutation<OracleBucket, number>({
+        query: (id) => ({
+          url: `${BASE_URL}/${id}/sync`,
+
+          method: 'POST',
+        }),
+
+        invalidatesTags: ['OracleBucket'],
+      }),
+
+      createOracleBucket: builder.mutation<
+        OracleBucket,
+        {
+          tenancyId: string;
+
+          body: BucketCreateRequest;
+        }
+      >({
+        query: ({ tenancyId, body }) => ({
+          url: tenancyPath(tenancyId),
+
+          method: 'POST',
+
+          body,
+        }),
+
+        invalidatesTags: ['OracleBucket'],
+      }),
+
+      updateOracleBucket: builder.mutation<
+        OracleBucket,
+        {
+          id: number;
+
+          body: BucketUpdateRequest;
+        }
+      >({
+        query: ({ id, body }) => ({
+          url: `${BASE_URL}/${id}`,
+
+          method: 'PUT',
+
+          body,
+        }),
+
+        invalidatesTags: ['OracleBucket'],
+      }),
+
+      deleteOracleBucket: builder.mutation<void, number>({
+        query: (id) => ({
+          url: `${BASE_URL}/${id}`,
+
+          method: 'DELETE',
+        }),
+
+        invalidatesTags: ['OracleBucket', 'OracleObject'],
+      }),
+
+      getOracleObjects: builder.query<OracleObjectList, ObjectListArgs>({
+        query: ({ id, ...params }) => ({
+          url: `${BASE_URL}/${id}/objects`,
+
+          params,
+        }),
+
+        providesTags: (_result, _error, { id }) => [
+          { type: 'OracleObject', id },
+        ],
+      }),
+
+      uploadOracleObject: builder.mutation<
+        void,
+        {
+          id: number;
+
+          objectName: string;
+
+          file: File;
+
+          overwrite?: boolean;
+        }
+      >({
+        query: ({
+          id,
+
+          objectName,
+
+          file,
+
+          overwrite = false,
+        }) => {
+          const body = new FormData();
+
+          body.append('file', file);
+
+          return {
+            url: `${BASE_URL}/${id}/objects/upload`,
+
+            method: 'POST',
+
+            params: {
+              objectName,
+
+              overwrite,
+            },
+
+            body,
+
+            timeout: 600_000,
+          };
+        },
+
+        invalidatesTags: (_result, _error, { id }) => [
+          { type: 'OracleObject', id },
+        ],
+      }),
+
+      createOracleFolder: builder.mutation<
+        void,
+        { id: number; folderName: string }
+      >({
+        query: ({ id, folderName }) => ({
+          url: `${BASE_URL}/${id}/folders`,
+
+          method: 'POST',
+
+          params: { folderName },
+        }),
+
+        invalidatesTags: (_result, _error, { id }) => [
+          { type: 'OracleObject', id },
+        ],
+      }),
+
+      renameOracleObject: builder.mutation<
+        void,
+        {
+          id: number;
+
+          oldName: string;
+
+          newName: string;
+        }
+      >({
+        query: ({ id, ...params }) => ({
+          url: `${BASE_URL}/${id}/objects/rename`,
+
+          method: 'POST',
+
+          params,
+        }),
+
+        invalidatesTags: (_result, _error, { id }) => [
+          { type: 'OracleObject', id },
+        ],
+      }),
+
+      deleteOracleObject: builder.mutation<
+        void,
+        {
+          id: number;
+
+          objectName: string;
+
+          versionId?: string;
+        }
+      >({
+        query: ({ id, ...params }) => ({
+          url: `${BASE_URL}/${id}/objects`,
+
+          method: 'DELETE',
+
+          params,
+        }),
+
+        invalidatesTags: (_result, _error, { id }) => [
+          { type: 'OracleObject', id },
+        ],
+      }),
+
+      getOracleObjectMetadata: builder.query<
+        Record<string, unknown>,
+        { id: number; objectName: string }
+      >({
+        query: ({ id, objectName }) => ({
+          url: `${BASE_URL}/${id}/objects/metadata`,
+
+          params: { objectName },
+        }),
+      }),
+
+      restoreOracleObject: builder.mutation<
+        void,
+        {
+          id: number;
+
+          objectName: string;
+
+          hours?: number;
+        }
+      >({
+        query: ({ id, ...params }) => ({
+          url: `${BASE_URL}/${id}/objects/restore`,
+
+          method: 'POST',
+
+          params,
+        }),
+
+        invalidatesTags: (_result, _error, { id }) => [
+          { type: 'OracleObject', id },
+        ],
+      }),
+    }),
+
+    overrideExisting: false,
+  });
 
 export const {
+  useGetOracleBucketsQuery,
 
-    useGetOracleBucketsQuery,
+  useGetOracleBucketsByTenancyQuery,
 
-    useGetOracleBucketsByTenancyQuery,
+  useGetOracleBucketQuery,
 
-    useGetOracleBucketQuery,
+  useGetOracleNamespaceQuery,
 
-    useGetOracleNamespaceQuery,
+  useSyncAllOracleBucketsMutation,
 
-    useSyncAllOracleBucketsMutation,
+  useSyncOracleTenancyBucketsMutation,
 
-    useSyncOracleTenancyBucketsMutation,
+  useSyncOracleBucketMutation,
 
-    useSyncOracleBucketMutation,
+  useCreateOracleBucketMutation,
 
-    useCreateOracleBucketMutation,
+  useUpdateOracleBucketMutation,
 
-    useUpdateOracleBucketMutation,
+  useDeleteOracleBucketMutation,
 
-    useDeleteOracleBucketMutation,
+  useGetOracleObjectsQuery,
 
-    useGetOracleObjectsQuery,
+  useUploadOracleObjectMutation,
 
-    useUploadOracleObjectMutation,
+  useCreateOracleFolderMutation,
 
-    useCreateOracleFolderMutation,
+  useRenameOracleObjectMutation,
 
-    useRenameOracleObjectMutation,
+  useDeleteOracleObjectMutation,
 
-    useDeleteOracleObjectMutation,
+  useGetOracleObjectMetadataQuery,
 
-    useGetOracleObjectMetadataQuery,
-
-    useRestoreOracleObjectMutation,
-
+  useRestoreOracleObjectMutation,
 } = oracleObjectStorageApi;

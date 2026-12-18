@@ -1,145 +1,113 @@
-import {
-    getExtension,
-} from "./fileManager.utils";
+import { getExtension } from './fileManager.utils';
 
 const LANGUAGE_MAP: Record<string, string> = {
+  java: 'java',
 
-    java: "java",
+  kt: 'kotlin',
 
-    kt: "kotlin",
+  kts: 'kotlin',
 
-    kts: "kotlin",
+  py: 'python',
 
-    py: "python",
+  js: 'javascript',
 
-    js: "javascript",
+  jsx: 'javascript',
 
-    jsx: "javascript",
+  ts: 'typescript',
 
-    ts: "typescript",
+  tsx: 'typescript',
 
-    tsx: "typescript",
+  json: 'json',
 
-    json: "json",
+  yaml: 'yaml',
 
-    yaml: "yaml",
+  yml: 'yaml',
 
-    yml: "yaml",
+  xml: 'xml',
 
-    xml: "xml",
+  html: 'html',
 
-    html: "html",
+  htm: 'html',
 
-    htm: "html",
+  css: 'css',
 
-    css: "css",
+  scss: 'scss',
 
-    scss: "scss",
+  sql: 'sql',
 
-    sql: "sql",
+  sh: 'shell',
 
-    sh: "shell",
+  bash: 'shell',
 
-    bash: "shell",
+  md: 'markdown',
 
-    md: "markdown",
+  ini: 'ini',
 
-    ini: "ini",
+  conf: 'ini',
 
-    conf: "ini",
+  properties: 'ini',
 
-    properties: "ini",
+  go: 'go',
 
-    go: "go",
+  rs: 'rust',
 
-    rs: "rust",
+  c: 'c',
 
-    c: "c",
+  cpp: 'cpp',
 
-    cpp: "cpp",
+  h: 'cpp',
 
-    h: "cpp",
+  hpp: 'cpp',
 
-    hpp: "cpp",
+  cs: 'csharp',
 
-    cs: "csharp",
+  php: 'php',
 
-    php: "php",
+  rb: 'ruby',
 
-    rb: "ruby",
+  toml: 'ini',
 
-    toml: "ini",
+  svg: 'xml',
 
-    svg: "xml",
+  txt: 'plaintext',
 
-    txt: "plaintext",
-
-    log: "plaintext",
+  log: 'plaintext',
 };
 
-export function getEditorLanguage(
-    fileName: string
-): string {
+export function getEditorLanguage(fileName: string): string {
+  if (fileName.toLowerCase() === 'dockerfile') {
+    return 'dockerfile';
+  }
 
-    if (fileName.toLowerCase() === "dockerfile") {
-
-        return "dockerfile";
-    }
-
-    return LANGUAGE_MAP[getExtension(fileName)]
-        || "plaintext";
+  return LANGUAGE_MAP[getExtension(fileName)] || 'plaintext';
 }
 
-export function getTextByteSize(
-    content: string
-): number {
-
-    return new TextEncoder()
-        .encode(content)
-        .length;
+export function getTextByteSize(content: string): number {
+  return new TextEncoder().encode(content).length;
 }
 
-export function getLineCount(
-    content: string
-): number {
-
-    return content.split(/\r\n|\r|\n/).length;
+export function getLineCount(content: string): number {
+  return content.split(/\r\n|\r|\n/).length;
 }
 
-export function getLineEnding(
-    content: string
-): "CRLF" | "LF" {
-
-    return content.includes("\r\n")
-        ? "CRLF"
-        : "LF";
+export function getLineEnding(content: string): 'CRLF' | 'LF' {
+  return content.includes('\r\n') ? 'CRLF' : 'LF';
 }
 
 export function convertLineEnding(
+  content: string,
 
-    content: string,
-
-    ending: "CRLF" | "LF"
-
+  ending: 'CRLF' | 'LF'
 ): string {
+  const normalized = content.replace(/\r\n|\r/g, '\n');
 
-    const normalized =
-        content.replace(/\r\n|\r/g, "\n");
-
-    return ending === "CRLF"
-
-        ? normalized.replace(/\n/g, "\r\n")
-
-        : normalized;
+  return ending === 'CRLF' ? normalized.replace(/\n/g, '\r\n') : normalized;
 }
 
 export function hasUnsavedChanges(
+  original: string,
 
-    original: string,
-
-    current: string
-
+  current: string
 ): boolean {
-
-    return original !== current;
+  return original !== current;
 }

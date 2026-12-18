@@ -13,14 +13,10 @@ public record AivenProjectResponse(
         String billingGroupId,
         String parentId,
         Integer basePort,
-
         Object tags,
         Object techEmails,
         Object endOfLifeExtension,
-
         Instant syncedAt,
         Instant createdAt,
         Instant updatedAt
-
-) {
-}
+    ) {}

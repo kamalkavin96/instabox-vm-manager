@@ -1,11 +1,5 @@
 package com.kamalkavin96.backend.aiven.dto.client.response;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalTime;
-import java.util.List;
-import java.util.Map;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -15,12 +9,17 @@ import lombok.NoArgsConstructor;
 
 import tools.jackson.databind.JsonNode;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AivenServiceListResponse {
-
     private List<ServiceDetails> services;
 
     @Data
@@ -28,7 +27,6 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ServiceDetails {
-
         @JsonProperty("service_name")
         private String serviceName;
 
@@ -39,7 +37,6 @@ public class AivenServiceListResponse {
         private String serviceTypeDescription;
 
         private String state;
-
         private String plan;
 
         @JsonProperty("plan_price_usd")
@@ -91,12 +88,13 @@ public class AivenServiceListResponse {
         private List<String> techEmails;
 
         private Map<String, String> tags;
-
         private Map<String, Boolean> features;
-
         private JsonNode metadata;
 
-        @JsonProperty(value = "user_config", access = JsonProperty.Access.WRITE_ONLY)
+        @JsonProperty(
+            value = "user_config",
+            access = JsonProperty.Access.WRITE_ONLY
+        )
         @lombok.ToString.Exclude
         private JsonNode userConfig;
 
@@ -104,9 +102,7 @@ public class AivenServiceListResponse {
         private ServerGroup serverGroup;
 
         private Maintenance maintenance;
-
         private List<Backup> backups;
-
         private List<Component> components;
 
         @JsonProperty("node_states")
@@ -119,20 +115,15 @@ public class AivenServiceListResponse {
         private JsonNode serviceNotifications;
 
         // Common service users - without passwords or keys
-
         private List<ServiceUser> users;
-
         // PostgreSQL and MySQL
-
         private List<String> databases;
 
         // PostgreSQL
-
         @JsonProperty("connection_pools")
         private JsonNode connectionPools;
 
         // Kafka
-
         private List<KafkaAcl> acl;
 
         @JsonProperty("kafka_acl")
@@ -143,15 +134,24 @@ public class AivenServiceListResponse {
 
         private List<KafkaTopic> topics;
 
-        @JsonProperty(value = "service_uri", access = JsonProperty.Access.WRITE_ONLY)
+        @JsonProperty(
+            value = "service_uri",
+            access = JsonProperty.Access.WRITE_ONLY
+        )
         @lombok.ToString.Exclude
         private String serviceUri;
 
-        @JsonProperty(value = "service_uri_params", access = JsonProperty.Access.WRITE_ONLY)
+        @JsonProperty(
+            value = "service_uri_params",
+            access = JsonProperty.Access.WRITE_ONLY
+        )
         @lombok.ToString.Exclude
         private JsonNode serviceUriParams;
 
-        @JsonProperty(value = "connection_info", access = JsonProperty.Access.WRITE_ONLY)
+        @JsonProperty(
+            value = "connection_info",
+            access = JsonProperty.Access.WRITE_ONLY
+        )
         @lombok.ToString.Exclude
         private JsonNode connectionInfo;
     }
@@ -161,7 +161,6 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Backup {
-
         @JsonProperty("backup_name")
         private String backupName;
 
@@ -182,17 +181,11 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Component {
-
         private String component;
-
         private String host;
-
         private Integer port;
-
         private String route;
-
         private String usage;
-
         private Boolean ssl;
 
         @JsonProperty("privatelink_connection_id")
@@ -210,11 +203,8 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class NodeState {
-
         private String name;
-
         private String state;
-
         private String role;
 
         @JsonProperty("availability_zone")
@@ -229,9 +219,7 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ServerGroup {
-
         private Boolean enabled;
-
         private String type;
     }
 
@@ -240,13 +228,9 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Maintenance {
-
         private String dow;
-
         private Boolean enabled;
-
         private LocalTime time;
-
         private List<MaintenanceUpdate> updates;
     }
 
@@ -255,11 +239,8 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class MaintenanceUpdate {
-
         private Instant deadline;
-
         private String description;
-
         private String impact;
 
         @JsonProperty("documentation_link")
@@ -280,11 +261,8 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ServiceUser {
-
         private String username;
-
         private String type;
-
         private String authentication;
 
         @JsonProperty("password_updated_time")
@@ -299,15 +277,24 @@ public class AivenServiceListResponse {
         @JsonProperty("access_control")
         private JsonNode accessControl;
 
-        @JsonProperty(value = "password", access = JsonProperty.Access.WRITE_ONLY)
+        @JsonProperty(
+            value = "password",
+            access = JsonProperty.Access.WRITE_ONLY
+        )
         @lombok.ToString.Exclude
         private String password;
 
-        @JsonProperty(value = "access_key", access = JsonProperty.Access.WRITE_ONLY)
+        @JsonProperty(
+            value = "access_key",
+            access = JsonProperty.Access.WRITE_ONLY
+        )
         @lombok.ToString.Exclude
         private String accessKey;
 
-        @JsonProperty(value = "access_cert", access = JsonProperty.Access.WRITE_ONLY)
+        @JsonProperty(
+            value = "access_cert",
+            access = JsonProperty.Access.WRITE_ONLY
+        )
         @lombok.ToString.Exclude
         private String accessCert;
     }
@@ -317,13 +304,9 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class KafkaAcl {
-
         private String id;
-
         private String permission;
-
         private String topic;
-
         private String username;
     }
 
@@ -332,7 +315,6 @@ public class AivenServiceListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class KafkaTopic {
-
         @JsonProperty("topic_name")
         private String topicName;
 
@@ -343,7 +325,6 @@ public class AivenServiceListResponse {
         private Integer minInsyncReplicas;
 
         private Integer partitions;
-
         private Integer replication;
 
         @JsonProperty("retention_bytes")

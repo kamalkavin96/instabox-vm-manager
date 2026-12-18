@@ -1,34 +1,24 @@
 package com.kamalkavin96.backend.aws.entity.account;
 
-import java.time.OffsetDateTime;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.kamalkavin96.backend.aws.enums.AwsAuthenticationType;
 
 import jakarta.persistence.*;
+
 import lombok.Getter;
 import lombok.Setter;
+
+import java.time.OffsetDateTime;
 
 @Getter
 @Setter
 @Entity
 @Table(
     name = "aws_accounts",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_aws_account_number",
-            columnNames = "account_number"
-        )
-    },
-    indexes = {
-        @Index(
-            name = "idx_aws_account_region",
-            columnList = "default_region"
-        )
-    }
+    uniqueConstraints = {@UniqueConstraint(name = "uk_aws_account_number", columnNames = "account_number")},
+    indexes = {@Index(name = "idx_aws_account_region", columnList = "default_region")}
 )
 public class AwsAccountEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -76,11 +66,8 @@ public class AwsAccountEntity {
     private boolean credentialsVerified;
 
     private OffsetDateTime verifiedAt;
-
     private OffsetDateTime syncedAt;
-
     private OffsetDateTime createdAt;
-
     private OffsetDateTime updatedAt;
 
     @Version

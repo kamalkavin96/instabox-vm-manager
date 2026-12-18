@@ -1,516 +1,370 @@
-import {
-    useCallback,
-    useMemo,
-} from "react";
+import { useCallback, useMemo } from 'react';
+
+import { useDispatch, useSelector } from 'react-redux';
+
+import { toast } from 'sonner';
+
+import { fileTransferQueue } from '../services/fileTransferQueue';
+
+import { fileManagerApi } from '../services/fileManagerApi';
 
 import {
-    useDispatch,
-    useSelector,
-} from "react-redux";
+  addFileTransfer,
+  updateFileTransfer,
+  removeFileTransfer,
+  setFileTransferPanelOpen,
+} from '../store/fileManagerSlice';
 
-import { toast } from "sonner";
+import type { FileManagerState } from '../store/fileManagerSlice';
 
-import {
-    fileTransferQueue,
-} from "../services/fileTransferQueue";
+import type { FileEntry, FileTransferTask } from '../types/fileManager.types';
 
-import {
-    fileManagerApi,
-} from "../services/fileManagerApi";
+import { FILE_TRANSFER_CONFIG } from '../constants/fileManager.constants';
 
-import {
-
-    addFileTransfer,
-
-    updateFileTransfer,
-
-    removeFileTransfer,
-
-    setFileTransferPanelOpen,
-
-} from "../store/fileManagerSlice";
-
-import type {
-    FileManagerState,
-} from "../store/fileManagerSlice";
-
-import type {
-
-    FileEntry,
-
-    FileTransferTask,
-
-} from "../types/fileManager.types";
-
-import {
-    FILE_TRANSFER_CONFIG,
-} from "../constants/fileManager.constants";
-
-import {
-    validateFileName,
-} from "../utils/fileManager.utils";
+import { validateFileName } from '../utils/fileManager.utils';
 
 interface FileTransferRootState {
-
-    fileManager: FileManagerState;
+  fileManager: FileManagerState;
 }
 
 export function useFileTransfers() {
+  const dispatch = useDispatch();
 
-    const dispatch = useDispatch();
+  const transfers = useSelector(
+    (state: FileTransferRootState) => state.fileManager.transfers
+  );
 
-    const transfers = useSelector(
-        (state: FileTransferRootState) =>
-            state.fileManager.transfers
-    );
+  const panelOpen = useSelector(
+    (state: FileTransferRootState) => state.fileManager.transferPanelOpen
+  );
 
-    const panelOpen = useSelector(
-        (state: FileTransferRootState) =>
-            state.fileManager.transferPanelOpen
-    );
+  const updateTransfer = useCallback(
+    (
+      id: string,
 
-    const updateTransfer = useCallback((
-
-        id: string,
-
-        changes: Partial<FileTransferTask>
-
+      changes: Partial<FileTransferTask>
     ) => {
+      dispatch(
+        updateFileTransfer({
+          id,
+          changes,
+        })
+      );
+    },
+    [dispatch]
+  );
 
-        dispatch(
-            updateFileTransfer({
-                id,
-                changes,
-            })
-        );
+  const refreshDirectory = useCallback(
+    (machineId: string) => {
+      dispatch(
+        fileManagerApi.util.invalidateTags([
+          {
+            type: 'FileManager',
 
-    }, [dispatch]);
+            id: `MACHINE:${machineId}`,
+          },
+        ])
+      );
+    },
+    [dispatch]
+  );
 
-    const refreshDirectory = useCallback((
-        machineId: string
-    ) => {
+  // ========================================================
+  // ENQUEUE TRANSFER
+  // ========================================================
 
-        dispatch(
-            fileManagerApi.util.invalidateTags([
-                {
+  const enqueue = useCallback(
+    (
+      task: FileTransferTask,
 
-                    type: "FileManager",
-
-                    id: `MACHINE:${machineId}`,
-                },
-            ])
-        );
-
-    }, [dispatch]);
-
-    // ========================================================
-    // ENQUEUE TRANSFER
-    // ========================================================
-
-    const enqueue = useCallback((
-
-        task: FileTransferTask,
-
-        file?: File
-
+      file?: File
     ): boolean => {
+      dispatch(addFileTransfer(task));
 
-        dispatch(
-            addFileTransfer(task)
+      try {
+        fileTransferQueue.enqueue({
+          task,
+
+          file,
+
+          onUpdate: updateTransfer,
+
+          onDirectoryChanged: refreshDirectory,
+        });
+
+        return true;
+      } catch (exception) {
+        dispatch(removeFileTransfer(task.id));
+
+        toast.error(
+          exception instanceof Error
+            ? exception.message
+            : 'Unable to queue transfer'
         );
 
-        try {
+        return false;
+      }
+    },
+    [dispatch, updateTransfer, refreshDirectory]
+  );
 
-            fileTransferQueue.enqueue({
+  // ========================================================
+  // UPLOAD FILES
+  // ========================================================
 
-                task,
+  const uploadFiles = useCallback(
+    (
+      machineId: string,
 
-                file,
+      path: string,
 
-                onUpdate: updateTransfer,
-
-                onDirectoryChanged:
-                    refreshDirectory,
-            });
-
-            return true;
-
-        } catch (exception) {
-
-            dispatch(
-                removeFileTransfer(task.id)
-            );
-
-            toast.error(
-
-                exception instanceof Error
-                    ? exception.message
-                    : "Unable to queue transfer"
-            );
-
-            return false;
-        }
-
-    }, [
-        dispatch,
-        updateTransfer,
-        refreshDirectory,
-    ]);
-
-    // ========================================================
-    // UPLOAD FILES
-    // ========================================================
-
-    const uploadFiles = useCallback((
-
-        machineId: string,
-
-        path: string,
-
-        files: File[]
-
+      files: File[]
     ): number => {
+      let accepted = 0;
 
-        let accepted = 0;
+      for (const file of files) {
+        const validationError = validateFileName(file.name);
 
-        for (const file of files) {
+        if (validationError) {
+          toast.error(`${file.name}: ${validationError}`);
 
-            const validationError =
-                validateFileName(file.name);
-
-            if (validationError) {
-
-                toast.error(
-                    `${file.name}: ${validationError}`
-                );
-
-                continue;
-            }
-
-            if (
-
-                file.size >
-                FILE_TRANSFER_CONFIG.MAX_UPLOAD_BYTES
-
-            ) {
-
-                toast.error(
-                    `${file.name} exceeds the upload limit`
-                );
-
-                continue;
-            }
-
-            const task: FileTransferTask = {
-
-                id: crypto.randomUUID(),
-
-                machineId,
-
-                name: file.name,
-
-                path,
-
-                size: file.size,
-
-                transferredBytes: 0,
-
-                progress: 0,
-
-                direction: "upload",
-
-                status: "queued",
-
-                createdAt:
-                    new Date().toISOString(),
-            };
-
-            if (enqueue(task, file)) {
-
-                accepted++;
-            }
+          continue;
         }
 
-        if (accepted > 0) {
+        if (file.size > FILE_TRANSFER_CONFIG.MAX_UPLOAD_BYTES) {
+          toast.error(`${file.name} exceeds the upload limit`);
 
-            dispatch(
-                setFileTransferPanelOpen(true)
-            );
-
-            toast.success(
-                `${accepted} file(s) queued for upload`
-            );
+          continue;
         }
 
-        return accepted;
+        const task: FileTransferTask = {
+          id: crypto.randomUUID(),
 
-    }, [
-        dispatch,
-        enqueue,
-    ]);
+          machineId,
 
-    // ========================================================
-    // DOWNLOAD FILES
-    // ========================================================
+          name: file.name,
 
-    const downloadFiles = useCallback((
+          path,
 
-        machineId: string,
+          size: file.size,
 
-        entries: FileEntry[]
+          transferredBytes: 0,
 
-    ) => {
+          progress: 0,
 
-        let accepted = 0;
+          direction: 'upload',
 
-        for (const entry of entries) {
+          status: 'queued',
 
-            if (entry.type !== "FILE") {
-
-                toast.warning(
-                    `${entry.name} is not a regular file`
-                );
-
-                continue;
-            }
-
-            const task: FileTransferTask = {
-
-                id: crypto.randomUUID(),
-
-                machineId,
-
-                name: entry.name,
-
-                path: entry.path,
-
-                size: entry.size,
-
-                transferredBytes: 0,
-
-                progress: 0,
-
-                direction: "download",
-
-                status: "queued",
-
-                createdAt:
-                    new Date().toISOString(),
-            };
-
-            if (enqueue(task)) {
-
-                accepted++;
-            }
-        }
-
-        if (accepted > 0) {
-
-            dispatch(
-                setFileTransferPanelOpen(true)
-            );
-        }
-
-        return accepted;
-
-    }, [
-        dispatch,
-        enqueue,
-    ]);
-
-    // ========================================================
-    // TRANSFER ACTIONS
-    // ========================================================
-
-    const cancel = useCallback((id: string) => {
-
-        fileTransferQueue.cancel(id);
-
-    }, []);
-
-    const retry = useCallback((id: string) => {
-
-        if (!fileTransferQueue.retry(id)) {
-
-            toast.error(
-                "Unable to retry transfer"
-            );
-        }
-
-    }, []);
-
-    const remove = useCallback((id: string) => {
-
-        if (fileTransferQueue.remove(id)) {
-
-            dispatch(
-                removeFileTransfer(id)
-            );
-        }
-
-    }, [dispatch]);
-
-    const cancelAll = useCallback(() => {
-
-        fileTransferQueue.cancelAll();
-
-    }, []);
-
-    const clearFinished = useCallback(() => {
-
-        transfers
-            .filter((transfer) =>
-
-                transfer.status === "completed" ||
-
-                transfer.status === "failed" ||
-
-                transfer.status === "cancelled"
-
-            )
-            .forEach((transfer) => {
-
-                if (
-                    fileTransferQueue.remove(
-                        transfer.id
-                    )
-                ) {
-
-                    dispatch(
-                        removeFileTransfer(
-                            transfer.id
-                        )
-                    );
-                }
-            });
-
-    }, [
-        transfers,
-        dispatch,
-    ]);
-
-    const setPanelOpen = useCallback((
-        open: boolean
-    ) => {
-
-        dispatch(
-            setFileTransferPanelOpen(open)
-        );
-
-    }, [dispatch]);
-
-    // ========================================================
-    // TRANSFER STATISTICS
-    // ========================================================
-
-    const statistics = useMemo(() => {
-
-        const active = transfers.filter(
-            (transfer) =>
-
-                transfer.status === "uploading" ||
-
-                transfer.status === "processing" ||
-
-                transfer.status === "downloading"
-        );
-
-        const queued = transfers.filter(
-            (transfer) =>
-                transfer.status === "queued"
-        );
-
-        const completed = transfers.filter(
-            (transfer) =>
-                transfer.status === "completed"
-        );
-
-        const failed = transfers.filter(
-            (transfer) =>
-                transfer.status === "failed"
-        );
-
-        const cancelled = transfers.filter(
-            (transfer) =>
-                transfer.status === "cancelled"
-        );
-
-        const totalBytes = transfers.reduce(
-            (total, transfer) =>
-                total + transfer.size,
-            0
-        );
-
-        const transferredBytes = transfers.reduce(
-            (total, transfer) =>
-                total + transfer.transferredBytes,
-            0
-        );
-
-        const speed = active.reduce(
-            (total, transfer) =>
-                total + (transfer.speed ?? 0),
-            0
-        );
-
-        return {
-
-            total: transfers.length,
-
-            active: active.length,
-
-            queued: queued.length,
-
-            completed: completed.length,
-
-            failed: failed.length,
-
-            cancelled: cancelled.length,
-
-            totalBytes,
-
-            transferredBytes,
-
-            speed,
-
-            progress:
-                totalBytes > 0
-
-                    ? Math.min(
-                        100,
-                        Math.round(
-                            transferredBytes /
-                            totalBytes * 100
-                        )
-                    )
-
-                    : 0,
+          createdAt: new Date().toISOString(),
         };
 
-    }, [transfers]);
+        if (enqueue(task, file)) {
+          accepted++;
+        }
+      }
+
+      if (accepted > 0) {
+        dispatch(setFileTransferPanelOpen(true));
+
+        toast.success(`${accepted} file(s) queued for upload`);
+      }
+
+      return accepted;
+    },
+    [dispatch, enqueue]
+  );
+
+  // ========================================================
+  // DOWNLOAD FILES
+  // ========================================================
+
+  const downloadFiles = useCallback(
+    (
+      machineId: string,
+
+      entries: FileEntry[]
+    ) => {
+      let accepted = 0;
+
+      for (const entry of entries) {
+        if (entry.type !== 'FILE') {
+          toast.warning(`${entry.name} is not a regular file`);
+
+          continue;
+        }
+
+        const task: FileTransferTask = {
+          id: crypto.randomUUID(),
+
+          machineId,
+
+          name: entry.name,
+
+          path: entry.path,
+
+          size: entry.size,
+
+          transferredBytes: 0,
+
+          progress: 0,
+
+          direction: 'download',
+
+          status: 'queued',
+
+          createdAt: new Date().toISOString(),
+        };
+
+        if (enqueue(task)) {
+          accepted++;
+        }
+      }
+
+      if (accepted > 0) {
+        dispatch(setFileTransferPanelOpen(true));
+      }
+
+      return accepted;
+    },
+    [dispatch, enqueue]
+  );
+
+  // ========================================================
+  // TRANSFER ACTIONS
+  // ========================================================
+
+  const cancel = useCallback((id: string) => {
+    fileTransferQueue.cancel(id);
+  }, []);
+
+  const retry = useCallback((id: string) => {
+    if (!fileTransferQueue.retry(id)) {
+      toast.error('Unable to retry transfer');
+    }
+  }, []);
+
+  const remove = useCallback(
+    (id: string) => {
+      if (fileTransferQueue.remove(id)) {
+        dispatch(removeFileTransfer(id));
+      }
+    },
+    [dispatch]
+  );
+
+  const cancelAll = useCallback(() => {
+    fileTransferQueue.cancelAll();
+  }, []);
+
+  const clearFinished = useCallback(() => {
+    transfers
+      .filter(
+        (transfer) =>
+          transfer.status === 'completed' ||
+          transfer.status === 'failed' ||
+          transfer.status === 'cancelled'
+      )
+      .forEach((transfer) => {
+        if (fileTransferQueue.remove(transfer.id)) {
+          dispatch(removeFileTransfer(transfer.id));
+        }
+      });
+  }, [transfers, dispatch]);
+
+  const setPanelOpen = useCallback(
+    (open: boolean) => {
+      dispatch(setFileTransferPanelOpen(open));
+    },
+    [dispatch]
+  );
+
+  // ========================================================
+  // TRANSFER STATISTICS
+  // ========================================================
+
+  const statistics = useMemo(() => {
+    const active = transfers.filter(
+      (transfer) =>
+        transfer.status === 'uploading' ||
+        transfer.status === 'processing' ||
+        transfer.status === 'downloading'
+    );
+
+    const queued = transfers.filter((transfer) => transfer.status === 'queued');
+
+    const completed = transfers.filter(
+      (transfer) => transfer.status === 'completed'
+    );
+
+    const failed = transfers.filter((transfer) => transfer.status === 'failed');
+
+    const cancelled = transfers.filter(
+      (transfer) => transfer.status === 'cancelled'
+    );
+
+    const totalBytes = transfers.reduce(
+      (total, transfer) => total + transfer.size,
+      0
+    );
+
+    const transferredBytes = transfers.reduce(
+      (total, transfer) => total + transfer.transferredBytes,
+      0
+    );
+
+    const speed = active.reduce(
+      (total, transfer) => total + (transfer.speed ?? 0),
+      0
+    );
 
     return {
+      total: transfers.length,
 
-        transfers,
+      active: active.length,
 
-        panelOpen,
+      queued: queued.length,
 
-        statistics,
+      completed: completed.length,
 
-        uploadFiles,
+      failed: failed.length,
 
-        downloadFiles,
+      cancelled: cancelled.length,
 
-        cancel,
+      totalBytes,
 
-        retry,
+      transferredBytes,
 
-        remove,
+      speed,
 
-        cancelAll,
-
-        clearFinished,
-
-        setPanelOpen,
+      progress:
+        totalBytes > 0
+          ? Math.min(100, Math.round((transferredBytes / totalBytes) * 100))
+          : 0,
     };
+  }, [transfers]);
+
+  return {
+    transfers,
+
+    panelOpen,
+
+    statistics,
+
+    uploadFiles,
+
+    downloadFiles,
+
+    cancel,
+
+    retry,
+
+    remove,
+
+    cancelAll,
+
+    clearFinished,
+
+    setPanelOpen,
+  };
 }

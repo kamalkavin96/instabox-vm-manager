@@ -8,31 +8,14 @@ import java.util.List;
 public record AtlasPaginatedResponse<T>(
 
         List<T> results,
-
         Long totalCount,
-
         List<AtlasLinkResponse> links
+    ) {
+        public boolean hasNextLink() {
+            return links != null && links.stream().anyMatch(link -> link != null && "next".equalsIgnoreCase(link.rel()));
+        }
 
-) {
-
-    public boolean hasNextLink() {
-
-        return links != null
-
-                && links.stream()
-
-                        .anyMatch(link ->
-
-                        link != null
-
-                                && "next".equalsIgnoreCase(
-                                        link.rel()));
-    }
-
-    public boolean hasTotalCount() {
-
-        return totalCount != null
-
-                && totalCount >= 0;
-    }
+        public boolean hasTotalCount() {
+            return totalCount != null && totalCount >= 0;
+        }
 }

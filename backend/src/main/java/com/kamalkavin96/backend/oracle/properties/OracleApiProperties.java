@@ -13,10 +13,6 @@ import java.time.Duration;
 @Component
 @ConfigurationProperties(prefix = "oracle.api")
 public class OracleApiProperties {
-
-    private Duration connectTimeout =
-            Duration.ofSeconds(10);
-
-    private Duration readTimeout =
-            Duration.ofSeconds(60);
+    private Duration connectTimeout = Duration.ofSeconds(10);
+    private Duration readTimeout = Duration.ofSeconds(60);
 }

@@ -1,132 +1,89 @@
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-} from "@/components/ui/dialog";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 
-import { DnsRecordForm } from "./DnsRecordForm";
+import { DnsRecordForm } from './DnsRecordForm';
 
-import {
-    useCreateCloudflareDnsRecordMutation,
-} from "../api/cloudflareDnsRecordApi";
+import { useCreateCloudflareDnsRecordMutation } from '../api/cloudflareDnsRecordApi';
 
-import {
-    getErrorMessage,
-} from "../utils/dns-record.utils";
+import { getErrorMessage } from '../utils/dns-record.utils';
 
 import type {
-    DnsZoneIdentifier,
-    DnsRecordRequest,
-} from "../types/dns-record.types";
+  DnsZoneIdentifier,
+  DnsRecordRequest,
+} from '../types/dns-record.types';
 
-interface CreateDnsRecordModalProps
-    extends DnsZoneIdentifier {
+interface CreateDnsRecordModalProps extends DnsZoneIdentifier {
+  zoneName: string;
 
-    zoneName: string;
+  open: boolean;
 
-    open: boolean;
-
-    onOpenChange: (open: boolean) => void;
+  onOpenChange: (open: boolean) => void;
 }
 
 export function CreateDnsRecordModal({
+  accountId,
 
-    accountId,
+  zoneId,
 
-    zoneId,
+  zoneName,
 
-    zoneName,
+  open,
 
-    open,
-
-    onOpenChange,
-
+  onOpenChange,
 }: CreateDnsRecordModalProps) {
+  const [createRecord, { isLoading }] = useCreateCloudflareDnsRecordMutation();
 
-    const [
-        createRecord,
-        { isLoading },
-    ] = useCreateCloudflareDnsRecordMutation();
+  const handleCreate = async (body: DnsRecordRequest) => {
+    try {
+      await createRecord({
+        accountId,
 
-    const handleCreate = async (
-        body: DnsRecordRequest
-    ) => {
+        zoneId,
 
-        try {
+        body,
+      }).unwrap();
 
-            await createRecord({
+      toast.success('DNS record created successfully');
 
-                accountId,
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to create DNS record'));
+    }
+  };
 
-                zoneId,
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) onOpenChange(value);
+      }}
+    >
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Add DNS Record</DialogTitle>
 
-                body,
+          <DialogDescription>
+            Create a DNS record for {zoneName}.
+          </DialogDescription>
+        </DialogHeader>
 
-            }).unwrap();
-
-            toast.success("DNS record created successfully");
-
-            onOpenChange(false);
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "Unable to create DNS record"
-                )
-            );
-        }
-    };
-
-    return (
-
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-
-                if (!isLoading) onOpenChange(value);
-
-            }}
-        >
-
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
-
-                <DialogHeader>
-
-                    <DialogTitle>
-
-                        Add DNS Record
-
-                    </DialogTitle>
-
-                    <DialogDescription>
-
-                        Create a DNS record for {zoneName}.
-
-                    </DialogDescription>
-
-                </DialogHeader>
-
-                {open && (
-
-                    <DnsRecordForm
-                        key={`${accountId}:${zoneId}`}
-                        zoneName={zoneName}
-                        loading={isLoading}
-                        onSubmit={handleCreate}
-                        onCancel={() => onOpenChange(false)}
-                    />
-
-                )}
-
-            </DialogContent>
-
-        </Dialog>
-
-    );
+        {open && (
+          <DnsRecordForm
+            key={`${accountId}:${zoneId}`}
+            zoneName={zoneName}
+            loading={isLoading}
+            onSubmit={handleCreate}
+            onCancel={() => onOpenChange(false)}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 }

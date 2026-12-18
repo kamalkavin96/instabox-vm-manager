@@ -7,18 +7,10 @@ import jakarta.validation.constraints.Size;
 public record HuggingFaceRenameBucketRequest(
 
         @NotBlank(message = "New bucket name is required")
-
-        @Size(
-                max = 96,
-                message = "Bucket name is too long"
-        )
-
+        @Size(max = 96, message = "Bucket name is too long")
         @Pattern(
-                regexp = "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
-                message = "Invalid bucket name"
+            regexp = "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+            message = "Invalid bucket name"
         )
-
         String newBucketName
-
-) {
-}
+    ) {}

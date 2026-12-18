@@ -13,20 +13,15 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SshConfigurationMapper {
-
     private final SshConfigurationValidator validator;
 
     public SshConnectionConfig toConfig(SshConnectionDto dto) {
-
         validator.validate(dto);
-
         log.debug(
                 "Mapping SSH configuration: vmId={}, authType={}, hostKeyMode={}",
                 dto.getVmId(),
                 dto.getAuthType(),
-                dto.getHostKeyVerification()
-        );
-
+                dto.getHostKeyVerification());
         return new SshConnectionConfig(
                 dto.getVmId(),
                 dto.getVmName(),
@@ -39,84 +34,52 @@ public class SshConfigurationMapper {
                 timeout(dto),
                 retry(dto),
                 shell(dto),
-                metadata(dto)
-        );
+                metadata(dto));
     }
 
-    private SshAuthenticationConfig authentication(
-            SshConnectionDto dto) {
-
+    private SshAuthenticationConfig authentication(SshConnectionDto dto) {
         return new SshAuthenticationConfig(
                 dto.getAuthType(),
                 dto.getPassword(),
                 dto.getPrivateKeyPath(),
                 dto.getPrivateKeyContent(),
-                dto.getPassphrase()
-        );
+                dto.getPassphrase());
     }
 
-    private SshHostKeyConfig hostKey(
-            SshConnectionDto dto) {
-
+    private SshHostKeyConfig hostKey(SshConnectionDto dto) {
         return switch (dto.getHostKeyVerification()) {
-
-            case KNOWN_HOSTS -> new SshHostKeyConfig(
-                    dto.getHostKeyVerification(),
-                    dto.getKnownHostsPath(),
-                    null
-            );
-
-            case FINGERPRINT -> new SshHostKeyConfig(
-                    dto.getHostKeyVerification(),
-                    null,
-                    dto.getHostKeyFingerprint()
-            );
-
-            case INSECURE -> new SshHostKeyConfig(
-                    dto.getHostKeyVerification(),
-                    null,
-                    null
-            );
+            case KNOWN_HOSTS -> new SshHostKeyConfig(dto.getHostKeyVerification(), dto.getKnownHostsPath(), null);
+            case FINGERPRINT -> new SshHostKeyConfig(dto.getHostKeyVerification(), null, dto.getHostKeyFingerprint());
+            case INSECURE -> new SshHostKeyConfig(dto.getHostKeyVerification(), null, null);
         };
     }
 
-    private SshTimeoutConfig timeout(
-            SshConnectionDto dto) {
-
+    private SshTimeoutConfig timeout(SshConnectionDto dto) {
         return new SshTimeoutConfig(
                 dto.getConnectTimeoutMs(),
                 dto.getSocketTimeoutMs(),
                 dto.getCommandTimeoutMs(),
-                dto.getKeepAliveIntervalSeconds()
-        );
+                dto.getKeepAliveIntervalSeconds());
     }
 
-    private SshRetryConfig retry(
-            SshConnectionDto dto) {
-
+    private SshRetryConfig retry(SshConnectionDto dto) {
         return new SshRetryConfig(
                 dto.isAutoReconnect(),
                 dto.getMaxRetryAttempts(),
                 dto.getInitialRetryDelayMs(),
-                dto.getMaxRetryDelayMs()
-        );
+                dto.getMaxRetryDelayMs());
     }
 
-    private SshShellConfig shell(
-            SshConnectionDto dto) {
-
+    private SshShellConfig shell(SshConnectionDto dto) {
         return new SshShellConfig(
                 dto.isPersistentShell(),
                 dto.getTerminalType(),
                 dto.getTerminalColumns(),
                 dto.getTerminalRows(),
-                dto.getMaxOutputBytes()
-        );
+                dto.getMaxOutputBytes());
     }
 
-    private SshMachineMetadata metadata(
-            SshConnectionDto dto) {
-
+    private SshMachineMetadata metadata(SshConnectionDto dto) {
         return new SshMachineMetadata(
                 dto.getDescription(),
                 dto.getProvider(),
@@ -127,7 +90,6 @@ public class SshConfigurationMapper {
                 dto.getPrivateIp(),
                 dto.getPublicIp(),
                 dto.getTags(),
-                dto.getMetadata()
-        );
+                dto.getMetadata());
     }
 }

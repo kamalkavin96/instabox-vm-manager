@@ -27,34 +27,13 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "atlas_projects",
-
-        uniqueConstraints = {
-
-                @UniqueConstraint(name = "uk_atlas_project_account_project", columnNames = {
-                        "account_id",
-                        "project_id"
-                })
-        },
-
-        indexes = {
-
-                @Index(name = "idx_atlas_project_account_id", columnList = "account_id"),
-
-                @Index(name = "idx_atlas_project_org_id", columnList = "organization_id"),
-
-                @Index(name = "idx_atlas_project_external_id", columnList = "project_id"),
-
-                @Index(name = "idx_atlas_project_name", columnList = "project_name"),
-
-                @Index(name = "idx_atlas_project_resource_status", columnList = "resource_status"),
-
-                @Index(name = "idx_atlas_project_sync_status", columnList = "sync_status")
-        })
+@Table(
+    name = "atlas_projects",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_atlas_project_account_project", columnNames = {"account_id", "project_id"}) },
+    indexes = { @Index(name = "idx_atlas_project_account_id", columnList = "account_id"), @Index(name = "idx_atlas_project_org_id", columnList = "organization_id"), @Index(name = "idx_atlas_project_external_id", columnList = "project_id"), @Index(name = "idx_atlas_project_name", columnList = "project_name"), @Index(name = "idx_atlas_project_resource_status", columnList = "resource_status"), @Index(name = "idx_atlas_project_sync_status", columnList = "sync_status") }
+)
 public class AtlasProjectEntity extends AtlasBaseEntity {
-
     // Parent References
-
     @Column(name = "account_id", nullable = false)
     private UUID accountId;
 
@@ -62,7 +41,6 @@ public class AtlasProjectEntity extends AtlasBaseEntity {
     private UUID organizationId;
 
     // Atlas Project Information
-
     @Column(name = "project_id", nullable = false, length = 100)
     private String projectId;
 
@@ -76,19 +54,16 @@ public class AtlasProjectEntity extends AtlasBaseEntity {
     private Instant atlasCreatedAt;
 
     // Additional Atlas Metadata
-
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata", columnDefinition = "jsonb")
     private Map<String, Object> metadata;
 
     // Resource Status
-
     @Enumerated(EnumType.STRING)
     @Column(name = "resource_status", nullable = false, length = 30)
     private AtlasResourceStatus resourceStatus = AtlasResourceStatus.UNKNOWN;
 
     // Synchronization
-
     @Enumerated(EnumType.STRING)
     @Column(name = "sync_status", nullable = false, length = 30)
     private AtlasSyncStatus syncStatus = AtlasSyncStatus.PENDING;

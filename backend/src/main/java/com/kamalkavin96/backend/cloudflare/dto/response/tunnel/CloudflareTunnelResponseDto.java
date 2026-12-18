@@ -1,17 +1,15 @@
 package com.kamalkavin96.backend.cloudflare.dto.response.tunnel;
 
-import java.time.OffsetDateTime;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.time.OffsetDateTime;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CloudflareTunnelResponseDto(
 
         String id,
-
         String name,
-
         @JsonProperty("account_tag")
         String accountTag,
 
@@ -22,7 +20,6 @@ public record CloudflareTunnelResponseDto(
         Boolean remoteConfig,
 
         String status,
-
         @JsonProperty("tun_type")
         String tunnelType,
 
@@ -37,6 +34,4 @@ public record CloudflareTunnelResponseDto(
 
         @JsonProperty("conns_inactive_at")
         OffsetDateTime connectionsInactiveAt
-
-) {
-}
+    ) {}

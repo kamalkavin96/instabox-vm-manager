@@ -10,12 +10,7 @@ public record OracleBucketUpdateRequest(
         String versioning,
 
         Boolean objectEventsEnabled,
-
         Map<String, String> metadata,
-
         Map<String, String> freeformTags,
-
         Map<String, Map<String, Object>> definedTags
-
-) {
-}
+    ) {}

@@ -12,14 +12,9 @@ public record GcpAccountRequest(
         @NotBlank
         @Size(max = 65536)
         String credentialsJson
-
-) {
-
-    @Override
-    public String toString() {
-
-        return "GcpAccountRequest[accountName="
-                + accountName
-                + ", credentialsJson=REDACTED]";
-    }
+    ) {
+        @Override
+        public String toString() {
+            return "GcpAccountRequest[accountName=" + accountName + ", credentialsJson=REDACTED]";
+        }
 }

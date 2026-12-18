@@ -6,8 +6,5 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public record AtlasLinkResponse(
 
         String href,
-
         String rel
-
-) {
-}
+    ) {}

@@ -12,45 +12,30 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
-public interface OracleTenancyRepository
-        extends JpaRepository<OracleTenancyEntity, Long> {
+public interface OracleTenancyRepository extends JpaRepository<OracleTenancyEntity, Long> {
+    Optional<OracleTenancyEntity> findByTenancyId(String tenancyId);
 
-    Optional<OracleTenancyEntity> findByTenancyId(
-            String tenancyId
-    );
+    Optional<OracleTenancyEntity> findByAccountName(String accountName);
 
-    Optional<OracleTenancyEntity> findByAccountName(
-            String accountName
-    );
+    boolean existsByTenancyId(String tenancyId);
 
-    boolean existsByTenancyId(
-            String tenancyId
-    );
+    List<OracleTenancyEntity> findAllByOrderByAccountNameAsc();
 
-    List<OracleTenancyEntity>
-    findAllByOrderByAccountNameAsc();
+    List<OracleTenancyEntity> findByRegionOrderByAccountNameAsc(String region);
 
-    List<OracleTenancyEntity>
-    findByRegionOrderByAccountNameAsc(
-            String region
-    );
+    List<OracleTenancyEntity> findByCredentialsVerifiedOrderByAccountNameAsc(Boolean credentialsVerified);
 
-    List<OracleTenancyEntity>
-    findByCredentialsVerifiedOrderByAccountNameAsc(
-            Boolean credentialsVerified
-    );
-
-    long deleteByTenancyId(
-            String tenancyId
-    );
+    long deleteByTenancyId(String tenancyId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
+    @Query(
+            """
             SELECT tenancy
             FROM OracleTenancyEntity tenancy
             WHERE tenancy.tenancyId = :tenancyId
             """)
     Optional<OracleTenancyEntity> findByTenancyIdForUpdate(
-            @Param("tenancyId") String tenancyId
+            @Param("tenancyId")
+            String tenancyId
     );
 }

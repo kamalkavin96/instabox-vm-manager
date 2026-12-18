@@ -1,35 +1,29 @@
 package com.kamalkavin96.backend.tailscale.dto.request.authkey;
 
-import java.util.List;
-
 import jakarta.validation.constraints.*;
+
+import java.util.List;
 
 public record TailscaleAuthKeyCreateRequest(
 
-    @Size(max = 50)
-    String description,
+        @Size(max = 50)
+        String description,
 
-    @NotNull
-    Boolean reusable,
+        @NotNull
+        Boolean reusable,
 
-    @NotNull
-    Boolean ephemeral,
+        @NotNull
+        Boolean ephemeral,
 
-    @NotNull
-    Boolean preauthorized,
+        @NotNull
+        Boolean preauthorized,
 
-    @NotNull
-    @Min(1)
-    @Max(90)
-    Integer expiryDays,
+        @NotNull
+        @Min(1)
+        @Max(90)
+        Integer expiryDays,
 
-    @NotNull
-    @Size(max = 100)
-    List<
-        @NotBlank
-        @Pattern(regexp = "^tag:[a-zA-Z0-9-]+$")
-        String
-    > tags
-
-) {
-}
+        @NotNull
+        @Size(max = 100)
+        List<@NotBlank @Pattern(regexp = "^tag:[a-zA-Z0-9-]+$") String> tags
+    ) {}

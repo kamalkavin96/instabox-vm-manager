@@ -1,138 +1,129 @@
 export interface OracleBucket {
+  id: number;
 
-    id: number;
+  tenancyId: string;
 
-    tenancyId: string;
+  compartmentId: string;
 
-    compartmentId: string;
+  namespaceName: string;
 
-    namespaceName: string;
+  bucketName: string;
 
-    bucketName: string;
+  region: string;
 
-    region: string;
+  bucketId: string;
 
-    bucketId: string;
+  storageTier: string;
 
-    storageTier: string;
+  publicAccessType: string;
 
-    publicAccessType: string;
+  versioning: string;
 
-    versioning: string;
+  objectEventsEnabled: boolean;
 
-    objectEventsEnabled: boolean;
+  replicationEnabled: boolean;
 
-    replicationEnabled: boolean;
+  readOnly: boolean;
 
-    readOnly: boolean;
+  approximateCount: number | null;
 
-    approximateCount: number | null;
+  approximateSize: number | null;
 
-    approximateSize: number | null;
+  kmsKeyId: string | null;
 
-    kmsKeyId: string | null;
+  metadata: Record<string, string> | null;
 
-    metadata: Record<string, string> | null;
+  freeformTags: Record<string, string> | null;
 
-    freeformTags: Record<string, string> | null;
+  definedTags: Record<string, unknown> | null;
 
-    definedTags: Record<string, unknown> | null;
+  bucketCreatedAt: string | null;
 
-    bucketCreatedAt: string | null;
-
-    syncedAt: string | null;
+  syncedAt: string | null;
 }
 
 export interface OracleObject {
+  name: string;
 
-    name: string;
+  size: number;
 
-    size: number;
+  etag: string;
 
-    etag: string;
+  storageTier: string | null;
 
-    storageTier: string | null;
+  archivalState: string | null;
 
-    archivalState: string | null;
+  timeCreated: string | null;
 
-    timeCreated: string | null;
-
-    timeModified: string | null;
+  timeModified: string | null;
 }
 
 export interface OracleObjectList {
+  objects: OracleObject[];
 
-    objects: OracleObject[];
+  prefixes: string[];
 
-    prefixes: string[];
-
-    nextStartWith: string | null;
+  nextStartWith: string | null;
 }
 
 export interface BucketCreateRequest {
+  compartmentId: string;
 
-    compartmentId: string;
+  region: string;
 
-    region: string;
+  bucketName: string;
 
-    bucketName: string;
+  storageTier: 'Standard' | 'Archive';
 
-    storageTier: "Standard" | "Archive";
+  versioningEnabled: boolean;
 
-    versioningEnabled: boolean;
+  objectEventsEnabled: boolean;
 
-    objectEventsEnabled: boolean;
+  kmsKeyId?: string;
 
-    kmsKeyId?: string;
-
-    freeformTags?: Record<string, string>;
+  freeformTags?: Record<string, string>;
 }
 
 export interface BucketUpdateRequest {
+  versioning?: 'Enabled' | 'Suspended';
 
-    versioning?: "Enabled" | "Suspended";
+  objectEventsEnabled?: boolean;
 
-    objectEventsEnabled?: boolean;
+  metadata?: Record<string, string>;
 
-    metadata?: Record<string, string>;
-
-    freeformTags?: Record<string, string>;
+  freeformTags?: Record<string, string>;
 }
 
 export interface BucketSyncResponse {
+  status: 'SUCCESS' | 'PARTIAL_SUCCESS' | 'FAILED' | 'EMPTY';
 
-    status: "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED" | "EMPTY";
+  totalTenancies: number;
 
-    totalTenancies: number;
+  successfulScopes: number;
 
-    successfulScopes: number;
+  failedScopes: number;
 
-    failedScopes: number;
+  synchronizedBuckets: number;
 
-    synchronizedBuckets: number;
+  failures: {
+    tenancyId: string;
 
-    failures: {
+    compartmentId: string | null;
 
-        tenancyId: string;
+    region: string | null;
 
-        compartmentId: string | null;
-
-        region: string | null;
-
-        message: string;
-
-    }[];
+    message: string;
+  }[];
 }
 
 export interface ObjectListArgs {
+  id: number;
 
-    id: number;
+  prefix?: string;
 
-    prefix?: string;
+  start?: string;
 
-    start?: string;
+  recursive?: boolean;
 
-    recursive?: boolean;
-
-    limit?: number;
+  limit?: number;
 }

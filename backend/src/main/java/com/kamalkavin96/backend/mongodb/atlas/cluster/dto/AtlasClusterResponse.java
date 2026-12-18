@@ -15,47 +15,31 @@ public record AtlasClusterResponse(
         UUID accountId,
         UUID organizationId,
         UUID projectId,
-
         String clusterId,
         String clusterName,
         String clusterType,
-
         AtlasDeploymentType deploymentType,
-
         String providerName,
         String regionName,
         String instanceSize,
-
         String mongoDbVersion,
         String mongoDbMajorVersion,
-
         String stateName,
-
         Boolean paused,
         Boolean terminationProtectionEnabled,
         Boolean backupEnabled,
         Boolean pitEnabled,
-
         Double diskSizeGb,
-
         String standardConnectionString,
         String srvConnectionString,
-
         List<Map<String, Object>> replicationSpecs,
-
         Map<String, Object> autoScaling,
         Map<String, Object> metadata,
-
         Instant atlasCreatedAt,
-
         AtlasResourceStatus resourceStatus,
         AtlasSyncStatus syncStatus,
-
         String syncError,
         Instant syncedAt,
-
         Instant createdAt,
         Instant updatedAt
-
-) {
-}
+    ) {}

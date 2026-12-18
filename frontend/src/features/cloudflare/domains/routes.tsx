@@ -1,72 +1,45 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense } from 'react';
 
-import type {
-    RouteObject,
-} from "react-router-dom";
+import type { RouteObject } from 'react-router-dom';
 
-import {
-    Skeleton,
-} from "@/components/ui/skeleton";
+import { Skeleton } from '@/components/ui/skeleton';
 
 const CloudflareDomainsPage = lazy(
-
-    () => import("./pages/CloudflareDomainsPage")
-
+  () => import('./pages/CloudflareDomainsPage')
 );
 
 const CloudflareDomainDetailsPage = lazy(
-
-    () => import("./pages/CloudflareDomainDetailsPage")
-
+  () => import('./pages/CloudflareDomainDetailsPage')
 );
 
 function PageLoading() {
+  return (
+    <div className="space-y-4">
+      <Skeleton className="h-20" />
 
-    return (
-
-        <div className="space-y-4">
-
-            <Skeleton className="h-20" />
-
-            <Skeleton className="h-64" />
-
-        </div>
-
-    );
+      <Skeleton className="h-64" />
+    </div>
+  );
 }
 
 export const cloudflareDomainRoutes: RouteObject[] = [
+  {
+    path: '/cloudflare/domains',
 
-    {
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <CloudflareDomainsPage />
+      </Suspense>
+    ),
+  },
 
-        path: "/cloudflare/domains",
+  {
+    path: '/cloudflare/domains/:accountId/:domainName',
 
-        element: (
-
-            <Suspense fallback={<PageLoading />}>
-
-                <CloudflareDomainsPage />
-
-            </Suspense>
-
-        ),
-
-    },
-
-    {
-
-        path: "/cloudflare/domains/:accountId/:domainName",
-
-        element: (
-
-            <Suspense fallback={<PageLoading />}>
-
-                <CloudflareDomainDetailsPage />
-
-            </Suspense>
-
-        ),
-
-    },
-
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <CloudflareDomainDetailsPage />
+      </Suspense>
+    ),
+  },
 ];

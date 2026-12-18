@@ -9,20 +9,14 @@ import java.util.List;
 public record AtlasOrganizationResponse(
 
         String id,
-
         String name,
-
         @JsonProperty("isDeleted")
         Boolean isDeleted,
 
         Boolean skipDefaultAlertsSettings,
-
         List<AtlasLinkResponse> links
-
-) {
-
-    public boolean deleted() {
-
-        return Boolean.TRUE.equals(isDeleted);
-    }
+    ) {
+        public boolean deleted() {
+            return Boolean.TRUE.equals(isDeleted);
+        }
 }

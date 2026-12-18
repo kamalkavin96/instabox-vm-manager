@@ -6,12 +6,8 @@ import jakarta.validation.constraints.Size;
 
 public record TailscaleDeviceNameRequest(
 
-    @NotBlank
-    @Size(max = 63)
-    @Pattern(
-        regexp = "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
-    )
-    String name
-
-) {
-}
+        @NotBlank
+        @Size(max = 63)
+        @Pattern(regexp = "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$")
+        String name
+    ) {}

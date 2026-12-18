@@ -1,10 +1,10 @@
 package com.kamalkavin96.backend.huggingface.dto.response.space;
 
-import java.util.List;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import tools.jackson.databind.JsonNode;
+
+import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record HuggingFaceSpaceRuntimeResponseDto(
@@ -16,22 +16,18 @@ public record HuggingFaceSpaceRuntimeResponseDto(
         Replicas replicas,
         String gcTimeout,
         List<JsonNode> volumes
+    ) {
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record Hardware(
 
-) {
+                String current,
+                String requested
+            ) {}
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Hardware(
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record Replicas(
 
-            String current,
-            String requested
-
-    ) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Replicas(
-
-            Integer current,
-            Integer requested
-
-    ) {}
+                Integer current,
+                Integer requested
+            ) {}
 }

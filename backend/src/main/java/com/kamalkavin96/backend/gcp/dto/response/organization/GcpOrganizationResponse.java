@@ -16,6 +16,4 @@ public record GcpOrganizationResponse(
         OffsetDateTime organizationUpdatedAt,
         OffsetDateTime organizationDeletedAt,
         OffsetDateTime syncedAt
-
-) {
-}
+    ) {}

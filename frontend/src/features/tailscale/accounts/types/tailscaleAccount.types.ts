@@ -1,79 +1,69 @@
-export type TailscaleAuthenticationType =
-    | "API_TOKEN"
-    | "OAUTH_CLIENT";
+export type TailscaleAuthenticationType = 'API_TOKEN' | 'OAUTH_CLIENT';
 
 export interface TailscaleAccount {
+  id: number;
 
-    id: number;
+  accountName: string;
 
-    accountName: string;
+  tailnet: string;
 
-    tailnet: string;
+  authenticationType: TailscaleAuthenticationType;
 
-    authenticationType: TailscaleAuthenticationType;
+  credentialsVerified: boolean;
 
-    credentialsVerified: boolean;
+  deviceCount: number;
 
-    deviceCount: number;
+  verifiedAt: string | null;
 
-    verifiedAt: string | null;
+  tokenExpiresAt: string | null;
 
-    tokenExpiresAt: string | null;
+  syncedAt: string | null;
 
-    syncedAt: string | null;
+  createdAt: string;
 
-    createdAt: string;
-
-    updatedAt: string | null;
+  updatedAt: string | null;
 }
 
 export interface TailscaleAccountRequest {
+  accountName: string;
 
-    accountName: string;
+  tailnet: string;
 
-    tailnet: string;
+  authenticationType: TailscaleAuthenticationType;
 
-    authenticationType: TailscaleAuthenticationType;
+  apiToken?: string;
 
-    apiToken?: string;
+  oauthClientId?: string;
 
-    oauthClientId?: string;
+  oauthClientSecret?: string;
 
-    oauthClientSecret?: string;
-
-    tokenExpiresAt?: string;
+  tokenExpiresAt?: string;
 }
 
 export interface TailscaleVerificationResponse {
+  verified: boolean;
 
-    verified: boolean;
+  tailnet: string;
 
-    tailnet: string;
+  deviceCount: number;
 
-    deviceCount: number;
+  message: string;
 
-    message: string;
-
-    verifiedAt: string;
+  verifiedAt: string;
 }
 
 export interface TailscaleSyncResponse {
+  status: 'EMPTY' | 'SUCCESS' | 'FAILED' | 'PARTIAL_SUCCESS';
 
-    status:
-        | "EMPTY"
-        | "SUCCESS"
-        | "FAILED"
-        | "PARTIAL_SUCCESS";
+  totalAccounts: number;
 
-    totalAccounts: number;
+  successfulAccounts: number;
 
-    successfulAccounts: number;
+  failedAccounts: number;
 
-    failedAccounts: number;
-
-    failures: {
-        accountId: number;
-        accountName: string;
-        message: string;
-    }[];
+  failures: {
+    accountId: number;
+    accountName: string;
+    message: string;
+  }[];
 }

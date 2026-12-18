@@ -1,9 +1,7 @@
-export * from "./routes";
+export * from './routes';
 
-export * from "./types/dns.types";
+export * from './types/dns.types';
 
-export * from "./api/tailscaleDnsApi";
+export * from './api/tailscaleDnsApi';
 
-export {
-    default as SyncDnsButton,
-} from "./components/SyncDnsButton";
+export { default as SyncDnsButton } from './components/SyncDnsButton';

@@ -3,6 +3,7 @@ package com.kamalkavin96.backend.instabox.dto.response.sftp;
 import java.time.Instant;
 
 public record InstaBoxSftpConnectionResponse(
+
         Long id,
         String machineId,
         String host,
@@ -14,4 +15,4 @@ public record InstaBoxSftpConnectionResponse(
         String lastConnectionStatus,
         Instant createdAt,
         Instant updatedAt
-) {}
+    ) {}

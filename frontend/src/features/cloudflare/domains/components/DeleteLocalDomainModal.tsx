@@ -1,147 +1,98 @@
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-
-import {
-
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-
-} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
 
 import {
-    useDeleteLocalCloudflareDomainMutation,
-} from "../api/cloudflareDomainApi";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
-import type {
-    CloudflareDomain,
-} from "../types/domain.types";
+import { useDeleteLocalCloudflareDomainMutation } from '../api/cloudflareDomainApi';
 
-import {
-    getErrorMessage,
-} from "../utils/domain.utils";
+import type { CloudflareDomain } from '../types/domain.types';
+
+import { getErrorMessage } from '../utils/domain.utils';
 
 interface Props {
+  domain: CloudflareDomain;
 
-    domain: CloudflareDomain;
+  open: boolean;
 
-    open: boolean;
+  onOpenChange: (open: boolean) => void;
 
-    onOpenChange: (open: boolean) => void;
-
-    onDeleted?: () => void;
+  onDeleted?: () => void;
 }
 
 export function DeleteLocalDomainModal({
+  domain,
 
-    domain,
+  open,
 
-    open,
+  onOpenChange,
 
-    onOpenChange,
-
-    onDeleted,
-
+  onDeleted,
 }: Props) {
+  const [deleteDomain, { isLoading }] =
+    useDeleteLocalCloudflareDomainMutation();
 
-    const [deleteDomain, { isLoading }] =
-        useDeleteLocalCloudflareDomainMutation();
+  const submit = async () => {
+    try {
+      await deleteDomain({
+        accountId: domain.accountId,
 
-    const submit = async () => {
+        domainName: domain.domainName,
+      }).unwrap();
 
-        try {
+      toast.success('Local domain record removed');
 
-            await deleteDomain({
+      onOpenChange(false);
 
-                accountId: domain.accountId,
+      onDeleted?.();
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to remove domain'));
+    }
+  };
 
-                domainName: domain.domainName,
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) onOpenChange(value);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Remove Local Domain Record</DialogTitle>
 
-            }).unwrap();
+          <DialogDescription>
+            Remove {domain.domainName} from Cloud Manager?
+          </DialogDescription>
+        </DialogHeader>
 
-            toast.success("Local domain record removed");
+        <div className="rounded-lg border p-4 text-sm">
+          This will not cancel your domain registration, disable renewal, remove
+          DNS records or delete your Cloudflare zone. The domain may reappear
+          after synchronization.
+        </div>
 
-            onOpenChange(false);
+        <DialogFooter>
+          <Button
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
 
-            onDeleted?.();
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(error, "Unable to remove domain")
-            );
-        }
-    };
-
-    return (
-
-        <Dialog
-            open={open}
-            onOpenChange={value => {
-
-                if (!isLoading) onOpenChange(value);
-            }}
-        >
-
-            <DialogContent>
-
-                <DialogHeader>
-
-                    <DialogTitle>
-
-                        Remove Local Domain Record
-
-                    </DialogTitle>
-
-                    <DialogDescription>
-
-                        Remove {domain.domainName} from Cloud Manager?
-
-                    </DialogDescription>
-
-                </DialogHeader>
-
-                <div className="rounded-lg border p-4 text-sm">
-
-                    This will not cancel your domain registration,
-                    disable renewal, remove DNS records or delete
-                    your Cloudflare zone.
-
-                    The domain may reappear after synchronization.
-
-                </div>
-
-                <DialogFooter>
-
-                    <Button
-                        variant="outline"
-                        disabled={isLoading}
-                        onClick={() => onOpenChange(false)}
-                    >
-
-                        Cancel
-
-                    </Button>
-
-                    <Button
-                        variant="destructive"
-                        disabled={isLoading}
-                        onClick={submit}
-                    >
-
-                        {isLoading ? "Removing..." : "Remove Local Record"}
-
-                    </Button>
-
-                </DialogFooter>
-
-            </DialogContent>
-
-        </Dialog>
-
-    );
+          <Button variant="destructive" disabled={isLoading} onClick={submit}>
+            {isLoading ? 'Removing...' : 'Remove Local Record'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

@@ -6,41 +6,23 @@ import java.util.List;
 public record OracleInstanceSyncResponse(
 
         String tenancyId,
-
         String status,
-
         int totalRegions,
-
         int totalCompartments,
-
         int totalScopes,
-
         int successfulScopes,
-
         int failedScopes,
-
         int synchronizedInstances,
-
         int totalLocalInstances,
-
         OffsetDateTime startedAt,
-
         OffsetDateTime completedAt,
-
         List<SyncFailure> failures
-
-) {
-
-    public record SyncFailure(
-
-            String compartmentId,
-
-            String compartmentName,
-
-            String region,
-
-            String message
-
     ) {
-    }
+        public record SyncFailure(
+
+                String compartmentId,
+                String compartmentName,
+                String region,
+                String message
+            ) {}
 }

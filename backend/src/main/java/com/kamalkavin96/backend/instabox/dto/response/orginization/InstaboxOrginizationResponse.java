@@ -12,7 +12,6 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class InstaboxOrginizationResponse {
-
     private Long id;
     private String organizationId;
     private String organizationName;

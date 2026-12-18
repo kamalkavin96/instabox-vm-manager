@@ -1,64 +1,52 @@
-import {
-    createSlice,
-    type PayloadAction,
-} from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import {
-    DEFAULT_FILE_MANAGER_PREFERENCES,
-} from "../constants/fileManager.constants";
+import { DEFAULT_FILE_MANAGER_PREFERENCES } from '../constants/fileManager.constants';
 
 import type {
-    FileBookmark,
-    FileClipboard,
-    FileManagerPreferences,
-    FileTransferTask,
-    FileViewMode,
-    FileSortField,
-    FileSortDirection,
-} from "../types/fileManager.types";
+  FileBookmark,
+  FileClipboard,
+  FileManagerPreferences,
+  FileTransferTask,
+  FileViewMode,
+  FileSortField,
+  FileSortDirection,
+} from '../types/fileManager.types';
 
 import {
-
-    loadFileManagerPreferences,
-
-    loadFileBookmarks,
-
-} from "./fileManagerPersistence";
+  loadFileManagerPreferences,
+  loadFileBookmarks,
+} from './fileManagerPersistence';
 
 // ============================================================
 // STATE
 // ============================================================
 
 export interface FileManagerState {
+  selectedMachineId: string | null;
 
-    selectedMachineId: string | null;
+  preferences: FileManagerPreferences;
 
-    preferences: FileManagerPreferences;
+  clipboard: FileClipboard | null;
 
-    clipboard: FileClipboard | null;
+  bookmarks: FileBookmark[];
 
-    bookmarks: FileBookmark[];
+  transfers: FileTransferTask[];
 
-    transfers: FileTransferTask[];
-
-    transferPanelOpen: boolean;
+  transferPanelOpen: boolean;
 }
 
 const initialState: FileManagerState = {
+  selectedMachineId: null,
 
-    selectedMachineId: null,
+  preferences: loadFileManagerPreferences(),
 
-    preferences: loadFileManagerPreferences(),
+  bookmarks: loadFileBookmarks(),
 
-    bookmarks: loadFileBookmarks(),
+  clipboard: null,
 
-    clipboard: null,
+  transfers: [],
 
-
-
-    transfers: [],
-
-    transferPanelOpen: false,
+  transferPanelOpen: false,
 };
 
 // ============================================================
@@ -66,236 +54,159 @@ const initialState: FileManagerState = {
 // ============================================================
 
 const fileManagerSlice = createSlice({
+  name: 'fileManager',
 
-    name: "fileManager",
+  initialState,
 
-    initialState,
+  reducers: {
+    // ====================================================
+    // MACHINE
+    // ====================================================
 
-    reducers: {
-
-        // ====================================================
-        // MACHINE
-        // ====================================================
-
-        setSelectedFileMachine(
-            state,
-            action: PayloadAction<string | null>
-        ) {
-
-            state.selectedMachineId = action.payload;
-        },
-
-        // ====================================================
-        // PREFERENCES
-        // ====================================================
-
-        setFileViewMode(
-            state,
-            action: PayloadAction<FileViewMode>
-        ) {
-
-            state.preferences.viewMode = action.payload;
-        },
-
-        setFileSortField(
-            state,
-            action: PayloadAction<FileSortField>
-        ) {
-
-            state.preferences.sortField = action.payload;
-        },
-
-        setFileSortDirection(
-            state,
-            action: PayloadAction<FileSortDirection>
-        ) {
-
-            state.preferences.sortDirection = action.payload;
-        },
-
-        toggleHiddenFiles(state) {
-
-            state.preferences.showHiddenFiles =
-                !state.preferences.showHiddenFiles;
-        },
-
-        toggleFoldersFirst(state) {
-
-            state.preferences.foldersFirst =
-                !state.preferences.foldersFirst;
-        },
-
-        toggleFileManagerSidebar(state) {
-
-            state.preferences.showSidebar =
-                !state.preferences.showSidebar;
-        },
-
-        toggleFileDetailsPanel(state) {
-
-            state.preferences.showDetailsPanel =
-                !state.preferences.showDetailsPanel;
-        },
-
-        updateFileManagerPreferences(
-            state,
-            action: PayloadAction<
-                Partial<FileManagerPreferences>
-            >
-        ) {
-
-            Object.assign(
-                state.preferences,
-                action.payload
-            );
-        },
-
-        resetFileManagerPreferences(state) {
-
-            state.preferences = {
-                ...DEFAULT_FILE_MANAGER_PREFERENCES,
-            };
-        },
-
-        // ====================================================
-        // CLIPBOARD
-        // ====================================================
-
-        setFileClipboard(
-            state,
-            action: PayloadAction<FileClipboard>
-        ) {
-
-            state.clipboard = action.payload;
-        },
-
-        clearFileClipboard(state) {
-
-            state.clipboard = null;
-        },
-
-        // ====================================================
-        // BOOKMARKS
-        // ====================================================
-
-        addFileBookmark(
-            state,
-            action: PayloadAction<FileBookmark>
-        ) {
-
-            const exists = state.bookmarks.some(
-                (bookmark) =>
-                    bookmark.machineId ===
-                    action.payload.machineId &&
-                    bookmark.path === action.payload.path
-            );
-
-            if (!exists) {
-
-                state.bookmarks.push(action.payload);
-            }
-        },
-
-        removeFileBookmark(
-            state,
-            action: PayloadAction<string>
-        ) {
-
-            state.bookmarks = state.bookmarks.filter(
-                (bookmark) =>
-                    bookmark.id !== action.payload
-            );
-        },
-
-        replaceFileBookmarks(
-            state,
-            action: PayloadAction<FileBookmark[]>
-        ) {
-
-            state.bookmarks = action.payload;
-        },
-
-        // ====================================================
-        // TRANSFERS
-        // ====================================================
-
-        addFileTransfer(
-            state,
-            action: PayloadAction<FileTransferTask>
-        ) {
-
-            state.transfers.unshift(action.payload);
-
-            state.transferPanelOpen = true;
-        },
-
-        updateFileTransfer(
-            state,
-            action: PayloadAction<{
-                id: string;
-                changes: Partial<Omit<FileTransferTask, "id">>;
-            }>
-        ) {
-
-            const transfer = state.transfers.find(
-                (item) => item.id === action.payload.id
-            );
-
-            if (transfer) {
-
-                Object.assign(
-                    transfer,
-                    action.payload.changes
-                );
-            }
-        },
-
-        removeFileTransfer(
-            state,
-            action: PayloadAction<string>
-        ) {
-
-            state.transfers = state.transfers.filter(
-                (transfer) =>
-                    transfer.id !== action.payload
-            );
-        },
-
-        clearCompletedFileTransfers(state) {
-
-            state.transfers = state.transfers.filter(
-                (transfer) =>
-                    ![
-                        "completed",
-                        "failed",
-                        "cancelled",
-                    ].includes(transfer.status)
-            );
-        },
-
-        setFileTransferPanelOpen(
-            state,
-            action: PayloadAction<boolean>
-        ) {
-
-            state.transferPanelOpen = action.payload;
-        },
-
-        // ====================================================
-        // RESET
-        // ====================================================
-
-        resetFileManagerSession(state) {
-
-            state.selectedMachineId = null;
-
-            state.clipboard = null;
-
-            state.transfers = [];
-
-            state.transferPanelOpen = false;
-        },
+    setSelectedFileMachine(state, action: PayloadAction<string | null>) {
+      state.selectedMachineId = action.payload;
     },
+
+    // ====================================================
+    // PREFERENCES
+    // ====================================================
+
+    setFileViewMode(state, action: PayloadAction<FileViewMode>) {
+      state.preferences.viewMode = action.payload;
+    },
+
+    setFileSortField(state, action: PayloadAction<FileSortField>) {
+      state.preferences.sortField = action.payload;
+    },
+
+    setFileSortDirection(state, action: PayloadAction<FileSortDirection>) {
+      state.preferences.sortDirection = action.payload;
+    },
+
+    toggleHiddenFiles(state) {
+      state.preferences.showHiddenFiles = !state.preferences.showHiddenFiles;
+    },
+
+    toggleFoldersFirst(state) {
+      state.preferences.foldersFirst = !state.preferences.foldersFirst;
+    },
+
+    toggleFileManagerSidebar(state) {
+      state.preferences.showSidebar = !state.preferences.showSidebar;
+    },
+
+    toggleFileDetailsPanel(state) {
+      state.preferences.showDetailsPanel = !state.preferences.showDetailsPanel;
+    },
+
+    updateFileManagerPreferences(
+      state,
+      action: PayloadAction<Partial<FileManagerPreferences>>
+    ) {
+      Object.assign(state.preferences, action.payload);
+    },
+
+    resetFileManagerPreferences(state) {
+      state.preferences = {
+        ...DEFAULT_FILE_MANAGER_PREFERENCES,
+      };
+    },
+
+    // ====================================================
+    // CLIPBOARD
+    // ====================================================
+
+    setFileClipboard(state, action: PayloadAction<FileClipboard>) {
+      state.clipboard = action.payload;
+    },
+
+    clearFileClipboard(state) {
+      state.clipboard = null;
+    },
+
+    // ====================================================
+    // BOOKMARKS
+    // ====================================================
+
+    addFileBookmark(state, action: PayloadAction<FileBookmark>) {
+      const exists = state.bookmarks.some(
+        (bookmark) =>
+          bookmark.machineId === action.payload.machineId &&
+          bookmark.path === action.payload.path
+      );
+
+      if (!exists) {
+        state.bookmarks.push(action.payload);
+      }
+    },
+
+    removeFileBookmark(state, action: PayloadAction<string>) {
+      state.bookmarks = state.bookmarks.filter(
+        (bookmark) => bookmark.id !== action.payload
+      );
+    },
+
+    replaceFileBookmarks(state, action: PayloadAction<FileBookmark[]>) {
+      state.bookmarks = action.payload;
+    },
+
+    // ====================================================
+    // TRANSFERS
+    // ====================================================
+
+    addFileTransfer(state, action: PayloadAction<FileTransferTask>) {
+      state.transfers.unshift(action.payload);
+
+      state.transferPanelOpen = true;
+    },
+
+    updateFileTransfer(
+      state,
+      action: PayloadAction<{
+        id: string;
+        changes: Partial<Omit<FileTransferTask, 'id'>>;
+      }>
+    ) {
+      const transfer = state.transfers.find(
+        (item) => item.id === action.payload.id
+      );
+
+      if (transfer) {
+        Object.assign(transfer, action.payload.changes);
+      }
+    },
+
+    removeFileTransfer(state, action: PayloadAction<string>) {
+      state.transfers = state.transfers.filter(
+        (transfer) => transfer.id !== action.payload
+      );
+    },
+
+    clearCompletedFileTransfers(state) {
+      state.transfers = state.transfers.filter(
+        (transfer) =>
+          !['completed', 'failed', 'cancelled'].includes(transfer.status)
+      );
+    },
+
+    setFileTransferPanelOpen(state, action: PayloadAction<boolean>) {
+      state.transferPanelOpen = action.payload;
+    },
+
+    // ====================================================
+    // RESET
+    // ====================================================
+
+    resetFileManagerSession(state) {
+      state.selectedMachineId = null;
+
+      state.clipboard = null;
+
+      state.transfers = [];
+
+      state.transferPanelOpen = false;
+    },
+  },
 });
 
 // ============================================================
@@ -303,36 +214,34 @@ const fileManagerSlice = createSlice({
 // ============================================================
 
 export const {
+  setSelectedFileMachine,
 
-    setSelectedFileMachine,
+  setFileViewMode,
+  setFileSortField,
+  setFileSortDirection,
 
-    setFileViewMode,
-    setFileSortField,
-    setFileSortDirection,
+  toggleHiddenFiles,
+  toggleFoldersFirst,
+  toggleFileManagerSidebar,
+  toggleFileDetailsPanel,
 
-    toggleHiddenFiles,
-    toggleFoldersFirst,
-    toggleFileManagerSidebar,
-    toggleFileDetailsPanel,
+  updateFileManagerPreferences,
+  resetFileManagerPreferences,
 
-    updateFileManagerPreferences,
-    resetFileManagerPreferences,
+  setFileClipboard,
+  clearFileClipboard,
 
-    setFileClipboard,
-    clearFileClipboard,
+  addFileBookmark,
+  removeFileBookmark,
+  replaceFileBookmarks,
 
-    addFileBookmark,
-    removeFileBookmark,
-    replaceFileBookmarks,
+  addFileTransfer,
+  updateFileTransfer,
+  removeFileTransfer,
+  clearCompletedFileTransfers,
+  setFileTransferPanelOpen,
 
-    addFileTransfer,
-    updateFileTransfer,
-    removeFileTransfer,
-    clearCompletedFileTransfers,
-    setFileTransferPanelOpen,
-
-    resetFileManagerSession,
-
+  resetFileManagerSession,
 } = fileManagerSlice.actions;
 
 export default fileManagerSlice.reducer;

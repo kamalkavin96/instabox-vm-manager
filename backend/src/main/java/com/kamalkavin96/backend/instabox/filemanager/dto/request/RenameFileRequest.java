@@ -12,6 +12,4 @@ public record RenameFileRequest(
         @NotBlank(message = "New name is required")
         @Size(max = 255)
         String newName
-
-) {
-}
+    ) {}

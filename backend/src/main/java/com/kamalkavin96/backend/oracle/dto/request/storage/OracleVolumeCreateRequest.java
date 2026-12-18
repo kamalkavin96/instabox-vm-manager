@@ -28,10 +28,6 @@ public record OracleVolumeCreateRequest(
         Long vpusPerGB,
 
         String kmsKeyId,
-
         Map<String, String> freeformTags,
-
         Map<String, Map<String, Object>> definedTags
-
-) {
-}
+    ) {}

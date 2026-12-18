@@ -1,126 +1,90 @@
-import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
 import {
-    useSyncAllGcpProjectsMutation,
-    useSyncGcpAccountProjectsMutation,
-    useSyncGcpParentProjectsMutation,
-} from "../api/gcpProjectApi";
+  useSyncAllGcpProjectsMutation,
+  useSyncGcpAccountProjectsMutation,
+  useSyncGcpParentProjectsMutation,
+} from '../api/gcpProjectApi';
 
 interface Props {
+  accountId?: number;
 
-    accountId?: number;
+  parent?: string;
 
-    parent?: string;
+  label?: string;
 
-    label?: string;
-
-    className?: string;
+  className?: string;
 }
 
 export default function SyncGcpProjectsButton({
+  accountId,
 
-    accountId,
+  parent,
 
-    parent,
+  label = 'Sync Projects',
 
-    label = "Sync Projects",
-
-    className,
-
+  className,
 }: Props) {
+  const [syncAll, allState] = useSyncAllGcpProjectsMutation({
+    fixedCacheKey: 'gcp-global-project-sync',
+  });
 
-    const [syncAll, allState] =
-        useSyncAllGcpProjectsMutation({
-            fixedCacheKey: "gcp-global-project-sync",
-        });
+  const [syncAccount, accountState] = useSyncGcpAccountProjectsMutation();
 
-    const [syncAccount, accountState] =
-        useSyncGcpAccountProjectsMutation();
+  const [syncParent, parentState] = useSyncGcpParentProjectsMutation();
 
-    const [syncParent, parentState] =
-        useSyncGcpParentProjectsMutation();
+  const loading =
+    allState.isLoading || accountState.isLoading || parentState.isLoading;
 
-    const loading =
-        allState.isLoading ||
-        accountState.isLoading ||
-        parentState.isLoading;
+  const handleSync = async () => {
+    try {
+      const result =
+        accountId !== undefined
+          ? parent
+            ? await syncParent({
+                accountId,
+                parent,
+              }).unwrap()
+            : await syncAccount(accountId).unwrap()
+          : await syncAll().unwrap();
 
-    const handleSync = async () => {
+      const message = `${result.synchronizedProjects} projects synchronized`;
 
-        try {
+      switch (result.status) {
+        case 'FAILED':
+          toast.error('Project synchronization failed');
+          break;
 
-            const result =
-                accountId !== undefined
+        case 'PARTIAL_SUCCESS':
+          toast.warning(`${message}. Some accounts failed.`);
+          break;
 
-                    ? parent
+        case 'EMPTY':
+          toast.info('No GCP accounts registered');
+          break;
 
-                        ? await syncParent({
-                            accountId,
-                            parent,
-                        }).unwrap()
+        default:
+          toast.success(message);
+      }
+    } catch {
+      toast.error('Unable to synchronize GCP projects');
+    }
+  };
 
-                        : await syncAccount(
-                            accountId
-                        ).unwrap()
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className={className}
+      disabled={loading}
+      onClick={handleSync}
+    >
+      <RefreshCw className={`mr-2 size-4 ${loading ? 'animate-spin' : ''}`} />
 
-                    : await syncAll().unwrap();
-
-            const message =
-                `${result.synchronizedProjects} projects synchronized`;
-
-            switch (result.status) {
-
-                case "FAILED":
-
-                    toast.error("Project synchronization failed");
-                    break;
-
-                case "PARTIAL_SUCCESS":
-
-                    toast.warning(
-                        `${message}. Some accounts failed.`
-                    );
-                    break;
-
-                case "EMPTY":
-
-                    toast.info("No GCP accounts registered");
-                    break;
-
-                default:
-
-                    toast.success(message);
-            }
-
-        } catch {
-
-            toast.error(
-                "Unable to synchronize GCP projects"
-            );
-        }
-    };
-
-    return (
-
-        <Button
-            type="button"
-            variant="outline"
-            className={className}
-            disabled={loading}
-            onClick={handleSync}
-        >
-
-            <RefreshCw
-                className={`mr-2 size-4 ${
-                    loading ? "animate-spin" : ""
-                }`}
-            />
-
-            {loading ? "Synchronizing..." : label}
-
-        </Button>
-    );
+      {loading ? 'Synchronizing...' : label}
+    </Button>
+  );
 }

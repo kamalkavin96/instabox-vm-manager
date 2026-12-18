@@ -18,7 +18,6 @@ public record AwsDynamoDbCreateTableRequest(
         String partitionKeyType,
 
         String sortKey,
-
         @Pattern(regexp = "S|N|B")
         String sortKeyType,
 
@@ -36,13 +35,9 @@ public record AwsDynamoDbCreateTableRequest(
         String tableClass,
 
         Boolean deletionProtectionEnabled,
-
         Boolean streamEnabled,
-
         @Pattern(regexp = "KEYS_ONLY|NEW_IMAGE|OLD_IMAGE|NEW_AND_OLD_IMAGES")
         String streamViewType,
 
         Map<String, String> tags
-
-) {
-}
+    ) {}

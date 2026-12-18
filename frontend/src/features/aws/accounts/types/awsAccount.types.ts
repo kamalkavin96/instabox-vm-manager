@@ -1,103 +1,93 @@
 export type AwsAuthenticationType =
-    | "ACCESS_KEY"
-    | "TEMPORARY_CREDENTIALS"
-    | "ASSUME_ROLE"
-    | "DEFAULT_CREDENTIALS";
+  | 'ACCESS_KEY'
+  | 'TEMPORARY_CREDENTIALS'
+  | 'ASSUME_ROLE'
+  | 'DEFAULT_CREDENTIALS';
 
 export interface AwsAccount {
+  id: number;
 
-    id: number;
+  accountName: string;
 
-    accountName: string;
+  accountNumber: string;
 
-    accountNumber: string;
+  principalArn: string;
 
-    principalArn: string;
+  principalId: string;
 
-    principalId: string;
+  authenticationType: AwsAuthenticationType;
 
-    authenticationType: AwsAuthenticationType;
+  defaultRegion: string;
 
-    defaultRegion: string;
+  roleArn?: string | null;
 
-    roleArn?: string | null;
+  credentialExpiresAt?: string | null;
 
-    credentialExpiresAt?: string | null;
+  credentialsVerified: boolean;
 
-    credentialsVerified: boolean;
+  verifiedAt?: string | null;
 
-    verifiedAt?: string | null;
+  syncedAt?: string | null;
 
-    syncedAt?: string | null;
+  createdAt?: string | null;
 
-    createdAt?: string | null;
-
-    updatedAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface AwsAccountRequest {
+  accountName: string;
 
-    accountName: string;
+  authenticationType: AwsAuthenticationType;
 
-    authenticationType: AwsAuthenticationType;
+  defaultRegion: string;
 
-    defaultRegion: string;
+  accessKeyId?: string;
 
-    accessKeyId?: string;
+  secretAccessKey?: string;
 
-    secretAccessKey?: string;
+  sessionToken?: string;
 
-    sessionToken?: string;
+  roleArn?: string;
 
-    roleArn?: string;
+  externalId?: string;
 
-    externalId?: string;
-
-    credentialExpiresAt?: string;
+  credentialExpiresAt?: string;
 }
 
 export interface AwsIdentity {
+  accountNumber: string;
 
-    accountNumber: string;
+  arn: string;
 
-    arn: string;
-
-    userId: string;
+  userId: string;
 }
 
 export interface AwsRegion {
+  regionName: string;
 
-    regionName: string;
+  endpoint: string;
 
-    endpoint: string;
-
-    optInStatus: string;
+  optInStatus: string;
 }
 
 export interface AwsAccountDetails {
+  account: AwsAccount;
 
-    account: AwsAccount;
-
-    identity: AwsIdentity;
+  identity: AwsIdentity;
 }
 
 export interface AwsAccountSyncResponse {
+  status: 'SUCCESS' | 'PARTIAL_SUCCESS' | 'FAILED' | 'EMPTY';
 
-    status:
-        | "SUCCESS"
-        | "PARTIAL_SUCCESS"
-        | "FAILED"
-        | "EMPTY";
+  totalAccounts: number;
 
-    totalAccounts: number;
+  successfulAccounts: number;
 
-    successfulAccounts: number;
+  failedAccounts: number;
 
-    failedAccounts: number;
-
-    failures: {
-        accountId: number;
-        accountName: string;
-        message: string;
-    }[];
+  failures: {
+    accountId: number;
+    accountName: string;
+    message: string;
+  }[];
 }

@@ -19,6 +19,4 @@ public record OracleVolumeRestoreRequest(
         @Min(0)
         @Max(120)
         Long vpusPerGB
-
-) {
-}
+    ) {}

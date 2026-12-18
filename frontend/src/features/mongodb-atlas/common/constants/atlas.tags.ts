@@ -1,43 +1,39 @@
 export const ATLAS_TAGS = {
+  ACCOUNT: 'AtlasAccount',
 
-    ACCOUNT: "AtlasAccount",
+  ACCOUNT_SUMMARY: 'AtlasAccountSummary',
 
-    ACCOUNT_SUMMARY: "AtlasAccountSummary",
+  ORGANIZATION: 'AtlasOrganization',
 
-    ORGANIZATION: "AtlasOrganization",
+  ORGANIZATION_SUMMARY: 'AtlasOrganizationSummary',
 
-    ORGANIZATION_SUMMARY: "AtlasOrganizationSummary",
+  PROJECT: 'AtlasProject',
 
-    PROJECT: "AtlasProject",
+  PROJECT_SUMMARY: 'AtlasProjectSummary',
 
-    PROJECT_SUMMARY: "AtlasProjectSummary",
+  CLUSTER: 'AtlasCluster',
 
-    CLUSTER: "AtlasCluster",
+  CLUSTER_SUMMARY: 'AtlasClusterSummary',
 
-    CLUSTER_SUMMARY: "AtlasClusterSummary",
-
-    CONNECTION: "AtlasConnection",
-
+  CONNECTION: 'AtlasConnection',
 } as const;
 
 export const ATLAS_TAG_TYPES = [
+  ATLAS_TAGS.ACCOUNT,
 
-    ATLAS_TAGS.ACCOUNT,
+  ATLAS_TAGS.ACCOUNT_SUMMARY,
 
-    ATLAS_TAGS.ACCOUNT_SUMMARY,
+  ATLAS_TAGS.ORGANIZATION,
 
-    ATLAS_TAGS.ORGANIZATION,
+  ATLAS_TAGS.ORGANIZATION_SUMMARY,
 
-    ATLAS_TAGS.ORGANIZATION_SUMMARY,
+  ATLAS_TAGS.PROJECT,
 
-    ATLAS_TAGS.PROJECT,
+  ATLAS_TAGS.PROJECT_SUMMARY,
 
-    ATLAS_TAGS.PROJECT_SUMMARY,
+  ATLAS_TAGS.CLUSTER,
 
-    ATLAS_TAGS.CLUSTER,
+  ATLAS_TAGS.CLUSTER_SUMMARY,
 
-    ATLAS_TAGS.CLUSTER_SUMMARY,
-
-    ATLAS_TAGS.CONNECTION,
-
+  ATLAS_TAGS.CONNECTION,
 ] as const;

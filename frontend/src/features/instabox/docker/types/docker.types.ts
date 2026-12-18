@@ -1,297 +1,252 @@
 export type DockerResourceType =
-    | "containers"
-    | "images"
-    | "volumes"
-    | "networks";
+  'containers' | 'images' | 'volumes' | 'networks';
 
 export type DockerStateFilter =
-    | "ALL"
-    | "running"
-    | "stopped"
-    | "paused"
-    | "restarting";
+  'ALL' | 'running' | 'stopped' | 'paused' | 'restarting';
 
 // Common machine information
 
 export interface DockerMachineResource {
-    id?: number;
-    machineId?: string | null;
-    machineName?: string | null;
-    syncedAt?: string | null;
+  id?: number;
+  machineId?: string | null;
+  machineName?: string | null;
+  syncedAt?: string | null;
 }
 
 // Container port mapping
 
-export interface DockerContainerPort
-    extends DockerMachineResource {
-
-    containerId?: string;
-    ipAddress?: string;
-    privatePort?: number | null;
-    publicPort?: number | null;
-    portType?: string;
+export interface DockerContainerPort extends DockerMachineResource {
+  containerId?: string;
+  ipAddress?: string;
+  privatePort?: number | null;
+  publicPort?: number | null;
+  portType?: string;
 }
 
 // Container mount
 
-export interface DockerContainerMount
-    extends DockerMachineResource {
-
-    containerId?: string;
-    mountType?: string;
-    sourcePath?: string;
-    destinationPath?: string;
-    mountMode?: string;
-    readWrite?: boolean;
-    propagation?: string;
+export interface DockerContainerMount extends DockerMachineResource {
+  containerId?: string;
+  mountType?: string;
+  sourcePath?: string;
+  destinationPath?: string;
+  mountMode?: string;
+  readWrite?: boolean;
+  propagation?: string;
 }
 
 // Container network attachment
 
-export interface DockerContainerNetwork
-    extends DockerMachineResource {
-
-    containerId?: string;
-    networkName?: string;
-    networkId?: string;
-    endpointId?: string;
-    gateway?: string;
-    ipAddress?: string;
-    ipPrefixLen?: number;
-    macAddress?: string;
-    ipv6Gateway?: string;
-    globalIpv6Address?: string;
-    globalIpv6PrefixLen?: number;
-    gwPriority?: number;
+export interface DockerContainerNetwork extends DockerMachineResource {
+  containerId?: string;
+  networkName?: string;
+  networkId?: string;
+  endpointId?: string;
+  gateway?: string;
+  ipAddress?: string;
+  ipPrefixLen?: number;
+  macAddress?: string;
+  ipv6Gateway?: string;
+  globalIpv6Address?: string;
+  globalIpv6PrefixLen?: number;
+  gwPriority?: number;
 }
 
 // Container image description
 
-export interface DockerImageDescription
-    extends DockerMachineResource {
+export interface DockerImageDescription extends DockerMachineResource {
+  containerId?: string;
+  imageId?: string;
+  mediaType?: string;
+  digest?: string;
+  sizeBytes?: number;
 
-    containerId?: string;
-    imageId?: string;
-    mediaType?: string;
-    digest?: string;
-    sizeBytes?: number;
+  architecture?: string;
+  os?: string;
+  bashbrewArch?: string;
 
-    architecture?: string;
-    os?: string;
-    bashbrewArch?: string;
+  baseDigest?: string;
+  baseName?: string;
 
-    baseDigest?: string;
-    baseName?: string;
-
-    ociCreated?: string;
-    ociRevision?: string;
-    ociSource?: string;
-    ociUrl?: string;
-    ociVersion?: string;
+  ociCreated?: string;
+  ociRevision?: string;
+  ociSource?: string;
+  ociUrl?: string;
+  ociVersion?: string;
 }
 
 // Actual container object returned by backend
 
-export interface DockerContainerDetails
-    extends DockerMachineResource {
+export interface DockerContainerDetails extends DockerMachineResource {
+  containerId?: string;
+  containerName?: string;
 
-    containerId?: string;
-    containerName?: string;
+  image?: string;
+  imageId?: string;
 
-    image?: string;
-    imageId?: string;
+  command?: string;
+  createdEpochSeconds?: number;
 
-    command?: string;
-    createdEpochSeconds?: number;
+  state?: string;
+  status?: string;
 
-    state?: string;
-    status?: string;
+  networkMode?: string;
 
-    networkMode?: string;
-
-    healthStatus?: string;
-    healthFailingStreak?: number;
+  healthStatus?: string;
+  healthFailingStreak?: number;
 }
 
 // Nested container response
 
 export interface DockerContainerEntry {
-    container: DockerContainerDetails;
+  container: DockerContainerDetails;
 
-    ports?: DockerContainerPort[];
-    mounts?: DockerContainerMount[];
-    networks?: DockerContainerNetwork[];
+  ports?: DockerContainerPort[];
+  mounts?: DockerContainerMount[];
+  networks?: DockerContainerNetwork[];
 
-    imageDescription?: DockerImageDescription | null;
+  imageDescription?: DockerImageDescription | null;
 }
 
-export type DockerContainerResponse =
-    DockerContainerEntry;
+export type DockerContainerResponse = DockerContainerEntry;
 
 // Normalized container used by UI components
 
-export interface DockerContainer
-    extends DockerContainerDetails {
+export interface DockerContainer extends DockerContainerDetails {
+  name?: string;
 
-    name?: string;
+  // Formatted port mapping for table display
+  ports: string;
 
-    // Formatted port mapping for table display
-    ports: string;
+  // Original backend data for detailed views
+  portMappings: DockerContainerPort[];
+  mounts: DockerContainerMount[];
+  networks: DockerContainerNetwork[];
 
-    // Original backend data for detailed views
-    portMappings: DockerContainerPort[];
-    mounts: DockerContainerMount[];
-    networks: DockerContainerNetwork[];
-
-    imageDescription: DockerImageDescription | null;
+  imageDescription: DockerImageDescription | null;
 }
 
 // Docker image
 
-export interface DockerImage
-    extends DockerMachineResource {
+export interface DockerImage extends DockerMachineResource {
+  imageId?: string;
 
-    imageId?: string;
+  repository?: string;
+  tag?: string;
+  repoDigest?: string;
 
-    repository?: string;
-    tag?: string;
-    repoDigest?: string;
+  sizeBytes?: number;
 
-    sizeBytes?: number;
-
-    createdEpochSeconds?: number;
+  createdEpochSeconds?: number;
 }
 
 // Docker volume
 
-export interface DockerVolume
-    extends DockerMachineResource {
+export interface DockerVolume extends DockerMachineResource {
+  volumeName?: string;
+  name?: string;
 
-    volumeName?: string;
-    name?: string;
+  driver?: string;
+  scope?: string;
+  mountpoint?: string;
 
-    driver?: string;
-    scope?: string;
-    mountpoint?: string;
-
-    createdAtRaw?: string;
+  createdAtRaw?: string;
 }
 
 // Docker network
 
-export interface DockerNetwork
-    extends DockerMachineResource {
+export interface DockerNetwork extends DockerMachineResource {
+  networkId?: string;
+  networkName?: string;
+  name?: string;
 
-    networkId?: string;
-    networkName?: string;
-    name?: string;
+  driver?: string;
+  scope?: string;
 
-    driver?: string;
-    scope?: string;
+  internalNetwork?: boolean;
+  attachable?: boolean;
+  ingress?: boolean;
+  enableIpv6?: boolean;
 
-    internalNetwork?: boolean;
-    attachable?: boolean;
-    ingress?: boolean;
-    enableIpv6?: boolean;
-
-    subnet?: string;
+  subnet?: string;
 }
 
 // Actual backend response
 
 export interface DockerFleetResponse {
-    containers?: DockerContainerEntry[];
-    images?: DockerImage[];
-    volumes?: DockerVolume[];
-    networks?: DockerNetwork[];
-    ports?: DockerContainerPort[];
+  containers?: DockerContainerEntry[];
+  images?: DockerImage[];
+  volumes?: DockerVolume[];
+  networks?: DockerNetwork[];
+  ports?: DockerContainerPort[];
 }
 
 // Normalized RTK Query response
 
 export interface DockerFleet {
-    containers: DockerContainer[];
-    images: DockerImage[];
-    volumes: DockerVolume[];
-    networks: DockerNetwork[];
-    ports: DockerContainerPort[];
+  containers: DockerContainer[];
+  images: DockerImage[];
+  volumes: DockerVolume[];
+  networks: DockerNetwork[];
+  ports: DockerContainerPort[];
 }
 
 // Filter types
 
 export interface DockerMachineOption {
-    value: string;
-    label: string;
+  value: string;
+  label: string;
 }
 
 export interface DockerFiltersState {
-    searchQuery: string;
-    selectedMachine: string;
-    stateFilter: DockerStateFilter;
+  searchQuery: string;
+  selectedMachine: string;
+  stateFilter: DockerStateFilter;
 }
 
 export type DockerResource =
-    | DockerContainer
-    | DockerImage
-    | DockerVolume
-    | DockerNetwork;
+  DockerContainer | DockerImage | DockerVolume | DockerNetwork;
 
 export type DockerSyncState =
-    | "UNKNOWN"
-    | "SYNCING"
-    | "SYNCED"
-    | "OFFLINE"
-    | "FAILED"
-    | "NOT_FOUND";
+  'UNKNOWN' | 'SYNCING' | 'SYNCED' | 'OFFLINE' | 'FAILED' | 'NOT_FOUND';
 
 export interface DockerSyncStatus {
+  state: DockerSyncState;
 
-    state: DockerSyncState;
+  lastSuccess: string | null;
 
-    lastSuccess: string | null;
-
-    lastAttempt: string | null;
+  lastAttempt: string | null;
 }
 
 export interface DockerMachineSyncResult {
+  machineId: string;
 
-    machineId: string;
-
-    status: DockerSyncStatus;
+  status: DockerSyncStatus;
 }
 
 export interface DockerFleetSyncResult {
+  total: number;
 
-    total: number;
+  synced: number;
 
-    synced: number;
+  offline: number;
 
-    offline: number;
+  failed: number;
 
-    failed: number;
+  other: number;
 
-    other: number;
-
-    machines: DockerMachineSyncResult[];
+  machines: DockerMachineSyncResult[];
 }
 
-export type DockerSyncResponse =
-    | DockerSyncStatus
-    | DockerFleetSyncResult;
+export type DockerSyncResponse = DockerSyncStatus | DockerFleetSyncResult;
 
 export type DockerContainerAction =
-    | "start"
-    | "stop"
-    | "restart"
-    | "pause"
-    | "unpause"
-    | "kill";
+  'start' | 'stop' | 'restart' | 'pause' | 'unpause' | 'kill';
 
 export interface DockerContainerActionRequest {
+  machineId: string;
 
-    machineId: string;
+  containerId: string;
 
-    containerId: string;
-
-    action: DockerContainerAction;
+  action: DockerContainerAction;
 }

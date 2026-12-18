@@ -1,110 +1,77 @@
-import type {
-    AtlasAccountStatus,
-} from "../types/atlas.enums";
+import type { AtlasAccountStatus } from '../types/atlas.enums';
 
-import AtlasBadge from "./AtlasBadge";
+import AtlasBadge from './AtlasBadge';
 
-import type {
-    AtlasBadgeTone,
-} from "./AtlasBadge";
-
+import type { AtlasBadgeTone } from './AtlasBadge';
 
 const STATUS_CONFIG: Record<
-
-    AtlasAccountStatus,
-
-    {
-        label: string;
-        tone: AtlasBadgeTone;
-    }
-
+  AtlasAccountStatus,
+  {
+    label: string;
+    tone: AtlasBadgeTone;
+  }
 > = {
+  PENDING: {
+    label: 'Pending',
+    tone: 'neutral',
+  },
 
-    PENDING: {
-        label: "Pending",
-        tone: "neutral",
-    },
+  ACTIVE: {
+    label: 'Active',
+    tone: 'success',
+  },
 
-    ACTIVE: {
-        label: "Active",
-        tone: "success",
-    },
+  INVALID_CREDENTIALS: {
+    label: 'Invalid Credentials',
+    tone: 'danger',
+  },
 
-    INVALID_CREDENTIALS: {
-        label: "Invalid Credentials",
-        tone: "danger",
-    },
+  ACCESS_DENIED: {
+    label: 'Access Denied',
+    tone: 'danger',
+  },
 
-    ACCESS_DENIED: {
-        label: "Access Denied",
-        tone: "danger",
-    },
+  DISABLED: {
+    label: 'Disabled',
+    tone: 'neutral',
+  },
 
-    DISABLED: {
-        label: "Disabled",
-        tone: "neutral",
-    },
-
-    ERROR: {
-        label: "Error",
-        tone: "danger",
-    },
-
+  ERROR: {
+    label: 'Error',
+    tone: 'danger',
+  },
 };
 
-
 interface AtlasAccountStatusBadgeProps {
+  status?: AtlasAccountStatus | null;
 
-    status?: AtlasAccountStatus | null;
+  enabled?: boolean;
 
-    enabled?: boolean;
-
-    className?: string;
-
+  className?: string;
 }
 
-
 export default function AtlasAccountStatusBadge({
+  status,
 
-    status,
+  enabled = true,
 
-    enabled = true,
-
-    className,
-
+  className,
 }: AtlasAccountStatusBadgeProps) {
+  const config = !enabled
+    ? STATUS_CONFIG.DISABLED
+    : status
+      ? STATUS_CONFIG[status]
+      : undefined;
 
-    const config = !enabled
+  return (
+    <AtlasBadge
+      tone={config?.tone ?? 'neutral'}
 
-        ? STATUS_CONFIG.DISABLED
+      className={className}
 
-        : status
-
-            ? STATUS_CONFIG[status]
-
-            : undefined;
-
-
-    return (
-
-        <AtlasBadge
-
-            tone={config?.tone ?? "neutral"}
-
-            className={className}
-
-            icon={
-
-                <span className="size-1.5 rounded-full bg-current" />
-
-            }
-
-        >
-
-            {config?.label ?? "Unknown"}
-
-        </AtlasBadge>
-
-    );
-
+      icon={<span className="size-1.5 rounded-full bg-current" />}
+    >
+      {config?.label ?? 'Unknown'}
+    </AtlasBadge>
+  );
 }

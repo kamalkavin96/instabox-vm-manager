@@ -8,10 +8,6 @@ public record OracleVolumeAttachRequest(
         String instanceId,
 
         String displayName,
-
         Boolean readOnly,
-
         Boolean shareable
-
-) {
-}
+    ) {}

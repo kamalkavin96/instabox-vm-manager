@@ -2,7 +2,6 @@ package com.kamalkavin96.backend.oracle.mapper;
 
 import com.kamalkavin96.backend.oracle.dto.response.heatwave
         .OracleHeatWaveClusterResponse;
-
 import com.oracle.bmc.mysql.model.HeatWaveCluster;
 
 import java.time.OffsetDateTime;
@@ -15,7 +14,8 @@ public final class OracleHeatWaveClusterMapper {
     }
 
     public static OracleHeatWaveClusterResponse toResponse(
-            HeatWaveCluster cluster) {
+            HeatWaveCluster cluster
+    ) {
 
         if (cluster == null) {
             return null;
@@ -41,7 +41,8 @@ public final class OracleHeatWaveClusterMapper {
     }
 
     private static OffsetDateTime toOffsetDateTime(
-            Date date) {
+            Date date
+    ) {
 
         return date == null
                 ? null

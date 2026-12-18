@@ -4,13 +4,10 @@ import org.springframework.stereotype.Component;
 
 import com.kamalkavin96.backend.aiven.entity
         .AivenKafkaServiceEntity;
-
 import com.kamalkavin96.backend.aiven.dto.client.response
         .AivenServiceListResponse.ServiceDetails;
-
 import com.kamalkavin96.backend.aiven.security
         .AivenEncryptionService;
-
 import com.kamalkavin96.backend.aiven.util.AivenComponentUtils;
 import com.kamalkavin96.backend.aiven.util.AivenServiceVersionUtils;
 
@@ -25,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 public class AivenKafkaServiceMapper {
 
     private final AivenServiceConnectionMapper connectionMapper;
-
     private final AivenEncryptionService encryptionService;
 
     public void update(

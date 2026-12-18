@@ -1,26 +1,21 @@
 package com.kamalkavin96.backend.instabox.mapper;
 
-import java.util.List;
-
 import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto.Machine;
 import com.kamalkavin96.backend.instabox.entity.InstaboxMachineEntity;
 
-public final class InstaboxMachineMapper {
+import java.util.List;
 
-    private InstaboxMachineMapper() {
-    }
+public final class InstaboxMachineMapper {
+    private InstaboxMachineMapper() {}
 
     public static InstaboxMachineEntity toEntity(Machine machine) {
-
         InstaboxMachineEntity entity = new InstaboxMachineEntity();
-
         entity.setMachineId(machine.machineId());
         entity.setName(machine.name());
         entity.setDesiredState(machine.desiredState());
         entity.setState(machine.state());
         entity.setRevision(machine.revision());
         entity.setOperationId(machine.operationId());
-
         // Template
         if (machine.template() != null) {
             entity.setTemplateId(machine.template().id());
@@ -67,7 +62,6 @@ public final class InstaboxMachineMapper {
     }
 
     public static List<InstaboxMachineEntity> toEntityList(List<Machine> machines) {
-
         if (machines == null || machines.isEmpty()) {
             return List.of();
         }

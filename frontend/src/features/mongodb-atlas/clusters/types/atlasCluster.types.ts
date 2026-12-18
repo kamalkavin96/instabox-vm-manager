@@ -1,225 +1,204 @@
 import type {
-    AtlasDeploymentType,
-    AtlasResourceStatus,
-    AtlasSyncStatus,
-} from "../../common/types/atlas.enums";
+  AtlasDeploymentType,
+  AtlasResourceStatus,
+  AtlasSyncStatus,
+} from '../../common/types/atlas.enums';
 
 import type {
-    AtlasUUID,
-    AtlasTimestamp,
-    AtlasJsonObject,
-    AtlasResourceEntity,
-    AtlasPageParams,
-    AtlasPageResponse,
-} from "../../common/types/atlas.common.types";
-
+  AtlasUUID,
+  AtlasTimestamp,
+  AtlasJsonObject,
+  AtlasResourceEntity,
+  AtlasPageParams,
+  AtlasPageResponse,
+} from '../../common/types/atlas.common.types';
 
 // ==================================================
 // CLUSTER RESPONSE
 // ==================================================
 
-export interface AtlasClusterResponse
-    extends AtlasResourceEntity {
+export interface AtlasClusterResponse extends AtlasResourceEntity {
+  accountId: AtlasUUID;
 
-    accountId: AtlasUUID;
+  organizationId: AtlasUUID;
 
-    organizationId: AtlasUUID;
+  projectId: AtlasUUID;
 
-    projectId: AtlasUUID;
+  clusterId: string | null;
 
-    clusterId: string | null;
+  clusterName: string;
 
-    clusterName: string;
+  clusterType: string | null;
 
-    clusterType: string | null;
+  deploymentType: AtlasDeploymentType;
 
-    deploymentType: AtlasDeploymentType;
+  providerName: string | null;
 
-    providerName: string | null;
+  regionName: string | null;
 
-    regionName: string | null;
+  instanceSize: string | null;
 
-    instanceSize: string | null;
+  mongoDbVersion: string | null;
 
-    mongoDbVersion: string | null;
+  mongoDbMajorVersion: string | null;
 
-    mongoDbMajorVersion: string | null;
+  stateName: string | null;
 
-    stateName: string | null;
+  paused: boolean | null;
 
-    paused: boolean | null;
+  terminationProtectionEnabled: boolean | null;
 
-    terminationProtectionEnabled: boolean | null;
+  backupEnabled: boolean | null;
 
-    backupEnabled: boolean | null;
+  pitEnabled: boolean | null;
 
-    pitEnabled: boolean | null;
+  diskSizeGb: number | null;
 
-    diskSizeGb: number | null;
+  standardConnectionString: string | null;
 
-    standardConnectionString: string | null;
+  srvConnectionString: string | null;
 
-    srvConnectionString: string | null;
+  replicationSpecs: AtlasJsonObject[] | null;
 
-    replicationSpecs: AtlasJsonObject[] | null;
+  autoScaling: AtlasJsonObject | null;
 
-    autoScaling: AtlasJsonObject | null;
+  metadata: AtlasJsonObject | null;
 
-    metadata: AtlasJsonObject | null;
-
-    atlasCreatedAt: AtlasTimestamp | null;
+  atlasCreatedAt: AtlasTimestamp | null;
 }
-
 
 // ==================================================
 // CLUSTER LIST PARAMETERS
 // ==================================================
 
-export interface AtlasClusterListParams
-    extends AtlasPageParams {
+export interface AtlasClusterListParams extends AtlasPageParams {
+  accountId?: AtlasUUID;
 
-    accountId?: AtlasUUID;
+  organizationId?: AtlasUUID;
 
-    organizationId?: AtlasUUID;
+  projectId?: AtlasUUID;
 
-    projectId?: AtlasUUID;
+  deploymentType?: AtlasDeploymentType;
 
-    deploymentType?: AtlasDeploymentType;
+  providerName?: string;
 
-    providerName?: string;
+  regionName?: string;
 
-    regionName?: string;
+  instanceSize?: string;
 
-    instanceSize?: string;
+  stateName?: string;
 
-    stateName?: string;
+  resourceStatus?: AtlasResourceStatus;
 
-    resourceStatus?: AtlasResourceStatus;
+  syncStatus?: AtlasSyncStatus;
 
-    syncStatus?: AtlasSyncStatus;
+  paused?: boolean;
 
-    paused?: boolean;
-
-    backupEnabled?: boolean;
+  backupEnabled?: boolean;
 }
-
 
 // ==================================================
 // CLUSTER SCOPE
 // ==================================================
 
 export interface AtlasClusterScope {
+  accountId?: AtlasUUID;
 
-    accountId?: AtlasUUID;
+  organizationId?: AtlasUUID;
 
-    organizationId?: AtlasUUID;
-
-    projectId?: AtlasUUID;
+  projectId?: AtlasUUID;
 }
-
 
 // ==================================================
 // CLUSTER PAGE RESPONSE
 // ==================================================
 
-export type AtlasClusterPageResponse =
-    AtlasPageResponse<AtlasClusterResponse>;
-
+export type AtlasClusterPageResponse = AtlasPageResponse<AtlasClusterResponse>;
 
 // ==================================================
 // CLUSTER SUMMARY
 // ==================================================
 
 export interface AtlasClusterSummaryResponse {
+  accountId: AtlasUUID | null;
 
-    accountId: AtlasUUID | null;
+  organizationId: AtlasUUID | null;
 
-    organizationId: AtlasUUID | null;
+  projectId: AtlasUUID | null;
 
-    projectId: AtlasUUID | null;
+  clusterId: AtlasUUID | null;
 
-    clusterId: AtlasUUID | null;
+  // Total
 
+  totalClusters: number;
 
-    // Total
+  // Deployment types
 
-    totalClusters: number;
+  freeClusters: number;
 
+  flexClusters: number;
 
-    // Deployment types
+  dedicatedClusters: number;
 
-    freeClusters: number;
+  unknownClusters: number;
 
-    flexClusters: number;
+  // Cloud providers
 
-    dedicatedClusters: number;
+  awsClusters: number;
 
-    unknownClusters: number;
+  gcpClusters: number;
 
+  azureClusters: number;
 
-    // Cloud providers
+  otherProviderClusters: number;
 
-    awsClusters: number;
+  // Resource availability
 
-    gcpClusters: number;
+  activeClusters: number;
 
-    azureClusters: number;
+  unavailableClusters: number;
 
-    otherProviderClusters: number;
+  unknownResourceClusters: number;
 
+  // Cluster states
 
-    // Resource availability
+  idleClusters: number;
 
-    activeClusters: number;
+  creatingClusters: number;
 
-    unavailableClusters: number;
+  updatingClusters: number;
 
-    unknownResourceClusters: number;
+  deletingClusters: number;
 
+  // Pause status
 
-    // Cluster states
+  pausedClusters: number;
 
-    idleClusters: number;
+  unpausedClusters: number;
 
-    creatingClusters: number;
+  unknownPausedClusters: number;
 
-    updatingClusters: number;
+  // Backup status
 
-    deletingClusters: number;
+  backupEnabledClusters: number;
 
+  backupDisabledClusters: number;
 
-    // Pause status
+  unknownBackupClusters: number;
 
-    pausedClusters: number;
+  // Synchronization
 
-    unpausedClusters: number;
+  pendingClusters: number;
 
-    unknownPausedClusters: number;
+  syncingClusters: number;
 
+  syncedClusters: number;
 
-    // Backup status
+  partiallySyncedClusters: number;
 
-    backupEnabledClusters: number;
+  failedClusters: number;
 
-    backupDisabledClusters: number;
+  // Connection profiles
 
-    unknownBackupClusters: number;
-
-
-    // Synchronization
-
-    pendingClusters: number;
-
-    syncingClusters: number;
-
-    syncedClusters: number;
-
-    partiallySyncedClusters: number;
-
-    failedClusters: number;
-
-
-    // Connection profiles
-
-    totalConnections: number;
+  totalConnections: number;
 }

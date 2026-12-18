@@ -1,7 +1,5 @@
 package com.kamalkavin96.backend.instabox.entity;
 
-import java.time.OffsetDateTime;
-
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -12,20 +10,22 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.time.OffsetDateTime;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
-@Table(name = "instabox_ports", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_machine_port", columnNames = { "machine_id", "port_id" })
-})
-
+@Table(
+    name = "instabox_ports",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_machine_port", columnNames = {"machine_id", "port_id"}) }
+)
 public class InstaboxPortsEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @JsonIgnore

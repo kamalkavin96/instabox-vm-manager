@@ -25,6 +25,4 @@ public record CloudflareDomainRegisterRequest(
 
         @AssertTrue
         boolean confirmed
-
-) {
-}
+    ) {}

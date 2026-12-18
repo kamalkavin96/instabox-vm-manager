@@ -9,7 +9,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InstaboxSshTockenResponseDto(
 
-        @JsonProperty("id") String tokenId,
+        @JsonProperty("id")
+        String tokenId,
+
         String name,
         String machineId,
         String host,
@@ -20,6 +22,4 @@ public record InstaboxSshTockenResponseDto(
         String hostKeyFingerprint,
         Boolean background,
         Boolean backgroundActive
-
-) {
-}
+    ) {}

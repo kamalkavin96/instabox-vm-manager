@@ -1,29 +1,21 @@
-import { lazy } from "react";
+import { lazy } from 'react';
 
-import type { RouteObject } from "react-router-dom";
+import type { RouteObject } from 'react-router-dom';
 
-const OracleStoragePage = lazy(
-
-    () => import("./pages/OracleStoragePage"),
-
-);
+const OracleStoragePage = lazy(() => import('./pages/OracleStoragePage'));
 
 const OracleStorageDetailsPage = lazy(
-
-    () => import("./pages/OracleStorageDetailsPage"),
-
+  () => import('./pages/OracleStorageDetailsPage')
 );
 
 export const oracleStorageRoutes: RouteObject[] = [
+  {
+    path: '/oracle/storage',
+    element: <OracleStoragePage />,
+  },
 
-    {
-        path: "/oracle/storage",
-        element: <OracleStoragePage />,
-    },
-
-    {
-        path: "/oracle/storage/:tenancyId/:resourceId",
-        element: <OracleStorageDetailsPage />,
-    },
-
+  {
+    path: '/oracle/storage/:tenancyId/:resourceId',
+    element: <OracleStorageDetailsPage />,
+  },
 ];

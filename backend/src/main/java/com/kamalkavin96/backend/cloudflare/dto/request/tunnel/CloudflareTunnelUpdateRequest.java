@@ -8,6 +8,4 @@ public record CloudflareTunnelUpdateRequest(
         @NotBlank
         @Size(max = 255)
         String name
-
-) {
-}
+    ) {}

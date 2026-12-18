@@ -1,42 +1,33 @@
-import {
-    Cloud,
-    Building2,
-    FolderKanban,
-} from "lucide-react";
+import { Cloud, Building2, FolderKanban } from 'lucide-react';
 
-import type {
-    NavigationGroup,
-} from "@/components/layout/sidebar/sidebar.types";
+import type { NavigationGroup } from '@/components/layout/sidebar/sidebar.types';
 
 export const gcpNavigation: NavigationGroup = {
+  id: 'gcp',
 
-    id: "gcp",
+  title: 'GCP',
 
-    title: "GCP",
+  icon: Cloud,
 
-    icon: Cloud,
+  items: [
+    {
+      id: 'gcp-organizations',
 
-    items: [
+      title: 'Organizations',
 
-        {
-            id: "gcp-organizations",
+      path: '/gcp/organizations',
 
-            title: "Organizations",
+      icon: Building2,
+    },
 
-            path: "/gcp/organizations",
+    {
+      id: 'gcp-projects',
 
-            icon: Building2,
-        },
+      title: 'Projects',
 
-        {
-            id: "gcp-projects",
+      path: '/gcp/projects',
 
-            title: "Projects",
-
-            path: "/gcp/projects",
-
-            icon: FolderKanban,
-        },
-
-    ],
+      icon: FolderKanban,
+    },
+  ],
 };

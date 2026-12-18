@@ -1,183 +1,139 @@
-import { baseApi } from "@/store/api/baseApi";
+import { baseApi } from '@/store/api/baseApi';
 
 import type {
-    AwsAccount,
-    AwsAccountDetails,
-    AwsAccountSyncResponse,
-    AwsAuthenticationType,
-    AwsIdentity,
-    AwsRegion,
-} from "../types/awsAccount.types";
+  AwsAccount,
+  AwsAccountDetails,
+  AwsAccountSyncResponse,
+  AwsAuthenticationType,
+  AwsIdentity,
+  AwsRegion,
+} from '../types/awsAccount.types';
 
-const BASE = "/aws/accounts";
+const BASE = '/aws/accounts';
 
 export const awsAccountApi = baseApi
 
-    .enhanceEndpoints({
-        addTagTypes: ["AwsAccount"],
-    })
+  .enhanceEndpoints({
+    addTagTypes: ['AwsAccount'],
+  })
 
-    .injectEndpoints({
+  .injectEndpoints({
+    endpoints: (builder) => ({
+      getAwsAccounts: builder.query<AwsAccount[], void>({
+        query: () => BASE,
 
-        endpoints: (builder) => ({
+        providesTags: ['AwsAccount'],
+      }),
 
-            getAwsAccounts: builder.query<AwsAccount[], void>({
+      getAwsAccount: builder.query<AwsAccount, number>({
+        query: (id) => `${BASE}/${id}`,
 
-                query: () => BASE,
+        providesTags: ['AwsAccount'],
+      }),
 
-                providesTags: ["AwsAccount"],
-            }),
+      getAwsAccountByNumber: builder.query<AwsAccount, string>({
+        query: (number) => `${BASE}/account-number/${number}`,
 
-            getAwsAccount: builder.query<AwsAccount, number>({
+        providesTags: ['AwsAccount'],
+      }),
 
-                query: (id) => `${BASE}/${id}`,
+      getAwsAccountDetails: builder.query<AwsAccountDetails, number>({
+        query: (id) => `${BASE}/${id}/details`,
 
-                providesTags: ["AwsAccount"],
-            }),
+        providesTags: ['AwsAccount'],
+      }),
 
-            getAwsAccountByNumber: builder.query<
-                AwsAccount,
-                string
-            >({
+      getAwsAccountIdentity: builder.query<AwsIdentity, number>({
+        query: (id) => `${BASE}/${id}/identity`,
 
-                query: (number) =>
-                    `${BASE}/account-number/${number}`,
+        providesTags: ['AwsAccount'],
+      }),
 
-                providesTags: ["AwsAccount"],
-            }),
+      getAwsAccountRegions: builder.query<AwsRegion[], number>({
+        query: (id) => `${BASE}/${id}/regions`,
 
-            getAwsAccountDetails: builder.query<
-                AwsAccountDetails,
-                number
-            >({
+        providesTags: ['AwsAccount'],
+      }),
 
-                query: (id) => `${BASE}/${id}/details`,
+      getAwsAccountsByStatus: builder.query<AwsAccount[], boolean>({
+        query: (verified) => `${BASE}/status/${verified}`,
 
-                providesTags: ["AwsAccount"],
-            }),
+        providesTags: ['AwsAccount'],
+      }),
 
-            getAwsAccountIdentity: builder.query<
-                AwsIdentity,
-                number
-            >({
+      getAwsAccountsByAuthentication: builder.query<
+        AwsAccount[],
+        AwsAuthenticationType
+      >({
+        query: (type) => `${BASE}/authentication/${type}`,
 
-                query: (id) => `${BASE}/${id}/identity`,
+        providesTags: ['AwsAccount'],
+      }),
 
-                providesTags: ["AwsAccount"],
-            }),
-
-            getAwsAccountRegions: builder.query<
-                AwsRegion[],
-                number
-            >({
-
-                query: (id) => `${BASE}/${id}/regions`,
-
-                providesTags: ["AwsAccount"],
-            }),
-
-            getAwsAccountsByStatus: builder.query<
-                AwsAccount[],
-                boolean
-            >({
-
-                query: (verified) =>
-                    `${BASE}/status/${verified}`,
-
-                providesTags: ["AwsAccount"],
-            }),
-
-            getAwsAccountsByAuthentication: builder.query<
-                AwsAccount[],
-                AwsAuthenticationType
-            >({
-
-                query: (type) =>
-                    `${BASE}/authentication/${type}`,
-
-                providesTags: ["AwsAccount"],
-            }),
-
-            verifyAwsAccount: builder.mutation<
-                AwsAccount,
-                number
-            >({
-
-                query: (id) => ({
-                    url: `${BASE}/${id}/verify`,
-                    method: "POST",
-                }),
-
-                invalidatesTags: ["AwsAccount"],
-            }),
-
-            syncAwsAccount: builder.mutation<
-                AwsAccount,
-                number
-            >({
-
-                query: (id) => ({
-                    url: `${BASE}/${id}/sync`,
-                    method: "POST",
-                    timeout: 120000,
-                }),
-
-                invalidatesTags: ["AwsAccount"],
-            }),
-
-            syncAllAwsAccounts: builder.mutation<
-                AwsAccountSyncResponse,
-                void
-            >({
-
-                query: () => ({
-                    url: `${BASE}/sync-all`,
-                    method: "POST",
-                    timeout: 300000,
-                }),
-
-                invalidatesTags: ["AwsAccount"],
-            }),
-
-            deleteAwsAccount: builder.mutation<void, number>({
-
-                query: (id) => ({
-                    url: `${BASE}/${id}`,
-                    method: "DELETE",
-                }),
-
-                invalidatesTags: ["AwsAccount"],
-            }),
-
+      verifyAwsAccount: builder.mutation<AwsAccount, number>({
+        query: (id) => ({
+          url: `${BASE}/${id}/verify`,
+          method: 'POST',
         }),
 
-        overrideExisting: false,
-    });
+        invalidatesTags: ['AwsAccount'],
+      }),
+
+      syncAwsAccount: builder.mutation<AwsAccount, number>({
+        query: (id) => ({
+          url: `${BASE}/${id}/sync`,
+          method: 'POST',
+          timeout: 120000,
+        }),
+
+        invalidatesTags: ['AwsAccount'],
+      }),
+
+      syncAllAwsAccounts: builder.mutation<AwsAccountSyncResponse, void>({
+        query: () => ({
+          url: `${BASE}/sync-all`,
+          method: 'POST',
+          timeout: 300000,
+        }),
+
+        invalidatesTags: ['AwsAccount'],
+      }),
+
+      deleteAwsAccount: builder.mutation<void, number>({
+        query: (id) => ({
+          url: `${BASE}/${id}`,
+          method: 'DELETE',
+        }),
+
+        invalidatesTags: ['AwsAccount'],
+      }),
+    }),
+
+    overrideExisting: false,
+  });
 
 export const {
+  useGetAwsAccountsQuery,
 
-    useGetAwsAccountsQuery,
+  useGetAwsAccountQuery,
 
-    useGetAwsAccountQuery,
+  useGetAwsAccountByNumberQuery,
 
-    useGetAwsAccountByNumberQuery,
+  useGetAwsAccountDetailsQuery,
 
-    useGetAwsAccountDetailsQuery,
+  useGetAwsAccountIdentityQuery,
 
-    useGetAwsAccountIdentityQuery,
+  useGetAwsAccountRegionsQuery,
 
-    useGetAwsAccountRegionsQuery,
+  useGetAwsAccountsByStatusQuery,
 
-    useGetAwsAccountsByStatusQuery,
+  useGetAwsAccountsByAuthenticationQuery,
 
-    useGetAwsAccountsByAuthenticationQuery,
+  useVerifyAwsAccountMutation,
 
-    useVerifyAwsAccountMutation,
+  useSyncAwsAccountMutation,
 
-    useSyncAwsAccountMutation,
+  useSyncAllAwsAccountsMutation,
 
-    useSyncAllAwsAccountsMutation,
-
-    useDeleteAwsAccountMutation,
-
+  useDeleteAwsAccountMutation,
 } = awsAccountApi;

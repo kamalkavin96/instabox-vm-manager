@@ -1,48 +1,40 @@
-import { baseApi } from "@/store/api/baseApi";
+import { baseApi } from '@/store/api/baseApi';
 
-import { DOCKER_API_BASE } from "../constants/docker.constants";
+import { DOCKER_API_BASE } from '../constants/docker.constants';
 
 import type {
-    DockerFleet,
-    DockerFleetResponse,
-    DockerSyncResponse,
-    DockerSyncStatus,
-    DockerMachineSyncResult,
-    DockerContainerActionRequest,
-} from "../types/docker.types";
+  DockerFleet,
+  DockerFleetResponse,
+  DockerSyncResponse,
+  DockerSyncStatus,
+  DockerMachineSyncResult,
+  DockerContainerActionRequest,
+} from '../types/docker.types';
 
-import {
-    normalizeDockerFleet,
-    scopeDockerFleet,
-} from "../utils/docker.utils";
+import { normalizeDockerFleet, scopeDockerFleet } from '../utils/docker.utils';
 
 // =========================================================
 // API PATHS
 // =========================================================
 
 const machineDockerPath = (machineId: string) =>
-    `/instabox/machines/${encodeURIComponent(machineId)}/docker`;
+  `/instabox/machines/${encodeURIComponent(machineId)}/docker`;
 
 // =========================================================
 // CACHE TAGS
 // =========================================================
 
 const dockerTag = (machineId?: string | void) => ({
-    type: "Docker" as const,
-    id: machineId || "FLEET",
+  type: 'Docker' as const,
+  id: machineId || 'FLEET',
 });
 
 const invalidateDocker = (machineId?: string | void) => {
+  if (!machineId) {
+    return ['Docker' as const];
+  }
 
-    if (!machineId) {
-
-        return ["Docker" as const];
-    }
-
-    return [
-        dockerTag(machineId),
-        dockerTag(),
-    ];
+  return [dockerTag(machineId), dockerTag()];
 };
 
 // =========================================================
@@ -50,165 +42,101 @@ const invalidateDocker = (machineId?: string | void) => {
 // =========================================================
 
 export const dockerApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    // =================================================
+    // GET DOCKER INVENTORY
+    // =================================================
 
-    endpoints: (builder) => ({
+    getDockerFleet: builder.query<DockerFleet, string | void>({
+      query: (machineId) => ({
+        url: machineId
+          ? machineDockerPath(machineId)
+          : `${DOCKER_API_BASE}/fleet`,
 
-        // =================================================
-        // GET DOCKER INVENTORY
-        // =================================================
+        method: 'GET',
+      }),
 
-        getDockerFleet: builder.query<
-            DockerFleet,
-            string | void
-        >({
+      transformResponse: (response: DockerFleetResponse, _meta, machineId) => {
+        const fleet = normalizeDockerFleet(response);
 
-            query: (machineId) => ({
+        return scopeDockerFleet(fleet, machineId || undefined);
+      },
 
-                url: machineId
-                    ? machineDockerPath(machineId)
-                    : `${DOCKER_API_BASE}/fleet`,
+      providesTags: (_result, _error, machineId) => [dockerTag(machineId)],
 
-                method: "GET",
-            }),
-
-            transformResponse: (
-                response: DockerFleetResponse,
-                _meta,
-                machineId
-            ) => {
-
-                const fleet = normalizeDockerFleet(response);
-
-                return scopeDockerFleet(
-                    fleet,
-                    machineId || undefined
-                );
-            },
-
-            providesTags: (
-                _result,
-                _error,
-                machineId
-            ) => [
-                dockerTag(machineId),
-            ],
-
-            keepUnusedDataFor: 60,
-        }),
-
-        // =================================================
-        // SYNCHRONIZE DOCKER INVENTORY
-        // =================================================
-
-        syncDockerResources: builder.mutation<
-            DockerSyncResponse,
-            string | void
-        >({
-
-            query: (machineId) => ({
-
-                url: machineId
-                    ? `${machineDockerPath(machineId)}/sync`
-                    : `${DOCKER_API_BASE}/sync`,
-
-                method: "POST",
-            }),
-
-            invalidatesTags: (
-                _result,
-                error,
-                machineId
-            ) => {
-
-                return error
-                    ? []
-                    : invalidateDocker(machineId);
-            },
-        }),
-
-        // =================================================
-        // GET MACHINE SYNC STATUS
-        // =================================================
-
-        getDockerSyncStatus: builder.query<
-            DockerSyncStatus,
-            string
-        >({
-
-            query: (machineId) => ({
-
-                url: `${machineDockerPath(machineId)}/status`,
-
-                method: "GET",
-            }),
-
-            providesTags: (
-                _result,
-                _error,
-                machineId
-            ) => [
-                dockerTag(machineId),
-            ],
-        }),
-
-        // =================================================
-        // GET FLEET SYNC STATUS
-        // =================================================
-
-        getDockerFleetStatus: builder.query<
-            DockerMachineSyncResult[],
-            void
-        >({
-
-            query: () => ({
-
-                url: `${DOCKER_API_BASE}/status`,
-
-                method: "GET",
-            }),
-
-            providesTags: [
-                dockerTag(),
-            ],
-        }),
-
-        // =================================================
-        // CONTAINER LIFECYCLE OPERATIONS
-        // =================================================
-
-        executeDockerContainerAction: builder.mutation<
-            DockerSyncStatus,
-            DockerContainerActionRequest
-        >({
-
-            query: ({
-                machineId,
-                containerId,
-                action,
-            }) => ({
-
-                url:
-                    `${machineDockerPath(machineId)}` +
-                    `/containers/${encodeURIComponent(containerId)}` +
-                    `/actions/${action}`,
-
-                method: "POST",
-            }),
-
-            invalidatesTags: (
-                _result,
-                error,
-                { machineId }
-            ) => {
-
-                return error
-                    ? []
-                    : invalidateDocker(machineId);
-            },
-        }),
+      keepUnusedDataFor: 60,
     }),
 
-    overrideExisting: false,
+    // =================================================
+    // SYNCHRONIZE DOCKER INVENTORY
+    // =================================================
+
+    syncDockerResources: builder.mutation<DockerSyncResponse, string | void>({
+      query: (machineId) => ({
+        url: machineId
+          ? `${machineDockerPath(machineId)}/sync`
+          : `${DOCKER_API_BASE}/sync`,
+
+        method: 'POST',
+      }),
+
+      invalidatesTags: (_result, error, machineId) => {
+        return error ? [] : invalidateDocker(machineId);
+      },
+    }),
+
+    // =================================================
+    // GET MACHINE SYNC STATUS
+    // =================================================
+
+    getDockerSyncStatus: builder.query<DockerSyncStatus, string>({
+      query: (machineId) => ({
+        url: `${machineDockerPath(machineId)}/status`,
+
+        method: 'GET',
+      }),
+
+      providesTags: (_result, _error, machineId) => [dockerTag(machineId)],
+    }),
+
+    // =================================================
+    // GET FLEET SYNC STATUS
+    // =================================================
+
+    getDockerFleetStatus: builder.query<DockerMachineSyncResult[], void>({
+      query: () => ({
+        url: `${DOCKER_API_BASE}/status`,
+
+        method: 'GET',
+      }),
+
+      providesTags: [dockerTag()],
+    }),
+
+    // =================================================
+    // CONTAINER LIFECYCLE OPERATIONS
+    // =================================================
+
+    executeDockerContainerAction: builder.mutation<
+      DockerSyncStatus,
+      DockerContainerActionRequest
+    >({
+      query: ({ machineId, containerId, action }) => ({
+        url:
+          `${machineDockerPath(machineId)}` +
+          `/containers/${encodeURIComponent(containerId)}` +
+          `/actions/${action}`,
+
+        method: 'POST',
+      }),
+
+      invalidatesTags: (_result, error, { machineId }) => {
+        return error ? [] : invalidateDocker(machineId);
+      },
+    }),
+  }),
+
+  overrideExisting: false,
 });
 
 // =========================================================
@@ -216,21 +144,19 @@ export const dockerApi = baseApi.injectEndpoints({
 // =========================================================
 
 export const {
+  useGetDockerFleetQuery,
 
-    useGetDockerFleetQuery,
+  useLazyGetDockerFleetQuery,
 
-    useLazyGetDockerFleetQuery,
+  useSyncDockerResourcesMutation,
 
-    useSyncDockerResourcesMutation,
+  useGetDockerSyncStatusQuery,
 
-    useGetDockerSyncStatusQuery,
+  useLazyGetDockerSyncStatusQuery,
 
-    useLazyGetDockerSyncStatusQuery,
+  useGetDockerFleetStatusQuery,
 
-    useGetDockerFleetStatusQuery,
+  useLazyGetDockerFleetStatusQuery,
 
-    useLazyGetDockerFleetStatusQuery,
-
-    useExecuteDockerContainerActionMutation,
-
+  useExecuteDockerContainerActionMutation,
 } = dockerApi;

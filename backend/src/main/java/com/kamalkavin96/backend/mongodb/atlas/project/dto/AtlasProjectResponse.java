@@ -10,32 +10,17 @@ import java.util.UUID;
 public record AtlasProjectResponse(
 
         UUID id,
-
         UUID accountId,
-
         UUID organizationId,
-
         String projectId,
-
         String projectName,
-
         String description,
-
         Instant atlasCreatedAt,
-
         Map<String, Object> metadata,
-
         AtlasResourceStatus resourceStatus,
-
         AtlasSyncStatus syncStatus,
-
         String syncError,
-
         Instant syncedAt,
-
         Instant createdAt,
-
         Instant updatedAt
-
-) {
-}
+    ) {}

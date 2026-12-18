@@ -8,6 +8,4 @@ public record CloudflareMeshUpdateRequest(
         @NotBlank
         @Size(max = 255)
         String name
-
-) {
-}
+    ) {}

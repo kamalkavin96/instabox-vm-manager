@@ -1,13 +1,11 @@
-import type { RouteObject } from "react-router-dom";
+import type { RouteObject } from 'react-router-dom';
 
-import { awsAccountRoutes } from "./accounts";
+import { awsAccountRoutes } from './accounts';
 
-import { awsDynamoDbRoutes } from "./dynamodb";
+import { awsDynamoDbRoutes } from './dynamodb';
 
 export const awsRoutes: RouteObject[] = [
+  ...awsAccountRoutes,
 
-    ...awsAccountRoutes,
-
-    ...awsDynamoDbRoutes,
-
+  ...awsDynamoDbRoutes,
 ];

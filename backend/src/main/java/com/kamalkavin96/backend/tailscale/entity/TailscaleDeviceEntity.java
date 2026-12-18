@@ -1,27 +1,31 @@
 package com.kamalkavin96.backend.tailscale.entity;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
+import jakarta.persistence.*;
+
+import lombok.Getter;
+import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
 
 @Getter
 @Setter
 @Entity
-@Table(name = "tailscale_devices", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_tailscale_account_device", columnNames = { "account_id", "device_id" })
-}, indexes = {
-        @Index(name = "idx_tailscale_device_account", columnList = "account_id"),
-        @Index(name = "idx_tailscale_device_hostname", columnList = "hostname")
-})
+@Table(
+    name = "tailscale_devices",
+    uniqueConstraints = { 
+        @UniqueConstraint( name = "uk_tailscale_account_device", columnNames = {"account_id", "device_id"}) 
+    },
+    indexes = { 
+        @Index(name = "idx_tailscale_device_account", columnList = "account_id"), 
+        @Index(name = "idx_tailscale_device_hostname", columnList = "hostname") 
+    }
+)
 public class TailscaleDeviceEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -33,30 +37,20 @@ public class TailscaleDeviceEntity {
     private String deviceId;
 
     private String nodeId;
-
     private String name;
-
     private String hostname;
 
     @Column(name = "device_user")
     private String user;
 
     private String os;
-
     private String clientVersion;
-
     private String ipv4;
-
     private String ipv6;
-
     private Boolean authorized;
-
     private Boolean keyExpiryDisabled;
-
     private Boolean updateAvailable;
-
     private Boolean isExternal;
-
     private Boolean blocksIncomingConnections;
 
     @JdbcTypeCode(SqlTypes.JSON)
@@ -80,10 +74,7 @@ public class TailscaleDeviceEntity {
     private Map<String, Object> deviceDetails;
 
     private OffsetDateTime deviceCreatedAt;
-
     private OffsetDateTime lastSeen;
-
     private OffsetDateTime expiresAt;
-
     private OffsetDateTime syncedAt;
 }

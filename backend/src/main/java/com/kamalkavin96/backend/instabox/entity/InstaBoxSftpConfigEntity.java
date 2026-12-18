@@ -10,6 +10,7 @@ import jakarta.persistence.Lob;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,16 +19,13 @@ import java.time.Instant;
 
 @Entity
 @Table(
-        name = "instabox_sftp_configs",
-        indexes = {
-                @Index(name = "idx_ib_sftp_machine_id", columnList = "machine_id", unique = true)
-        }
+    name = "instabox_sftp_configs",
+    indexes = {@Index(name = "idx_ib_sftp_machine_id", columnList = "machine_id", unique = true)}
 )
-@Data 
-@AllArgsConstructor 
-@NoArgsConstructor 
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class InstaBoxSftpConfigEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

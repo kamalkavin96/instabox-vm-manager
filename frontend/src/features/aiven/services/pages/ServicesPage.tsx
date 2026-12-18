@@ -1,236 +1,219 @@
-import { useMemo } from "react";
+import { useMemo } from 'react';
+
+import { Server, RefreshCw } from 'lucide-react';
+
+import AppPageHeader from '@/components/common/AppPageHeader';
+import { Button } from '@/components/ui/button';
 
 import {
-    Server,
-    RefreshCw,
-} from "lucide-react";
+  useGetAivenServicesQuery,
+  useGetAivenAccountOrganizationMappingsQuery,
+} from '../services/aivenServiceApi';
 
-import AppPageHeader from "@/components/common/AppPageHeader";
-import { Button } from "@/components/ui/button";
+import { useGetAivenAccountsQuery } from '../../accounts/services/aivenAccountApi';
 
-import {
-    useGetAivenServicesQuery,
-    useGetAivenAccountOrganizationMappingsQuery,
-} from "../services/aivenServiceApi";
+import { ServiceHeaderMetrics } from '../components/ServiceHeaderMetrics';
+import { ServiceFilters } from '../components/ServiceFilters';
+import { ServiceTable } from '../components/ServiceTable';
 
-import {
-    useGetAivenAccountsQuery,
-} from "../../accounts/services/aivenAccountApi";
+import type { AivenService } from '../types/aivenService.types';
 
-import { ServiceHeaderMetrics } from "../components/ServiceHeaderMetrics";
-import { ServiceFilters } from "../components/ServiceFilters";
-import { ServiceTable } from "../components/ServiceTable";
-
-
-
-import type { AivenService } from "../types/aivenService.types";
-
-import type {
-    AccountOrganizationMapping,
-} from "../services/aivenServiceApi";
-import { useServiceFilters } from "../hook/useServiceFilters";
+import type { AccountOrganizationMapping } from '../services/aivenServiceApi';
+import { useServiceFilters } from '../hook/useServiceFilters';
 
 const EMPTY_SERVICES: AivenService[] = [];
 
 const EMPTY_MAPPINGS: AccountOrganizationMapping[] = [];
 
 export default function ServicesPage() {
+  // Queries
 
-    // Queries
+  const servicesQuery = useGetAivenServicesQuery();
 
-    const servicesQuery = useGetAivenServicesQuery();
+  const accountsQuery = useGetAivenAccountsQuery();
 
-    const accountsQuery = useGetAivenAccountsQuery();
+  const mappingsQuery = useGetAivenAccountOrganizationMappingsQuery();
 
-    const mappingsQuery =
-        useGetAivenAccountOrganizationMappingsQuery();
+  const services = servicesQuery.currentData ?? EMPTY_SERVICES;
 
-    const services =
-        servicesQuery.currentData ?? EMPTY_SERVICES;
+  const mappings = mappingsQuery.currentData ?? EMPTY_MAPPINGS;
 
-    const mappings =
-        mappingsQuery.currentData ?? EMPTY_MAPPINGS;
+  // Filter state
 
-    // Filter state
+  const {
+    filters,
+    options,
+    filteredServices,
+    updateFilter,
+    resetFilters,
+    activeFilterCount,
+    hasFilters,
+  } = useServiceFilters(services, mappings);
 
-    const {
-        filters,
-        options,
-        filteredServices,
-        updateFilter,
-        resetFilters,
-        activeFilterCount,
-        hasFilters,
-    } = useServiceFilters(services, mappings);
+  // Header statistics
 
-    // Header statistics
+  const statistics = useMemo(() => {
+    const running = services.filter(
+      (service) => service.state?.toUpperCase() === 'RUNNING'
+    ).length;
 
-    const statistics = useMemo(() => {
-        const running = services.filter(
-            service => service.state?.toUpperCase() === "RUNNING",
-        ).length;
+    return {
+      total: services.length,
+      running,
+      otherStates: services.length - running,
+      types: new Set(
+        services.map((service) => service.serviceType).filter(Boolean)
+      ).size,
+    };
+  }, [services]);
 
-        return {
-            total: services.length,
-            running,
-            otherStates: services.length - running,
-            types: new Set(
-                services
-                    .map(service => service.serviceType)
-                    .filter(Boolean),
-            ).size,
-        };
-    }, [services]);
+  // Account options
 
-    // Account options
+  const accountOptions = useMemo(() => {
+    return (accountsQuery.currentData ?? [])
+      .map((account) => ({
+        value: account.userId,
+        label: account.realName || account.email || account.userId,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [accountsQuery.currentData]);
 
-    const accountOptions = useMemo(() => {
-        return (accountsQuery.currentData ?? [])
-            .map(account => ({
-                value: account.userId,
-                label:
-                    account.realName ||
-                    account.email ||
-                    account.userId,
-            }))
-            .sort((a, b) => a.label.localeCompare(b.label));
-    }, [accountsQuery.currentData]);
+  // Organization options
 
-    // Organization options
+  const organizationOptions = useMemo(
+    () =>
+      options.organizations.map((organizationId) => ({
+        value: organizationId,
+        label: organizationId,
+      })),
+    [options.organizations]
+  );
 
-    const organizationOptions = useMemo(() =>
-        options.organizations.map(organizationId => ({
-            value: organizationId,
-            label: organizationId,
-        })),
-    [options.organizations]);
+  // Project options
 
-    // Project options
+  const projectOptions = useMemo(
+    () =>
+      options.projects.map((projectId) => ({
+        value: projectId,
+        label: projectId,
+      })),
+    [options.projects]
+  );
 
-    const projectOptions = useMemo(() =>
-        options.projects.map(projectId => ({
-            value: projectId,
-            label: projectId,
-        })),
-    [options.projects]);
+  const accountsUnavailable = accountsQuery.isError || mappingsQuery.isError;
 
-    const accountsUnavailable =
-        accountsQuery.isError || mappingsQuery.isError;
+  const isRefreshing =
+    servicesQuery.isFetching ||
+    accountsQuery.isFetching ||
+    mappingsQuery.isFetching;
 
-    const isRefreshing =
-        servicesQuery.isFetching ||
-        accountsQuery.isFetching ||
-        mappingsQuery.isFetching;
+  // Refresh local data
 
-    // Refresh local data
+  function handleRefresh() {
+    if (isRefreshing) return;
 
-    function handleRefresh() {
-        if (isRefreshing) return;
+    void Promise.allSettled([
+      servicesQuery.refetch(),
+      accountsQuery.refetch(),
+      mappingsQuery.refetch(),
+    ]);
+  }
 
-        void Promise.allSettled([
-            servicesQuery.refetch(),
-            accountsQuery.refetch(),
-            mappingsQuery.refetch(),
-        ]);
-    }
+  // Reset table pagination when filters change
 
-    // Reset table pagination when filters change
+  const tableKey = JSON.stringify(filters);
 
-    const tableKey = JSON.stringify(filters);
+  return (
+    <div className="space-y-3">
+      {/* PAGE HEADER */}
 
-    return (
-        <div className="space-y-3">
+      <AppPageHeader
+        title="Services"
+        // breadcrumb="Aiven / Services"
+        icon={<Server className="size-5" />}
 
-            {/* PAGE HEADER */}
+        metadata={
+          (!servicesQuery.isError ||
+            servicesQuery.currentData !== undefined) && (
+            <ServiceHeaderMetrics
+              total={statistics.total}
+              running={statistics.running}
+              otherStates={statistics.otherStates}
+              types={statistics.types}
+              loading={servicesQuery.isLoading}
+            />
+          )
+        }
 
-            <AppPageHeader
-                title="Services"
-                // breadcrumb="Aiven / Services"
-                icon={<Server className="size-5" />}
-
-                metadata={
-                    (!servicesQuery.isError ||
-                        servicesQuery.currentData !== undefined) && (
-                        <ServiceHeaderMetrics
-                            total={statistics.total}
-                            running={statistics.running}
-                            otherStates={statistics.otherStates}
-                            types={statistics.types}
-                            loading={servicesQuery.isLoading}
-                        />
-                    )
-                }
-
-                actions={
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8"
-                        disabled={isRefreshing}
-                        onClick={handleRefresh}
-                    >
-                        <RefreshCw className={`size-3.5 ${
-                            isRefreshing ? "animate-spin" : ""
-                        }`} />
-
-                        {isRefreshing ? "Refreshing..." : "Refresh"}
-                    </Button>
-                }
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8"
+            disabled={isRefreshing}
+            onClick={handleRefresh}
+          >
+            <RefreshCw
+              className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
             />
 
-            {/* FILTER PANEL */}
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
+          </Button>
+        }
+      />
 
-            <ServiceFilters
-                filters={filters}
+      {/* FILTER PANEL */}
 
-                accounts={accountOptions}
-                organizations={organizationOptions}
-                projects={projectOptions}
+      <ServiceFilters
+        filters={filters}
 
-                serviceTypes={options.serviceTypes}
-                states={options.states}
-                clouds={options.clouds}
-                plans={options.plans}
+        accounts={accountOptions}
+        organizations={organizationOptions}
+        projects={projectOptions}
 
-                totalCount={services.length}
-                filteredCount={filteredServices.length}
+        serviceTypes={options.serviceTypes}
+        states={options.states}
+        clouds={options.clouds}
+        plans={options.plans}
 
-                activeFilterCount={activeFilterCount}
-                hasFilters={hasFilters}
+        totalCount={services.length}
+        filteredCount={filteredServices.length}
 
-                loading={servicesQuery.isLoading}
+        activeFilterCount={activeFilterCount}
+        hasFilters={hasFilters}
 
-                accountsUnavailable={
-                    accountsUnavailable ||
-                    accountsQuery.isLoading ||
-                    mappingsQuery.isLoading
-                }
+        loading={servicesQuery.isLoading}
 
-                onChange={updateFilter}
-                onReset={resetFilters}
-            />
+        accountsUnavailable={
+          accountsUnavailable ||
+          accountsQuery.isLoading ||
+          mappingsQuery.isLoading
+        }
 
-            {/* SERVICES TABLE */}
+        onChange={updateFilter}
+        onReset={resetFilters}
+      />
 
-            <ServiceTable
-                key={tableKey}
-                services={filteredServices}
+      {/* SERVICES TABLE */}
 
-                isLoading={servicesQuery.isLoading}
-                isFetching={servicesQuery.isFetching}
-                isError={servicesQuery.isError}
-                error={servicesQuery.error}
+      <ServiceTable
+        key={tableKey}
+        services={filteredServices}
 
-                onRefresh={() => servicesQuery.refetch()}
+        isLoading={servicesQuery.isLoading}
+        isFetching={servicesQuery.isFetching}
+        isError={servicesQuery.isError}
+        error={servicesQuery.error}
 
-                showProject={true}
-                showOrganization={false}
-                showToolbar={false}
+        onRefresh={() => servicesQuery.refetch()}
 
-                externalFiltersActive={hasFilters}
-                onClearExternalFilters={resetFilters}
-            />
+        showProject={true}
+        showOrganization={false}
+        showToolbar={false}
 
-        </div>
-    );
+        externalFiltersActive={hasFilters}
+        onClearExternalFilters={resetFilters}
+      />
+    </div>
+  );
 }

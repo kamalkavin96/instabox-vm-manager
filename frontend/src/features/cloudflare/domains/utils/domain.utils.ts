@@ -1,109 +1,64 @@
-import type {
-    CloudflareDomain,
-    DomainIdentifier,
-} from "../types/domain.types";
+import type { CloudflareDomain, DomainIdentifier } from '../types/domain.types';
 
 export {
+  formatDate,
+  copyToClipboard,
+  getErrorMessage,
+} from '../../accounts/utils/account.utils';
 
-    formatDate,
+export function getDaysUntilExpiry(expiresAt: string | null): number | null {
+  if (!expiresAt) return null;
 
-    copyToClipboard,
+  const timestamp = new Date(expiresAt).getTime();
 
-    getErrorMessage,
+  if (Number.isNaN(timestamp)) return null;
 
-} from "../../accounts/utils/account.utils";
-
-export function getDaysUntilExpiry(
-    expiresAt: string | null
-): number | null {
-
-    if (!expiresAt) return null;
-
-    const timestamp = new Date(expiresAt).getTime();
-
-    if (Number.isNaN(timestamp)) return null;
-
-    return Math.ceil(
-        (timestamp - Date.now()) / 86_400_000
-    );
+  return Math.ceil((timestamp - Date.now()) / 86_400_000);
 }
 
-export function isExpiringSoon(
-    domain: CloudflareDomain,
-    days = 30
-): boolean {
+export function isExpiringSoon(domain: CloudflareDomain, days = 30): boolean {
+  const remaining = getDaysUntilExpiry(domain.domainExpiresAt);
 
-    const remaining =
-        getDaysUntilExpiry(domain.domainExpiresAt);
-
-    return remaining !== null
-        && remaining >= 0
-        && remaining <= days;
+  return remaining !== null && remaining >= 0 && remaining <= days;
 }
 
-export function getDomainRoute({
-    accountId,
-    domainName,
-}: DomainIdentifier) {
-
-    return `/cloudflare/domains/${encodeURIComponent(accountId)}/${encodeURIComponent(domainName)}`;
+export function getDomainRoute({ accountId, domainName }: DomainIdentifier) {
+  return `/cloudflare/domains/${encodeURIComponent(accountId)}/${encodeURIComponent(domainName)}`;
 }
 
-export function formatDomainPrice(
-    amount: string | number,
-    currency = "USD"
-) {
+export function formatDomainPrice(amount: string | number, currency = 'USD') {
+  const value = Number(amount);
 
-    const value = Number(amount);
+  if (!Number.isFinite(value)) return '—';
 
-    if (!Number.isFinite(value)) return "—";
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
 
-    try {
-
-        return new Intl.NumberFormat("en-US", {
-
-            style: "currency",
-
-            currency,
-
-        }).format(value);
-
-    } catch {
-
-        return `${value} ${currency}`;
-    }
+      currency,
+    }).format(value);
+  } catch {
+    return `${value} ${currency}`;
+  }
 }
 
-export function formatPriceWithINR(
-    amount: string | number,
-    currency: string
-) {
+export function formatPriceWithINR(amount: string | number, currency: string) {
+  const price = formatDomainPrice(amount, currency);
 
-    const price = formatDomainPrice(amount, currency);
+  // Optional configured exchange rate.
+  // This must not be represented as a live exchange rate.
 
-    // Optional configured exchange rate.
-    // This must not be represented as a live exchange rate.
+  const usdToInr = Number(import.meta.env.VITE_USD_INR_RATE);
 
-    const usdToInr = Number(
-        import.meta.env.VITE_USD_INR_RATE
-    );
+  if (currency !== 'USD' || !Number.isFinite(usdToInr) || usdToInr <= 0) {
+    return price;
+  }
 
-    if (
-        currency !== "USD"
-        || !Number.isFinite(usdToInr)
-        || usdToInr <= 0
-    ) {
+  const inr = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
 
-        return price;
-    }
+    currency: 'INR',
+  }).format(Number(amount) * usdToInr);
 
-    const inr = new Intl.NumberFormat("en-IN", {
-
-        style: "currency",
-
-        currency: "INR",
-
-    }).format(Number(amount) * usdToInr);
-
-    return `${price} / ≈ ${inr}`;
+  return `${price} / ≈ ${inr}`;
 }

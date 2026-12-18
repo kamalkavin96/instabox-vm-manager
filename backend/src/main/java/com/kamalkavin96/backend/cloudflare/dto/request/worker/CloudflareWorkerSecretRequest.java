@@ -9,14 +9,9 @@ public record CloudflareWorkerSecretRequest(
 
         @NotBlank
         String text
-
-) {
-
-    @Override
-    public String toString() {
-
-        return "CloudflareWorkerSecretRequest[name="
-                + name
-                + ", text=REDACTED]";
-    }
+    ) {
+        @Override
+        public String toString() {
+            return "CloudflareWorkerSecretRequest[name=" + name + ", text=REDACTED]";
+        }
 }

@@ -2,48 +2,35 @@ package com.kamalkavin96.backend.ssh.connection;
 
 import com.kamalkavin96.backend.ssh.dto.response.SshEventDto;
 import com.kamalkavin96.backend.ssh.enums.SshConnectionStatus;
+import com.kamalkavin96.backend.ssh.exception.VmUnavailableException;
 import com.kamalkavin96.backend.ssh.model.*;
 import com.kamalkavin96.backend.ssh.session.SshSession;
-import com.kamalkavin96.backend.ssh.exception.VmUnavailableException;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 
 public final class ManagedSshConnection {
-
     private final SshConnectionConfig config;
     private final SshEventHistory history;
     private final Semaphore commandPermits;
-
     private SshSession session;
-
     private boolean enabled;
     private boolean removed;
     private boolean connecting;
-
     private long attemptSequence;
     private int retryAttempts;
-
     private String lastError;
-
     private Instant lastErrorAt;
     private Instant connectedAt;
     private Instant lastDisconnectedAt;
     private Instant nextRetryAt;
 
-    public ManagedSshConnection(
-            SshConnectionConfig config,
-            int eventLimit,
-            int commandLimit) {
-
+    public ManagedSshConnection(SshConnectionConfig config, int eventLimit, int commandLimit) {
         this.config = config;
         this.enabled = config.enabled();
-
         this.history = new SshEventHistory(eventLimit);
-
         this.commandPermits = new Semaphore(commandLimit, true);
-
         history.add("REGISTERED", "Connection registered");
     }
 
@@ -56,116 +43,77 @@ public final class ManagedSshConnection {
     }
 
     public synchronized long beginAttempt() {
-
         if (removed || !enabled || connecting || session != null) {
             return -1;
         }
-
         connecting = true;
         nextRetryAt = null;
-
         history.add("CONNECTING", "Connection attempt started");
-
         return ++attemptSequence;
     }
 
-    public synchronized boolean publish(
-            long attempt,
-            SshSession newSession) {
-
-        if (removed || !enabled
-                || attempt != attemptSequence
-                || !connecting
-                || !newSession.isAlive()) {
-
+    public synchronized boolean publish(long attempt, SshSession newSession) {
+        if (removed || !enabled || attempt != attemptSequence || !connecting || !newSession.isAlive()) {
             return false;
         }
-
         session = newSession;
         connecting = false;
         retryAttempts = 0;
-
         lastError = null;
         lastErrorAt = null;
         nextRetryAt = null;
         connectedAt = Instant.now();
-
         history.add("CONNECTED", "SSH connection established");
-
         return true;
     }
 
-    public synchronized void fail(
-            long attempt,
-            String error,
-            Instant retryAt) {
-
+    public synchronized void fail(long attempt, String error, Instant retryAt) {
         if (attempt != attemptSequence || removed) {
             return;
         }
-
         connecting = false;
-
         if (retryAttempts < Integer.MAX_VALUE) {
             retryAttempts++;
         }
-
         lastError = error;
         lastErrorAt = Instant.now();
         nextRetryAt = retryAt;
-
         history.add("CONNECTION_FAILED", error);
     }
 
-    public synchronized SshSession detach(
-            boolean disable,
-            boolean remove) {
-
+    public synchronized SshSession detach(boolean disable, boolean remove) {
         if (disable) {
             enabled = false;
         }
-
         if (remove) {
             removed = true;
         }
-
         attemptSequence++;
         connecting = false;
         nextRetryAt = null;
-
         SshSession previous = session;
         session = null;
-
         lastDisconnectedAt = Instant.now();
-
-        history.add(
-                remove ? "REMOVED" : "DISCONNECTED",
-                remove ? "Connection removed" : "Connection detached");
-
+        history.add(remove ? "REMOVED" : "DISCONNECTED", remove ? "Connection removed" : "Connection detached");
         return previous;
     }
 
     public synchronized void enable() {
-
         if (removed) {
-            throw new IllegalStateException(
-                    "Connection has been removed");
+            throw new IllegalStateException("Connection has been removed");
         }
-
         enabled = true;
         retryAttempts = 0;
         nextRetryAt = null;
     }
 
     public synchronized boolean retryEligible(Instant now) {
-
         return enabled
                 && !removed
                 && !connecting
                 && session == null
                 && config.retry().canRetry(retryAttempts)
-                && (nextRetryAt == null
-                        || !now.isBefore(nextRetryAt));
+                && (nextRetryAt == null || !now.isBefore(nextRetryAt));
     }
 
     public synchronized SshSession currentSession() {
@@ -173,25 +121,16 @@ public final class ManagedSshConnection {
     }
 
     public synchronized SshSession requireSession() {
-
-        if (removed || !enabled
-                || session == null
-                || !session.isAlive()) {
-
-            throw new VmUnavailableException(
-                    "SSH connection unavailable: " + config.vmId());
+        if (removed || !enabled || session == null || !session.isAlive()) {
+            throw new VmUnavailableException("SSH connection unavailable: " + config.vmId());
         }
-
         return session;
     }
 
-    public synchronized SshSession detachIfCurrent(
-            SshSession expected) {
-
+    public synchronized SshSession detachIfCurrent(SshSession expected) {
         if (session != expected) {
             return null;
         }
-
         return detach(false, false);
     }
 
@@ -204,15 +143,11 @@ public final class ManagedSshConnection {
     }
 
     public synchronized SshConnectionSnapshot snapshot() {
-
         boolean alive = session != null && session.isAlive();
-
-        SshConnectionStatus status = !enabled
-                ? SshConnectionStatus.DISABLED
-                : alive
-                        ? SshConnectionStatus.CONNECTED
-                        : SshConnectionStatus.DISCONNECTED;
-
+        SshConnectionStatus status =
+                !enabled
+                        ? SshConnectionStatus.DISABLED
+                        : alive ? SshConnectionStatus.CONNECTED : SshConnectionStatus.DISCONNECTED;
         return new SshConnectionSnapshot(
                 config,
                 status,

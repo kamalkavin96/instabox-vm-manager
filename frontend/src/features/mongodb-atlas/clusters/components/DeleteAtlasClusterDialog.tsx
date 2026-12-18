@@ -1,111 +1,75 @@
-import { skipToken } from "@reduxjs/toolkit/query";
+import { skipToken } from '@reduxjs/toolkit/query';
 
-import AtlasCascadeDeleteDialog
-    from "../../common/components/AtlasCascadeDeleteDialog";
+import AtlasCascadeDeleteDialog from '../../common/components/AtlasCascadeDeleteDialog';
 
-import {
-    buildAtlasDeleteImpact,
-} from "../../common/utils/atlasDelete.utils";
+import { buildAtlasDeleteImpact } from '../../common/utils/atlasDelete.utils';
 
-import {
-    useGetAtlasClusterSummaryQuery,
-} from "../api/atlasClusterApi";
+import { useGetAtlasClusterSummaryQuery } from '../api/atlasClusterApi';
 
-import type {
-    AtlasClusterResponse,
-} from "../types/atlasCluster.types";
+import type { AtlasClusterResponse } from '../types/atlasCluster.types';
 
 interface Props {
+  open: boolean;
 
-    open: boolean;
+  cluster: AtlasClusterResponse | null;
 
-    cluster: AtlasClusterResponse | null;
+  isDeleting?: boolean;
 
-    isDeleting?: boolean;
+  error?: string | null;
 
-    error?: string | null;
+  onOpenChange: (open: boolean) => void;
 
-    onOpenChange: (open: boolean) => void;
-
-    onConfirm: () => void | Promise<void>;
+  onConfirm: () => void | Promise<void>;
 }
 
 export default function DeleteAtlasClusterDialog({
-    open,
-    cluster,
-    isDeleting = false,
-    error,
-    onOpenChange,
-    onConfirm,
+  open,
+  cluster,
+  isDeleting = false,
+  error,
+  onOpenChange,
+  onConfirm,
 }: Props) {
+  const resourceId = cluster?.id;
 
-    const resourceId = cluster?.id;
+  const summaryQuery = useGetAtlasClusterSummaryQuery(
+    open && resourceId ? resourceId : skipToken,
 
-    const summaryQuery =
-        useGetAtlasClusterSummaryQuery(
+    {
+      refetchOnMountOrArgChange: true,
+    }
+  );
 
-            open && resourceId
-                ? resourceId
-                : skipToken,
+  const summary = summaryQuery.currentData;
 
-            {
-                refetchOnMountOrArgChange: true,
-            },
+  const impact = summary ? buildAtlasDeleteImpact('CLUSTER', summary) : null;
 
-        );
-
-    const summary = summaryQuery.currentData;
-
-    const impact = summary
-
-        ? buildAtlasDeleteImpact(
-            "CLUSTER",
-            summary,
-        )
-
-        : null;
-
-    return (
-        <AtlasCascadeDeleteDialog
-            open={open}
-            target={
-                cluster
-                    ? {
-                        id: cluster.id,
-                        name: cluster.clusterName,
-                        level: "CLUSTER",
-                    }
-                    : null
+  return (
+    <AtlasCascadeDeleteDialog
+      open={open}
+      target={
+        cluster
+          ? {
+              id: cluster.id,
+              name: cluster.clusterName,
+              level: 'CLUSTER',
             }
-            impact={impact}
-            isLoadingImpact={
-                summaryQuery.isLoading
-                || summaryQuery.isFetching
-            }
-            isImpactError={
-                summaryQuery.isError
-                || (
-                    Boolean(summary)
-                    && impact === null
-                )
-            }
-            isDeleting={isDeleting}
-            error={error}
-            onRetryImpact={() => {
-
-                if (
-                    open
-                    && resourceId
-                    && !summaryQuery.isUninitialized
-                ) {
-
-                    void summaryQuery.refetch();
-
-                }
-
-            }}
-            onOpenChange={onOpenChange}
-            onConfirm={onConfirm}
-        />
-    );
+          : null
+      }
+      impact={impact}
+      isLoadingImpact={summaryQuery.isLoading || summaryQuery.isFetching}
+      isImpactError={
+        summaryQuery.isError || (Boolean(summary) && impact === null)
+      }
+      isDeleting={isDeleting}
+      error={error}
+      onRetryImpact={() => {
+        if (open && resourceId && !summaryQuery.isUninitialized) {
+          void summaryQuery.refetch();
+        }
+      }}
+      onOpenChange={onOpenChange}
+      onConfirm={onConfirm}
+    />
+  );
 }

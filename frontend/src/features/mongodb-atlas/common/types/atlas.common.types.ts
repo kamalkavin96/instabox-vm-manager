@@ -1,10 +1,9 @@
 import type {
-    AtlasResourceStatus,
-    AtlasResourceType,
-    AtlasSortDirection,
-    AtlasSyncStatus,
-} from "./atlas.enums";
-
+  AtlasResourceStatus,
+  AtlasResourceType,
+  AtlasSortDirection,
+  AtlasSyncStatus,
+} from './atlas.enums';
 
 // ==================================================
 // COMMON PRIMITIVE TYPES
@@ -16,186 +15,159 @@ export type AtlasTimestamp = string;
 
 export type AtlasNullable<T> = T | null;
 
-
 // ==================================================
 // JSON METADATA
 // ==================================================
 
-export type AtlasJsonPrimitive =
-    | string
-    | number
-    | boolean
-    | null;
+export type AtlasJsonPrimitive = string | number | boolean | null;
 
 export type AtlasJsonValue =
-    | AtlasJsonPrimitive
-    | AtlasJsonObject
-    | AtlasJsonValue[];
+  AtlasJsonPrimitive | AtlasJsonObject | AtlasJsonValue[];
 
 export interface AtlasJsonObject {
-    [key: string]: AtlasJsonValue;
+  [key: string]: AtlasJsonValue;
 }
-
 
 // ==================================================
 // BASE ENTITY
 // ==================================================
 
 export interface AtlasBaseEntity {
+  id: AtlasUUID;
 
-    id: AtlasUUID;
+  createdAt: AtlasTimestamp;
 
-    createdAt: AtlasTimestamp;
-
-    updatedAt: AtlasTimestamp;
+  updatedAt: AtlasTimestamp;
 }
-
 
 // ==================================================
 // SYNCHRONIZED ENTITY
 // ==================================================
 
-export interface AtlasSynchronizedEntity
-    extends AtlasBaseEntity {
+export interface AtlasSynchronizedEntity extends AtlasBaseEntity {
+  syncStatus: AtlasSyncStatus;
 
-    syncStatus: AtlasSyncStatus;
+  syncError: string | null;
 
-    syncError: string | null;
-
-    syncedAt: AtlasTimestamp | null;
+  syncedAt: AtlasTimestamp | null;
 }
-
 
 // ==================================================
 // RESOURCE ENTITY
 // ==================================================
 
-export interface AtlasResourceEntity
-    extends AtlasSynchronizedEntity {
-
-    resourceStatus: AtlasResourceStatus;
+export interface AtlasResourceEntity extends AtlasSynchronizedEntity {
+  resourceStatus: AtlasResourceStatus;
 }
-
 
 // ==================================================
 // PAGINATION RESPONSE
 // ==================================================
 
 export interface AtlasPageResponse<T> {
+  content: T[];
 
-    content: T[];
+  page: number;
 
-    page: number;
+  size: number;
 
-    size: number;
+  totalElements: number;
 
-    totalElements: number;
+  totalPages: number;
 
-    totalPages: number;
+  first: boolean;
 
-    first: boolean;
+  last: boolean;
 
-    last: boolean;
+  hasNext: boolean;
 
-    hasNext: boolean;
-
-    hasPrevious: boolean;
+  hasPrevious: boolean;
 }
-
 
 // ==================================================
 // PAGINATION REQUEST
 // ==================================================
 
 export interface AtlasPageParams {
+  page?: number;
 
-    page?: number;
+  size?: number;
 
-    size?: number;
+  search?: string;
 
-    search?: string;
+  sortBy?: string;
 
-    sortBy?: string;
-
-    sortDirection?: AtlasSortDirection;
+  sortDirection?: AtlasSortDirection;
 }
-
 
 // ==================================================
 // RESOURCE SCOPE
 // ==================================================
 
 export interface AtlasResourceScope {
+  accountId?: AtlasUUID;
 
-    accountId?: AtlasUUID;
+  organizationId?: AtlasUUID;
 
-    organizationId?: AtlasUUID;
+  projectId?: AtlasUUID;
 
-    projectId?: AtlasUUID;
-
-    clusterId?: AtlasUUID;
+  clusterId?: AtlasUUID;
 }
-
 
 // ==================================================
 // COMMON OPERATION RESPONSE
 // ==================================================
 
 export interface AtlasOperationResponse {
+  success: boolean;
 
-    success: boolean;
+  message: string;
 
-    message: string;
-
-    timestamp: AtlasTimestamp;
+  timestamp: AtlasTimestamp;
 }
-
 
 // ==================================================
 // DELETE RESPONSE
 // ==================================================
 
 export interface AtlasDeleteResponse {
+  success: boolean;
 
-    success: boolean;
+  resourceId: AtlasUUID;
 
-    resourceId: AtlasUUID;
+  resourceType: AtlasResourceType;
 
-    resourceType: AtlasResourceType;
+  message: string;
 
-    message: string;
+  deletedAccounts: number;
 
-    deletedAccounts: number;
+  deletedOrganizations: number;
 
-    deletedOrganizations: number;
+  deletedProjects: number;
 
-    deletedProjects: number;
+  deletedClusters: number;
 
-    deletedClusters: number;
+  deletedConnections: number;
 
-    deletedConnections: number;
-
-    timestamp: AtlasTimestamp;
+  timestamp: AtlasTimestamp;
 }
-
 
 // ==================================================
 // ERROR RESPONSE
 // ==================================================
 
 export interface AtlasErrorResponse {
+  success: boolean;
 
-    success: boolean;
+  status: number;
 
-    status: number;
+  errorCode: string;
 
-    errorCode: string;
+  message: string;
 
-    message: string;
+  path: string;
 
-    path: string;
+  fieldErrors: Record<string, string> | null;
 
-    fieldErrors: Record<string, string> | null;
-
-    timestamp: AtlasTimestamp;
+  timestamp: AtlasTimestamp;
 }

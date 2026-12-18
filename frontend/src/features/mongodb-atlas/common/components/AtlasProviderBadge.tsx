@@ -1,87 +1,56 @@
-import {
-    Cloud,
-} from "lucide-react";
+import { Cloud } from 'lucide-react';
 
-import AtlasBadge from "./AtlasBadge";
+import AtlasBadge from './AtlasBadge';
 
-import type {
-    AtlasBadgeTone,
-} from "./AtlasBadge";
-
+import type { AtlasBadgeTone } from './AtlasBadge';
 
 const PROVIDER_CONFIG: Record<
-
-    string,
-
-    {
-        label: string;
-        tone: AtlasBadgeTone;
-    }
-
+  string,
+  {
+    label: string;
+    tone: AtlasBadgeTone;
+  }
 > = {
+  AWS: {
+    label: 'AWS',
+    tone: 'orange',
+  },
 
-    AWS: {
-        label: "AWS",
-        tone: "orange",
-    },
+  GCP: {
+    label: 'Google Cloud',
+    tone: 'success',
+  },
 
-    GCP: {
-        label: "Google Cloud",
-        tone: "success",
-    },
-
-    AZURE: {
-        label: "Azure",
-        tone: "info",
-    },
-
+  AZURE: {
+    label: 'Azure',
+    tone: 'info',
+  },
 };
 
-
 interface AtlasProviderBadgeProps {
+  provider?: string | null;
 
-    provider?: string | null;
-
-    className?: string;
-
+  className?: string;
 }
 
-
 export default function AtlasProviderBadge({
+  provider,
 
-    provider,
-
-    className,
-
+  className,
 }: AtlasProviderBadgeProps) {
+  const normalized = provider?.trim().toUpperCase();
 
-    const normalized = provider
-        ?.trim()
-        .toUpperCase();
+  const config = normalized ? PROVIDER_CONFIG[normalized] : undefined;
 
-    const config = normalized
+  return (
+    <AtlasBadge
+      tone={config?.tone ?? 'neutral'}
 
-        ? PROVIDER_CONFIG[normalized]
+      className={className}
 
-        : undefined;
-
-
-    return (
-
-        <AtlasBadge
-
-            tone={config?.tone ?? "neutral"}
-
-            className={className}
-
-            icon={<Cloud className="size-3" />}
-
-        >
-
-            {config?.label ?? (provider?.trim() || "Unknown")}
-
-        </AtlasBadge>
-
-    );
-
+      icon={<Cloud className="size-3" />}
+    >
+      {config?.label ?? (provider?.trim() || 'Unknown')}
+    </AtlasBadge>
+  );
 }

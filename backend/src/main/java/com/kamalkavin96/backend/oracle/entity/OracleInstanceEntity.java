@@ -2,9 +2,9 @@ package com.kamalkavin96.backend.oracle.entity;
 
 import jakarta.persistence.*;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -19,25 +19,10 @@ import java.util.Map;
 @AllArgsConstructor
 @Table(
     name = "oracle_instances",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_oracle_instance",
-            columnNames = {"tenancy_id", "instance_id"}
-        )
-    },
-    indexes = {
-        @Index(
-            name = "idx_oracle_instance_scope",
-            columnList = "tenancy_id,compartment_id,region"
-        ),
-        @Index(
-            name = "idx_oracle_instance_state",
-            columnList = "lifecycle_state"
-        )
-    }
+    uniqueConstraints = { @UniqueConstraint( name = "uk_oracle_instance", columnNames = {"tenancy_id", "instance_id"}) },
+    indexes = { @Index(name = "idx_oracle_instance_scope", columnList = "tenancy_id,compartment_id,region"), @Index(name = "idx_oracle_instance_state", columnList = "lifecycle_state") }
 )
 public class OracleInstanceEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -55,17 +40,11 @@ public class OracleInstanceEntity {
     private String region;
 
     private String availabilityDomain;
-
     private String faultDomain;
-
     private String displayName;
-
     private String shape;
-
     private Float ocpus;
-
     private Float memoryInGBs;
-
     private String processorDescription;
 
     @Column(name = "lifecycle_state")
@@ -75,7 +54,6 @@ public class OracleInstanceEntity {
     private String imageId;
 
     private String publicIp;
-
     private String privateIp;
 
     @Column(length = 255)
@@ -103,6 +81,5 @@ public class OracleInstanceEntity {
     private Map<String, Object> instanceDetails;
 
     private OffsetDateTime instanceCreatedAt;
-
     private OffsetDateTime syncedAt;
 }

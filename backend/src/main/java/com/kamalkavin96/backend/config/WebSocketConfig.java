@@ -1,16 +1,15 @@
 package com.kamalkavin96.backend.config;
 
+import com.kamalkavin96.backend.websocket.TerminalWebSocketHandler;
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
-import com.kamalkavin96.backend.websocket.TerminalWebSocketHandler;
-
 @Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
-
     private final TerminalWebSocketHandler terminalWebSocketHandler;
 
     public WebSocketConfig(TerminalWebSocketHandler terminalWebSocketHandler) {
@@ -19,7 +18,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(terminalWebSocketHandler, "/ws/machines/*/terminal")
-                .setAllowedOriginPatterns("*");
+        registry.addHandler(terminalWebSocketHandler, "/ws/machines/*/terminal").setAllowedOriginPatterns("*");
     }
 }

@@ -1,196 +1,138 @@
-import { useEffect } from "react";
+import { useEffect } from 'react';
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
-import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 import {
-    useUpdateCloudflareTunnelMutation,
-} from "../api/cloudflareTunnelApi";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+
+import { useUpdateCloudflareTunnelMutation } from '../api/cloudflareTunnelApi';
 
 import {
-    tunnelNameSchema,
-    type TunnelNameFormValues,
-} from "../schemas/tunnel.schema";
+  tunnelNameSchema,
+  type TunnelNameFormValues,
+} from '../schemas/tunnel.schema';
 
-import type {
-    CloudflareTunnel,
-} from "../types/tunnel.types";
+import type { CloudflareTunnel } from '../types/tunnel.types';
 
-import {
-    getErrorMessage,
-} from "../utils/tunnel.utils";
+import { getErrorMessage } from '../utils/tunnel.utils';
 
 interface RenameTunnelModalProps {
-    tunnel: CloudflareTunnel;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
+  tunnel: CloudflareTunnel;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 export function RenameTunnelModal({
-    tunnel,
-    open,
-    onOpenChange,
+  tunnel,
+  open,
+  onOpenChange,
 }: RenameTunnelModalProps) {
+  const [updateTunnel, { isLoading }] = useUpdateCloudflareTunnelMutation();
 
-    const [
-        updateTunnel,
-        { isLoading },
-    ] = useUpdateCloudflareTunnelMutation();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isDirty },
+  } = useForm<TunnelNameFormValues>({
+    resolver: zodResolver(tunnelNameSchema),
 
-    const {
-        register,
-        handleSubmit,
-        reset,
-        formState: { errors, isDirty },
-    } = useForm<TunnelNameFormValues>({
+    defaultValues: {
+      name: tunnel.name,
+    },
+  });
 
-        resolver: zodResolver(tunnelNameSchema),
+  useEffect(() => {
+    if (open) {
+      reset({
+        name: tunnel.name,
+      });
+    }
+  }, [open, tunnel.name, reset]);
 
-        defaultValues: {
-            name: tunnel.name,
+  const onSubmit = async (values: TunnelNameFormValues) => {
+    try {
+      await updateTunnel({
+        accountId: tunnel.accountId,
+        tunnelId: tunnel.tunnelId,
+
+        body: {
+          name: values.name,
         },
+      }).unwrap();
 
-    });
+      toast.success('Tunnel renamed successfully');
 
-    useEffect(() => {
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to rename tunnel'));
+    }
+  };
 
-        if (open) {
-            reset({
-                name: tunnel.name,
-            });
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) {
+          onOpenChange(value);
         }
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Rename Tunnel</DialogTitle>
 
-    }, [open, tunnel.name, reset]);
+          <DialogDescription>
+            Update the name of {tunnel.name}.
+          </DialogDescription>
+        </DialogHeader>
 
-    const onSubmit = async (
-        values: TunnelNameFormValues
-    ) => {
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="rename-tunnel">Tunnel Name</Label>
 
-        try {
+            <Input
+              id="rename-tunnel"
+              disabled={isLoading}
+              {...register('name')}
+            />
 
-            await updateTunnel({
+            {errors.name && (
+              <p className="text-destructive text-sm">{errors.name.message}</p>
+            )}
+          </div>
 
-                accountId: tunnel.accountId,
-                tunnelId: tunnel.tunnelId,
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isLoading}
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
 
-                body: {
-                    name: values.name,
-                },
-
-            }).unwrap();
-
-            toast.success("Tunnel renamed successfully");
-
-            onOpenChange(false);
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "Unable to rename tunnel"
-                )
-            );
-        }
-    };
-
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!isLoading) {
-                    onOpenChange(value);
-                }
-            }}
-        >
-
-            <DialogContent>
-
-                <DialogHeader>
-
-                    <DialogTitle>
-                        Rename Tunnel
-                    </DialogTitle>
-
-                    <DialogDescription>
-                        Update the name of {tunnel.name}.
-                    </DialogDescription>
-
-                </DialogHeader>
-
-                <form
-                    onSubmit={handleSubmit(onSubmit)}
-                    className="space-y-4"
-                >
-
-                    <div className="space-y-2">
-
-                        <Label htmlFor="rename-tunnel">
-                            Tunnel Name
-                        </Label>
-
-                        <Input
-                            id="rename-tunnel"
-                            disabled={isLoading}
-                            {...register("name")}
-                        />
-
-                        {errors.name && (
-
-                            <p className="text-sm text-destructive">
-                                {errors.name.message}
-                            </p>
-
-                        )}
-
-                    </div>
-
-                    <DialogFooter>
-
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={isLoading}
-                            onClick={() => onOpenChange(false)}
-                        >
-                            Cancel
-                        </Button>
-
-                        <Button
-                            type="submit"
-                            disabled={isLoading || !isDirty}
-                        >
-
-                            {isLoading && (
-                                <Loader2 className="size-4 animate-spin" />
-                            )}
-
-                            Save Changes
-
-                        </Button>
-
-                    </DialogFooter>
-
-                </form>
-
-            </DialogContent>
-
-        </Dialog>
-    );
+            <Button type="submit" disabled={isLoading || !isDirty}>
+              {isLoading && <Loader2 className="size-4 animate-spin" />}
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }

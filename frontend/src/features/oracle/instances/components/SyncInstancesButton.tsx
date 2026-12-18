@@ -1,385 +1,250 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from 'lucide-react';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-
-import {
-    useSyncAllOracleInstancesMutation,
-    useSyncOracleTenancyInstancesMutation,
-    useSyncOracleInstancesMutation,
-} from "../api/oracleInstanceApi";
+import { Button } from '@/components/ui/button';
 
 import {
-    getErrorMessage,
-} from "../../tenancies/utils/tenancy.utils";
+  useSyncAllOracleInstancesMutation,
+  useSyncOracleTenancyInstancesMutation,
+  useSyncOracleInstancesMutation,
+} from '../api/oracleInstanceApi';
 
+import { getErrorMessage } from '../../tenancies/utils/tenancy.utils';
 
 interface SyncInstancesButtonProps {
+  tenancyId?: string;
 
-    tenancyId?: string;
+  compartmentId?: string;
 
-    compartmentId?: string;
+  region?: string;
 
-    region?: string;
+  className?: string;
 
-    className?: string;
+  disabled?: boolean;
 
-    disabled?: boolean;
+  label?: string;
 
-    label?: string;
-
-    showResult?: boolean;
+  showResult?: boolean;
 }
-
 
 function normalizeSelection(value?: string): string | undefined {
+  const normalized = value?.trim();
 
-    const normalized = value?.trim();
+  if (!normalized || normalized.toLowerCase() === 'all') {
+    return undefined;
+  }
 
-    if (
-        !normalized ||
-        normalized.toLowerCase() === "all"
-    ) {
-        return undefined;
-    }
-
-    return normalized;
+  return normalized;
 }
 
-
 export default function SyncInstancesButton({
+  tenancyId,
 
-    tenancyId,
+  compartmentId,
 
-    compartmentId,
+  region,
 
-    region,
+  className,
 
-    className,
+  disabled = false,
 
-    disabled = false,
-
-    label,
-
+  label,
 }: SyncInstancesButtonProps) {
+  const selectedTenancy = normalizeSelection(tenancyId);
 
-    const selectedTenancy =
-        normalizeSelection(tenancyId);
+  const selectedCompartment = normalizeSelection(compartmentId);
 
-    const selectedCompartment =
-        normalizeSelection(compartmentId);
+  const selectedRegion = normalizeSelection(region);
 
-    const selectedRegion =
-        normalizeSelection(region);
+  // ==============================================
+  // Synchronization Mode
+  // ==============================================
 
+  const globalMode = !selectedTenancy;
 
-    // ==============================================
-    // Synchronization Mode
-    // ==============================================
+  const scopedMode = Boolean(
+    selectedTenancy && selectedCompartment && selectedRegion
+  );
 
-    const globalMode =
-        !selectedTenancy;
+  const tenancyMode = Boolean(
+    selectedTenancy && !selectedCompartment && !selectedRegion
+  );
 
-    const scopedMode =
-        Boolean(
-            selectedTenancy &&
-            selectedCompartment &&
-            selectedRegion,
-        );
+  const validSelection =
+    (globalMode && !selectedCompartment && !selectedRegion) ||
+    tenancyMode ||
+    scopedMode;
 
-    const tenancyMode =
-        Boolean(
-            selectedTenancy &&
-            !selectedCompartment &&
-            !selectedRegion,
-        );
+  // ==============================================
+  // Global Synchronization
+  // ==============================================
 
-    const validSelection =
-        (
-            globalMode &&
-            !selectedCompartment &&
-            !selectedRegion
-        ) ||
-        tenancyMode ||
-        scopedMode;
-
-
-    // ==============================================
-    // Global Synchronization
-    // ==============================================
-
-    const [
-        syncAll,
-        {
-            isLoading: globalSyncing,
-        },
-    ] = useSyncAllOracleInstancesMutation({
-
-        fixedCacheKey:
-            "sync-all-oracle-instances",
-
+  const [syncAll, { isLoading: globalSyncing }] =
+    useSyncAllOracleInstancesMutation({
+      fixedCacheKey: 'sync-all-oracle-instances',
     });
 
+  // ==============================================
+  // Tenancy Synchronization
+  // ==============================================
 
-    // ==============================================
-    // Tenancy Synchronization
-    // ==============================================
-
-    const [
-        syncTenancy,
-        {
-            isLoading: tenancySyncing,
-        },
-    ] = useSyncOracleTenancyInstancesMutation({
-
-        fixedCacheKey:
-            `sync-oracle-tenancy-instances-${selectedTenancy}`,
-
+  const [syncTenancy, { isLoading: tenancySyncing }] =
+    useSyncOracleTenancyInstancesMutation({
+      fixedCacheKey: `sync-oracle-tenancy-instances-${selectedTenancy}`,
     });
 
+  // ==============================================
+  // Compartment Synchronization
+  // ==============================================
 
-    // ==============================================
-    // Compartment Synchronization
-    // ==============================================
-
-    const [
-        syncScope,
-        {
-            isLoading: scopeSyncing,
-        },
-    ] = useSyncOracleInstancesMutation({
-
-        fixedCacheKey:
-            `sync-instances-${selectedTenancy}-${selectedCompartment}-${selectedRegion}`,
-
+  const [syncScope, { isLoading: scopeSyncing }] =
+    useSyncOracleInstancesMutation({
+      fixedCacheKey: `sync-instances-${selectedTenancy}-${selectedCompartment}-${selectedRegion}`,
     });
 
+  const isLoading = globalSyncing || tenancySyncing || scopeSyncing;
 
-    const isLoading =
-        globalSyncing ||
-        tenancySyncing ||
-        scopeSyncing;
+  const isDisabled = disabled || isLoading || !validSelection;
 
-    const isDisabled =
-        disabled ||
-        isLoading ||
-        !validSelection;
+  // ==============================================
+  // Synchronization Handler
+  // ==============================================
 
+  async function handleSync() {
+    if (isDisabled) return;
 
-    // ==============================================
-    // Synchronization Handler
-    // ==============================================
+    try {
+      // --------------------------------------
+      // Mode 1: All Tenancies
+      // --------------------------------------
 
-    async function handleSync() {
+      if (globalMode) {
+        const result = await syncAll().unwrap();
 
-        if (isDisabled) return;
-
-        try {
-
-            // --------------------------------------
-            // Mode 1: All Tenancies
-            // --------------------------------------
-
-            if (globalMode) {
-
-                const result =
-                    await syncAll().unwrap();
-
-                switch (result.status) {
-
-                    case "SUCCESS":
-
-                        toast.success(
-                            `${result.synchronizedInstances} instances synchronized across ${result.totalTenancies} tenancies`,
-                        );
-
-                        break;
-
-                    case "PARTIAL_SUCCESS":
-
-                        toast.warning(
-                            `${result.synchronizedInstances} instances synchronized. ${result.failedTenancies} tenancies failed and ${result.partialTenancies} partially completed.`,
-                        );
-
-                        break;
-
-                    case "EMPTY":
-
-                        toast.info(
-                            "No Oracle tenancies registered",
-                        );
-
-                        break;
-
-                    case "FAILED":
-
-                        toast.error(
-                            "All tenancy synchronizations failed",
-                        );
-
-                        break;
-                }
-
-                return;
-            }
-
-
-            // --------------------------------------
-            // Mode 2: Single Tenancy
-            // --------------------------------------
-
-            if (tenancyMode && selectedTenancy) {
-
-                const result =
-                    await syncTenancy(
-                        selectedTenancy,
-                    ).unwrap();
-
-                switch (result.status) {
-
-                    case "SUCCESS":
-
-                        toast.success(
-                            `${result.synchronizedInstances} instances synchronized`,
-                        );
-
-                        break;
-
-                    case "PARTIAL_SUCCESS":
-
-                        toast.warning(
-                            `${result.synchronizedInstances} instances synchronized. ${result.failedScopes} scopes failed.`,
-                        );
-
-                        break;
-
-                    case "FAILED":
-
-                        toast.error(
-                            "Tenancy synchronization failed",
-                        );
-
-                        break;
-                }
-
-                return;
-            }
-
-
-            // --------------------------------------
-            // Mode 3: Compartment and Region
-            // --------------------------------------
-
-            if (
-                selectedTenancy &&
-                selectedCompartment &&
-                selectedRegion
-            ) {
-
-                const result =
-                    await syncScope({
-
-                        tenancyId: selectedTenancy,
-
-                        compartmentId: selectedCompartment,
-
-                        region: selectedRegion,
-
-                    }).unwrap();
-
-                toast.success(
-                    `${result.length} local instances available after synchronization`,
-                );
-            }
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "Instance synchronization failed",
-                ),
+        switch (result.status) {
+          case 'SUCCESS':
+            toast.success(
+              `${result.synchronizedInstances} instances synchronized across ${result.totalTenancies} tenancies`
             );
+
+            break;
+
+          case 'PARTIAL_SUCCESS':
+            toast.warning(
+              `${result.synchronizedInstances} instances synchronized. ${result.failedTenancies} tenancies failed and ${result.partialTenancies} partially completed.`
+            );
+
+            break;
+
+          case 'EMPTY':
+            toast.info('No Oracle tenancies registered');
+
+            break;
+
+          case 'FAILED':
+            toast.error('All tenancy synchronizations failed');
+
+            break;
         }
-    }
 
+        return;
+      }
 
-    // ==============================================
-    // Button Label
-    // ==============================================
+      // --------------------------------------
+      // Mode 2: Single Tenancy
+      // --------------------------------------
 
-    const buttonLabel =
+      if (tenancyMode && selectedTenancy) {
+        const result = await syncTenancy(selectedTenancy).unwrap();
 
-        label ??
+        switch (result.status) {
+          case 'SUCCESS':
+            toast.success(
+              `${result.synchronizedInstances} instances synchronized`
+            );
 
-        (
-            globalMode
+            break;
 
-                ? "Sync All Tenancies"
+          case 'PARTIAL_SUCCESS':
+            toast.warning(
+              `${result.synchronizedInstances} instances synchronized. ${result.failedScopes} scopes failed.`
+            );
 
-                : scopedMode
+            break;
 
-                    ? "Sync Instances"
+          case 'FAILED':
+            toast.error('Tenancy synchronization failed');
 
-                    : "Sync Tenancy"
+            break;
+        }
+
+        return;
+      }
+
+      // --------------------------------------
+      // Mode 3: Compartment and Region
+      // --------------------------------------
+
+      if (selectedTenancy && selectedCompartment && selectedRegion) {
+        const result = await syncScope({
+          tenancyId: selectedTenancy,
+
+          compartmentId: selectedCompartment,
+
+          region: selectedRegion,
+        }).unwrap();
+
+        toast.success(
+          `${result.length} local instances available after synchronization`
         );
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Instance synchronization failed'));
+    }
+  }
 
+  // ==============================================
+  // Button Label
+  // ==============================================
 
-    const tooltip = !validSelection
+  const buttonLabel =
+    label ??
+    (globalMode
+      ? 'Sync All Tenancies'
+      : scopedMode
+        ? 'Sync Instances'
+        : 'Sync Tenancy');
 
-        ? "Select both compartment and region, or clear both filters"
+  const tooltip = !validSelection
+    ? 'Select both compartment and region, or clear both filters'
+    : globalMode
+      ? 'Synchronize every registered Oracle tenancy'
+      : scopedMode
+        ? 'Synchronize selected compartment and region'
+        : 'Synchronize all instances in the selected tenancy';
 
-        : globalMode
+  // ==============================================
+  // Render
+  // ==============================================
 
-            ? "Synchronize every registered Oracle tenancy"
+  return (
+    <span title={tooltip}>
+      <Button
+        variant="outline"
 
-            : scopedMode
+        size="sm"
 
-                ? "Synchronize selected compartment and region"
+        className={className}
 
-                : "Synchronize all instances in the selected tenancy";
+        disabled={isDisabled}
 
+        onClick={() => void handleSync()}
+      >
+        <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
 
-    // ==============================================
-    // Render
-    // ==============================================
-
-    return (
-
-        <span title={tooltip}>
-
-            <Button
-
-                variant="outline"
-
-                size="sm"
-
-                className={className}
-
-                disabled={isDisabled}
-
-                onClick={() => void handleSync()}
-
-            >
-
-                <RefreshCw
-
-                    className={`size-4 ${
-                        isLoading
-                            ? "animate-spin"
-                            : ""
-                    }`}
-
-                />
-
-                {isLoading
-                    ? "Syncing..."
-                    : buttonLabel
-                }
-
-            </Button>
-
-        </span>
-    );
+        {isLoading ? 'Syncing...' : buttonLabel}
+      </Button>
+    </span>
+  );
 }

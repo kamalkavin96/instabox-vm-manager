@@ -8,6 +8,4 @@ public record OracleHeatWaveUpdateRequest(
         String displayName,
 
         String description
-
-) {
-}
+    ) {}

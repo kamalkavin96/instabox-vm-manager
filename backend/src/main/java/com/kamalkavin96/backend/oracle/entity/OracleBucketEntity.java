@@ -3,8 +3,8 @@ package com.kamalkavin96.backend.oracle.entity;
 import jakarta.persistence.*;
 
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -18,34 +18,10 @@ import java.util.Map;
 @NoArgsConstructor
 @Table(
     name = "oracle_object_storage_buckets",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_oracle_bucket",
-            columnNames = {
-                "tenancy_id",
-                "region",
-                "namespace_name",
-                "bucket_name"
-            }
-        )
-    },
-    indexes = {
-        @Index(
-            name = "idx_bucket_tenancy",
-            columnList = "tenancy_id"
-        ),
-        @Index(
-            name = "idx_bucket_compartment",
-            columnList = "compartment_id"
-        ),
-        @Index(
-            name = "idx_bucket_region",
-            columnList = "region"
-        )
-    }
+    uniqueConstraints = { @UniqueConstraint( name = "uk_oracle_bucket", columnNames = {"tenancy_id", "region", "namespace_name", "bucket_name"}) },
+    indexes = { @Index(name = "idx_bucket_tenancy", columnList = "tenancy_id"), @Index(name = "idx_bucket_compartment", columnList = "compartment_id"), @Index(name = "idx_bucket_region", columnList = "region") }
 )
 public class OracleBucketEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -66,21 +42,13 @@ public class OracleBucketEntity {
     private String region;
 
     private String bucketId;
-
     private String storageTier;
-
     private String publicAccessType;
-
     private String versioning;
-
     private Boolean objectEventsEnabled;
-
     private Boolean replicationEnabled;
-
     private Boolean readOnly;
-
     private Long approximateCount;
-
     private Long approximateSize;
 
     @Column(length = 512)
@@ -101,6 +69,5 @@ public class OracleBucketEntity {
     private Map<String, Map<String, Object>> definedTags;
 
     private OffsetDateTime bucketCreatedAt;
-
     private OffsetDateTime syncedAt;
 }

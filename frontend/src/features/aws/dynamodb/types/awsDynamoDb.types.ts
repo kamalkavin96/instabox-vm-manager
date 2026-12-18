@@ -1,150 +1,130 @@
-export type DynamoDbBillingMode =
-    | "PAY_PER_REQUEST"
-    | "PROVISIONED";
+export type DynamoDbBillingMode = 'PAY_PER_REQUEST' | 'PROVISIONED';
 
-export type DynamoDbKeyType =
-    | "S"
-    | "N"
-    | "B";
+export type DynamoDbKeyType = 'S' | 'N' | 'B';
 
-export type DynamoDbTableClass =
-    | "STANDARD"
-    | "STANDARD_INFREQUENT_ACCESS";
+export type DynamoDbTableClass = 'STANDARD' | 'STANDARD_INFREQUENT_ACCESS';
 
 export type DynamoDbStreamViewType =
-    | "KEYS_ONLY"
-    | "NEW_IMAGE"
-    | "OLD_IMAGE"
-    | "NEW_AND_OLD_IMAGES";
+  'KEYS_ONLY' | 'NEW_IMAGE' | 'OLD_IMAGE' | 'NEW_AND_OLD_IMAGES';
 
 export interface AwsDynamoDbTable {
+  id: number | null;
 
-    id: number | null;
+  accountId: number;
 
-    accountId: number;
+  region: string;
 
-    region: string;
+  tableId: string | null;
 
-    tableId: string | null;
+  tableName: string;
 
-    tableName: string;
+  tableArn: string | null;
 
-    tableArn: string | null;
+  tableStatus: string;
 
-    tableStatus: string;
+  billingMode: DynamoDbBillingMode;
 
-    billingMode: DynamoDbBillingMode;
+  tableClass: DynamoDbTableClass;
 
-    tableClass: DynamoDbTableClass;
+  partitionKey: string;
 
-    partitionKey: string;
+  partitionKeyType: DynamoDbKeyType;
 
-    partitionKeyType: DynamoDbKeyType;
+  sortKey: string | null;
 
-    sortKey: string | null;
+  sortKeyType: DynamoDbKeyType | null;
 
-    sortKeyType: DynamoDbKeyType | null;
+  itemCount: number | null;
 
-    itemCount: number | null;
+  tableSizeBytes: number | null;
 
-    tableSizeBytes: number | null;
+  readCapacityUnits: number | null;
 
-    readCapacityUnits: number | null;
+  writeCapacityUnits: number | null;
 
-    writeCapacityUnits: number | null;
+  deletionProtectionEnabled: boolean;
 
-    deletionProtectionEnabled: boolean;
+  streamEnabled: boolean;
 
-    streamEnabled: boolean;
+  streamViewType: DynamoDbStreamViewType | null;
 
-    streamViewType: DynamoDbStreamViewType | null;
+  streamArn: string | null;
 
-    streamArn: string | null;
+  tableDetails: Record<string, unknown> | null;
 
-    tableDetails: Record<string, unknown> | null;
+  awsCreatedAt: string | null;
 
-    awsCreatedAt: string | null;
-
-    syncedAt: string | null;
+  syncedAt: string | null;
 }
 
 export interface DynamoDbTableIdentifier {
+  accountId: number;
 
-    accountId: number;
+  region: string;
 
-    region: string;
-
-    tableName: string;
+  tableName: string;
 }
 
 export interface AwsDynamoDbCreateTableRequest {
+  tableName: string;
 
-    tableName: string;
+  partitionKey: string;
 
-    partitionKey: string;
+  partitionKeyType: DynamoDbKeyType;
 
-    partitionKeyType: DynamoDbKeyType;
+  sortKey?: string;
 
-    sortKey?: string;
+  sortKeyType?: DynamoDbKeyType;
 
-    sortKeyType?: DynamoDbKeyType;
+  billingMode: DynamoDbBillingMode;
 
-    billingMode: DynamoDbBillingMode;
+  readCapacityUnits?: number;
 
-    readCapacityUnits?: number;
+  writeCapacityUnits?: number;
 
-    writeCapacityUnits?: number;
+  tableClass: DynamoDbTableClass;
 
-    tableClass: DynamoDbTableClass;
+  deletionProtectionEnabled: boolean;
 
-    deletionProtectionEnabled: boolean;
+  streamEnabled: boolean;
 
-    streamEnabled: boolean;
+  streamViewType?: DynamoDbStreamViewType;
 
-    streamViewType?: DynamoDbStreamViewType;
-
-    tags?: Record<string, string>;
+  tags?: Record<string, string>;
 }
 
 export interface AwsDynamoDbUpdateTableRequest {
+  billingMode?: DynamoDbBillingMode;
 
-    billingMode?: DynamoDbBillingMode;
+  readCapacityUnits?: number;
 
-    readCapacityUnits?: number;
+  writeCapacityUnits?: number;
 
-    writeCapacityUnits?: number;
+  tableClass?: DynamoDbTableClass;
 
-    tableClass?: DynamoDbTableClass;
+  deletionProtectionEnabled?: boolean;
 
-    deletionProtectionEnabled?: boolean;
+  streamEnabled?: boolean;
 
-    streamEnabled?: boolean;
-
-    streamViewType?: DynamoDbStreamViewType;
+  streamViewType?: DynamoDbStreamViewType;
 }
 
 export interface AwsDynamoDbSyncFailure {
+  accountId: number;
 
-    accountId: number;
+  region: string | null;
 
-    region: string | null;
-
-    message: string;
+  message: string;
 }
 
 export interface AwsDynamoDbSyncResponse {
+  status: 'SUCCESS' | 'PARTIAL_SUCCESS' | 'FAILED' | 'EMPTY';
 
-    status:
-        | "SUCCESS"
-        | "PARTIAL_SUCCESS"
-        | "FAILED"
-        | "EMPTY";
+  successfulRegions: number;
 
-    successfulRegions: number;
+  failedRegions: number;
 
-    failedRegions: number;
+  synchronizedTables: number;
 
-    synchronizedTables: number;
-
-    failures: AwsDynamoDbSyncFailure[];
+  failures: AwsDynamoDbSyncFailure[];
 }

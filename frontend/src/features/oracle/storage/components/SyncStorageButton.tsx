@@ -1,132 +1,93 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from 'lucide-react';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-
-import {
-    useSyncAllOracleStorageMutation,
-    useSyncOracleStorageTenancyMutation,
-} from "../api/oracleStorageApi";
+import { Button } from '@/components/ui/button';
 
 import {
-    getErrorMessage,
-} from "../../tenancies/utils/tenancy.utils";
+  useSyncAllOracleStorageMutation,
+  useSyncOracleStorageTenancyMutation,
+} from '../api/oracleStorageApi';
+
+import { getErrorMessage } from '../../tenancies/utils/tenancy.utils';
 
 interface Props {
-    tenancyId?: string;
-    className?: string;
-    label?: string;
+  tenancyId?: string;
+  className?: string;
+  label?: string;
 }
 
 export default function SyncStorageButton({
-    tenancyId,
-    className,
-    label,
+  tenancyId,
+  className,
+  label,
 }: Props) {
+  const selectedTenancy =
+    tenancyId && tenancyId !== 'all' ? tenancyId : undefined;
 
-    const selectedTenancy =
-        tenancyId && tenancyId !== "all"
-            ? tenancyId
-            : undefined;
+  const [syncAll, globalState] = useSyncAllOracleStorageMutation({
+    fixedCacheKey: 'oracle-storage-global-sync',
+  });
 
-    const [syncAll, globalState] =
-        useSyncAllOracleStorageMutation({
-            fixedCacheKey: "oracle-storage-global-sync",
-        });
+  const [syncTenancy, tenancyState] = useSyncOracleStorageTenancyMutation({
+    fixedCacheKey: `oracle-storage-sync-${selectedTenancy}`,
+  });
 
-    const [syncTenancy, tenancyState] =
-        useSyncOracleStorageTenancyMutation({
-            fixedCacheKey: `oracle-storage-sync-${selectedTenancy}`,
-        });
+  const isLoading = globalState.isLoading || tenancyState.isLoading;
 
-    const isLoading =
-        globalState.isLoading ||
-        tenancyState.isLoading;
+  async function handleSync() {
+    try {
+      const result = selectedTenancy
+        ? await syncTenancy(selectedTenancy).unwrap()
+        : await syncAll().unwrap();
 
-    async function handleSync() {
+      switch (result.status) {
+        case 'SUCCESS':
+          toast.success(
+            `${result.synchronizedResources} storage resources synchronized`
+          );
 
-        try {
+          break;
 
-            const result = selectedTenancy
+        case 'PARTIAL_SUCCESS':
+          toast.warning(
+            `${result.synchronizedResources} synchronized, ${result.failedScopes} failures`
+          );
 
-                ? await syncTenancy(selectedTenancy).unwrap()
+          break;
 
-                : await syncAll().unwrap();
+        case 'EMPTY':
+          toast.info('No Oracle tenancies registered');
 
-            switch (result.status) {
+          break;
 
-                case "SUCCESS":
+        case 'FAILED':
+          toast.error(
+            result.failures[0]?.message ?? 'Storage synchronization failed'
+          );
 
-                    toast.success(
-                        `${result.synchronizedResources} storage resources synchronized`,
-                    );
-
-                    break;
-
-                case "PARTIAL_SUCCESS":
-
-                    toast.warning(
-                        `${result.synchronizedResources} synchronized, ${result.failedScopes} failures`,
-                    );
-
-                    break;
-
-                case "EMPTY":
-
-                    toast.info("No Oracle tenancies registered");
-
-                    break;
-
-                case "FAILED":
-
-                    toast.error(
-                        result.failures[0]?.message ??
-                        "Storage synchronization failed",
-                    );
-
-                    break;
-            }
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(error, "Synchronization failed"),
-            );
-        }
+          break;
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Synchronization failed'));
     }
+  }
 
-    return (
+  return (
+    <Button
+      variant="outline"
 
-        <Button
+      className={className}
 
-            variant="outline"
+      disabled={isLoading}
 
-            className={className}
+      onClick={() => void handleSync()}
+    >
+      <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
 
-            disabled={isLoading}
-
-            onClick={() => void handleSync()}
-
-        >
-
-            <RefreshCw
-                className={`size-4 ${
-                    isLoading ? "animate-spin" : ""
-                }`}
-            />
-
-            {isLoading
-
-                ? "Syncing..."
-
-                : label ?? (
-                    selectedTenancy
-                        ? "Sync Tenancy"
-                        : "Sync All Tenancies"
-                )
-            }
-
-        </Button>
-    );
+      {isLoading
+        ? 'Syncing...'
+        : (label ?? (selectedTenancy ? 'Sync Tenancy' : 'Sync All Tenancies'))}
+    </Button>
+  );
 }

@@ -1,162 +1,99 @@
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import { Loader2 } from "lucide-react";
+import { Loader2 } from 'lucide-react';
 
-import { Button } from "@/components/ui/button";
-
-import {
-
-    Dialog,
-
-    DialogContent,
-
-    DialogHeader,
-
-    DialogTitle,
-
-    DialogDescription,
-
-    DialogFooter,
-
-} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
 
 import {
-    useDeleteCloudflareMeshNodeMutation,
-} from "../api/cloudflareMeshApi";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
-import type {
-    CloudflareMeshNode,
-} from "../types/mesh.types";
+import { useDeleteCloudflareMeshNodeMutation } from '../api/cloudflareMeshApi';
 
-import {
-    getErrorMessage,
-} from "../../accounts/utils/account.utils";
+import type { CloudflareMeshNode } from '../types/mesh.types';
+
+import { getErrorMessage } from '../../accounts/utils/account.utils';
 
 interface Props {
+  node: CloudflareMeshNode;
 
-    node: CloudflareMeshNode;
+  open: boolean;
 
-    open: boolean;
-
-    onOpenChange: (open: boolean) => void;
+  onOpenChange: (open: boolean) => void;
 }
 
 export function DeleteMeshNodeModal({
+  node,
 
-    node,
+  open,
 
-    open,
-
-    onOpenChange,
-
+  onOpenChange,
 }: Props) {
+  const [deleteNode, { isLoading }] = useDeleteCloudflareMeshNodeMutation();
 
-    const [deleteNode, { isLoading }] =
-        useDeleteCloudflareMeshNodeMutation();
+  const handleDelete = async () => {
+    try {
+      await deleteNode({
+        accountId: node.accountId,
 
-    const handleDelete = async () => {
+        nodeId: node.nodeId,
+      }).unwrap();
 
-        try {
+      toast.success('Mesh node deleted');
 
-            await deleteNode({
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to delete Mesh node'));
+    }
+  };
 
-                accountId: node.accountId,
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) onOpenChange(value);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete Mesh Node</DialogTitle>
 
-                nodeId: node.nodeId,
+          <DialogDescription>
+            Permanently delete {node.name} from Cloudflare? This may disconnect
+            private services.
+          </DialogDescription>
+        </DialogHeader>
 
-            }).unwrap();
+        <div className="bg-muted/30 rounded-lg border p-3">
+          <p className="font-medium">{node.name}</p>
 
-            toast.success("Mesh node deleted");
+          <p className="font-mono text-xs break-all">{node.nodeId}</p>
+        </div>
 
-            onOpenChange(false);
+        <DialogFooter>
+          <Button
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
 
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "Unable to delete Mesh node"
-                )
-            );
-        }
-    };
-
-    return (
-
-        <Dialog
-            open={open}
-            onOpenChange={value => {
-
-                if (!isLoading) onOpenChange(value);
-
-            }}
-        >
-
-            <DialogContent>
-
-                <DialogHeader>
-
-                    <DialogTitle>
-
-                        Delete Mesh Node
-
-                    </DialogTitle>
-
-                    <DialogDescription>
-
-                        Permanently delete {node.name} from Cloudflare?
-
-                        This may disconnect private services.
-
-                    </DialogDescription>
-
-                </DialogHeader>
-
-                <div className="rounded-lg border bg-muted/30 p-3">
-
-                    <p className="font-medium">{node.name}</p>
-
-                    <p className="break-all font-mono text-xs">
-
-                        {node.nodeId}
-
-                    </p>
-
-                </div>
-
-                <DialogFooter>
-
-                    <Button
-                        variant="outline"
-                        disabled={isLoading}
-                        onClick={() => onOpenChange(false)}
-                    >
-
-                        Cancel
-
-                    </Button>
-
-                    <Button
-                        variant="destructive"
-                        disabled={isLoading}
-                        onClick={handleDelete}
-                    >
-
-                        {isLoading && (
-
-                            <Loader2 className="size-4 animate-spin" />
-
-                        )}
-
-                        Delete Node
-
-                    </Button>
-
-                </DialogFooter>
-
-            </DialogContent>
-
-        </Dialog>
-
-    );
+          <Button
+            variant="destructive"
+            disabled={isLoading}
+            onClick={handleDelete}
+          >
+            {isLoading && <Loader2 className="size-4 animate-spin" />}
+            Delete Node
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

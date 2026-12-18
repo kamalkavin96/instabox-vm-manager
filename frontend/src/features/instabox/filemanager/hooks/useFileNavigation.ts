@@ -1,227 +1,173 @@
-import {
-    useCallback,
-    useMemo,
-    useState,
-} from "react";
+import { useCallback, useMemo, useState } from 'react';
 
 import {
-    getBreadcrumbs,
-    getParentPath,
-    normalizePath,
-    validateRemotePath,
-} from "../utils/fileManager.utils";
+  getBreadcrumbs,
+  getParentPath,
+  normalizePath,
+  validateRemotePath,
+} from '../utils/fileManager.utils';
 
 interface NavigationState {
+  history: string[];
 
-    history: string[];
-
-    index: number;
+  index: number;
 }
 
 interface Options {
+  initialPath: string;
 
-    initialPath: string;
+  homePath?: string;
 
-    homePath?: string;
-
-    rootPath?: string;
+  rootPath?: string;
 }
 
 export function useFileNavigation({
+  initialPath,
 
-    initialPath,
+  homePath = '/',
 
-    homePath = "/",
-
-    rootPath = "/",
-
+  rootPath = '/',
 }: Options) {
+  const [state, setState] = useState<NavigationState>(() => ({
+    history: [normalizePath(initialPath)],
 
-    const [state, setState] =
-        useState<NavigationState>(() => ({
+    index: 0,
+  }));
 
-            history: [
-                normalizePath(initialPath),
-            ],
+  const currentPath = state.history[state.index];
 
-            index: 0,
-        }));
+  const canGoBack = state.index > 0;
 
-    const currentPath =
-        state.history[state.index];
+  const canGoForward = state.index < state.history.length - 1;
 
-    const canGoBack = state.index > 0;
+  const canGoUp = currentPath !== rootPath;
 
-    const canGoForward =
-        state.index < state.history.length - 1;
+  // ========================================================
+  // NAVIGATE
+  // ========================================================
 
-    const canGoUp = currentPath !== rootPath;
+  const navigate = useCallback((path: string) => {
+    const error = validateRemotePath(path);
 
-    // ========================================================
-    // NAVIGATE
-    // ========================================================
+    if (error) {
+      throw new Error(error);
+    }
 
-    const navigate = useCallback((path: string) => {
+    const target = normalizePath(path);
 
-        const error = validateRemotePath(path);
+    setState((previous) => {
+      if (previous.history[previous.index] === target) {
+        return previous;
+      }
 
-        if (error) {
+      const history = [
+        ...previous.history.slice(0, previous.index + 1),
 
-            throw new Error(error);
-        }
+        target,
+      ];
 
-        const target = normalizePath(path);
+      return {
+        history,
+        index: history.length - 1,
+      };
+    });
+  }, []);
 
-        setState((previous) => {
+  // ========================================================
+  // BACK
+  // ========================================================
 
-            if (
-                previous.history[previous.index] === target
-            ) {
+  const goBack = useCallback(() => {
+    setState((previous) => ({
+      ...previous,
 
-                return previous;
-            }
+      index: Math.max(previous.index - 1, 0),
+    }));
+  }, []);
 
-            const history = [
+  // ========================================================
+  // FORWARD
+  // ========================================================
 
-                ...previous.history.slice(
-                    0,
-                    previous.index + 1
-                ),
+  const goForward = useCallback(() => {
+    setState((previous) => ({
+      ...previous,
 
-                target,
-            ];
+      index: Math.min(previous.index + 1, previous.history.length - 1),
+    }));
+  }, []);
 
-            return {
-                history,
-                index: history.length - 1,
-            };
-        });
+  // ========================================================
+  // PARENT
+  // ========================================================
 
-    }, []);
+  const goUp = useCallback(() => {
+    if (currentPath !== rootPath) {
+      navigate(getParentPath(currentPath));
+    }
+  }, [currentPath, rootPath, navigate]);
 
-    // ========================================================
-    // BACK
-    // ========================================================
+  // ========================================================
+  // HOME
+  // ========================================================
 
-    const goBack = useCallback(() => {
+  const goHome = useCallback(() => {
+    navigate(homePath);
+  }, [homePath, navigate]);
 
-        setState((previous) => ({
+  // ========================================================
+  // ROOT
+  // ========================================================
 
-            ...previous,
+  const goRoot = useCallback(() => {
+    navigate(rootPath);
+  }, [rootPath, navigate]);
 
-            index: Math.max(
-                previous.index - 1,
-                0
-            ),
-        }));
+  // ========================================================
+  // RESET
+  // ========================================================
 
-    }, []);
+  const reset = useCallback((path: string) => {
+    setState({
+      history: [normalizePath(path)],
 
-    // ========================================================
-    // FORWARD
-    // ========================================================
+      index: 0,
+    });
+  }, []);
 
-    const goForward = useCallback(() => {
+  const breadcrumbs = useMemo(
+    () => getBreadcrumbs(currentPath),
 
-        setState((previous) => ({
+    [currentPath]
+  );
 
-            ...previous,
+  return {
+    currentPath,
 
-            index: Math.min(
-                previous.index + 1,
-                previous.history.length - 1
-            ),
-        }));
+    breadcrumbs,
 
-    }, []);
+    history: state.history,
 
-    // ========================================================
-    // PARENT
-    // ========================================================
+    historyIndex: state.index,
 
-    const goUp = useCallback(() => {
+    canGoBack,
 
-        if (currentPath !== rootPath) {
+    canGoForward,
 
-            navigate(
-                getParentPath(currentPath)
-            );
-        }
+    canGoUp,
 
-    }, [currentPath, rootPath, navigate]);
+    navigate,
 
-    // ========================================================
-    // HOME
-    // ========================================================
+    goBack,
 
-    const goHome = useCallback(() => {
+    goForward,
 
-        navigate(homePath);
+    goUp,
 
-    }, [homePath, navigate]);
+    goHome,
 
-    // ========================================================
-    // ROOT
-    // ========================================================
+    goRoot,
 
-    const goRoot = useCallback(() => {
-
-        navigate(rootPath);
-
-    }, [rootPath, navigate]);
-
-    // ========================================================
-    // RESET
-    // ========================================================
-
-    const reset = useCallback((path: string) => {
-
-        setState({
-
-            history: [
-                normalizePath(path),
-            ],
-
-            index: 0,
-        });
-
-    }, []);
-
-    const breadcrumbs = useMemo(
-
-        () => getBreadcrumbs(currentPath),
-
-        [currentPath]
-    );
-
-    return {
-
-        currentPath,
-
-        breadcrumbs,
-
-        history: state.history,
-
-        historyIndex: state.index,
-
-        canGoBack,
-
-        canGoForward,
-
-        canGoUp,
-
-        navigate,
-
-        goBack,
-
-        goForward,
-
-        goUp,
-
-        goHome,
-
-        goRoot,
-
-        reset,
-    };
+    reset,
+  };
 }

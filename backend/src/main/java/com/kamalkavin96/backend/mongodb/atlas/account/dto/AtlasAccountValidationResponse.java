@@ -8,16 +8,9 @@ import java.util.UUID;
 public record AtlasAccountValidationResponse(
 
         UUID accountId,
-
         boolean valid,
-
         AtlasAccountStatus status,
-
         String message,
-
         Instant checkedAt,
-
         Instant lastValidatedAt
-
-) {
-}
+    ) {}

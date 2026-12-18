@@ -1,224 +1,141 @@
-import {
-    LayoutDashboard,
-    Network,
-    Cpu,
-    Settings2,
-} from "lucide-react";
+import { LayoutDashboard, Network, Cpu, Settings2 } from 'lucide-react';
+
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 import {
-    Tabs,
-    TabsList,
-    TabsTrigger,
-    TabsContent,
-} from "@/components/ui/tabs";
-
-import {
-    ServiceOverview,
-    ServiceConnection,
-    ServiceResources,
-    ServiceConfiguration,
-} from "./ServiceInformation";
+  ServiceOverview,
+  ServiceConnection,
+  ServiceResources,
+  ServiceConfiguration,
+} from './ServiceInformation';
 
 import type {
-    AivenService,
-    AivenServiceDetailsTab,
-} from "../types/aivenService.types";
-
+  AivenService,
+  AivenServiceDetailsTab,
+} from '../types/aivenService.types';
 
 interface ServiceWorkspaceTabsProps {
+  service: AivenService;
 
-    service: AivenService;
+  activeTab: AivenServiceDetailsTab;
 
-    activeTab: AivenServiceDetailsTab;
-
-    onTabChange: (
-        tab: AivenServiceDetailsTab,
-    ) => void;
+  onTabChange: (tab: AivenServiceDetailsTab) => void;
 }
 
-
 const SERVICE_TABS = [
+  {
+    value: 'overview',
+    label: 'Overview',
+    icon: LayoutDashboard,
+  },
 
-    {
-        value: "overview",
-        label: "Overview",
-        icon: LayoutDashboard,
-    },
+  {
+    value: 'connection',
+    label: 'Connection',
+    icon: Network,
+  },
 
-    {
-        value: "connection",
-        label: "Connection",
-        icon: Network,
-    },
+  {
+    value: 'resources',
+    label: 'Resources',
+    icon: Cpu,
+  },
 
-    {
-        value: "resources",
-        label: "Resources",
-        icon: Cpu,
-    },
-
-    {
-        value: "configuration",
-        label: "Configuration",
-        icon: Settings2,
-    },
-
+  {
+    value: 'configuration',
+    label: 'Configuration',
+    icon: Settings2,
+  },
 ] as const;
 
-
 export default function ServiceWorkspaceTabs({
+  service,
 
-    service,
+  activeTab,
 
-    activeTab,
-
-    onTabChange,
-
+  onTabChange,
 }: ServiceWorkspaceTabsProps) {
+  return (
+    <Tabs
+      value={activeTab}
 
-    return (
-        <Tabs
+      onValueChange={(value) => {
+        const tab = SERVICE_TABS.find((item) => item.value === value);
 
-            value={activeTab}
+        if (tab) {
+          onTabChange(tab.value);
+        }
+      }}
 
-            onValueChange={value => {
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden"
+    >
+      {/* FIXED TAB NAVIGATION */}
 
-                const tab = SERVICE_TABS.find(
-                    item => item.value === value,
-                );
-
-                if (tab) {
-                    onTabChange(tab.value);
-                }
-
-            }}
-
-            className="
-                flex min-h-0 min-w-0
-                flex-1 flex-col
-                gap-0 overflow-hidden
-            "
-
+      <div className="bg-background shrink-0 overflow-x-auto border-b">
+        <TabsList
+          className="h-auto w-max min-w-full justify-start gap-1 rounded-none
+            bg-transparent p-0"
         >
+          {SERVICE_TABS.map((tab) => {
+            const Icon = tab.icon;
 
-            {/* FIXED TAB NAVIGATION */}
+            return (
+              <TabsTrigger
+                key={tab.value}
 
-            <div className="
-                shrink-0 overflow-x-auto
-                border-b bg-background
-            ">
+                value={tab.value}
 
-                <TabsList className="
-                    h-auto w-max min-w-full
-                    justify-start gap-1
-                    rounded-none bg-transparent p-0
-                ">
+                className="text-muted-foreground hover:bg-muted/30
+                  hover:text-foreground data-[state=active]:border-primary
+                  data-[state=active]:text-primary h-10 flex-none gap-2
+                  rounded-none border-0 border-b-2 border-transparent
+                  bg-transparent px-4 text-xs font-medium shadow-none
+                  data-[state=active]:bg-transparent
+                  data-[state=active]:shadow-none
+                  dark:data-[state=active]:bg-transparent"
+              >
+                <Icon className="size-4 shrink-0" />
 
-                    {SERVICE_TABS.map(tab => {
+                {tab.label}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </div>
 
-                        const Icon = tab.icon;
+      {/* SCROLLABLE WORKSPACE */}
 
-                        return (
+      <div
+        className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto
+          py-3"
+      >
+        {/* OVERVIEW */}
 
-                            <TabsTrigger
+        <TabsContent value="overview" className="mt-0 min-w-0 outline-none">
+          <ServiceOverview service={service} />
+        </TabsContent>
 
-                                key={tab.value}
+        {/* CONNECTION */}
 
-                                value={tab.value}
+        <TabsContent value="connection" className="mt-0 min-w-0 outline-none">
+          <ServiceConnection service={service} />
+        </TabsContent>
 
-                                className="
-                                    h-10 flex-none gap-2
-                                    rounded-none border-0
-                                    border-b-2 border-transparent
-                                    bg-transparent px-4
-                                    text-xs font-medium
-                                    text-muted-foreground
-                                    shadow-none
+        {/* RESOURCES */}
 
-                                    hover:bg-muted/30
-                                    hover:text-foreground
+        <TabsContent value="resources" className="mt-0 min-w-0 outline-none">
+          <ServiceResources service={service} />
+        </TabsContent>
 
-                                    data-[state=active]:border-primary
-                                    data-[state=active]:bg-transparent
-                                    data-[state=active]:text-primary
-                                    data-[state=active]:shadow-none
+        {/* CONFIGURATION */}
 
-                                    dark:data-[state=active]:bg-transparent
-                                "
-
-                            >
-
-                                <Icon className="size-4 shrink-0" />
-
-                                {tab.label}
-
-                            </TabsTrigger>
-
-                        );
-                    })}
-
-                </TabsList>
-
-            </div>
-
-
-            {/* SCROLLABLE WORKSPACE */}
-
-            <div className="
-                min-h-0 min-w-0 flex-1
-                overflow-y-auto overflow-x-hidden
-                py-3
-            ">
-
-                {/* OVERVIEW */}
-
-                <TabsContent
-                    value="overview"
-                    className="mt-0 min-w-0 outline-none"
-                >
-
-                    <ServiceOverview service={service} />
-
-                </TabsContent>
-
-
-                {/* CONNECTION */}
-
-                <TabsContent
-                    value="connection"
-                    className="mt-0 min-w-0 outline-none"
-                >
-
-                    <ServiceConnection service={service} />
-
-                </TabsContent>
-
-
-                {/* RESOURCES */}
-
-                <TabsContent
-                    value="resources"
-                    className="mt-0 min-w-0 outline-none"
-                >
-
-                    <ServiceResources service={service} />
-
-                </TabsContent>
-
-
-                {/* CONFIGURATION */}
-
-                <TabsContent
-                    value="configuration"
-                    className="mt-0 min-w-0 outline-none"
-                >
-
-                    <ServiceConfiguration service={service} />
-
-                </TabsContent>
-
-            </div>
-
-        </Tabs>
-    );
+        <TabsContent
+          value="configuration"
+          className="mt-0 min-w-0 outline-none"
+        >
+          <ServiceConfiguration service={service} />
+        </TabsContent>
+      </div>
+    </Tabs>
+  );
 }

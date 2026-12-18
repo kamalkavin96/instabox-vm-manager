@@ -11,6 +11,4 @@ public record CloudflareDomainCheckRequest(
         @NotEmpty
         @Size(max = 20)
         List<@NotBlank String> domains
-
-) {
-}
+    ) {}

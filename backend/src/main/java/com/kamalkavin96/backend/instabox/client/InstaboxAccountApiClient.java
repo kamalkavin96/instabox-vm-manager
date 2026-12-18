@@ -1,24 +1,25 @@
 package com.kamalkavin96.backend.instabox.client;
 
+import com.kamalkavin96.backend.instabox.dto.client.response.accounts.InstaboxMeResponseDto;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import com.kamalkavin96.backend.instabox.dto.client.response.accounts.InstaboxMeResponseDto;
-
-
 @Component
 public class InstaboxAccountApiClient {
-
     private final RestClient instaboxRestClient;
 
     public InstaboxAccountApiClient(
-            @Qualifier("instaboxRestClient") RestClient instaboxRestClient) {
+            @Qualifier("instaboxRestClient")
+            RestClient instaboxRestClient
+    ) {
         this.instaboxRestClient = instaboxRestClient;
     }
 
     public InstaboxMeResponseDto getCurrentUser(String apiKey) {
-        return instaboxRestClient.get()
+        return instaboxRestClient
+                .get()
                 .uri("/me")
                 .header("X-API-Key", apiKey)
                 .retrieve()

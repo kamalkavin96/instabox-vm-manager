@@ -4,11 +4,11 @@ import jakarta.validation.constraints.NotBlank;
 
 public record HuggingFaceAccountRequest(
 
-        @NotBlank(message = "Hugging Face API key is required") String apiKey
-
-) {
-    @Override
-    public String toString() {
-        return "HuggingFaceAccountRequest[apiKey=REDACTED]";
-    }
+        @NotBlank(message = "Hugging Face API key is required")
+        String apiKey
+    ) {
+        @Override
+        public String toString() {
+            return "HuggingFaceAccountRequest[apiKey=REDACTED]";
+        }
 }

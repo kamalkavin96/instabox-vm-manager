@@ -1,108 +1,95 @@
 export interface GcpProject {
+  id: number;
 
-    id: number;
+  accountId: number;
 
-    accountId: number;
+  projectNumber: string;
 
-    projectNumber: string;
+  projectId: string;
 
-    projectId: string;
+  resourceName: string;
 
-    resourceName: string;
+  displayName: string | null;
 
-    displayName: string | null;
+  parent: string | null;
 
-    parent: string | null;
+  parentType: string | null;
 
-    parentType: string | null;
+  parentId: string | null;
 
-    parentId: string | null;
+  state: string | null;
 
-    state: string | null;
+  etag: string | null;
 
-    etag: string | null;
+  labels: Record<string, string>;
 
-    labels: Record<string, string>;
+  projectCreatedAt: string | null;
 
-    projectCreatedAt: string | null;
+  projectUpdatedAt: string | null;
 
-    projectUpdatedAt: string | null;
+  projectDeletedAt: string | null;
 
-    projectDeletedAt: string | null;
-
-    syncedAt: string | null;
+  syncedAt: string | null;
 }
 
 export interface GcpProjectArgs {
+  accountId: number;
 
-    accountId: number;
-
-    projectNumber: string;
+  projectNumber: string;
 }
 
 export interface GcpProjectCreateRequest {
+  projectId: string;
 
-    projectId: string;
+  displayName: string;
 
-    displayName: string;
+  parent?: string;
 
-    parent?: string;
-
-    labels?: Record<string, string>;
+  labels?: Record<string, string>;
 }
 
 export interface GcpProjectUpdateRequest {
+  displayName?: string;
 
-    displayName?: string;
+  labels?: Record<string, string>;
 
-    labels?: Record<string, string>;
-
-    etag?: string;
+  etag?: string;
 }
 
 export interface GcpOperation {
+  name: string;
 
-    name: string;
+  done?: boolean;
 
-    done?: boolean;
+  metadata?: Record<string, unknown>;
 
-    metadata?: Record<string, unknown>;
+  response?: Record<string, unknown>;
 
-    response?: Record<string, unknown>;
+  error?: {
+    code: number;
 
-    error?: {
+    message: string;
 
-        code: number;
-
-        message: string;
-
-        details?: unknown[];
-    };
+    details?: unknown[];
+  };
 }
 
 export interface GcpProjectSyncResponse {
+  status: 'SUCCESS' | 'FAILED' | 'PARTIAL_SUCCESS' | 'EMPTY';
 
-    status:
-        | "SUCCESS"
-        | "FAILED"
-        | "PARTIAL_SUCCESS"
-        | "EMPTY";
+  synchronizedProjects: number;
 
-    synchronizedProjects: number;
+  totalAccounts?: number;
 
-    totalAccounts?: number;
+  successfulAccounts?: number;
 
-    successfulAccounts?: number;
+  failedAccounts?: number;
 
-    failedAccounts?: number;
+  failures?: {
+    accountId: number;
 
-    failures?: {
+    accountName: string;
 
-        accountId: number;
-
-        accountName: string;
-
-        message: string;
-
-    }[];
+    message: string;
+  }[];
 }

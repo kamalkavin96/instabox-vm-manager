@@ -1,5 +1,5 @@
-export { huggingFaceAccountRoutes } from "./accounts.routes";
+export { huggingFaceAccountRoutes } from './accounts.routes';
 
-export * from "./types/account.types";
+export * from './types/account.types';
 
-export * from "./api/huggingFaceAccountApi";
+export * from './api/huggingFaceAccountApi';

@@ -1,11 +1,9 @@
-export * from "./routes";
+export * from './routes';
 
-export * from "./api/gcpOrganizationApi";
+export * from './api/gcpOrganizationApi';
 
-export * from "./types/gcpOrganization.types";
+export * from './types/gcpOrganization.types';
 
-export { default as SyncGcpOrganizationsButton }
-    from "./components/SyncGcpOrganizationsButton";
+export { default as SyncGcpOrganizationsButton } from './components/SyncGcpOrganizationsButton';
 
-export { default as GcpOrganizationCard }
-    from "./components/GcpOrganizationCard";
+export { default as GcpOrganizationCard } from './components/GcpOrganizationCard';

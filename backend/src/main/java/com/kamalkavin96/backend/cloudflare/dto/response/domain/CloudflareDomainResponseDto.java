@@ -12,12 +12,10 @@ public record CloudflareDomainResponseDto(
         String domainName,
 
         String status,
-
         @JsonProperty("auto_renew")
         Boolean autoRenew,
 
         Boolean locked,
-
         @JsonProperty("privacy_mode")
         String privacyMode,
 
@@ -26,6 +24,4 @@ public record CloudflareDomainResponseDto(
 
         @JsonProperty("expires_at")
         OffsetDateTime expiresAt
-
-) {
-}
+    ) {}

@@ -1,72 +1,39 @@
-import {
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { useNavigate } from 'react-router-dom';
+
+import { toast } from 'sonner';
 
 import {
-    useNavigate,
-} from "react-router-dom";
+  useGetAtlasAccountsQuery,
+  useGetAtlasAccountsSummaryQuery,
+  useSyncAtlasAccountMutation,
+  useSyncAllAtlasAccountsMutation,
+  useDeleteAtlasAccountMutation,
+} from '../api/atlasAccountApi';
 
 import {
-    toast,
-} from "sonner";
+  ATLAS_DEFAULT_PAGE,
+  ATLAS_DEFAULT_PAGE_SIZE,
+  ATLAS_DEFAULT_SORT_BY,
+  ATLAS_DEFAULT_SORT_DIRECTION,
+} from '../../common/constants/atlas.constants';
 
-import {
+import { ATLAS_ROUTES } from '../../common/constants/atlas.routes';
 
-    useGetAtlasAccountsQuery,
-
-    useGetAtlasAccountsSummaryQuery,
-
-    useSyncAtlasAccountMutation,
-
-    useSyncAllAtlasAccountsMutation,
-
-    useDeleteAtlasAccountMutation,
-
-} from "../api/atlasAccountApi";
-
-import {
-
-    ATLAS_DEFAULT_PAGE,
-
-    ATLAS_DEFAULT_PAGE_SIZE,
-
-    ATLAS_DEFAULT_SORT_BY,
-
-    ATLAS_DEFAULT_SORT_DIRECTION,
-
-} from "../../common/constants/atlas.constants";
-
-import {
-    ATLAS_ROUTES,
-} from "../../common/constants/atlas.routes";
-
-import {
-    getAtlasErrorMessage,
-} from "../../common/utils/atlasError.utils";
+import { getAtlasErrorMessage } from '../../common/utils/atlasError.utils';
 
 import type {
-
-    AtlasAccountResponse,
-
-    AtlasAccountListParams,
-
-} from "../types/atlasAccount.types";
+  AtlasAccountResponse,
+  AtlasAccountListParams,
+} from '../types/atlasAccount.types';
 
 import type {
-
-    AtlasAuthTypeFilter,
-
-    AtlasAccountStatusFilter,
-
-    AtlasSyncStatusFilter,
-
-    AtlasEnabledFilter,
-
-} from "../components/AtlasAccountsToolbar";
-
+  AtlasAuthTypeFilter,
+  AtlasAccountStatusFilter,
+  AtlasSyncStatusFilter,
+  AtlasEnabledFilter,
+} from '../components/AtlasAccountsToolbar';
 
 // ==================================================
 // SEARCH DEBOUNCE
@@ -74,1093 +41,677 @@ import type {
 
 const SEARCH_DEBOUNCE_MS = 400;
 
-
 // ==================================================
 // PAGE HOOK
 // ==================================================
 
 export function useAtlasAccountsPage() {
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  // ==============================================
+  // PAGINATION
+  // ==============================================
 
+  const [page, setPage] = useState(ATLAS_DEFAULT_PAGE);
 
-    // ==============================================
-    // PAGINATION
-    // ==============================================
+  const [pageSize, setPageSize] = useState(ATLAS_DEFAULT_PAGE_SIZE);
 
-    const [page, setPage] = useState(
-        ATLAS_DEFAULT_PAGE,
+  // ==============================================
+  // SEARCH
+  // ==============================================
+
+  const [search, setSearch] = useState('');
+
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+
+      setPage(ATLAS_DEFAULT_PAGE);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(timeout);
+  }, [search]);
+
+  // ==============================================
+  // FILTERS
+  // ==============================================
+
+  const [authType, setAuthType] = useState<AtlasAuthTypeFilter>('ALL');
+
+  const [status, setStatus] = useState<AtlasAccountStatusFilter>('ALL');
+
+  const [syncStatus, setSyncStatus] = useState<AtlasSyncStatusFilter>('ALL');
+
+  const [enabled, setEnabled] = useState<AtlasEnabledFilter>('ALL');
+
+  const hasFilters =
+    Boolean(search.trim()) ||
+    authType !== 'ALL' ||
+    status !== 'ALL' ||
+    syncStatus !== 'ALL' ||
+    enabled !== 'ALL';
+
+  // ==============================================
+  // DIALOGS
+  // ==============================================
+
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+
+  const [selectedAccount, setSelectedAccount] =
+    useState<AtlasAccountResponse | null>(null);
+
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // ==============================================
+  // OPERATION STATE
+  // ==============================================
+
+  const [syncingAccountId, setSyncingAccountId] = useState<string | null>(null);
+
+  const [deletingAccountId, setDeletingAccountId] = useState<string | null>(
+    null
+  );
+
+  const operationRef = useRef(false);
+
+  // ==============================================
+  // QUERY PARAMETERS
+  // ==============================================
+
+  const queryParams = useMemo<AtlasAccountListParams>(
+    () => ({
+      page,
+
+      size: pageSize,
+
+      search: debouncedSearch || undefined,
+
+      sortBy: ATLAS_DEFAULT_SORT_BY,
+
+      sortDirection: ATLAS_DEFAULT_SORT_DIRECTION,
+
+      authType: authType === 'ALL' ? undefined : authType,
+
+      status: status === 'ALL' ? undefined : status,
+
+      syncStatus: syncStatus === 'ALL' ? undefined : syncStatus,
+
+      enabled: enabled === 'ALL' ? undefined : enabled === 'ENABLED',
+    }),
+
+    [page, pageSize, debouncedSearch, authType, status, syncStatus, enabled]
+  );
+
+  // ==============================================
+  // ACCOUNT LIST QUERY
+  // ==============================================
+
+  const {
+    currentData: accountsData,
+
+    isLoading: isAccountsLoading,
+
+    isFetching: isAccountsFetching,
+
+    isError: isAccountsError,
+
+    error: accountsError,
+
+    refetch: refetchAccounts,
+  } = useGetAtlasAccountsQuery(
+    queryParams,
+
+    {
+      refetchOnFocus: true,
+
+      refetchOnReconnect: true,
+    }
+  );
+
+  // ==============================================
+  // ACCOUNT SUMMARY QUERY
+  // ==============================================
+
+  const {
+    data: summary,
+
+    isLoading: isSummaryLoading,
+
+    isFetching: isSummaryFetching,
+
+    isError: isSummaryError,
+
+    error: summaryError,
+
+    refetch: refetchSummary,
+  } = useGetAtlasAccountsSummaryQuery(
+    undefined,
+
+    {
+      refetchOnFocus: true,
+
+      refetchOnReconnect: true,
+    }
+  );
+
+  // ==============================================
+  // MUTATIONS
+  // ==============================================
+
+  const [syncAccount] = useSyncAtlasAccountMutation();
+
+  const [syncAllAccounts, { isLoading: isSyncingAll }] =
+    useSyncAllAtlasAccountsMutation();
+
+  const [deleteAccount] = useDeleteAtlasAccountMutation();
+
+  // ==============================================
+  // DERIVED STATE
+  // ==============================================
+
+  const isRefreshing = isAccountsFetching || isSummaryFetching;
+
+  const isOperationInProgress =
+    isSyncingAll || Boolean(syncingAccountId) || Boolean(deletingAccountId);
+
+  const isSearching = search.trim() !== debouncedSearch;
+
+  // ==============================================
+  // CORRECT INVALID PAGE
+  // ==============================================
+
+  useEffect(() => {
+    if (!accountsData || isAccountsFetching) {
+      return;
+    }
+
+    const lastPage = Math.max(
+      0,
+
+      accountsData.totalPages - 1
     );
 
-    const [pageSize, setPageSize] = useState(
-        ATLAS_DEFAULT_PAGE_SIZE,
-    );
+    if (page > lastPage) {
+      setPage(lastPage);
+    }
+  }, [accountsData, isAccountsFetching, page]);
 
+  // ==============================================
+  // FILTER HANDLERS
+  // ==============================================
 
-    // ==============================================
-    // SEARCH
-    // ==============================================
+  const handleAuthTypeChange = (value: AtlasAuthTypeFilter) => {
+    setAuthType(value);
 
-    const [search, setSearch] = useState("");
+    setPage(ATLAS_DEFAULT_PAGE);
+  };
 
-    const [debouncedSearch, setDebouncedSearch] =
-        useState("");
+  const handleStatusChange = (value: AtlasAccountStatusFilter) => {
+    setStatus(value);
 
+    setPage(ATLAS_DEFAULT_PAGE);
+  };
 
-    useEffect(() => {
+  const handleSyncStatusChange = (value: AtlasSyncStatusFilter) => {
+    setSyncStatus(value);
 
-        const timeout = setTimeout(() => {
+    setPage(ATLAS_DEFAULT_PAGE);
+  };
 
-            setDebouncedSearch(search.trim());
+  const handleEnabledChange = (value: AtlasEnabledFilter) => {
+    setEnabled(value);
 
-            setPage(ATLAS_DEFAULT_PAGE);
+    setPage(ATLAS_DEFAULT_PAGE);
+  };
 
-        }, SEARCH_DEBOUNCE_MS);
+  const handleResetFilters = () => {
+    setSearch('');
 
-        return () => clearTimeout(timeout);
+    setDebouncedSearch('');
 
-    }, [search]);
+    setAuthType('ALL');
 
+    setStatus('ALL');
 
-    // ==============================================
-    // FILTERS
-    // ==============================================
+    setSyncStatus('ALL');
 
-    const [authType, setAuthType] =
-        useState<AtlasAuthTypeFilter>("ALL");
+    setEnabled('ALL');
 
-    const [status, setStatus] =
-        useState<AtlasAccountStatusFilter>("ALL");
+    setPage(ATLAS_DEFAULT_PAGE);
+  };
 
-    const [syncStatus, setSyncStatus] =
-        useState<AtlasSyncStatusFilter>("ALL");
+  // ==============================================
+  // PAGINATION HANDLERS
+  // ==============================================
 
-    const [enabled, setEnabled] =
-        useState<AtlasEnabledFilter>("ALL");
+  const handlePageChange = (nextPage: number) => {
+    setPage(Math.max(0, nextPage));
+  };
 
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
 
-    const hasFilters =
+    setPage(ATLAS_DEFAULT_PAGE);
+  };
 
-        Boolean(search.trim())
+  // ==============================================
+  // REFRESH
+  // ==============================================
 
-        || authType !== "ALL"
+  const handleRefresh = async () => {
+    const results = await Promise.allSettled([
+      refetchAccounts().unwrap(),
 
-        || status !== "ALL"
-
-        || syncStatus !== "ALL"
-
-        || enabled !== "ALL";
-
-
-    // ==============================================
-    // DIALOGS
-    // ==============================================
-
-    const [addDialogOpen, setAddDialogOpen] =
-        useState(false);
-
-    const [selectedAccount, setSelectedAccount] =
-        useState<AtlasAccountResponse | null>(null);
-
-    const [deleteError, setDeleteError] =
-        useState<string | null>(null);
-
-
-    // ==============================================
-    // OPERATION STATE
-    // ==============================================
-
-    const [syncingAccountId, setSyncingAccountId] =
-        useState<string | null>(null);
-
-    const [deletingAccountId, setDeletingAccountId] =
-        useState<string | null>(null);
-
-    const operationRef = useRef(false);
-
-
-    // ==============================================
-    // QUERY PARAMETERS
-    // ==============================================
-
-    const queryParams = useMemo<AtlasAccountListParams>(
-
-        () => ({
-
-            page,
-
-            size: pageSize,
-
-            search: debouncedSearch || undefined,
-
-            sortBy: ATLAS_DEFAULT_SORT_BY,
-
-            sortDirection: ATLAS_DEFAULT_SORT_DIRECTION,
-
-            authType:
-
-                authType === "ALL"
-
-                    ? undefined
-
-                    : authType,
-
-            status:
-
-                status === "ALL"
-
-                    ? undefined
-
-                    : status,
-
-            syncStatus:
-
-                syncStatus === "ALL"
-
-                    ? undefined
-
-                    : syncStatus,
-
-            enabled:
-
-                enabled === "ALL"
-
-                    ? undefined
-
-                    : enabled === "ENABLED",
-
-        }),
-
-        [
-
-            page,
-
-            pageSize,
-
-            debouncedSearch,
-
-            authType,
-
-            status,
-
-            syncStatus,
-
-            enabled,
-
-        ],
-
-    );
-
-
-    // ==============================================
-    // ACCOUNT LIST QUERY
-    // ==============================================
-
-    const {
-
-        currentData: accountsData,
-
-        isLoading: isAccountsLoading,
-
-        isFetching: isAccountsFetching,
-
-        isError: isAccountsError,
-
-        error: accountsError,
-
-        refetch: refetchAccounts,
-
-    } = useGetAtlasAccountsQuery(
-
-        queryParams,
-
-        {
-
-            refetchOnFocus: true,
-
-            refetchOnReconnect: true,
-
-        },
-
-    );
-
-
-    // ==============================================
-    // ACCOUNT SUMMARY QUERY
-    // ==============================================
-
-    const {
-
-        data: summary,
-
-        isLoading: isSummaryLoading,
-
-        isFetching: isSummaryFetching,
-
-        isError: isSummaryError,
-
-        error: summaryError,
-
-        refetch: refetchSummary,
-
-    } = useGetAtlasAccountsSummaryQuery(
-
-        undefined,
-
-        {
-
-            refetchOnFocus: true,
-
-            refetchOnReconnect: true,
-
-        },
-
-    );
-
-
-    // ==============================================
-    // MUTATIONS
-    // ==============================================
-
-    const [syncAccount] =
-        useSyncAtlasAccountMutation();
-
-
-    const [
-
-        syncAllAccounts,
-
-        {
-            isLoading: isSyncingAll,
-        },
-
-    ] = useSyncAllAtlasAccountsMutation();
-
-
-    const [deleteAccount] =
-        useDeleteAtlasAccountMutation();
-
-
-    // ==============================================
-    // DERIVED STATE
-    // ==============================================
-
-    const isRefreshing =
-
-        isAccountsFetching
-
-        || isSummaryFetching;
-
-
-    const isOperationInProgress =
-
-        isSyncingAll
-
-        || Boolean(syncingAccountId)
-
-        || Boolean(deletingAccountId);
-
-
-    const isSearching =
-
-        search.trim() !== debouncedSearch;
-
-
-    // ==============================================
-    // CORRECT INVALID PAGE
-    // ==============================================
-
-    useEffect(() => {
-
-        if (!accountsData || isAccountsFetching) {
-
-            return;
-
-        }
-
-        const lastPage = Math.max(
-
-            0,
-
-            accountsData.totalPages - 1,
-
-        );
-
-        if (page > lastPage) {
-
-            setPage(lastPage);
-
-        }
-
-    }, [
-
-        accountsData,
-
-        isAccountsFetching,
-
-        page,
-
+      refetchSummary().unwrap(),
     ]);
 
-
-    // ==============================================
-    // FILTER HANDLERS
-    // ==============================================
-
-    const handleAuthTypeChange = (
-
-        value: AtlasAuthTypeFilter,
-
-    ) => {
-
-        setAuthType(value);
-
-        setPage(ATLAS_DEFAULT_PAGE);
-
-    };
-
-
-    const handleStatusChange = (
-
-        value: AtlasAccountStatusFilter,
-
-    ) => {
-
-        setStatus(value);
-
-        setPage(ATLAS_DEFAULT_PAGE);
-
-    };
-
-
-    const handleSyncStatusChange = (
-
-        value: AtlasSyncStatusFilter,
-
-    ) => {
-
-        setSyncStatus(value);
-
-        setPage(ATLAS_DEFAULT_PAGE);
-
-    };
-
-
-    const handleEnabledChange = (
-
-        value: AtlasEnabledFilter,
-
-    ) => {
-
-        setEnabled(value);
-
-        setPage(ATLAS_DEFAULT_PAGE);
-
-    };
-
-
-    const handleResetFilters = () => {
-
-        setSearch("");
-
-        setDebouncedSearch("");
-
-        setAuthType("ALL");
-
-        setStatus("ALL");
-
-        setSyncStatus("ALL");
-
-        setEnabled("ALL");
-
-        setPage(ATLAS_DEFAULT_PAGE);
-
-    };
-
-
-    // ==============================================
-    // PAGINATION HANDLERS
-    // ==============================================
-
-    const handlePageChange = (nextPage: number) => {
-
-        setPage(Math.max(0, nextPage));
-
-    };
-
-
-    const handlePageSizeChange = (size: number) => {
-
-        setPageSize(size);
-
-        setPage(ATLAS_DEFAULT_PAGE);
-
-    };
-
-
-    // ==============================================
-    // REFRESH
-    // ==============================================
-
-    const handleRefresh = async () => {
-
-        const results = await Promise.allSettled([
-
-            refetchAccounts().unwrap(),
-
-            refetchSummary().unwrap(),
-
-        ]);
-
-        const failed = results.filter(
-
-            result => result.status === "rejected",
-
-        ).length;
-
-        if (failed === 0) {
-
-            toast.success("Atlas accounts refreshed.");
-
-        } else if (failed === results.length) {
-
-            toast.error("Unable to refresh Atlas accounts.");
-
-        } else {
-
-            toast.warning("Some account data could not be refreshed.");
-
-        }
-
-    };
-
-
-    // ==============================================
-    // VIEW ACCOUNT
-    // ==============================================
-
-    const handleViewAccount = (
-
-        account: AtlasAccountResponse,
-
-    ) => {
-
-        navigate(
-
-            ATLAS_ROUTES.ACCOUNT_DETAILS(account.id),
-
+    const failed = results.filter(
+      (result) => result.status === 'rejected'
+    ).length;
+
+    if (failed === 0) {
+      toast.success('Atlas accounts refreshed.');
+    } else if (failed === results.length) {
+      toast.error('Unable to refresh Atlas accounts.');
+    } else {
+      toast.warning('Some account data could not be refreshed.');
+    }
+  };
+
+  // ==============================================
+  // VIEW ACCOUNT
+  // ==============================================
+
+  const handleViewAccount = (account: AtlasAccountResponse) => {
+    navigate(ATLAS_ROUTES.ACCOUNT_DETAILS(account.id));
+  };
+
+  // ==============================================
+  // SYNC INDIVIDUAL ACCOUNT
+  // ==============================================
+
+  const handleSyncAccount = async (account: AtlasAccountResponse) => {
+    if (
+      operationRef.current ||
+      !account.enabled ||
+      account.syncStatus === 'SYNCING'
+    ) {
+      return;
+    }
+
+    operationRef.current = true;
+
+    setSyncingAccountId(account.id);
+
+    const toastId = toast.loading(`Synchronizing ${account.accountName}...`);
+
+    try {
+      const result = await syncAccount(account.id).unwrap();
+
+      const created =
+        result.organizations.created +
+        result.projects.created +
+        result.clusters.created;
+
+      const updated =
+        result.organizations.updated +
+        result.projects.updated +
+        result.clusters.updated;
+
+      const failed =
+        result.organizations.failed +
+        result.projects.failed +
+        result.clusters.failed;
+
+      const description = `Created: ${created} · Updated: ${updated} · Resource failures: ${failed}`;
+
+      if (result.syncStatus === 'SUCCESS') {
+        toast.success(
+          `${account.accountName} synchronized.`,
+
+          {
+            id: toastId,
+            description,
+          }
         );
+      } else if (result.syncStatus === 'PARTIAL_SUCCESS') {
+        toast.warning(
+          `${account.accountName} partially synchronized.`,
 
-    };
-
-
-    // ==============================================
-    // SYNC INDIVIDUAL ACCOUNT
-    // ==============================================
-
-    const handleSyncAccount = async (
-
-        account: AtlasAccountResponse,
-
-    ) => {
-
-        if (
-
-            operationRef.current
-
-            || !account.enabled
-
-            || account.syncStatus === "SYNCING"
-
-        ) {
-
-            return;
-
-        }
-
-        operationRef.current = true;
-
-        setSyncingAccountId(account.id);
-
-        const toastId = toast.loading(
-
-            `Synchronizing ${account.accountName}...`,
-
+          {
+            id: toastId,
+            description,
+          }
         );
-
-
-        try {
-
-            const result = await syncAccount(
-
-                account.id,
-
-            ).unwrap();
-
-
-            const created =
-
-                result.organizations.created
-
-                + result.projects.created
-
-                + result.clusters.created;
-
-
-            const updated =
-
-                result.organizations.updated
-
-                + result.projects.updated
-
-                + result.clusters.updated;
-
-
-            const failed =
-
-                result.organizations.failed
-
-                + result.projects.failed
-
-                + result.clusters.failed;
-
-
-            const description =
-
-                `Created: ${created} · Updated: ${updated} · Resource failures: ${failed}`;
-
-
-            if (result.syncStatus === "SUCCESS") {
-
-                toast.success(
-
-                    `${account.accountName} synchronized.`,
-
-                    {
-                        id: toastId,
-                        description,
-                    },
-
-                );
-
-            } else if (
-
-                result.syncStatus === "PARTIAL_SUCCESS"
-
-            ) {
-
-                toast.warning(
-
-                    `${account.accountName} partially synchronized.`,
-
-                    {
-                        id: toastId,
-                        description,
-                    },
-
-                );
-
-            } else if (
-
-                result.syncStatus === "FAILED"
-
-            ) {
-
-                toast.error(
-
-                    `${account.accountName} synchronization failed.`,
-
-                    {
-
-                        id: toastId,
-
-                        description: result.error || description,
-
-                    },
-
-                );
-
-            } else {
-
-                toast.info(
-
-                    `${account.accountName}: ${result.syncStatus}`,
-
-                    {
-                        id: toastId,
-                        description,
-                    },
-
-                );
-
-            }
-
-        } catch (error: unknown) {
-
-            toast.error(
-
-                getAtlasErrorMessage(
-
-                    error,
-
-                    "Unable to synchronize Atlas account.",
-
-                ),
-
-                {
-                    id: toastId,
-                },
-
-            );
-
-        } finally {
-
-            setSyncingAccountId(null);
-
-            operationRef.current = false;
-
-        }
-
-    };
-
-
-    // ==============================================
-    // SYNC ALL ACCOUNTS
-    // ==============================================
-
-    const handleSyncAllAccounts = async () => {
-
-        if (operationRef.current) {
-
-            return;
-
-        }
-
-        operationRef.current = true;
-
-        const toastId = toast.loading(
-
-            "Synchronizing all Atlas accounts...",
-
+      } else if (result.syncStatus === 'FAILED') {
+        toast.error(
+          `${account.accountName} synchronization failed.`,
+
+          {
+            id: toastId,
+
+            description: result.error || description,
+          }
         );
+      } else {
+        toast.info(
+          `${account.accountName}: ${result.syncStatus}`,
 
+          {
+            id: toastId,
+            description,
+          }
+        );
+      }
+    } catch (error: unknown) {
+      toast.error(
+        getAtlasErrorMessage(
+          error,
 
-        try {
+          'Unable to synchronize Atlas account.'
+        ),
 
-            const results = await syncAllAccounts()
-
-                .unwrap();
-
-
-            const successful = results.filter(
-
-                result => result.syncStatus === "SUCCESS",
-
-            ).length;
-
-
-            const partial = results.filter(
-
-                result => result.syncStatus === "PARTIAL_SUCCESS",
-
-            ).length;
-
-
-            const failed = results.filter(
-
-                result => result.syncStatus === "FAILED",
-
-            ).length;
-
-
-            const other =
-
-                results.length
-
-                - successful
-
-                - partial
-
-                - failed;
-
-
-            const description =
-
-                `Successful: ${successful} · Partial: ${partial} · Failed: ${failed} · Other: ${other}`;
-
-
-            if (results.length === 0) {
-
-                toast.info(
-
-                    "No account synchronization results returned.",
-
-                    {
-                        id: toastId,
-                    },
-
-                );
-
-            } else if (successful === results.length) {
-
-                toast.success(
-
-                    "All returned accounts synchronized.",
-
-                    {
-                        id: toastId,
-                        description,
-                    },
-
-                );
-
-            } else if (failed === results.length) {
-
-                toast.error(
-
-                    "Account synchronization failed.",
-
-                    {
-                        id: toastId,
-                        description,
-                    },
-
-                );
-
-            } else {
-
-                toast.warning(
-
-                    "Synchronization completed with warnings.",
-
-                    {
-                        id: toastId,
-                        description,
-                    },
-
-                );
-
-            }
-
-        } catch (error: unknown) {
-
-            toast.error(
-
-                getAtlasErrorMessage(
-
-                    error,
-
-                    "Unable to synchronize Atlas accounts.",
-
-                ),
-
-                {
-                    id: toastId,
-                },
-
-            );
-
-        } finally {
-
-            operationRef.current = false;
-
+        {
+          id: toastId,
         }
+      );
+    } finally {
+      setSyncingAccountId(null);
 
-    };
+      operationRef.current = false;
+    }
+  };
 
+  // ==============================================
+  // SYNC ALL ACCOUNTS
+  // ==============================================
 
-    // ==============================================
-    // OPEN DELETE DIALOG
-    // ==============================================
+  const handleSyncAllAccounts = async () => {
+    if (operationRef.current) {
+      return;
+    }
 
-    const handleOpenDeleteDialog = (
+    operationRef.current = true;
 
-        account: AtlasAccountResponse,
+    const toastId = toast.loading('Synchronizing all Atlas accounts...');
 
-    ) => {
+    try {
+      const results = await syncAllAccounts().unwrap();
 
-        if (
+      const successful = results.filter(
+        (result) => result.syncStatus === 'SUCCESS'
+      ).length;
 
-            operationRef.current
+      const partial = results.filter(
+        (result) => result.syncStatus === 'PARTIAL_SUCCESS'
+      ).length;
 
-            || account.syncStatus === "SYNCING"
+      const failed = results.filter(
+        (result) => result.syncStatus === 'FAILED'
+      ).length;
 
-        ) {
+      const other = results.length - successful - partial - failed;
 
-            return;
+      const description = `Successful: ${successful} · Partial: ${partial} · Failed: ${failed} · Other: ${other}`;
 
+      if (results.length === 0) {
+        toast.info(
+          'No account synchronization results returned.',
+
+          {
+            id: toastId,
+          }
+        );
+      } else if (successful === results.length) {
+        toast.success(
+          'All returned accounts synchronized.',
+
+          {
+            id: toastId,
+            description,
+          }
+        );
+      } else if (failed === results.length) {
+        toast.error(
+          'Account synchronization failed.',
+
+          {
+            id: toastId,
+            description,
+          }
+        );
+      } else {
+        toast.warning(
+          'Synchronization completed with warnings.',
+
+          {
+            id: toastId,
+            description,
+          }
+        );
+      }
+    } catch (error: unknown) {
+      toast.error(
+        getAtlasErrorMessage(
+          error,
+
+          'Unable to synchronize Atlas accounts.'
+        ),
+
+        {
+          id: toastId,
         }
+      );
+    } finally {
+      operationRef.current = false;
+    }
+  };
 
-        setDeleteError(null);
+  // ==============================================
+  // OPEN DELETE DIALOG
+  // ==============================================
 
-        setSelectedAccount(account);
+  const handleOpenDeleteDialog = (account: AtlasAccountResponse) => {
+    if (operationRef.current || account.syncStatus === 'SYNCING') {
+      return;
+    }
 
-    };
+    setDeleteError(null);
 
+    setSelectedAccount(account);
+  };
 
-    // ==============================================
-    // CLOSE DELETE DIALOG
-    // ==============================================
+  // ==============================================
+  // CLOSE DELETE DIALOG
+  // ==============================================
 
-    const handleDeleteDialogOpenChange = (
+  const handleDeleteDialogOpenChange = (open: boolean) => {
+    if (deletingAccountId) {
+      return;
+    }
 
-        open: boolean,
+    if (!open) {
+      setSelectedAccount(null);
 
-    ) => {
+      setDeleteError(null);
+    }
+  };
 
-        if (deletingAccountId) {
+  // ==============================================
+  // DELETE ACCOUNT
+  // ==============================================
 
-            return;
+  const handleDeleteAccount = async () => {
+    if (!selectedAccount || operationRef.current) {
+      return;
+    }
 
+    const account = selectedAccount;
+
+    operationRef.current = true;
+
+    setDeletingAccountId(account.id);
+
+    setDeleteError(null);
+
+    try {
+      const result = await deleteAccount(account.id).unwrap();
+
+      if (!result.success) {
+        setDeleteError(result.message || 'Unable to remove Atlas account.');
+
+        return;
+      }
+
+      toast.success(
+        `${account.accountName} removed locally.`,
+
+        {
+          description:
+            `Organizations: ${result.deletedOrganizations} · ` +
+            `Projects: ${result.deletedProjects} · ` +
+            `Clusters: ${result.deletedClusters} · ` +
+            `Connections: ${result.deletedConnections}`,
         }
+      );
 
-        if (!open) {
+      setSelectedAccount(null);
 
-            setSelectedAccount(null);
+      // Return to the previous page when the
 
-            setDeleteError(null);
+      // last record on the current page is removed.
 
-        }
+      if (accountsData?.content.length === 1 && page > 0) {
+        setPage((previous) => previous - 1);
+      }
+    } catch (error: unknown) {
+      const message = getAtlasErrorMessage(
+        error,
 
-    };
+        'Unable to remove Atlas account.'
+      );
 
+      setDeleteError(message);
 
-    // ==============================================
-    // DELETE ACCOUNT
-    // ==============================================
+      toast.error(message);
+    } finally {
+      setDeletingAccountId(null);
 
-    const handleDeleteAccount = async () => {
+      operationRef.current = false;
+    }
+  };
 
-        if (
+  // ==============================================
+  // RETURN
+  // ==============================================
 
-            !selectedAccount
+  return {
+    // Account data
 
-            || operationRef.current
+    accountsData,
 
-        ) {
+    summary,
 
-            return;
+    // Query states
 
-        }
+    isAccountsLoading,
 
+    isAccountsFetching,
 
-        const account = selectedAccount;
+    isAccountsError,
 
-        operationRef.current = true;
+    accountsError,
 
-        setDeletingAccountId(account.id);
+    isSummaryLoading,
 
-        setDeleteError(null);
+    isSummaryFetching,
 
+    isSummaryError,
 
-        try {
+    summaryError,
 
-            const result = await deleteAccount(
+    isRefreshing,
 
-                account.id,
+    isSearching,
 
-            ).unwrap();
+    // Pagination
 
+    page,
 
-            if (!result.success) {
+    pageSize,
 
-                setDeleteError(
+    handlePageChange,
 
-                    result.message
+    handlePageSizeChange,
 
-                    || "Unable to remove Atlas account.",
+    // Search and filters
 
-                );
+    search,
 
-                return;
+    setSearch,
 
-            }
+    authType,
 
+    status,
 
-            toast.success(
+    syncStatus,
 
-                `${account.accountName} removed locally.`,
+    enabled,
 
-                {
+    hasFilters,
 
-                    description:
+    handleAuthTypeChange,
 
-                        `Organizations: ${result.deletedOrganizations} · `
+    handleStatusChange,
 
-                        + `Projects: ${result.deletedProjects} · `
+    handleSyncStatusChange,
 
-                        + `Clusters: ${result.deletedClusters} · `
+    handleEnabledChange,
 
-                        + `Connections: ${result.deletedConnections}`,
+    handleResetFilters,
 
-                },
+    // Add dialog
 
-            );
+    addDialogOpen,
 
+    setAddDialogOpen,
 
-            setSelectedAccount(null);
+    // Delete dialog
 
+    selectedAccount,
 
-            // Return to the previous page when the
+    deleteError,
 
-            // last record on the current page is removed.
+    handleOpenDeleteDialog,
 
-            if (
+    handleDeleteDialogOpenChange,
 
-                accountsData?.content.length === 1
+    handleDeleteAccount,
 
-                && page > 0
+    // Operations
 
-            ) {
+    syncingAccountId,
 
-                setPage(previous => previous - 1);
+    deletingAccountId,
 
-            }
+    isSyncingAll,
 
-        } catch (error: unknown) {
+    isOperationInProgress,
 
-            const message = getAtlasErrorMessage(
+    handleSyncAccount,
 
-                error,
+    handleSyncAllAccounts,
 
-                "Unable to remove Atlas account.",
+    handleRefresh,
 
-            );
+    handleViewAccount,
 
-            setDeleteError(message);
+    // Individual refetch
 
-            toast.error(message);
+    refetchAccounts,
 
-        } finally {
-
-            setDeletingAccountId(null);
-
-            operationRef.current = false;
-
-        }
-
-    };
-
-
-    // ==============================================
-    // RETURN
-    // ==============================================
-
-    return {
-
-        // Account data
-
-        accountsData,
-
-        summary,
-
-
-        // Query states
-
-        isAccountsLoading,
-
-        isAccountsFetching,
-
-        isAccountsError,
-
-        accountsError,
-
-        isSummaryLoading,
-
-        isSummaryFetching,
-
-        isSummaryError,
-
-        summaryError,
-
-        isRefreshing,
-
-        isSearching,
-
-
-        // Pagination
-
-        page,
-
-        pageSize,
-
-        handlePageChange,
-
-        handlePageSizeChange,
-
-
-        // Search and filters
-
-        search,
-
-        setSearch,
-
-        authType,
-
-        status,
-
-        syncStatus,
-
-        enabled,
-
-        hasFilters,
-
-        handleAuthTypeChange,
-
-        handleStatusChange,
-
-        handleSyncStatusChange,
-
-        handleEnabledChange,
-
-        handleResetFilters,
-
-
-        // Add dialog
-
-        addDialogOpen,
-
-        setAddDialogOpen,
-
-
-        // Delete dialog
-
-        selectedAccount,
-
-        deleteError,
-
-        handleOpenDeleteDialog,
-
-        handleDeleteDialogOpenChange,
-
-        handleDeleteAccount,
-
-
-        // Operations
-
-        syncingAccountId,
-
-        deletingAccountId,
-
-        isSyncingAll,
-
-        isOperationInProgress,
-
-        handleSyncAccount,
-
-        handleSyncAllAccounts,
-
-        handleRefresh,
-
-        handleViewAccount,
-
-
-        // Individual refetch
-
-        refetchAccounts,
-
-        refetchSummary,
-
-    };
-
+    refetchSummary,
+  };
 }

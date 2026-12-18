@@ -1,81 +1,48 @@
-import {
-    useEffect,
-    useState,
-} from "react";
+import { useEffect, useState } from 'react';
 
-import type {
-    ReactNode,
-} from "react";
+import type { ReactNode } from 'react';
 
-import AtlasDeleteResult
-    from "./AtlasDeleteResult";
+import AtlasDeleteResult from './AtlasDeleteResult';
 
-import {
-    subscribeAtlasDeleteResults,
-} from "../utils/atlasDelete.utils";
+import { subscribeAtlasDeleteResults } from '../utils/atlasDelete.utils';
 
-import type {
-    AtlasDeleteResultEntry,
-} from "../types/atlasDelete.types";
+import type { AtlasDeleteResultEntry } from '../types/atlasDelete.types';
 
 interface Props {
-
-    children: ReactNode;
+  children: ReactNode;
 }
 
-export default function AtlasDeleteResultProvider({
-    children,
-}: Props) {
+export default function AtlasDeleteResultProvider({ children }: Props) {
+  const [entries, setEntries] = useState<AtlasDeleteResultEntry[]>([]);
 
-    const [entries, setEntries] =
-        useState<AtlasDeleteResultEntry[]>([]);
+  useEffect(() => {
+    return subscribeAtlasDeleteResults((entry) => {
+      setEntries((previous) => {
+        if (previous.some((item) => item.id === entry.id)) {
+          return previous;
+        }
 
-    useEffect(() => {
+        return [...previous, entry];
+      });
+    });
+  }, []);
 
-        return subscribeAtlasDeleteResults(entry => {
+  const activeEntry = entries[0];
 
-            setEntries(previous => {
+  return (
+    <>
+      {children}
 
-                if (
-                    previous.some(
-                        item => item.id === entry.id,
-                    )
-                ) {
-                    return previous;
-                }
-
-                return [...previous, entry];
-
-            });
-
-        });
-
-    }, []);
-
-    const activeEntry = entries[0];
-
-    return (
-        <>
-
-            {children}
-
-            {activeEntry && (
-
-                <AtlasDeleteResult
-                    key={activeEntry.id}
-                    entry={activeEntry}
-                    pendingResults={entries.length - 1}
-                    onClose={() => {
-
-                        setEntries(previous =>
-                            previous.slice(1),
-                        );
-
-                    }}
-                />
-
-            )}
-
-        </>
-    );
+      {activeEntry && (
+        <AtlasDeleteResult
+          key={activeEntry.id}
+          entry={activeEntry}
+          pendingResults={entries.length - 1}
+          onClose={() => {
+            setEntries((previous) => previous.slice(1));
+          }}
+        />
+      )}
+    </>
+  );
 }

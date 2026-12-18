@@ -4,9 +4,6 @@ import java.util.List;
 
 public record OracleCompartmentTreeResponse(
 
-    OracleCompartmentResponse compartment,
-
-    List<OracleCompartmentTreeResponse> children
-
-) {
-}
+        OracleCompartmentResponse compartment,
+        List<OracleCompartmentTreeResponse> children
+    ) {}

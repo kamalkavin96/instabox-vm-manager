@@ -1,39 +1,27 @@
-import {
-    useCallback,
-} from "react";
+import { useCallback } from 'react';
 
-import {
-    useDropzone,
-    type FileRejection,
-} from "react-dropzone";
+import { useDropzone, type FileRejection } from 'react-dropzone';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import {
-    useFileTransfers,
-} from "./useFileTransfers";
+import { useFileTransfers } from './useFileTransfers';
 
-import {
-    FILE_TRANSFER_CONFIG,
-} from "../constants/fileManager.constants";
+import { FILE_TRANSFER_CONFIG } from '../constants/fileManager.constants';
 
-import {
-    validateFileName,
-} from "../utils/fileManager.utils";
+import { validateFileName } from '../utils/fileManager.utils';
 
 // ============================================================
 // INTERFACES
 // ============================================================
 
 interface UseFileDropzoneOptions {
+  machineId: string;
 
-    machineId: string;
+  currentPath: string;
 
-    currentPath: string;
+  existingNames: string[];
 
-    existingNames: string[];
-
-    disabled?: boolean;
+  disabled?: boolean;
 }
 
 // ============================================================
@@ -41,223 +29,148 @@ interface UseFileDropzoneOptions {
 // ============================================================
 
 export function useFileDropzone({
+  machineId,
 
-    machineId,
+  currentPath,
 
-    currentPath,
+  existingNames,
 
-    existingNames,
-
-    disabled = false,
-
+  disabled = false,
 }: UseFileDropzoneOptions) {
+  const { uploadFiles, transfers } = useFileTransfers();
 
-    const {
-        uploadFiles,
-        transfers,
-    } = useFileTransfers();
+  // ========================================================
+  // HANDLE FILE DROP
+  // ========================================================
 
-    // ========================================================
-    // HANDLE FILE DROP
-    // ========================================================
+  const handleDrop = useCallback(
+    (
+      acceptedFiles: File[],
 
-    const handleDrop = useCallback((
-
-        acceptedFiles: File[],
-
-        rejectedFiles: FileRejection[]
-
+      rejectedFiles: FileRejection[]
     ) => {
+      if (disabled) return;
 
-        if (disabled) return;
+      const validFiles: File[] = [];
 
-        const validFiles: File[] = [];
+      const errors: string[] = [];
 
-        const errors: string[] = [];
+      const occupiedNames = new Set(existingNames);
 
-        const occupiedNames =
-            new Set(existingNames);
+      // Include uploads already waiting or running
+      // for this machine and directory.
 
-        // Include uploads already waiting or running
-        // for this machine and directory.
+      for (const transfer of transfers) {
+        if (
+          transfer.machineId === machineId &&
+          transfer.path === currentPath &&
+          transfer.direction === 'upload' &&
+          (transfer.status === 'queued' ||
+            transfer.status === 'uploading' ||
+            transfer.status === 'processing')
+        ) {
+          occupiedNames.add(transfer.name);
+        }
+      }
 
-        for (const transfer of transfers) {
+      // Handle files rejected by react-dropzone.
 
-            if (
+      for (const rejection of rejectedFiles) {
+        for (const error of rejection.errors) {
+          errors.push(`${rejection.file.name}: ${error.message}`);
+        }
+      }
 
-                transfer.machineId === machineId &&
+      // Validate accepted files.
 
-                transfer.path === currentPath &&
+      for (const file of acceptedFiles) {
+        const validationError = validateFileName(file.name);
 
-                transfer.direction === "upload" &&
+        if (validationError) {
+          errors.push(`${file.name}: ${validationError}`);
 
-                (
-                    transfer.status === "queued" ||
-
-                    transfer.status === "uploading" ||
-
-                    transfer.status === "processing"
-                )
-
-            ) {
-
-                occupiedNames.add(
-                    transfer.name
-                );
-            }
+          continue;
         }
 
-        // Handle files rejected by react-dropzone.
+        if (file.size > FILE_TRANSFER_CONFIG.MAX_UPLOAD_BYTES) {
+          errors.push(`${file.name}: File exceeds upload limit`);
 
-        for (const rejection of rejectedFiles) {
-
-            for (const error of rejection.errors) {
-
-                errors.push(
-                    `${rejection.file.name}: ${error.message}`
-                );
-            }
+          continue;
         }
 
-        // Validate accepted files.
+        if (occupiedNames.has(file.name)) {
+          errors.push(`${file.name}: File already exists or is queued`);
 
-        for (const file of acceptedFiles) {
-
-            const validationError =
-                validateFileName(file.name);
-
-            if (validationError) {
-
-                errors.push(
-                    `${file.name}: ${validationError}`
-                );
-
-                continue;
-            }
-
-            if (
-
-                file.size >
-                FILE_TRANSFER_CONFIG.MAX_UPLOAD_BYTES
-
-            ) {
-
-                errors.push(
-                    `${file.name}: File exceeds upload limit`
-                );
-
-                continue;
-            }
-
-            if (occupiedNames.has(file.name)) {
-
-                errors.push(
-                    `${file.name}: File already exists or is queued`
-                );
-
-                continue;
-            }
-
-            occupiedNames.add(file.name);
-
-            validFiles.push(file);
+          continue;
         }
 
-        // Display validation errors.
+        occupiedNames.add(file.name);
 
-        if (errors.length > 0) {
+        validFiles.push(file);
+      }
 
-            toast.warning(
+      // Display validation errors.
 
-                `${errors.length} upload validation issue(s)`,
+      if (errors.length > 0) {
+        toast.warning(
+          `${errors.length} upload validation issue(s)`,
 
-                {
-
-                    description:
-
-                        errors.slice(0, 3).join("\n") +
-
-                        (
-                            errors.length > 3
-
-                                ? `\nAnd ${errors.length - 3} more`
-
-                                : ""
-                        ),
-                }
-            );
-        }
-
-        if (!validFiles.length) {
-
-            return;
-        }
-
-        // Queue validated files.
-
-        uploadFiles(
-
-            machineId,
-
-            currentPath,
-
-            validFiles
+          {
+            description:
+              errors.slice(0, 3).join('\n') +
+              (errors.length > 3 ? `\nAnd ${errors.length - 3} more` : ''),
+          }
         );
+      }
 
-    }, [
+      if (!validFiles.length) {
+        return;
+      }
 
+      // Queue validated files.
+
+      uploadFiles(
         machineId,
 
         currentPath,
 
-        existingNames,
+        validFiles
+      );
+    },
+    [machineId, currentPath, existingNames, disabled, transfers, uploadFiles]
+  );
 
-        disabled,
+  // ========================================================
+  // DROPZONE CONFIGURATION
+  // ========================================================
 
-        transfers,
+  const dropzone = useDropzone({
+    onDrop: handleDrop,
 
-        uploadFiles,
-    ]);
+    disabled,
 
-    // ========================================================
-    // DROPZONE CONFIGURATION
-    // ========================================================
+    multiple: true,
 
-    const dropzone = useDropzone({
+    maxFiles: 100,
 
-        onDrop: handleDrop,
+    maxSize: FILE_TRANSFER_CONFIG.MAX_UPLOAD_BYTES,
 
-        disabled,
+    noClick: true,
 
-        multiple: true,
+    noKeyboard: true,
 
-        maxFiles: 100,
+    preventDropOnDocument: true,
+  });
 
-        maxSize:
-            FILE_TRANSFER_CONFIG.MAX_UPLOAD_BYTES,
+  return {
+    getRootProps: dropzone.getRootProps,
 
-        noClick: true,
+    getInputProps: dropzone.getInputProps,
 
-        noKeyboard: true,
+    isDragActive: dropzone.isDragActive,
 
-        preventDropOnDocument: true,
-    });
+    isDragAccept: dropzone.isDragAccept,
 
-    return {
-
-        getRootProps:
-            dropzone.getRootProps,
-
-        getInputProps:
-            dropzone.getInputProps,
-
-        isDragActive:
-            dropzone.isDragActive,
-
-        isDragAccept:
-            dropzone.isDragAccept,
-
-        isDragReject:
-            dropzone.isDragReject,
-    };
+    isDragReject: dropzone.isDragReject,
+  };
 }

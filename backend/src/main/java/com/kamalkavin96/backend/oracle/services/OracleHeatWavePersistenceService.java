@@ -1,10 +1,8 @@
 package com.kamalkavin96.backend.oracle.services;
 
 import com.kamalkavin96.backend.oracle.entity.OracleHeatWaveEntity;
-
 import com.kamalkavin96.backend.oracle.repository
         .OracleHeatWaveRepository;
-
 import com.kamalkavin96.backend.oracle.repository
         .OracleTenancyRepository;
 
@@ -12,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -24,12 +21,12 @@ import java.util.List;
 public class OracleHeatWavePersistenceService {
 
     private final OracleHeatWaveRepository repository;
-
     private final OracleTenancyRepository tenancyRepository;
 
     @Transactional
     public OracleHeatWaveEntity upsert(
-            OracleHeatWaveEntity entity) {
+            OracleHeatWaveEntity entity
+    ) {
 
         lockTenancy(entity.getTenancyId());
 
@@ -39,7 +36,8 @@ public class OracleHeatWavePersistenceService {
     @Transactional
     public List<OracleHeatWaveEntity> saveAll(
             String tenancyId,
-            List<OracleHeatWaveEntity> entities) {
+            List<OracleHeatWaveEntity> entities
+    ) {
 
         lockTenancy(tenancyId);
 
@@ -64,7 +62,8 @@ public class OracleHeatWavePersistenceService {
     @Transactional
     public void deleteLocal(
             String tenancyId,
-            String dbSystemId) {
+            String dbSystemId
+    ) {
 
         lockTenancy(tenancyId);
 
@@ -75,7 +74,8 @@ public class OracleHeatWavePersistenceService {
     }
 
     private OracleHeatWaveEntity saveEntity(
-            OracleHeatWaveEntity entity) {
+            OracleHeatWaveEntity entity
+    ) {
 
         repository.findByTenancyIdAndDbSystemId(
 

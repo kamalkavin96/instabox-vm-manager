@@ -1,16 +1,14 @@
 package com.kamalkavin96.backend.instabox.repository;
 
-import java.util.List;
-import java.util.Optional;
+import com.kamalkavin96.backend.instabox.entity.InstaBoxSshDetailsConfigEntity;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.kamalkavin96.backend.instabox.entity.InstaBoxSshDetailsConfigEntity;
+import java.util.List;
+import java.util.Optional;
 
-public interface InstaBoxSshDetailsConfigRepository
-        extends JpaRepository<InstaBoxSshDetailsConfigEntity, Long> {
-
+public interface InstaBoxSshDetailsConfigRepository extends JpaRepository<InstaBoxSshDetailsConfigEntity, Long> {
     @Transactional
     Long deleteByTokenId(String tokenId);
 

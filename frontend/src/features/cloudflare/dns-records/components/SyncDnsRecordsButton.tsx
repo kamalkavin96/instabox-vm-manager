@@ -1,109 +1,63 @@
-import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-import {
-    useSyncCloudflareDnsRecordsMutation,
-} from "../api/cloudflareDnsRecordApi";
+import { useSyncCloudflareDnsRecordsMutation } from '../api/cloudflareDnsRecordApi';
 
-import {
-    getErrorMessage,
-} from "../utils/dns-record.utils";
+import { getErrorMessage } from '../utils/dns-record.utils';
 
-import type {
-    DnsZoneIdentifier,
-} from "../types/dns-record.types";
+import type { DnsZoneIdentifier } from '../types/dns-record.types';
 
-interface SyncDnsRecordsButtonProps
-    extends DnsZoneIdentifier {
+interface SyncDnsRecordsButtonProps extends DnsZoneIdentifier {
+  className?: string;
 
-    className?: string;
-
-    disabled?: boolean;
+  disabled?: boolean;
 }
 
 export function SyncDnsRecordsButton({
+  accountId,
 
-    accountId,
+  zoneId,
 
-    zoneId,
+  className,
 
-    className,
-
-    disabled,
-
+  disabled,
 }: SyncDnsRecordsButtonProps) {
+  const [syncRecords, { isLoading }] = useSyncCloudflareDnsRecordsMutation({
+    fixedCacheKey: `sync-dns-${accountId}-${zoneId}`,
+  });
 
-    const [
-        syncRecords,
-        { isLoading },
-    ] = useSyncCloudflareDnsRecordsMutation({
+  const handleSync = async () => {
+    try {
+      const records = await syncRecords({
+        accountId,
 
-        fixedCacheKey:
-            `sync-dns-${accountId}-${zoneId}`,
+        zoneId,
 
-    });
+        removeMissing: false,
+      }).unwrap();
 
-    const handleSync = async () => {
+      toast.success(
+        `Synchronization completed. ` + `${records.length} records returned.`
+      );
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to synchronize DNS records'));
+    }
+  };
 
-        try {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className={className}
+      disabled={disabled || isLoading || !accountId || !zoneId}
+      onClick={handleSync}
+    >
+      <RefreshCw className={cn('size-4', isLoading && 'animate-spin')} />
 
-            const records = await syncRecords({
-
-                accountId,
-
-                zoneId,
-
-                removeMissing: false,
-
-            }).unwrap();
-
-            toast.success(
-                `Synchronization completed. `
-                + `${records.length} records returned.`
-            );
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "Unable to synchronize DNS records"
-                )
-            );
-        }
-    };
-
-    return (
-
-        <Button
-            variant="outline"
-            size="sm"
-            className={className}
-            disabled={
-                disabled
-                || isLoading
-                || !accountId
-                || !zoneId
-            }
-            onClick={handleSync}
-        >
-
-            <RefreshCw
-                className={cn(
-                    "size-4",
-                    isLoading && "animate-spin"
-                )}
-            />
-
-            {isLoading
-                ? "Synchronizing..."
-                : "Sync DNS Records"
-            }
-
-        </Button>
-
-    );
+      {isLoading ? 'Synchronizing...' : 'Sync DNS Records'}
+    </Button>
+  );
 }

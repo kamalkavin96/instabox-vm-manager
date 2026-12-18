@@ -1,114 +1,97 @@
-export type MeshStatus =
-    | "healthy"
-    | "degraded"
-    | "inactive"
-    | "down";
+export type MeshStatus = 'healthy' | 'degraded' | 'inactive' | 'down';
 
 export interface CloudflareMeshNode {
+  id: number;
 
-    id: number;
+  accountId: string;
 
-    accountId: string;
+  nodeId: string;
 
-    nodeId: string;
+  name: string;
 
-    name: string;
+  status: MeshStatus | string | null;
 
-    status: MeshStatus | string | null;
+  tunnelType: string | null;
 
-    tunnelType: string | null;
+  nodeCreatedAt: string | null;
 
-    nodeCreatedAt: string | null;
+  nodeDeletedAt: string | null;
 
-    nodeDeletedAt: string | null;
+  connectionsActiveAt: string | null;
 
-    connectionsActiveAt: string | null;
+  connectionsInactiveAt: string | null;
 
-    connectionsInactiveAt: string | null;
-
-    syncedAt: string | null;
+  syncedAt: string | null;
 }
 
 export interface MeshNodeIdentifier {
+  accountId: string;
 
-    accountId: string;
-
-    nodeId: string;
+  nodeId: string;
 }
 
 export interface MeshCreateRequest {
+  name: string;
 
-    name: string;
-
-    ha: boolean;
+  ha: boolean;
 }
 
 export interface MeshUpdateRequest {
-
-    name: string;
+  name: string;
 }
 
 export interface CreateMeshParams {
+  accountId: string;
 
-    accountId: string;
-
-    body: MeshCreateRequest;
+  body: MeshCreateRequest;
 }
 
-export interface UpdateMeshParams
-    extends MeshNodeIdentifier {
-
-    body: MeshUpdateRequest;
+export interface UpdateMeshParams extends MeshNodeIdentifier {
+  body: MeshUpdateRequest;
 }
 
 export interface SyncMeshParams {
+  accountId: string;
 
-    accountId: string;
-
-    removeMissing?: boolean;
+  removeMissing?: boolean;
 }
 
 export interface MeshTokenResponse {
+  nodeId: string;
 
-    nodeId: string;
-
-    token: string;
+  token: string;
 }
 
 export interface MeshEdgeConnection {
+  id?: string;
 
-    id?: string;
+  client_id?: string;
 
-    client_id?: string;
+  client_version?: string;
 
-    client_version?: string;
+  colo_name?: string;
 
-    colo_name?: string;
+  opened_at?: string;
 
-    opened_at?: string;
-
-    origin_ip?: string;
+  origin_ip?: string;
 }
 
 export interface MeshConnection {
+  id?: string;
 
-    id?: string;
+  arch?: string;
 
-    arch?: string;
+  version?: string;
 
-    version?: string;
+  run_at?: string;
 
-    run_at?: string;
+  features?: string[];
 
-    features?: string[];
+  ha_status?: 'active' | 'passive' | 'offline';
 
-    ha_status?: "active" | "passive" | "offline";
-
-    conns?: MeshEdgeConnection[];
+  conns?: MeshEdgeConnection[];
 }
 
-export interface MeshConfigurationParams
-    extends MeshNodeIdentifier {
-
-    body: Record<string, unknown>;
+export interface MeshConfigurationParams extends MeshNodeIdentifier {
+  body: Record<string, unknown>;
 }

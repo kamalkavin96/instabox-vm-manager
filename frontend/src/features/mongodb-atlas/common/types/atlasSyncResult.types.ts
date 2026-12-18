@@ -1,87 +1,74 @@
 import type {
-    AtlasResourceSyncResult,
-    AtlasAccountSyncResult,
-    AtlasOrganizationSyncResult,
-    AtlasProjectSyncResult,
-    AtlasClusterSyncResult,
-} from "./atlas.sync.types";
+  AtlasResourceSyncResult,
+  AtlasAccountSyncResult,
+  AtlasOrganizationSyncResult,
+  AtlasProjectSyncResult,
+  AtlasClusterSyncResult,
+} from './atlas.sync.types';
 
-export type AtlasSyncLevel =
-    | "ACCOUNT"
-    | "ORGANIZATION"
-    | "PROJECT"
-    | "CLUSTER";
+export type AtlasSyncLevel = 'ACCOUNT' | 'ORGANIZATION' | 'PROJECT' | 'CLUSTER';
 
 export type AtlasSyncOutcome =
-    | "SUCCESS"
-    | "PARTIAL_SUCCESS"
-    | "FAILED"
-    | "NO_CHANGES";
+  'SUCCESS' | 'PARTIAL_SUCCESS' | 'FAILED' | 'NO_CHANGES';
 
 export type AtlasSyncPayload =
-    | AtlasAccountSyncResult
-    | AtlasAccountSyncResult[]
-    | AtlasOrganizationSyncResult
-    | AtlasProjectSyncResult
-    | AtlasClusterSyncResult;
+  | AtlasAccountSyncResult
+  | AtlasAccountSyncResult[]
+  | AtlasOrganizationSyncResult
+  | AtlasProjectSyncResult
+  | AtlasClusterSyncResult;
 
-export interface AtlasSyncResourceRow
-    extends AtlasResourceSyncResult {
-
-    resource: string;
+export interface AtlasSyncResourceRow extends AtlasResourceSyncResult {
+  resource: string;
 }
 
-export interface AtlasSyncAccountRow
-    extends AtlasResourceSyncResult {
-
-    accountId: string;
-    accountName: string;
-    outcome: AtlasSyncOutcome;
+export interface AtlasSyncAccountRow extends AtlasResourceSyncResult {
+  accountId: string;
+  accountName: string;
+  outcome: AtlasSyncOutcome;
 }
 
 export interface AtlasSyncReport {
+  title: string;
 
-    title: string;
+  level: AtlasSyncLevel;
 
-    level: AtlasSyncLevel;
+  outcome: AtlasSyncOutcome;
 
-    outcome: AtlasSyncOutcome;
+  rows: AtlasSyncResourceRow[];
 
-    rows: AtlasSyncResourceRow[];
+  accounts: AtlasSyncAccountRow[];
 
-    accounts: AtlasSyncAccountRow[];
+  totals: AtlasResourceSyncResult;
 
-    totals: AtlasResourceSyncResult;
+  durationMs: number;
 
-    durationMs: number;
+  completedAt: string;
 
-    completedAt: string;
+  failedAccounts: number;
 
-    failedAccounts: number;
+  partialAccounts: number;
 
-    partialAccounts: number;
-
-    error?: string;
+  error?: string;
 }
 
 export interface AtlasSyncOperation {
+  id: string;
 
-    id: string;
+  title: string;
 
-    title: string;
+  level: AtlasSyncLevel;
 
-    level: AtlasSyncLevel;
-
-    startedAt: number;
+  startedAt: number;
 }
 
 export type AtlasSyncEvent =
-    | {
-        type: "START";
-        operation: AtlasSyncOperation;
+  | {
+      type: 'START';
+      operation: AtlasSyncOperation;
     }
-    | {
-        type: "COMPLETE";
-        operationId: string;
-        report: AtlasSyncReport;
+  | {
+      type: 'COMPLETE';
+      operationId: string;
+      report: AtlasSyncReport;
     };

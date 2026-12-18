@@ -1,186 +1,114 @@
-import {
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useRef, useState } from 'react';
 
-import {
-    Check,
-    Copy,
-} from "lucide-react";
+import { Check, Copy } from 'lucide-react';
 
-import {
-    toast,
-} from "sonner";
+import { toast } from 'sonner';
 
-import {
-    Button,
-} from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
-import {
-    cn,
-} from "@/lib/utils";
-
+import { cn } from '@/lib/utils';
 
 interface AtlasCopyableIdProps {
+  value?: string | null;
 
-    value?: string | null;
+  label?: string;
 
-    label?: string;
+  maxLength?: number;
 
-    maxLength?: number;
-
-    className?: string;
-
+  className?: string;
 }
 
-
 export default function AtlasCopyableId({
+  value,
 
-    value,
+  label = 'ID',
 
-    label = "ID",
+  maxLength = 16,
 
-    maxLength = 16,
-
-    className,
-
+  className,
 }: AtlasCopyableIdProps) {
+  const [copied, setCopied] = useState(false);
 
-    const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const timeoutRef =
-        useRef<ReturnType<typeof setTimeout> | null>(null);
-
-
-    useEffect(() => {
-
-        return () => {
-
-            if (timeoutRef.current) {
-
-                clearTimeout(timeoutRef.current);
-            }
-        };
-
-    }, []);
-
-
-    const handleCopy = async () => {
-
-        if (!value) {
-            return;
-        }
-
-        try {
-
-            await navigator.clipboard.writeText(value);
-
-            setCopied(true);
-
-            toast.success(`${label} copied`);
-
-            if (timeoutRef.current) {
-
-                clearTimeout(timeoutRef.current);
-            }
-
-            timeoutRef.current = setTimeout(() => {
-
-                setCopied(false);
-
-            }, 1500);
-
-        } catch {
-
-            toast.error(`Unable to copy ${label}`);
-        }
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
     };
+  }, []);
 
-
+  const handleCopy = async () => {
     if (!value) {
-
-        return (
-
-            <span className="text-muted-foreground">
-
-                —
-
-            </span>
-
-        );
+      return;
     }
 
+    try {
+      await navigator.clipboard.writeText(value);
 
-    const displayValue = value.length > maxLength
+      setCopied(true);
 
-        ? `${value.slice(0, maxLength)}…`
+      toast.success(`${label} copied`);
 
-        : value;
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
 
+      timeoutRef.current = setTimeout(() => {
+        setCopied(false);
+      }, 1500);
+    } catch {
+      toast.error(`Unable to copy ${label}`);
+    }
+  };
 
-    return (
+  if (!value) {
+    return <span className="text-muted-foreground">—</span>;
+  }
 
-        <div
+  const displayValue =
+    value.length > maxLength ? `${value.slice(0, maxLength)}…` : value;
 
-            className={cn(
+  return (
+    <div
+      className={cn(
+        'inline-flex max-w-full items-center gap-1',
 
-                "inline-flex max-w-full items-center gap-1",
+        className
+      )}
+    >
+      <span
+        title={value}
 
-                className,
+        className="text-muted-foreground truncate font-mono text-xs"
+      >
+        {displayValue}
+      </span>
 
-            )}
+      <Button
+        type="button"
 
-        >
+        variant="ghost"
 
-            <span
+        size="icon"
 
-                title={value}
+        className="size-7 shrink-0"
 
-                className="truncate font-mono text-xs text-muted-foreground"
+        aria-label={`Copy ${label}`}
 
-            >
+        onClick={(event) => {
+          event.stopPropagation();
 
-                {displayValue}
-
-            </span>
-
-            <Button
-
-                type="button"
-
-                variant="ghost"
-
-                size="icon"
-
-                className="size-7 shrink-0"
-
-                aria-label={`Copy ${label}`}
-
-                onClick={(event) => {
-
-                    event.stopPropagation();
-
-                    void handleCopy();
-
-                }}
-
-            >
-
-                {copied ? (
-
-                    <Check className="size-3.5 text-emerald-500" />
-
-                ) : (
-
-                    <Copy className="size-3.5" />
-
-                )}
-
-            </Button>
-
-        </div>
-
-    );
-
+          void handleCopy();
+        }}
+      >
+        {copied ? (
+          <Check className="size-3.5 text-emerald-500" />
+        ) : (
+          <Copy className="size-3.5" />
+        )}
+      </Button>
+    </div>
+  );
 }

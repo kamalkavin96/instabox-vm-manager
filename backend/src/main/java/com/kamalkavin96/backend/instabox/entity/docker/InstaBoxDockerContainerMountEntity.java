@@ -7,25 +7,26 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import java.time.Instant;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @Entity
-@Table(name = "instabox_docker_container_mounts", indexes = {
-        @Index(name = "idx_ib_dcm_machine_container", columnList = "machine_id, container_id"),
-        @Index(name = "idx_ib_dcm_volume_name", columnList = "volume_name")
-})
+@Table(
+    name = "instabox_docker_container_mounts",
+    indexes = { @Index(name = "idx_ib_dcm_machine_container", columnList = "machine_id, container_id"), @Index(name = "idx_ib_dcm_volume_name", columnList = "volume_name") }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class InstaBoxDockerContainerMountEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

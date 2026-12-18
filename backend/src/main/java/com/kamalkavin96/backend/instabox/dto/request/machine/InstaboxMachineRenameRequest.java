@@ -6,6 +6,4 @@ public record InstaboxMachineRenameRequest(
 
         @NotBlank(message = "Machine name is required")
         String name
-
-) {
-}
+    ) {}

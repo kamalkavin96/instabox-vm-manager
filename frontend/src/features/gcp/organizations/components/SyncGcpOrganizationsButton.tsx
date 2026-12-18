@@ -1,94 +1,80 @@
-import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
 import {
-    useSyncAllGcpOrganizationsMutation,
-    useSyncGcpAccountOrganizationsMutation,
-} from "../api/gcpOrganizationApi";
+  useSyncAllGcpOrganizationsMutation,
+  useSyncGcpAccountOrganizationsMutation,
+} from '../api/gcpOrganizationApi';
 
 interface Props {
-    accountId?: number;
-    label?: string;
-    className?: string;
+  accountId?: number;
+  label?: string;
+  className?: string;
 }
 
 export default function SyncGcpOrganizationsButton({
-    accountId,
-    label = "Sync Organizations",
-    className,
+  accountId,
+  label = 'Sync Organizations',
+  className,
 }: Props) {
+  const [syncAll, globalState] = useSyncAllGcpOrganizationsMutation({
+    fixedCacheKey: 'gcp-global-organization-sync',
+  });
 
-    const [syncAll, globalState] =
-        useSyncAllGcpOrganizationsMutation({
-            fixedCacheKey: "gcp-global-organization-sync",
-        });
+  const [syncAccount, accountState] = useSyncGcpAccountOrganizationsMutation();
 
-    const [syncAccount, accountState] =
-        useSyncGcpAccountOrganizationsMutation();
+  const loading = globalState.isLoading || accountState.isLoading;
 
-    const loading =
-        globalState.isLoading || accountState.isLoading;
+  const handleSync = async () => {
+    try {
+      if (accountId !== undefined) {
+        const result = await syncAccount(accountId).unwrap();
 
-    const handleSync = async () => {
+        toast.success(
+          `${result.synchronizedOrganizations} organizations synchronized`
+        );
 
-        try {
+        return;
+      }
 
-            if (accountId !== undefined) {
+      const result = await syncAll().unwrap();
 
-                const result = await syncAccount(accountId).unwrap();
+      switch (result.status) {
+        case 'SUCCESS':
+          toast.success(
+            `${result.synchronizedOrganizations} organizations synchronized`
+          );
+          break;
 
-                toast.success(
-                    `${result.synchronizedOrganizations} organizations synchronized`
-                );
+        case 'PARTIAL_SUCCESS':
+          toast.warning(
+            `${result.failedAccounts} accounts failed to synchronize`
+          );
+          break;
 
-                return;
-            }
+        case 'EMPTY':
+          toast.info('No GCP accounts registered');
+          break;
 
-            const result = await syncAll().unwrap();
+        default:
+          toast.error('Synchronization failed');
+      }
+    } catch {
+      toast.error('Unable to synchronize organizations');
+    }
+  };
 
-            switch (result.status) {
-
-                case "SUCCESS":
-                    toast.success(
-                        `${result.synchronizedOrganizations} organizations synchronized`
-                    );
-                    break;
-
-                case "PARTIAL_SUCCESS":
-                    toast.warning(
-                        `${result.failedAccounts} accounts failed to synchronize`
-                    );
-                    break;
-
-                case "EMPTY":
-                    toast.info("No GCP accounts registered");
-                    break;
-
-                default:
-                    toast.error("Synchronization failed");
-            }
-
-        } catch {
-
-            toast.error("Unable to synchronize organizations");
-        }
-    };
-
-    return (
-        <Button
-            variant="outline"
-            className={className}
-            disabled={loading}
-            onClick={handleSync}
-        >
-            <RefreshCw
-                className={`mr-2 size-4 ${
-                    loading ? "animate-spin" : ""
-                }`}
-            />
-            {loading ? "Synchronizing..." : label}
-        </Button>
-    );
+  return (
+    <Button
+      variant="outline"
+      className={className}
+      disabled={loading}
+      onClick={handleSync}
+    >
+      <RefreshCw className={`mr-2 size-4 ${loading ? 'animate-spin' : ''}`} />
+      {loading ? 'Synchronizing...' : label}
+    </Button>
+  );
 }

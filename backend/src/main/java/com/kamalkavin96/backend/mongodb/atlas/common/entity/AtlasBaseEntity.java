@@ -19,7 +19,6 @@ import java.util.UUID;
 @Setter
 @MappedSuperclass
 public abstract class AtlasBaseEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", nullable = false, updatable = false)

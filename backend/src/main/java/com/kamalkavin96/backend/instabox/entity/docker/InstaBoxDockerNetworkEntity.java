@@ -8,27 +8,27 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import java.time.Instant;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @Entity
-@Table(name = "instabox_docker_networks", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_ib_dn_machine_network", columnNames = { "machine_id", "network_id" })
-}, indexes = {
-        @Index(name = "idx_ib_dn_machine_id", columnList = "machine_id"),
-        @Index(name = "idx_ib_dn_network_name", columnList = "network_name")
-})
+@Table(
+    name = "instabox_docker_networks",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_ib_dn_machine_network", columnNames = {"machine_id", "network_id"}) },
+    indexes = { @Index(name = "idx_ib_dn_machine_id", columnList = "machine_id"), @Index(name = "idx_ib_dn_network_name", columnList = "network_name") }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class InstaBoxDockerNetworkEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

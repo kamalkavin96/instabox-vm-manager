@@ -1,16 +1,14 @@
 package com.kamalkavin96.backend.instabox.repository;
 
-import java.util.List;
-import java.util.Optional;
+import com.kamalkavin96.backend.instabox.entity.InstaBoxSftpDetailsConfigEntity;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.kamalkavin96.backend.instabox.entity.InstaBoxSftpDetailsConfigEntity;
+import java.util.List;
+import java.util.Optional;
 
-public interface InstaBoxSftpDetailsConfigRepository
-        extends JpaRepository<InstaBoxSftpDetailsConfigEntity, Long> {
-
+public interface InstaBoxSftpDetailsConfigRepository extends JpaRepository<InstaBoxSftpDetailsConfigEntity, Long> {
     @Transactional
     Long deleteByTokenId(String tokenId);
 

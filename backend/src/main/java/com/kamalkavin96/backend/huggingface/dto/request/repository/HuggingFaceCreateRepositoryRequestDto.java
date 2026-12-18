@@ -9,10 +9,8 @@ public record HuggingFaceCreateRepositoryRequestDto(
         String name,
         String organization,
         String type,
-
         @JsonProperty("private")
         Boolean privateRepository,
 
         String sdk
-
-) {}
+    ) {}

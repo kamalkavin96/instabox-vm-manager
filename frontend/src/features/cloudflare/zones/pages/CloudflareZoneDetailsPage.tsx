@@ -1,844 +1,512 @@
-import {
-    useState,
-    type ReactNode,
-} from "react";
+import { useState, type ReactNode } from 'react';
+
+import { useNavigate, useParams } from 'react-router-dom';
 
 import {
-    useNavigate,
-    useParams,
-} from "react-router-dom";
+  Globe,
+  ArrowLeft,
+  Copy,
+  RefreshCw,
+  Settings2,
+  Trash2,
+  AlertCircle,
+  ShieldCheck,
+  Network,
+  Database,
+  Server,
+  Code2,
+  Info,
+  ArrowUpRight,
+} from 'lucide-react';
+
+import { toast } from 'sonner';
+
+import AppPageHeader from '@/components/common/AppPageHeader';
+
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import {
-    Globe,
-    ArrowLeft,
-    Copy,
-    RefreshCw,
-    Settings2,
-    Trash2,
-    AlertCircle,
-    ShieldCheck,
-    Network,
-    Database,
-    Server,
-    Code2,
-    Info,
-    ArrowUpRight,
-} from "lucide-react";
+  useGetCloudflareZoneQuery,
+  useGetCloudflareZoneDetailsQuery,
+  useSyncCloudflareZoneMutation,
+} from '../api/cloudflareZoneApi';
 
-import { toast } from "sonner";
+import { useGetCloudflareAccountQuery } from '../../accounts/api/cloudflareAccountApi';
 
-import AppPageHeader from "@/components/common/AppPageHeader";
-
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ZoneStatusBadge } from '../components/ZoneStatusBadge';
+import { UpdateZoneModal } from '../components/UpdateZoneModal';
+import { DeleteZoneModal } from '../components/DeleteZoneModal';
+import { ZoneNameServers } from '../components/ZoneNameServers';
+import { ZoneSettingsForm } from '../components/ZoneSettingsForm';
 
 import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
-
-import {
-    Tabs,
-    TabsContent,
-    TabsList,
-    TabsTrigger,
-} from "@/components/ui/tabs";
-
-import {
-    useGetCloudflareZoneQuery,
-    useGetCloudflareZoneDetailsQuery,
-    useSyncCloudflareZoneMutation,
-} from "../api/cloudflareZoneApi";
-
-import {
-    useGetCloudflareAccountQuery,
-} from "../../accounts/api/cloudflareAccountApi";
-
-import { ZoneStatusBadge } from "../components/ZoneStatusBadge";
-import { UpdateZoneModal } from "../components/UpdateZoneModal";
-import { DeleteZoneModal } from "../components/DeleteZoneModal";
-import { ZoneNameServers } from "../components/ZoneNameServers";
-import { ZoneSettingsForm } from "../components/ZoneSettingsForm";
-
-import {
-    copyToClipboard,
-    formatDate,
-    formatZoneType,
-    formatDevelopmentMode,
-    getErrorMessage,
-} from "../utils/zone.utils";
+  copyToClipboard,
+  formatDate,
+  formatZoneType,
+  formatDevelopmentMode,
+  getErrorMessage,
+} from '../utils/zone.utils';
 
 interface DetailRowProps {
+  label: string;
 
-    label: string;
-
-    children: ReactNode;
+  children: ReactNode;
 }
 
-function DetailRow({
-    label,
-    children,
-}: DetailRowProps) {
+function DetailRow({ label, children }: DetailRowProps) {
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-2 border-b py-3
+        last:border-b-0"
+    >
+      <span className="text-muted-foreground text-sm">{label}</span>
 
-    return (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b py-3 last:border-b-0">
-
-            <span className="text-sm text-muted-foreground">
-
-                {label}
-
-            </span>
-
-            <div className="break-all text-sm font-medium">
-
-                {children}
-
-            </div>
-
-        </div>
-    );
+      <div className="text-sm font-medium break-all">{children}</div>
+    </div>
+  );
 }
 
 export default function CloudflareZoneDetailsPage() {
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  const { accountId = '', zoneId = '' } = useParams<{
+    accountId: string;
+    zoneId: string;
+  }>();
 
-    const {
-        accountId = "",
-        zoneId = "",
-    } = useParams<{
-        accountId: string;
-        zoneId: string;
-    }>();
+  const params = {
+    accountId,
 
-    const params = {
+    zoneId,
+  };
 
-        accountId,
+  const validParams = Boolean(accountId && zoneId);
 
-        zoneId,
+  const [activeTab, setActiveTab] = useState('overview');
 
-    };
+  const [updateOpen, setUpdateOpen] = useState(false);
 
-    const validParams =
-        Boolean(accountId && zoneId);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
-    const [activeTab, setActiveTab] =
-        useState("overview");
+  const zoneQuery = useGetCloudflareZoneQuery(params, {
+    skip: !validParams,
+  });
 
-    const [updateOpen, setUpdateOpen] =
-        useState(false);
+  const zone = zoneQuery.currentData;
 
-    const [deleteOpen, setDeleteOpen] =
-        useState(false);
+  const accountQuery = useGetCloudflareAccountQuery(accountId, {
+    skip: !accountId,
+  });
 
-    const zoneQuery =
-        useGetCloudflareZoneQuery(params, {
+  const detailsQuery = useGetCloudflareZoneDetailsQuery(params, {
+    skip: !validParams || activeTab !== 'raw',
+  });
 
-            skip: !validParams,
+  const [syncZone, { isLoading: syncing }] = useSyncCloudflareZoneMutation();
 
-        });
+  const backToZones = () => {
+    const query = new URLSearchParams({
+      accountId,
+    });
 
-    const zone = zoneQuery.currentData;
+    navigate(`/cloudflare/zones?${query.toString()}`);
+  };
 
-    const accountQuery =
-        useGetCloudflareAccountQuery(accountId, {
+  const handleSync = async () => {
+    try {
+      await syncZone(params).unwrap();
 
-            skip: !accountId,
-
-        });
-
-    const detailsQuery =
-        useGetCloudflareZoneDetailsQuery(params, {
-
-            skip: !validParams || activeTab !== "raw",
-
-        });
-
-    const [
-        syncZone,
-        { isLoading: syncing },
-    ] = useSyncCloudflareZoneMutation();
-
-    const backToZones = () => {
-
-        const query = new URLSearchParams({
-            accountId,
-        });
-
-        navigate(
-            `/cloudflare/zones?${query.toString()}`
-        );
-    };
-
-    const handleSync = async () => {
-
-        try {
-
-            await syncZone(params).unwrap();
-
-            toast.success("Zone synchronized");
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "Unable to synchronize zone"
-                )
-            );
-        }
-    };
-
-    const openDnsRecords = () => {
-
-        const query = new URLSearchParams({
-
-            accountId,
-
-            zoneId,
-
-        });
-
-        navigate(
-            `/cloudflare/dns-records?${query.toString()}`
-        );
-    };
-
-    if (
-        zoneQuery.isLoading ||
-        (zoneQuery.isFetching && !zone)
-    ) {
-
-        return (
-            <div className="space-y-5">
-
-                <Skeleton className="h-16 w-full" />
-
-                <Skeleton className="h-40 w-full" />
-
-                <Skeleton className="h-72 w-full" />
-
-            </div>
-        );
+      toast.success('Zone synchronized');
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to synchronize zone'));
     }
+  };
 
-    if (!validParams || zoneQuery.isError || !zone) {
+  const openDnsRecords = () => {
+    const query = new URLSearchParams({
+      accountId,
 
-        return (
-            <Card>
+      zoneId,
+    });
 
-                <CardContent className="flex flex-col items-center py-12">
+    navigate(`/cloudflare/dns-records?${query.toString()}`);
+  };
 
-                    <AlertCircle className="size-10 text-destructive" />
-
-                    <h3 className="mt-4 font-semibold">
-                        Unable to load zone
-                    </h3>
-
-                    <div className="mt-4 flex gap-2">
-
-                        <Button
-                            variant="outline"
-                            onClick={backToZones}
-                        >
-                            Back to Zones
-                        </Button>
-
-                        {validParams && (
-
-                            <Button
-                                onClick={() => zoneQuery.refetch()}
-                            >
-                                Retry
-                            </Button>
-
-                        )}
-
-                    </div>
-
-                </CardContent>
-
-            </Card>
-        );
-    }
-
+  if (zoneQuery.isLoading || (zoneQuery.isFetching && !zone)) {
     return (
-        <div className="space-y-6">
+      <div className="space-y-5">
+        <Skeleton className="h-16 w-full" />
 
-            {/* PAGE HEADER */}
+        <Skeleton className="h-40 w-full" />
 
-            <AppPageHeader
-                title={zone.name}
-                subtitle="Cloudflare zone management"
-                actions={
+        <Skeleton className="h-72 w-full" />
+      </div>
+    );
+  }
 
-                    <div className="flex flex-wrap gap-2">
+  if (!validParams || zoneQuery.isError || !zone) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center py-12">
+          <AlertCircle className="text-destructive size-10" />
 
-                        <Button
-                            variant="outline"
-                            onClick={backToZones}
-                        >
+          <h3 className="mt-4 font-semibold">Unable to load zone</h3>
 
-                            <ArrowLeft className="size-4" />
+          <div className="mt-4 flex gap-2">
+            <Button variant="outline" onClick={backToZones}>
+              Back to Zones
+            </Button>
 
-                            Zones
+            {validParams && (
+              <Button onClick={() => zoneQuery.refetch()}>Retry</Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
-                        </Button>
+  return (
+    <div className="space-y-6">
+      {/* PAGE HEADER */}
 
-                        <Button
-                            variant="outline"
-                            disabled={syncing}
-                            onClick={handleSync}
-                        >
+      <AppPageHeader
+        title={zone.name}
+        subtitle="Cloudflare zone management"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={backToZones}>
+              <ArrowLeft className="size-4" />
+              Zones
+            </Button>
 
-                            <RefreshCw
-                                className={
-                                    syncing
-                                        ? "size-4 animate-spin"
-                                        : "size-4"
-                                }
-                            />
+            <Button variant="outline" disabled={syncing} onClick={handleSync}>
+              <RefreshCw
+                className={syncing ? 'size-4 animate-spin' : 'size-4'}
+              />
 
-                            {syncing
-                                ? "Synchronizing..."
-                                : "Synchronize"
-                            }
+              {syncing ? 'Synchronizing...' : 'Synchronize'}
+            </Button>
 
-                        </Button>
+            <Button variant="outline" onClick={() => setUpdateOpen(true)}>
+              <Settings2 className="size-4" />
+              Update
+            </Button>
 
-                        <Button
-                            variant="outline"
-                            onClick={() => setUpdateOpen(true)}
-                        >
+            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+              <Trash2 className="size-4" />
+              Delete
+            </Button>
+          </div>
+        }
+      />
 
-                            <Settings2 className="size-4" />
+      {/* ZONE PROFILE */}
 
-                            Update
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-5 p-5">
+          <div
+            className="flex size-20 items-center justify-center rounded-2xl
+              bg-orange-500/10"
+          >
+            <Globe className="size-10 text-orange-500" />
+          </div>
 
-                        </Button>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold">{zone.name}</h2>
 
-                        <Button
-                            variant="destructive"
-                            onClick={() => setDeleteOpen(true)}
-                        >
+              <ZoneStatusBadge status={zone.status} paused={zone.paused} />
 
-                            <Trash2 className="size-4" />
+              <Badge variant="secondary">
+                {zone.planName ?? 'Unknown Plan'}
+              </Badge>
+            </div>
 
-                            Delete
+            <div className="mt-2 flex items-center gap-2">
+              <code className="text-muted-foreground text-xs break-all">
+                {zone.zoneId}
+              </code>
 
-                        </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                aria-label="Copy zone ID"
+                onClick={() => copyToClipboard(zone.zoneId, 'Zone ID')}
+              >
+                <Copy className="size-3.5" />
+              </Button>
+            </div>
 
-                    </div>
+            <button
+              className="text-muted-foreground hover:text-primary mt-2 text-sm"
+              onClick={() =>
+                navigate(
+                  `/cloudflare/accounts/` + encodeURIComponent(accountId)
+                )
+              }
+            >
+              Account:{' '}
+              {accountQuery.currentData?.name ?? zone.accountName ?? accountId}
+            </button>
+          </div>
+        </CardContent>
+      </Card>
 
-                }
-            />
+      {/* TABS */}
 
-            {/* ZONE PROFILE */}
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-4"
+      >
+        <div className="overflow-x-auto">
+          <TabsList>
+            <TabsTrigger value="overview">
+              <Info className="size-4" />
+              Overview
+            </TabsTrigger>
 
+            <TabsTrigger value="nameservers">
+              <Server className="size-4" />
+              Nameservers
+            </TabsTrigger>
+
+            <TabsTrigger value="dns">
+              <Globe className="size-4" />
+              DNS Records
+            </TabsTrigger>
+
+            <TabsTrigger value="ssl">
+              <ShieldCheck className="size-4" />
+              SSL/TLS
+            </TabsTrigger>
+
+            <TabsTrigger value="network">
+              <Network className="size-4" />
+              Network
+            </TabsTrigger>
+
+            <TabsTrigger value="caching">
+              <Database className="size-4" />
+              Caching
+            </TabsTrigger>
+
+            <TabsTrigger value="raw">
+              <Code2 className="size-4" />
+              Raw JSON
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        {/* OVERVIEW */}
+
+        <TabsContent value="overview">
+          <div className="grid gap-4 lg:grid-cols-2">
             <Card>
+              <CardHeader>
+                <CardTitle>Zone Information</CardTitle>
+              </CardHeader>
 
-                <CardContent className="flex flex-wrap items-center gap-5 p-5">
+              <CardContent>
+                <DetailRow label="Database ID">{zone.id}</DetailRow>
 
-                    <div className="flex size-20 items-center justify-center rounded-2xl bg-orange-500/10">
+                <DetailRow label="Domain Name">{zone.name}</DetailRow>
 
-                        <Globe className="size-10 text-orange-500" />
+                <DetailRow label="Zone ID">{zone.zoneId}</DetailRow>
 
-                    </div>
+                <DetailRow label="Account ID">{zone.accountId}</DetailRow>
 
-                    <div className="min-w-0 flex-1">
+                <DetailRow label="Zone Type">
+                  {formatZoneType(zone.type)}
+                </DetailRow>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                <DetailRow label="Plan">{zone.planName ?? 'Unknown'}</DetailRow>
 
-                            <h2 className="text-xl font-semibold">
+                <DetailRow label="Plan ID">{zone.planId ?? '—'}</DetailRow>
 
-                                {zone.name}
-
-                            </h2>
-
-                            <ZoneStatusBadge
-                                status={zone.status}
-                                paused={zone.paused}
-                            />
-
-                            <Badge variant="secondary">
-
-                                {zone.planName ?? "Unknown Plan"}
-
-                            </Badge>
-
-                        </div>
-
-                        <div className="mt-2 flex items-center gap-2">
-
-                            <code className="break-all text-xs text-muted-foreground">
-
-                                {zone.zoneId}
-
-                            </code>
-
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-7"
-                                aria-label="Copy zone ID"
-                                onClick={() =>
-                                    copyToClipboard(
-                                        zone.zoneId,
-                                        "Zone ID"
-                                    )
-                                }
-                            >
-
-                                <Copy className="size-3.5" />
-
-                            </Button>
-
-                        </div>
-
-                        <button
-                            className="mt-2 text-sm text-muted-foreground hover:text-primary"
-                            onClick={() =>
-                                navigate(
-                                    `/cloudflare/accounts/`
-                                    + encodeURIComponent(accountId)
-                                )
-                            }
-                        >
-
-                            Account: {
-
-                                accountQuery.currentData?.name
-                                ?? zone.accountName
-                                ?? accountId
-
-                            }
-
-                        </button>
-
-                    </div>
-
-                </CardContent>
-
+                <DetailRow label="Status">
+                  <ZoneStatusBadge status={zone.status} paused={zone.paused} />
+                </DetailRow>
+              </CardContent>
             </Card>
 
-            {/* TABS */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Configuration Information</CardTitle>
+              </CardHeader>
 
-            <Tabs
-                value={activeTab}
-                onValueChange={setActiveTab}
-                className="space-y-4"
-            >
+              <CardContent>
+                <DetailRow label="Cloudflare Paused">
+                  {zone.paused == null ? 'Unknown' : zone.paused ? 'Yes' : 'No'}
+                </DetailRow>
 
-                <div className="overflow-x-auto">
+                <DetailRow label="Development Mode">
+                  {formatDevelopmentMode(zone.developmentMode)}
+                </DetailRow>
 
-                    <TabsList>
+                <DetailRow label="Assigned Nameservers">
+                  {zone.nameServers?.length ?? 0}
+                </DetailRow>
 
-                        <TabsTrigger value="overview">
+                <DetailRow label="Original Registrar">
+                  {zone.originalRegistrar ?? 'Unknown'}
+                </DetailRow>
 
-                            <Info className="size-4" />
+                <DetailRow label="Original DNS Host">
+                  {zone.originalDnsHost ?? 'Unknown'}
+                </DetailRow>
 
-                            Overview
+                <DetailRow label="Created At">
+                  {formatDate(zone.zoneCreatedAt)}
+                </DetailRow>
 
-                        </TabsTrigger>
+                <DetailRow label="Activated At">
+                  {formatDate(zone.zoneActivatedAt)}
+                </DetailRow>
 
-                        <TabsTrigger value="nameservers">
+                <DetailRow label="Updated At">
+                  {formatDate(zone.zoneUpdatedAt)}
+                </DetailRow>
 
-                            <Server className="size-4" />
+                <DetailRow label="Last Synchronized">
+                  {formatDate(zone.syncedAt)}
+                </DetailRow>
 
-                            Nameservers
+                <p className="text-muted-foreground mt-3 text-xs">
+                  Overview values are from the local synchronized inventory.
+                  Open the settings tabs for live configuration.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
-                        </TabsTrigger>
+        {/* NAMESERVERS */}
 
-                        <TabsTrigger value="dns">
+        <TabsContent value="nameservers">
+          <ZoneNameServers zone={zone} />
+        </TabsContent>
 
-                            <Globe className="size-4" />
+        {/* DNS RECORDS */}
 
-                            DNS Records
+        <TabsContent value="dns">
+          <Card>
+            <CardContent className="flex flex-col items-center py-12">
+              <Globe className="size-12 text-orange-500" />
 
-                        </TabsTrigger>
+              <h3 className="mt-4 text-lg font-semibold">DNS Records</h3>
 
-                        <TabsTrigger value="ssl">
+              <p className="text-muted-foreground mt-2 text-center text-sm">
+                Manage A, AAAA, CNAME, MX, TXT and other DNS records for{' '}
+                {zone.name}.
+              </p>
 
-                            <ShieldCheck className="size-4" />
+              <Button className="mt-5" onClick={openDnsRecords}>
+                Manage DNS Records
+                <ArrowUpRight className="size-4" />
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-                            SSL/TLS
+        {/* SSL/TLS */}
 
-                        </TabsTrigger>
+        <TabsContent value="ssl">
+          {activeTab === 'ssl' && (
+            <ZoneSettingsForm {...params} category="ssl" />
+          )}
+        </TabsContent>
 
-                        <TabsTrigger value="network">
+        {/* NETWORK */}
 
-                            <Network className="size-4" />
+        <TabsContent value="network">
+          {activeTab === 'network' && (
+            <ZoneSettingsForm {...params} category="network" />
+          )}
+        </TabsContent>
 
-                            Network
+        {/* CACHING */}
 
-                        </TabsTrigger>
+        <TabsContent value="caching">
+          {activeTab === 'caching' && (
+            <ZoneSettingsForm {...params} category="caching" />
+          )}
+        </TabsContent>
 
-                        <TabsTrigger value="caching">
+        {/* RAW JSON */}
 
-                            <Database className="size-4" />
+        <TabsContent value="raw">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle>Raw Zone Metadata</CardTitle>
 
-                            Caching
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!detailsQuery.currentData}
+                  onClick={() =>
+                    copyToClipboard(
+                      JSON.stringify(detailsQuery.currentData, null, 2),
+                      'Zone JSON'
+                    )
+                  }
+                >
+                  <Copy className="size-4" />
+                  Copy JSON
+                </Button>
+              </div>
+            </CardHeader>
 
-                        </TabsTrigger>
+            <CardContent>
+              {detailsQuery.isLoading ? (
+                <Skeleton className="h-64 w-full" />
+              ) : detailsQuery.isError ? (
+                <div className="space-y-3 py-8 text-center">
+                  <p className="text-destructive text-sm">
+                    Unable to load zone metadata.
+                  </p>
 
-                        <TabsTrigger value="raw">
-
-                            <Code2 className="size-4" />
-
-                            Raw JSON
-
-                        </TabsTrigger>
-
-                    </TabsList>
-
+                  <Button
+                    variant="outline"
+                    onClick={() => detailsQuery.refetch()}
+                  >
+                    Retry
+                  </Button>
                 </div>
-
-                {/* OVERVIEW */}
-
-                <TabsContent value="overview">
-
-                    <div className="grid gap-4 lg:grid-cols-2">
-
-                        <Card>
-
-                            <CardHeader>
-
-                                <CardTitle>
-                                    Zone Information
-                                </CardTitle>
-
-                            </CardHeader>
-
-                            <CardContent>
-
-                                <DetailRow label="Database ID">
-                                    {zone.id}
-                                </DetailRow>
-
-                                <DetailRow label="Domain Name">
-                                    {zone.name}
-                                </DetailRow>
-
-                                <DetailRow label="Zone ID">
-                                    {zone.zoneId}
-                                </DetailRow>
-
-                                <DetailRow label="Account ID">
-                                    {zone.accountId}
-                                </DetailRow>
-
-                                <DetailRow label="Zone Type">
-                                    {formatZoneType(zone.type)}
-                                </DetailRow>
-
-                                <DetailRow label="Plan">
-                                    {zone.planName ?? "Unknown"}
-                                </DetailRow>
-
-                                <DetailRow label="Plan ID">
-                                    {zone.planId ?? "—"}
-                                </DetailRow>
-
-                                <DetailRow label="Status">
-
-                                    <ZoneStatusBadge
-                                        status={zone.status}
-                                        paused={zone.paused}
-                                    />
-
-                                </DetailRow>
-
-                            </CardContent>
-
-                        </Card>
-
-                        <Card>
-
-                            <CardHeader>
-
-                                <CardTitle>
-                                    Configuration Information
-                                </CardTitle>
-
-                            </CardHeader>
-
-                            <CardContent>
-
-                                <DetailRow label="Cloudflare Paused">
-
-                                    {zone.paused == null
-                                        ? "Unknown"
-                                        : zone.paused
-                                            ? "Yes"
-                                            : "No"
-                                    }
-
-                                </DetailRow>
-
-                                <DetailRow label="Development Mode">
-
-                                    {formatDevelopmentMode(
-                                        zone.developmentMode
-                                    )}
-
-                                </DetailRow>
-
-                                <DetailRow label="Assigned Nameservers">
-
-                                    {zone.nameServers?.length ?? 0}
-
-                                </DetailRow>
-
-                                <DetailRow label="Original Registrar">
-
-                                    {zone.originalRegistrar ?? "Unknown"}
-
-                                </DetailRow>
-
-                                <DetailRow label="Original DNS Host">
-
-                                    {zone.originalDnsHost ?? "Unknown"}
-
-                                </DetailRow>
-
-                                <DetailRow label="Created At">
-
-                                    {formatDate(zone.zoneCreatedAt)}
-
-                                </DetailRow>
-
-                                <DetailRow label="Activated At">
-
-                                    {formatDate(zone.zoneActivatedAt)}
-
-                                </DetailRow>
-
-                                <DetailRow label="Updated At">
-
-                                    {formatDate(zone.zoneUpdatedAt)}
-
-                                </DetailRow>
-
-                                <DetailRow label="Last Synchronized">
-
-                                    {formatDate(zone.syncedAt)}
-
-                                </DetailRow>
-
-                                <p className="mt-3 text-xs text-muted-foreground">
-
-                                    Overview values are from the local
-                                    synchronized inventory. Open the
-                                    settings tabs for live configuration.
-
-                                </p>
-
-                            </CardContent>
-
-                        </Card>
-
-                    </div>
-
-                </TabsContent>
-
-                {/* NAMESERVERS */}
-
-                <TabsContent value="nameservers">
-
-                    <ZoneNameServers zone={zone} />
-
-                </TabsContent>
-
-                {/* DNS RECORDS */}
-
-                <TabsContent value="dns">
-
-                    <Card>
-
-                        <CardContent className="flex flex-col items-center py-12">
-
-                            <Globe className="size-12 text-orange-500" />
-
-                            <h3 className="mt-4 text-lg font-semibold">
-
-                                DNS Records
-
-                            </h3>
-
-                            <p className="mt-2 text-center text-sm text-muted-foreground">
-
-                                Manage A, AAAA, CNAME, MX, TXT and
-                                other DNS records for {zone.name}.
-
-                            </p>
-
-                            <Button
-                                className="mt-5"
-                                onClick={openDnsRecords}
-                            >
-
-                                Manage DNS Records
-
-                                <ArrowUpRight className="size-4" />
-
-                            </Button>
-
-                        </CardContent>
-
-                    </Card>
-
-                </TabsContent>
-
-                {/* SSL/TLS */}
-
-                <TabsContent value="ssl">
-
-                    {activeTab === "ssl" && (
-
-                        <ZoneSettingsForm
-                            {...params}
-                            category="ssl"
-                        />
-
-                    )}
-
-                </TabsContent>
-
-                {/* NETWORK */}
-
-                <TabsContent value="network">
-
-                    {activeTab === "network" && (
-
-                        <ZoneSettingsForm
-                            {...params}
-                            category="network"
-                        />
-
-                    )}
-
-                </TabsContent>
-
-                {/* CACHING */}
-
-                <TabsContent value="caching">
-
-                    {activeTab === "caching" && (
-
-                        <ZoneSettingsForm
-                            {...params}
-                            category="caching"
-                        />
-
-                    )}
-
-                </TabsContent>
-
-                {/* RAW JSON */}
-
-                <TabsContent value="raw">
-
-                    <Card>
-
-                        <CardHeader>
-
-                            <div className="flex items-center justify-between gap-3">
-
-                                <CardTitle>
-                                    Raw Zone Metadata
-                                </CardTitle>
-
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={!detailsQuery.currentData}
-                                    onClick={() =>
-                                        copyToClipboard(
-                                            JSON.stringify(
-                                                detailsQuery.currentData,
-                                                null,
-                                                2
-                                            ),
-                                            "Zone JSON"
-                                        )
-                                    }
-                                >
-
-                                    <Copy className="size-4" />
-
-                                    Copy JSON
-
-                                </Button>
-
-                            </div>
-
-                        </CardHeader>
-
-                        <CardContent>
-
-                            {detailsQuery.isLoading ? (
-
-                                <Skeleton className="h-64 w-full" />
-
-                            ) : detailsQuery.isError ? (
-
-                                <div className="space-y-3 py-8 text-center">
-
-                                    <p className="text-sm text-destructive">
-
-                                        Unable to load zone metadata.
-
-                                    </p>
-
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => detailsQuery.refetch()}
-                                    >
-
-                                        Retry
-
-                                    </Button>
-
-                                </div>
-
-                            ) : (
-
-                                <pre className="max-h-[600px] overflow-auto rounded-lg border bg-muted/40 p-4 text-xs leading-relaxed">
-
-                                    {JSON.stringify(
-                                        detailsQuery.currentData,
-                                        null,
-                                        2
-                                    )}
-
-                                </pre>
-
-                            )}
-
-                        </CardContent>
-
-                    </Card>
-
-                </TabsContent>
-
-            </Tabs>
-
-            <UpdateZoneModal
-                zone={zone}
-                open={updateOpen}
-                onOpenChange={setUpdateOpen}
-            />
-
-            <DeleteZoneModal
-                zone={zone}
-                open={deleteOpen}
-                onOpenChange={setDeleteOpen}
-                onDeleted={backToZones}
-            />
-
-        </div>
-    );
+              ) : (
+                <pre
+                  className="bg-muted/40 max-h-[600px] overflow-auto rounded-lg
+                    border p-4 text-xs leading-relaxed"
+                >
+                  {JSON.stringify(detailsQuery.currentData, null, 2)}
+                </pre>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <UpdateZoneModal
+        zone={zone}
+        open={updateOpen}
+        onOpenChange={setUpdateOpen}
+      />
+
+      <DeleteZoneModal
+        zone={zone}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onDeleted={backToZones}
+      />
+    </div>
+  );
 }

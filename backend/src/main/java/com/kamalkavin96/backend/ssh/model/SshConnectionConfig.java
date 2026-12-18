@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.ssh.model;
 
 public record SshConnectionConfig(
+
         String vmId,
         String vmName,
         String host,
@@ -13,15 +14,9 @@ public record SshConnectionConfig(
         SshRetryConfig retry,
         SshShellConfig shell,
         SshMachineMetadata metadata
-) {
-
-    @Override
-    public String toString() {
-
-        return "SshConnectionConfig[vmId=" + vmId
-                + ", host=" + host
-                + ", port=" + port
-                + ", enabled=" + enabled
-                + "]";
-    }
+    ) {
+        @Override
+        public String toString() {
+            return "SshConnectionConfig[vmId=" + vmId + ", host=" + host + ", port=" + port + ", enabled=" + enabled + "]";
+        }
 }

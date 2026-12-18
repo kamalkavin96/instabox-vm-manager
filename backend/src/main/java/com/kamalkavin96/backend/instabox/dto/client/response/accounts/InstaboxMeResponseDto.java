@@ -1,10 +1,9 @@
 package com.kamalkavin96.backend.instabox.dto.client.response.accounts;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.math.BigDecimal;
 import java.util.List;
-
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InstaboxMeResponseDto(
@@ -31,31 +30,32 @@ public record InstaboxMeResponseDto(
         boolean macQueue,
         boolean networkPolicy,
         String termsVersion
+    ) {
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record Plan(
 
-) {
+                String tier,
+                BigDecimal monthlyFeeUSD,
+                Integer maxMachines,
+                Integer maxRunning,
+                Integer maxVCPUs,
+                Integer maxDiskGiB
+            ) {}
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Plan(
-            String tier,
-            BigDecimal monthlyFeeUSD,
-            Integer maxMachines,
-            Integer maxRunning,
-            Integer maxVCPUs,
-            Integer maxDiskGiB
-    ) {}
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record AllowedSpec(
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record AllowedSpec(
-            Integer vcpus,
-            Integer memMiB,
-            Integer persistentDiskGiB
-    ) {}
+                Integer vcpus,
+                Integer memMiB,
+                Integer persistentDiskGiB
+            ) {}
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Organization(
-            String id,
-            String name,
-            String tier,
-            String kind
-    ) {}
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record Organization(
+
+                String id,
+                String name,
+                String tier,
+                String kind
+            ) {}
 }

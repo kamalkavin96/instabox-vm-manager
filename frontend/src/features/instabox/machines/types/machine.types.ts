@@ -1,76 +1,75 @@
 export interface Machine {
+  // Identity
 
-    // Identity
+  id: number;
+  machineId: string;
+  name: string | null;
 
-    id: number;
-    machineId: string;
-    name: string | null;
+  // State
 
-    // State
+  state: string | null;
+  desiredState: string | null;
 
-    state: string | null;
-    desiredState: string | null;
+  revision?: number;
+  operationId?: string;
 
-    revision?: number;
-    operationId?: string;
+  // Template
 
-    // Template
+  templateId?: string;
+  templateVersion?: string;
+  templateDigest?: string;
 
-    templateId?: string;
-    templateVersion?: string;
-    templateDigest?: string;
+  // Compute
 
-    // Compute
+  vcpus?: number;
+  memMiB?: number;
 
-    vcpus?: number;
-    memMiB?: number;
+  // Disk
 
-    // Disk
+  persistentDiskGiB?: number;
+  rootDiskGiB?: number;
 
-    persistentDiskGiB?: number;
-    rootDiskGiB?: number;
+  // Storage
 
-    // Storage
+  storageSizeGiB?: number;
+  storageMountPath?: string;
+  storagePersistent?: boolean;
+  storageSynced?: boolean;
 
-    storageSizeGiB?: number;
-    storageMountPath?: string;
-    storagePersistent?: boolean;
-    storageSynced?: boolean;
+  // Snapshot
 
-    // Snapshot
+  snapshotSeq?: number;
 
-    snapshotSeq?: number;
+  // Runtime
 
-    // Runtime
+  runtimeReady?: boolean;
+  processesPreserved?: boolean;
 
-    runtimeReady?: boolean;
-    processesPreserved?: boolean;
+  autoSuspendAfterSeconds?: number;
+  maxRunMinutes?: number;
 
-    autoSuspendAfterSeconds?: number;
-    maxRunMinutes?: number;
+  runStartedAt?: string;
+  readyAt?: string;
+  cooldownUntil?: string;
 
-    runStartedAt?: string;
-    readyAt?: string;
-    cooldownUntil?: string;
+  // Security and Organization
 
-    // Security and Organization
+  vault?: boolean;
+  guestUser?: string;
+  organizationId?: string;
 
-    vault?: boolean;
-    guestUser?: string;
-    organizationId?: string;
+  // Plan and Health
 
-    // Plan and Health
+  free?: boolean;
+  oomKills?: number;
 
-    free?: boolean;
-    oomKills?: number;
+  // Timestamps
 
-    // Timestamps
+  machineCreatedAt?: string;
+  machineUpdatedAt?: string;
+  syncedAt?: string;
 
-    machineCreatedAt?: string;
-    machineUpdatedAt?: string;
-    syncedAt?: string;
+  // Additional Metadata
 
-    // Additional Metadata
-
-    metadata?: Record<string, unknown>;
+  metadata?: Record<string, unknown>;
 }

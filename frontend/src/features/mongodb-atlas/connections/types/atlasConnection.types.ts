@@ -1,205 +1,189 @@
 import type {
-    AtlasConnectionType,
-    AtlasConnectionStatus,
-    AtlasDatabaseAuthType,
-} from "../../common/types/atlas.enums";
+  AtlasConnectionType,
+  AtlasConnectionStatus,
+  AtlasDatabaseAuthType,
+} from '../../common/types/atlas.enums';
 
 import type {
-    AtlasUUID,
-    AtlasTimestamp,
-    AtlasBaseEntity,
-} from "../../common/types/atlas.common.types";
-
+  AtlasUUID,
+  AtlasTimestamp,
+  AtlasBaseEntity,
+} from '../../common/types/atlas.common.types';
 
 // ==================================================
 // CONNECTION RESPONSE
 // ==================================================
 
-export interface AtlasConnectionResponse
-    extends AtlasBaseEntity {
+export interface AtlasConnectionResponse extends AtlasBaseEntity {
+  accountId: AtlasUUID;
 
-    accountId: AtlasUUID;
+  organizationId: AtlasUUID;
 
-    organizationId: AtlasUUID;
+  projectId: AtlasUUID;
 
-    projectId: AtlasUUID;
+  clusterId: AtlasUUID;
 
-    clusterId: AtlasUUID;
+  connectionName: string;
 
-    connectionName: string;
+  description: string | null;
 
-    description: string | null;
+  connectionType: AtlasConnectionType;
 
-    connectionType: AtlasConnectionType;
+  authType: AtlasDatabaseAuthType;
 
-    authType: AtlasDatabaseAuthType;
+  connectionStringConfigured: boolean;
 
-    connectionStringConfigured: boolean;
+  username: string | null;
 
-    username: string | null;
+  passwordConfigured: boolean;
 
-    passwordConfigured: boolean;
+  host: string | null;
 
-    host: string | null;
+  port: number | null;
 
-    port: number | null;
+  databaseName: string | null;
 
-    databaseName: string | null;
+  authDatabase: string | null;
 
-    authDatabase: string | null;
+  replicaSet: string | null;
 
-    replicaSet: string | null;
+  tlsEnabled: boolean;
 
-    tlsEnabled: boolean;
+  defaultConnection: boolean;
 
-    defaultConnection: boolean;
+  connectionStatus: AtlasConnectionStatus;
 
-    connectionStatus: AtlasConnectionStatus;
+  connectionError: string | null;
 
-    connectionError: string | null;
-
-    lastTestedAt: AtlasTimestamp | null;
+  lastTestedAt: AtlasTimestamp | null;
 }
-
 
 // ==================================================
 // CREATE CONNECTION REQUEST
 // ==================================================
 
 export interface AtlasConnectionCreateRequest {
+  connectionName: string;
 
-    connectionName: string;
+  description?: string | null;
 
-    description?: string | null;
+  connectionType: AtlasConnectionType;
 
-    connectionType: AtlasConnectionType;
+  authType: AtlasDatabaseAuthType;
 
-    authType: AtlasDatabaseAuthType;
+  connectionString?: string | null;
 
-    connectionString?: string | null;
+  username?: string | null;
 
-    username?: string | null;
+  password?: string | null;
 
-    password?: string | null;
+  host?: string | null;
 
-    host?: string | null;
+  port?: number | null;
 
-    port?: number | null;
+  databaseName?: string | null;
 
-    databaseName?: string | null;
+  authDatabase?: string | null;
 
-    authDatabase?: string | null;
+  replicaSet?: string | null;
 
-    replicaSet?: string | null;
+  tlsEnabled?: boolean;
 
-    tlsEnabled?: boolean;
-
-    defaultConnection?: boolean;
+  defaultConnection?: boolean;
 }
-
 
 // ==================================================
 // UPDATE CONNECTION REQUEST
 // ==================================================
 
 export type AtlasConnectionUpdateRequest =
-    Partial<AtlasConnectionCreateRequest>;
-
+  Partial<AtlasConnectionCreateRequest>;
 
 // ==================================================
 // CREATE CONNECTION MUTATION ARGUMENT
 // ==================================================
 
 export interface AtlasCreateConnectionArgs {
+  clusterId: AtlasUUID;
 
-    clusterId: AtlasUUID;
-
-    request: AtlasConnectionCreateRequest;
+  request: AtlasConnectionCreateRequest;
 }
-
 
 // ==================================================
 // UPDATE CONNECTION MUTATION ARGUMENT
 // ==================================================
 
 export interface AtlasUpdateConnectionArgs {
+  connectionId: AtlasUUID;
 
-    connectionId: AtlasUUID;
-
-    request: AtlasConnectionUpdateRequest;
+  request: AtlasConnectionUpdateRequest;
 }
-
 
 // ==================================================
 // CONNECTION TEST RESPONSE
 // ==================================================
 
 export interface AtlasConnectionTestResponse {
+  connectionId: AtlasUUID;
 
-    connectionId: AtlasUUID;
+  clusterId: AtlasUUID;
 
-    clusterId: AtlasUUID;
+  connectionName: string;
 
-    connectionName: string;
+  success: boolean;
 
-    success: boolean;
+  status: AtlasConnectionStatus;
 
-    status: AtlasConnectionStatus;
+  message: string;
 
-    message: string;
+  latencyMs: number | null;
 
-    latencyMs: number | null;
+  durationMs: number;
 
-    durationMs: number;
+  serverVersion: string | null;
 
-    serverVersion: string | null;
-
-    testedAt: AtlasTimestamp;
+  testedAt: AtlasTimestamp;
 }
-
 
 // ==================================================
 // CONNECTION FORM VALUES
 // ==================================================
 
 export interface AtlasConnectionFormValues {
+  connectionName: string;
 
-    connectionName: string;
+  description: string;
 
-    description: string;
+  connectionType: AtlasConnectionType;
 
-    connectionType: AtlasConnectionType;
+  authType: AtlasDatabaseAuthType;
 
-    authType: AtlasDatabaseAuthType;
+  connectionString: string;
 
-    connectionString: string;
+  username: string;
 
-    username: string;
+  password: string;
 
-    password: string;
+  host: string;
 
-    host: string;
+  port: string;
 
-    port: string;
+  databaseName: string;
 
-    databaseName: string;
+  authDatabase: string;
 
-    authDatabase: string;
+  replicaSet: string;
 
-    replicaSet: string;
+  tlsEnabled: boolean;
 
-    tlsEnabled: boolean;
-
-    defaultConnection: boolean;
+  defaultConnection: boolean;
 }
-
 
 // ==================================================
 // CURRENTLY SUPPORTED AUTHENTICATION METHODS
 // ==================================================
 
-export type AtlasSupportedDatabaseAuthType =
-    Extract<
-        AtlasDatabaseAuthType,
-        "NONE" | "URI_EMBEDDED" | "USERNAME_PASSWORD"
-    >;
+export type AtlasSupportedDatabaseAuthType = Extract<
+  AtlasDatabaseAuthType,
+  'NONE' | 'URI_EMBEDDED' | 'USERNAME_PASSWORD'
+>;

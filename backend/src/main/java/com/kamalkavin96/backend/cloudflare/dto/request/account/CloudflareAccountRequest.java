@@ -9,14 +9,9 @@ public record CloudflareAccountRequest(
 
         @NotBlank(message = "Cloudflare API token is required")
         String apiToken
-
-) {
-
-    @Override
-    public String toString() {
-
-        return "CloudflareAccountRequest[accountId="
-                + accountId
-                + ", apiToken=REDACTED]";
-    }
+    ) {
+        @Override
+        public String toString() {
+            return "CloudflareAccountRequest[accountId=" + accountId + ", apiToken=REDACTED]";
+        }
 }

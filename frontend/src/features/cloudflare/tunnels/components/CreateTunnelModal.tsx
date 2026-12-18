@@ -1,308 +1,220 @@
-import { useEffect } from "react";
+import { useEffect } from 'react';
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
-import {
-    Loader2,
-    Network,
-} from "lucide-react";
+import { Loader2, Network } from 'lucide-react';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+import { useGetCloudflareAccountsQuery } from '../../accounts/api/cloudflareAccountApi';
+
+import { useCreateCloudflareTunnelMutation } from '../api/cloudflareTunnelApi';
 
 import {
-    useGetCloudflareAccountsQuery,
-} from "../../accounts/api/cloudflareAccountApi";
+  tunnelNameSchema,
+  type TunnelNameFormValues,
+} from '../schemas/tunnel.schema';
 
-import {
-    useCreateCloudflareTunnelMutation,
-} from "../api/cloudflareTunnelApi";
+import { getErrorMessage } from '../utils/tunnel.utils';
 
-import {
-    tunnelNameSchema,
-    type TunnelNameFormValues,
-} from "../schemas/tunnel.schema";
+import type { CloudflareTunnel } from '../types/tunnel.types';
 
-import {
-    getErrorMessage,
-} from "../utils/tunnel.utils";
-
-import type {
-    CloudflareTunnel,
-} from "../types/tunnel.types";
-
-import { useState } from "react";
+import { useState } from 'react';
 
 interface CreateTunnelModalProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    accountId?: string;
-    onCreated?: (tunnel: CloudflareTunnel) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  accountId?: string;
+  onCreated?: (tunnel: CloudflareTunnel) => void;
 }
 
 export function CreateTunnelModal({
-
-    open,
-    onOpenChange,
-    accountId,
-    onCreated,
-
+  open,
+  onOpenChange,
+  accountId,
+  onCreated,
 }: CreateTunnelModalProps) {
+  const [selectedAccount, setSelectedAccount] = useState(accountId ?? '');
 
-    const [selectedAccount, setSelectedAccount] =
-        useState(accountId ?? "");
+  const {
+    data: accounts = [],
+    isLoading: loadingAccounts,
+    isError: accountsError,
+  } = useGetCloudflareAccountsQuery(undefined, {
+    skip: !open,
+  });
 
-    const {
-        data: accounts = [],
-        isLoading: loadingAccounts,
-        isError: accountsError,
-    } = useGetCloudflareAccountsQuery(undefined, {
-        skip: !open,
-    });
+  const [createTunnel, { isLoading }] = useCreateCloudflareTunnelMutation();
 
-    const [
-        createTunnel,
-        { isLoading },
-    ] = useCreateCloudflareTunnelMutation();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<TunnelNameFormValues>({
+    resolver: zodResolver(tunnelNameSchema),
 
-    const {
-        register,
-        handleSubmit,
-        reset,
-        formState: { errors },
-    } = useForm<TunnelNameFormValues>({
+    defaultValues: {
+      name: '',
+    },
+  });
 
-        resolver: zodResolver(tunnelNameSchema),
+  useEffect(() => {
+    if (open) {
+      reset({ name: '' });
+      setSelectedAccount(accountId ?? '');
+    }
+  }, [open, accountId, reset]);
 
-        defaultValues: {
-            name: "",
+  const onSubmit = async (values: TunnelNameFormValues) => {
+    if (!selectedAccount) {
+      toast.error('Select a Cloudflare account');
+      return;
+    }
+
+    try {
+      const tunnel = await createTunnel({
+        accountId: selectedAccount,
+
+        body: {
+          name: values.name,
         },
+      }).unwrap();
 
-    });
+      toast.success('Tunnel created successfully');
 
-    useEffect(() => {
+      onOpenChange(false);
 
-        if (open) {
-            reset({ name: "" });
-            setSelectedAccount(accountId ?? "");
+      onCreated?.(tunnel);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to create tunnel'));
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) {
+          onOpenChange(value);
         }
+      }}
+    >
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Network className="size-5 text-orange-500" />
+            Create Cloudflare Tunnel
+          </DialogTitle>
 
-    }, [open, accountId, reset]);
+          <DialogDescription>
+            Create a remotely managed tunnel in your Cloudflare account.
+          </DialogDescription>
+        </DialogHeader>
 
-    const onSubmit = async (
-        values: TunnelNameFormValues
-    ) => {
+        <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
+          <div className="space-y-2">
+            <Label>Cloudflare Account</Label>
 
-        if (!selectedAccount) {
-            toast.error("Select a Cloudflare account");
-            return;
-        }
+            <Select
+              value={selectedAccount}
+              onValueChange={setSelectedAccount}
+              disabled={
+                loadingAccounts ||
+                isLoading ||
+                accountsError ||
+                Boolean(accountId)
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue
+                  placeholder={
+                    loadingAccounts ? 'Loading accounts...' : 'Select account'
+                  }
+                />
+              </SelectTrigger>
 
-        try {
+              <SelectContent>
+                {accounts.map((account) => (
+                  <SelectItem key={account.accountId} value={account.accountId}>
+                    {account.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-            const tunnel = await createTunnel({
+            {accountsError && (
+              <p className="text-destructive text-sm">
+                Unable to load accounts.
+              </p>
+            )}
+          </div>
 
-                accountId: selectedAccount,
+          <div className="space-y-2">
+            <Label htmlFor="tunnel-name">Tunnel Name</Label>
 
-                body: {
-                    name: values.name,
-                },
+            <Input
+              id="tunnel-name"
+              placeholder="instabox-vm-8"
+              disabled={isLoading}
+              {...register('name')}
+            />
 
-            }).unwrap();
+            {errors.name && (
+              <p className="text-destructive text-sm">{errors.name.message}</p>
+            )}
+          </div>
 
-            toast.success("Tunnel created successfully");
+          <div className="bg-muted/40 rounded-lg border p-3">
+            <p className="text-sm font-medium">Remotely managed</p>
 
-            onOpenChange(false);
+            <p className="text-muted-foreground mt-1 text-xs">
+              Tunnel configuration will be managed through the Cloudflare API.
+            </p>
+          </div>
 
-            onCreated?.(tunnel);
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isLoading}
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
 
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "Unable to create tunnel"
-                )
-            );
-        }
-    };
-
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!isLoading) {
-                    onOpenChange(value);
-                }
-            }}
-        >
-            <DialogContent className="sm:max-w-[480px]">
-
-                <DialogHeader>
-
-                    <DialogTitle className="flex items-center gap-2">
-
-                        <Network className="size-5 text-orange-500" />
-
-                        Create Cloudflare Tunnel
-
-                    </DialogTitle>
-
-                    <DialogDescription>
-                        Create a remotely managed tunnel
-                        in your Cloudflare account.
-                    </DialogDescription>
-
-                </DialogHeader>
-
-                <form
-                    className="space-y-5"
-                    onSubmit={handleSubmit(onSubmit)}
-                >
-
-                    <div className="space-y-2">
-
-                        <Label>Cloudflare Account</Label>
-
-                        <Select
-                            value={selectedAccount}
-                            onValueChange={setSelectedAccount}
-                            disabled={
-                                loadingAccounts ||
-                                isLoading ||
-                                accountsError ||
-                                Boolean(accountId)
-                            }
-                        >
-
-                            <SelectTrigger className="w-full">
-
-                                <SelectValue
-                                    placeholder={
-                                        loadingAccounts
-                                            ? "Loading accounts..."
-                                            : "Select account"
-                                    }
-                                />
-
-                            </SelectTrigger>
-
-                            <SelectContent>
-
-                                {accounts.map((account) => (
-
-                                    <SelectItem
-                                        key={account.accountId}
-                                        value={account.accountId}
-                                    >
-                                        {account.name}
-                                    </SelectItem>
-
-                                ))}
-
-                            </SelectContent>
-
-                        </Select>
-
-                        {accountsError && (
-                            <p className="text-sm text-destructive">
-                                Unable to load accounts.
-                            </p>
-                        )}
-
-                    </div>
-
-                    <div className="space-y-2">
-
-                        <Label htmlFor="tunnel-name">
-                            Tunnel Name
-                        </Label>
-
-                        <Input
-                            id="tunnel-name"
-                            placeholder="instabox-vm-8"
-                            disabled={isLoading}
-                            {...register("name")}
-                        />
-
-                        {errors.name && (
-
-                            <p className="text-sm text-destructive">
-                                {errors.name.message}
-                            </p>
-
-                        )}
-
-                    </div>
-
-                    <div className="rounded-lg border bg-muted/40 p-3">
-
-                        <p className="text-sm font-medium">
-                            Remotely managed
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            Tunnel configuration will be managed
-                            through the Cloudflare API.
-                        </p>
-
-                    </div>
-
-                    <DialogFooter>
-
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={isLoading}
-                            onClick={() => onOpenChange(false)}
-                        >
-                            Cancel
-                        </Button>
-
-                        <Button
-                            type="submit"
-                            disabled={
-                                isLoading ||
-                                !selectedAccount ||
-                                accountsError
-                            }
-                        >
-
-                            {isLoading && (
-                                <Loader2 className="size-4 animate-spin" />
-                            )}
-
-                            Create Tunnel
-
-                        </Button>
-
-                    </DialogFooter>
-
-                </form>
-
-            </DialogContent>
-
-        </Dialog>
-    );
+            <Button
+              type="submit"
+              disabled={isLoading || !selectedAccount || accountsError}
+            >
+              {isLoading && <Loader2 className="size-4 animate-spin" />}
+              Create Tunnel
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }

@@ -1,330 +1,308 @@
-import { baseApi } from "@/store/api/baseApi";
+import { baseApi } from '@/store/api/baseApi';
 
 import type {
-    CloudflareAccount,
-    CloudflareDiscoveredAccount,
-    CloudflareAccountMember,
-    CloudflareAccountRole,
-    CloudflareAccountSubscription,
-    CloudflareTokenVerification,
-    DiscoverAccountRequest,
-    CreateAccountRequest,
-    UpdateAccountRequest,
-    JsonObject,
-} from "../types/account.types";
+  CloudflareAccount,
+  CloudflareDiscoveredAccount,
+  CloudflareAccountMember,
+  CloudflareAccountRole,
+  CloudflareAccountSubscription,
+  CloudflareTokenVerification,
+  DiscoverAccountRequest,
+  CreateAccountRequest,
+  UpdateAccountRequest,
+  JsonObject,
+} from '../types/account.types';
 
-const BASE_URL = "/cloudflare/accounts";
+const BASE_URL = '/cloudflare/accounts';
 
 const accountPath = (accountId: string) =>
-    `${BASE_URL}/${encodeURIComponent(accountId)}`;
+  `${BASE_URL}/${encodeURIComponent(accountId)}`;
 
 export const cloudflareAccountApi = baseApi
-    .enhanceEndpoints({
-        addTagTypes: [
-            "CloudflareAccount",
-            "CloudflareWorker",
-            "CloudflareTunnel",
-            "CloudflareZone",
-            "CloudflareDnsRecord",
+  .enhanceEndpoints({
+    addTagTypes: [
+      'CloudflareAccount',
+      'CloudflareWorker',
+      'CloudflareTunnel',
+      'CloudflareZone',
+      'CloudflareDnsRecord',
+    ],
+  })
+  .injectEndpoints({
+    endpoints: (builder) => ({
+      // GET ALL ACCOUNTS
+
+      getCloudflareAccounts: builder.query<CloudflareAccount[], void>({
+        query: () => BASE_URL,
+
+        providesTags: (result) => [
+          { type: 'CloudflareAccount', id: 'LIST' },
+
+          ...(result ?? []).map((account) => ({
+            type: 'CloudflareAccount' as const,
+            id: account.accountId,
+          })),
         ],
-    })
-    .injectEndpoints({
-        endpoints: (builder) => ({
+      }),
 
-            // GET ALL ACCOUNTS
+      // GET ACCOUNT BY CLOUDFLARE ACCOUNT ID
 
-            getCloudflareAccounts: builder.query<
-                CloudflareAccount[],
-                void
-            >({
-                query: () => BASE_URL,
+      getCloudflareAccount: builder.query<CloudflareAccount, string>({
+        query: accountPath,
 
-                providesTags: (result) => [
-                    { type: "CloudflareAccount", id: "LIST" },
+        providesTags: (_, __, accountId) => [
+          {
+            type: 'CloudflareAccount',
+            id: accountId,
+          },
+        ],
+      }),
 
-                    ...(result ?? []).map((account) => ({
-                        type: "CloudflareAccount" as const,
-                        id: account.accountId,
-                    })),
-                ],
-            }),
+      // GET ACCOUNT BY DATABASE ID
 
-            // GET ACCOUNT BY CLOUDFLARE ACCOUNT ID
+      getCloudflareAccountById: builder.query<CloudflareAccount, number>({
+        query: (id) => `${BASE_URL}/id/${id}`,
 
-            getCloudflareAccount: builder.query<
-                CloudflareAccount,
-                string
-            >({
-                query: accountPath,
+        providesTags: (result) =>
+          result
+            ? [
+                {
+                  type: 'CloudflareAccount',
+                  id: result.accountId,
+                },
+              ]
+            : [],
+      }),
 
-                providesTags: (_, __, accountId) => [
-                    {
-                        type: "CloudflareAccount",
-                        id: accountId,
-                    },
-                ],
-            }),
+      // DISCOVER ACCOUNTS
 
-            // GET ACCOUNT BY DATABASE ID
+      discoverCloudflareAccounts: builder.mutation<
+        CloudflareDiscoveredAccount[],
+        DiscoverAccountRequest
+      >({
+        query: (body) => ({
+          url: `${BASE_URL}/discover`,
+          method: 'POST',
+          body,
+        }),
+      }),
 
-            getCloudflareAccountById: builder.query<
-                CloudflareAccount,
-                number
-            >({
-                query: (id) => `${BASE_URL}/id/${id}`,
+      // CREATE ACCOUNT
 
-                providesTags: (result) =>
-                    result
-                        ? [{
-                            type: "CloudflareAccount",
-                            id: result.accountId,
-                        }]
-                        : [],
-            }),
-
-            // DISCOVER ACCOUNTS
-
-            discoverCloudflareAccounts: builder.mutation<
-                CloudflareDiscoveredAccount[],
-                DiscoverAccountRequest
-            >({
-                query: (body) => ({
-                    url: `${BASE_URL}/discover`,
-                    method: "POST",
-                    body,
-                }),
-            }),
-
-            // CREATE ACCOUNT
-
-            createCloudflareAccount: builder.mutation<
-                CloudflareAccount,
-                CreateAccountRequest
-            >({
-                query: (body) => ({
-                    url: BASE_URL,
-                    method: "POST",
-                    body,
-                }),
-
-                invalidatesTags: (_, error) =>
-                    error
-                        ? []
-                        : [{
-                            type: "CloudflareAccount",
-                            id: "LIST",
-                        }],
-            }),
-
-            // UPDATE ACCOUNT TOKEN
-
-            updateCloudflareAccount: builder.mutation<
-                CloudflareAccount,
-                UpdateAccountRequest
-            >({
-                query: ({ accountId, apiToken }) => ({
-                    url: accountPath(accountId),
-                    method: "PUT",
-                    body: { apiToken },
-                }),
-
-                invalidatesTags: (_, error, { accountId }) =>
-                    error
-                        ? []
-                        : [
-                            {
-                                type: "CloudflareAccount",
-                                id: accountId,
-                            },
-                            {
-                                type: "CloudflareAccount",
-                                id: "LIST",
-                            },
-                        ],
-            }),
-
-            // DELETE ACCOUNT
-
-            deleteCloudflareAccount: builder.mutation<
-                void,
-                string
-            >({
-                query: (accountId) => ({
-                    url: accountPath(accountId),
-                    method: "DELETE",
-                }),
-
-                invalidatesTags: (_, error, accountId) =>
-                    error
-                        ? []
-                        : [
-                            {
-                                type: "CloudflareAccount",
-                                id: accountId,
-                            },
-                            {
-                                type: "CloudflareAccount",
-                                id: "LIST",
-                            },
-                            "CloudflareWorker",
-                            "CloudflareTunnel",
-                            "CloudflareZone",
-                            "CloudflareDnsRecord",
-                        ],
-            }),
-
-            // SYNC ACCOUNT
-
-            syncCloudflareAccount: builder.mutation<
-                CloudflareAccount,
-                string
-            >({
-                query: (accountId) => ({
-                    url: `${accountPath(accountId)}/sync`,
-                    method: "POST",
-                }),
-
-                invalidatesTags: (_, error, accountId) =>
-                    error
-                        ? []
-                        : [
-                            {
-                                type: "CloudflareAccount",
-                                id: accountId,
-                            },
-                            {
-                                type: "CloudflareAccount",
-                                id: "LIST",
-                            },
-                        ],
-            }),
-
-            // GET RAW ACCOUNT DETAILS
-
-            getCloudflareAccountDetails: builder.query<
-                JsonObject,
-                string
-            >({
-                query: (accountId) =>
-                    `${accountPath(accountId)}/details`,
-
-                providesTags: (_, __, accountId) => [
-                    {
-                        type: "CloudflareAccount",
-                        id: accountId,
-                    },
-                ],
-            }),
-
-            // GET ACCOUNT MEMBERS
-
-            getCloudflareAccountMembers: builder.query<
-                CloudflareAccountMember[],
-                string
-            >({
-                query: (accountId) =>
-                    `${accountPath(accountId)}/members`,
-
-                providesTags: (_, __, accountId) => [
-                    {
-                        type: "CloudflareAccount",
-                        id: accountId,
-                    },
-                ],
-            }),
-
-            // GET ACCOUNT ROLES
-
-            getCloudflareAccountRoles: builder.query<
-                CloudflareAccountRole[],
-                string
-            >({
-                query: (accountId) =>
-                    `${accountPath(accountId)}/roles`,
-
-                providesTags: (_, __, accountId) => [
-                    {
-                        type: "CloudflareAccount",
-                        id: accountId,
-                    },
-                ],
-            }),
-
-            // GET SUBSCRIPTIONS
-
-            getCloudflareAccountSubscriptions: builder.query<
-                CloudflareAccountSubscription[],
-                string
-            >({
-                query: (accountId) =>
-                    `${accountPath(accountId)}/subscriptions`,
-
-                providesTags: (_, __, accountId) => [
-                    {
-                        type: "CloudflareAccount",
-                        id: accountId,
-                    },
-                ],
-            }),
-
-            // VERIFY USER TOKEN
-
-            verifyCloudflareUserToken: builder.query<
-                CloudflareTokenVerification,
-                string
-            >({
-                query: (accountId) =>
-                    `${accountPath(accountId)}/tokens/user/verify`,
-
-                keepUnusedDataFor: 0,
-
-                providesTags: (_, __, accountId) => [
-                    {
-                        type: "CloudflareAccount",
-                        id: accountId,
-                    },
-                ],
-            }),
-
-            // VERIFY ACCOUNT TOKEN
-
-            verifyCloudflareAccountToken: builder.query<
-                CloudflareTokenVerification,
-                string
-            >({
-                query: (accountId) =>
-                    `${accountPath(accountId)}/tokens/account/verify`,
-
-                keepUnusedDataFor: 0,
-
-                providesTags: (_, __, accountId) => [
-                    {
-                        type: "CloudflareAccount",
-                        id: accountId,
-                    },
-                ],
-            }),
+      createCloudflareAccount: builder.mutation<
+        CloudflareAccount,
+        CreateAccountRequest
+      >({
+        query: (body) => ({
+          url: BASE_URL,
+          method: 'POST',
+          body,
         }),
 
-        overrideExisting: false,
-    });
+        invalidatesTags: (_, error) =>
+          error
+            ? []
+            : [
+                {
+                  type: 'CloudflareAccount',
+                  id: 'LIST',
+                },
+              ],
+      }),
+
+      // UPDATE ACCOUNT TOKEN
+
+      updateCloudflareAccount: builder.mutation<
+        CloudflareAccount,
+        UpdateAccountRequest
+      >({
+        query: ({ accountId, apiToken }) => ({
+          url: accountPath(accountId),
+          method: 'PUT',
+          body: { apiToken },
+        }),
+
+        invalidatesTags: (_, error, { accountId }) =>
+          error
+            ? []
+            : [
+                {
+                  type: 'CloudflareAccount',
+                  id: accountId,
+                },
+                {
+                  type: 'CloudflareAccount',
+                  id: 'LIST',
+                },
+              ],
+      }),
+
+      // DELETE ACCOUNT
+
+      deleteCloudflareAccount: builder.mutation<void, string>({
+        query: (accountId) => ({
+          url: accountPath(accountId),
+          method: 'DELETE',
+        }),
+
+        invalidatesTags: (_, error, accountId) =>
+          error
+            ? []
+            : [
+                {
+                  type: 'CloudflareAccount',
+                  id: accountId,
+                },
+                {
+                  type: 'CloudflareAccount',
+                  id: 'LIST',
+                },
+                'CloudflareWorker',
+                'CloudflareTunnel',
+                'CloudflareZone',
+                'CloudflareDnsRecord',
+              ],
+      }),
+
+      // SYNC ACCOUNT
+
+      syncCloudflareAccount: builder.mutation<CloudflareAccount, string>({
+        query: (accountId) => ({
+          url: `${accountPath(accountId)}/sync`,
+          method: 'POST',
+        }),
+
+        invalidatesTags: (_, error, accountId) =>
+          error
+            ? []
+            : [
+                {
+                  type: 'CloudflareAccount',
+                  id: accountId,
+                },
+                {
+                  type: 'CloudflareAccount',
+                  id: 'LIST',
+                },
+              ],
+      }),
+
+      // GET RAW ACCOUNT DETAILS
+
+      getCloudflareAccountDetails: builder.query<JsonObject, string>({
+        query: (accountId) => `${accountPath(accountId)}/details`,
+
+        providesTags: (_, __, accountId) => [
+          {
+            type: 'CloudflareAccount',
+            id: accountId,
+          },
+        ],
+      }),
+
+      // GET ACCOUNT MEMBERS
+
+      getCloudflareAccountMembers: builder.query<
+        CloudflareAccountMember[],
+        string
+      >({
+        query: (accountId) => `${accountPath(accountId)}/members`,
+
+        providesTags: (_, __, accountId) => [
+          {
+            type: 'CloudflareAccount',
+            id: accountId,
+          },
+        ],
+      }),
+
+      // GET ACCOUNT ROLES
+
+      getCloudflareAccountRoles: builder.query<CloudflareAccountRole[], string>(
+        {
+          query: (accountId) => `${accountPath(accountId)}/roles`,
+
+          providesTags: (_, __, accountId) => [
+            {
+              type: 'CloudflareAccount',
+              id: accountId,
+            },
+          ],
+        }
+      ),
+
+      // GET SUBSCRIPTIONS
+
+      getCloudflareAccountSubscriptions: builder.query<
+        CloudflareAccountSubscription[],
+        string
+      >({
+        query: (accountId) => `${accountPath(accountId)}/subscriptions`,
+
+        providesTags: (_, __, accountId) => [
+          {
+            type: 'CloudflareAccount',
+            id: accountId,
+          },
+        ],
+      }),
+
+      // VERIFY USER TOKEN
+
+      verifyCloudflareUserToken: builder.query<
+        CloudflareTokenVerification,
+        string
+      >({
+        query: (accountId) => `${accountPath(accountId)}/tokens/user/verify`,
+
+        keepUnusedDataFor: 0,
+
+        providesTags: (_, __, accountId) => [
+          {
+            type: 'CloudflareAccount',
+            id: accountId,
+          },
+        ],
+      }),
+
+      // VERIFY ACCOUNT TOKEN
+
+      verifyCloudflareAccountToken: builder.query<
+        CloudflareTokenVerification,
+        string
+      >({
+        query: (accountId) => `${accountPath(accountId)}/tokens/account/verify`,
+
+        keepUnusedDataFor: 0,
+
+        providesTags: (_, __, accountId) => [
+          {
+            type: 'CloudflareAccount',
+            id: accountId,
+          },
+        ],
+      }),
+    }),
+
+    overrideExisting: false,
+  });
 
 export const {
-    useGetCloudflareAccountsQuery,
-    useGetCloudflareAccountQuery,
-    useGetCloudflareAccountByIdQuery,
+  useGetCloudflareAccountsQuery,
+  useGetCloudflareAccountQuery,
+  useGetCloudflareAccountByIdQuery,
 
-    useDiscoverCloudflareAccountsMutation,
-    useCreateCloudflareAccountMutation,
-    useUpdateCloudflareAccountMutation,
-    useDeleteCloudflareAccountMutation,
-    useSyncCloudflareAccountMutation,
+  useDiscoverCloudflareAccountsMutation,
+  useCreateCloudflareAccountMutation,
+  useUpdateCloudflareAccountMutation,
+  useDeleteCloudflareAccountMutation,
+  useSyncCloudflareAccountMutation,
 
-    useGetCloudflareAccountDetailsQuery,
-    useGetCloudflareAccountMembersQuery,
-    useGetCloudflareAccountRolesQuery,
-    useGetCloudflareAccountSubscriptionsQuery,
+  useGetCloudflareAccountDetailsQuery,
+  useGetCloudflareAccountMembersQuery,
+  useGetCloudflareAccountRolesQuery,
+  useGetCloudflareAccountSubscriptionsQuery,
 
-    useLazyVerifyCloudflareUserTokenQuery,
-    useLazyVerifyCloudflareAccountTokenQuery,
+  useLazyVerifyCloudflareUserTokenQuery,
+  useLazyVerifyCloudflareAccountTokenQuery,
 } = cloudflareAccountApi;

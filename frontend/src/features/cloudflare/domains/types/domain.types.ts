@@ -1,148 +1,133 @@
 export type DomainStatus =
-    | "active"
-    | "registration_pending"
-    | "transfer_pending"
-    | "expired"
-    | "suspended"
-    | "redemption_period"
-    | "pending_delete";
+  | 'active'
+  | 'registration_pending'
+  | 'transfer_pending'
+  | 'expired'
+  | 'suspended'
+  | 'redemption_period'
+  | 'pending_delete';
 
 export interface CloudflareDomain {
+  id: number;
 
-    id: number;
+  accountId: string;
 
-    accountId: string;
+  domainName: string;
 
-    domainName: string;
+  status: DomainStatus | string | null;
 
-    status: DomainStatus | string | null;
+  autoRenew: boolean | null;
 
-    autoRenew: boolean | null;
+  locked: boolean | null;
 
-    locked: boolean | null;
+  privacyMode: string | null;
 
-    privacyMode: string | null;
+  domainCreatedAt: string | null;
 
-    domainCreatedAt: string | null;
+  domainExpiresAt: string | null;
 
-    domainExpiresAt: string | null;
-
-    syncedAt: string | null;
+  syncedAt: string | null;
 }
 
 export interface DomainIdentifier {
+  accountId: string;
 
-    accountId: string;
-
-    domainName: string;
+  domainName: string;
 }
 
 export interface DomainPricing {
+  currency: string;
 
-    currency: string;
+  registration_cost: string;
 
-    registration_cost: string;
-
-    renewal_cost: string;
+  renewal_cost: string;
 }
 
 export interface DomainAvailability {
+  name: string;
 
-    name: string;
+  registrable: boolean;
 
-    registrable: boolean;
+  tier?: string;
 
-    tier?: string;
+  reason?: string;
 
-    reason?: string;
-
-    pricing?: DomainPricing;
+  pricing?: DomainPricing;
 }
 
 export interface DomainCheckResponse {
-
-    domains: DomainAvailability[];
+  domains: DomainAvailability[];
 }
 
 export interface DomainCheckParams {
+  accountId: string;
 
-    accountId: string;
-
-    domains: string[];
+  domains: string[];
 }
 
 export interface DomainSearchParams {
+  accountId: string;
 
-    accountId: string;
-
-    keyword: string;
+  keyword: string;
 }
 
 export interface DomainRegisterRequest {
+  domainName: string;
 
-    domainName: string;
+  autoRenew: boolean;
 
-    autoRenew: boolean;
+  expectedRegistrationCost: string;
 
-    expectedRegistrationCost: string;
+  expectedRenewalCost: string;
 
-    expectedRenewalCost: string;
+  currency: string;
 
-    currency: string;
-
-    confirmed: boolean;
+  confirmed: boolean;
 }
 
 export interface DomainRegisterParams {
+  accountId: string;
 
-    accountId: string;
-
-    body: DomainRegisterRequest;
+  body: DomainRegisterRequest;
 }
 
-export interface DomainUpdateParams
-    extends DomainIdentifier {
-
-    autoRenew: boolean;
+export interface DomainUpdateParams extends DomainIdentifier {
+  autoRenew: boolean;
 }
 
 export interface DomainWorkflow {
+  state?: string;
 
-    state?: string;
+  completed?: boolean;
 
-    completed?: boolean;
+  created_at?: string;
 
-    created_at?: string;
+  updated_at?: string;
 
-    updated_at?: string;
+  links?: Record<string, string>;
 
-    links?: Record<string, string>;
+  context?: Record<string, unknown>;
 
-    context?: Record<string, unknown>;
-
-    error?: {
-        code?: string;
-        message?: string;
-    };
+  error?: {
+    code?: string;
+    message?: string;
+  };
 }
 
 export interface DomainExtensionParams {
+  accountId: string;
 
-    accountId: string;
-
-    extension: string;
+  extension: string;
 }
 
 export interface DomainExtensionsParams {
+  accountId: string;
 
-    accountId: string;
-
-    cursor?: string;
+  cursor?: string;
 }
 
 export interface ExpiringDomainsParams {
+  accountId: string;
 
-    accountId: string;
-
-    days?: number;
+  days?: number;
 }

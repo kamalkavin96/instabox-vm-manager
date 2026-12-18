@@ -14,62 +14,30 @@ import java.io.IOException;
 @Service
 @RequiredArgsConstructor
 public class SshShellService {
-
     private final SshConnectionRegistry registry;
     private final SshStatusMapper mapper;
 
     public ShellStatusDto getStatus(String vmId) {
-
-        return mapper.toShellStatus(
-                registry.require(vmId).snapshot()
-        );
+        return mapper.toShellStatus(registry.require(vmId).snapshot());
     }
 
-    public ShellStatusDto restart(String vmId)
-            throws IOException {
-
+    public ShellStatusDto restart(String vmId) throws IOException {
         var connection = registry.require(vmId);
-
         var session = connection.requireSession();
-
         var shell = session.persistentShell();
-
         shell.reset();
-
         boolean acquired = false;
-
         try {
-
-            acquired = shell.acquire(
-                    connection.config()
-                            .timeout()
-                            .connectTimeoutMs()
-            );
-
+            acquired = shell.acquire(connection.config().timeout().connectTimeoutMs());
             if (!acquired) {
-
-                throw new VmBusyException(
-                        "Persistent shell is busy"
-                );
+                throw new VmBusyException("Persistent shell is busy");
             }
-
             shell.getOrOpen(shell.generation());
-
-            return mapper.toShellStatus(
-                    connection.snapshot()
-            );
-
+            return mapper.toShellStatus(connection.snapshot());
         } catch (InterruptedException exception) {
-
             Thread.currentThread().interrupt();
-
-            throw new IOException(
-                    "Shell restart interrupted",
-                    exception
-            );
-
+            throw new IOException("Shell restart interrupted", exception);
         } finally {
-
             if (acquired) {
                 shell.release();
             }
@@ -77,18 +45,11 @@ public class SshShellService {
     }
 
     public ShellStatusDto close(String vmId) {
-
         var connection = registry.require(vmId);
-
         var session = connection.currentSession();
-
         if (session != null) {
-
             session.persistentShell().reset();
         }
-
-        return mapper.toShellStatus(
-                connection.snapshot()
-        );
+        return mapper.toShellStatus(connection.snapshot());
     }
 }

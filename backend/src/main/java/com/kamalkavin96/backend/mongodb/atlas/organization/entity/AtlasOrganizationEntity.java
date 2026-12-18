@@ -27,37 +27,17 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "atlas_organizations",
-
-        uniqueConstraints = {
-
-                @UniqueConstraint(name = "uk_atlas_org_account_org", columnNames = {
-                        "account_id",
-                        "organization_id"
-                })
-        },
-
-        indexes = {
-
-                @Index(name = "idx_atlas_org_account_id", columnList = "account_id"),
-
-                @Index(name = "idx_atlas_org_external_id", columnList = "organization_id"),
-
-                @Index(name = "idx_atlas_org_name", columnList = "organization_name"),
-
-                @Index(name = "idx_atlas_org_resource_status", columnList = "resource_status"),
-
-                @Index(name = "idx_atlas_org_sync_status", columnList = "sync_status")
-        })
+@Table(
+    name = "atlas_organizations",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_atlas_org_account_org", columnNames = {"account_id", "organization_id"}) },
+    indexes = { @Index(name = "idx_atlas_org_account_id", columnList = "account_id"), @Index(name = "idx_atlas_org_external_id", columnList = "organization_id"), @Index(name = "idx_atlas_org_name", columnList = "organization_name"), @Index(name = "idx_atlas_org_resource_status", columnList = "resource_status"), @Index(name = "idx_atlas_org_sync_status", columnList = "sync_status") }
+)
 public class AtlasOrganizationEntity extends AtlasBaseEntity {
-
     // Parent Account
-
     @Column(name = "account_id", nullable = false)
     private UUID accountId;
 
     // Atlas Organization Information
-
     @Column(name = "organization_id", nullable = false, length = 100)
     private String organizationId;
 
@@ -68,19 +48,16 @@ public class AtlasOrganizationEntity extends AtlasBaseEntity {
     private String description;
 
     // Additional Atlas Metadata
-
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata", columnDefinition = "jsonb")
     private Map<String, Object> metadata;
 
     // Resource Status
-
     @Enumerated(EnumType.STRING)
     @Column(name = "resource_status", nullable = false, length = 30)
     private AtlasResourceStatus resourceStatus = AtlasResourceStatus.UNKNOWN;
 
     // Synchronization
-
     @Enumerated(EnumType.STRING)
     @Column(name = "sync_status", nullable = false, length = 30)
     private AtlasSyncStatus syncStatus = AtlasSyncStatus.PENDING;

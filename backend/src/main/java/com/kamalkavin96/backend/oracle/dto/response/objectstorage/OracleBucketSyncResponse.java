@@ -5,29 +5,17 @@ import java.util.List;
 public record OracleBucketSyncResponse(
 
         String status,
-
         int totalTenancies,
-
         int successfulScopes,
-
         int failedScopes,
-
         int synchronizedBuckets,
-
         List<SyncFailure> failures
-
-) {
-
-    public record SyncFailure(
-
-            String tenancyId,
-
-            String compartmentId,
-
-            String region,
-
-            String message
-
     ) {
-    }
+        public record SyncFailure(
+
+                String tenancyId,
+                String compartmentId,
+                String region,
+                String message
+            ) {}
 }

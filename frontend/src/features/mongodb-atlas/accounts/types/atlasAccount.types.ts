@@ -1,255 +1,222 @@
 import type {
-    AtlasAccountStatus,
-    AtlasAuthType,
-    AtlasSyncStatus,
-} from "../../common/types/atlas.enums";
+  AtlasAccountStatus,
+  AtlasAuthType,
+  AtlasSyncStatus,
+} from '../../common/types/atlas.enums';
 
 import type {
-    AtlasPageParams,
-    AtlasPageResponse,
-    AtlasSynchronizedEntity,
-    AtlasTimestamp,
-    AtlasUUID,
-} from "../../common/types/atlas.common.types";
+  AtlasPageParams,
+  AtlasPageResponse,
+  AtlasSynchronizedEntity,
+  AtlasTimestamp,
+  AtlasUUID,
+} from '../../common/types/atlas.common.types';
 
-import type {
-    AtlasAccountSyncResult,
-} from "../../common/types/atlas.sync.types";
-
+import type { AtlasAccountSyncResult } from '../../common/types/atlas.sync.types';
 
 // ==================================================
 // ACCOUNT RESPONSE
 // ==================================================
 
-export interface AtlasAccountResponse
-    extends AtlasSynchronizedEntity {
+export interface AtlasAccountResponse extends AtlasSynchronizedEntity {
+  accountName: string;
 
-    accountName: string;
+  description: string | null;
 
-    description: string | null;
+  authType: AtlasAuthType;
 
-    authType: AtlasAuthType;
+  publicKey: string | null;
 
-    publicKey: string | null;
+  clientId: string | null;
 
-    clientId: string | null;
+  privateKeyConfigured: boolean;
 
-    privateKeyConfigured: boolean;
+  clientSecretConfigured: boolean;
 
-    clientSecretConfigured: boolean;
+  enabled: boolean;
 
-    enabled: boolean;
+  status: AtlasAccountStatus;
 
-    status: AtlasAccountStatus;
-
-    lastValidatedAt: AtlasTimestamp | null;
+  lastValidatedAt: AtlasTimestamp | null;
 }
-
 
 // ==================================================
 // API KEY CREDENTIALS
 // ==================================================
 
 export interface AtlasApiKeyCredentials {
+  authType: 'API_KEY';
 
-    authType: "API_KEY";
+  publicKey: string;
 
-    publicKey: string;
+  privateKey: string;
 
-    privateKey: string;
+  clientId?: never;
 
-    clientId?: never;
-
-    clientSecret?: never;
+  clientSecret?: never;
 }
-
 
 // ==================================================
 // SERVICE ACCOUNT CREDENTIALS
 // ==================================================
 
 export interface AtlasServiceAccountCredentials {
+  authType: 'SERVICE_ACCOUNT';
 
-    authType: "SERVICE_ACCOUNT";
+  clientId: string;
 
-    clientId: string;
+  clientSecret: string;
 
-    clientSecret: string;
+  publicKey?: never;
 
-    publicKey?: never;
-
-    privateKey?: never;
+  privateKey?: never;
 }
-
 
 // ==================================================
 // ACCOUNT CREDENTIALS
 // ==================================================
 
 export type AtlasAccountCredentials =
-    | AtlasApiKeyCredentials
-    | AtlasServiceAccountCredentials;
-
+  AtlasApiKeyCredentials | AtlasServiceAccountCredentials;
 
 // ==================================================
 // CREATE ACCOUNT REQUEST
 // ==================================================
 
 export type AtlasCreateAccountRequest = {
+  accountName: string;
 
-    accountName: string;
-
-    description?: string | null;
-
+  description?: string | null;
 } & AtlasAccountCredentials;
-
 
 // ==================================================
 // CREATE ACCOUNT RESPONSE
 // ==================================================
 
 export interface AtlasCreateAccountResponse {
+  success: boolean;
 
-    success: boolean;
+  message: string;
 
-    message: string;
+  account: AtlasAccountResponse;
 
-    account: AtlasAccountResponse;
-
-    synchronization: AtlasAccountSyncResult;
+  synchronization: AtlasAccountSyncResult;
 }
-
 
 // ==================================================
 // UPDATE ACCOUNT REQUEST
 // ==================================================
 
 export interface AtlasUpdateAccountRequest {
+  accountName?: string;
 
-    accountName?: string;
+  description?: string | null;
 
-    description?: string | null;
-
-    enabled?: boolean;
+  enabled?: boolean;
 }
-
 
 // ==================================================
 // UPDATE CREDENTIALS REQUEST
 // ==================================================
 
-export type AtlasUpdateCredentialsRequest =
-    AtlasAccountCredentials;
-
+export type AtlasUpdateCredentialsRequest = AtlasAccountCredentials;
 
 // ==================================================
 // VALIDATION RESPONSE
 // ==================================================
 
 export interface AtlasAccountValidationResponse {
+  accountId: AtlasUUID;
 
-    accountId: AtlasUUID;
+  valid: boolean;
 
-    valid: boolean;
+  status: AtlasAccountStatus;
 
-    status: AtlasAccountStatus;
+  message: string;
 
-    message: string;
+  checkedAt: AtlasTimestamp;
 
-    checkedAt: AtlasTimestamp;
-
-    lastValidatedAt: AtlasTimestamp | null;
+  lastValidatedAt: AtlasTimestamp | null;
 }
-
 
 // ==================================================
 // ACCOUNT LIST PARAMETERS
 // ==================================================
 
-export interface AtlasAccountListParams
-    extends AtlasPageParams {
+export interface AtlasAccountListParams extends AtlasPageParams {
+  authType?: AtlasAuthType;
 
-    authType?: AtlasAuthType;
+  status?: AtlasAccountStatus;
 
-    status?: AtlasAccountStatus;
+  syncStatus?: AtlasSyncStatus;
 
-    syncStatus?: AtlasSyncStatus;
-
-    enabled?: boolean;
+  enabled?: boolean;
 }
-
 
 // ==================================================
 // ACCOUNT PAGE RESPONSE
 // ==================================================
 
-export type AtlasAccountPageResponse =
-    AtlasPageResponse<AtlasAccountResponse>;
-
+export type AtlasAccountPageResponse = AtlasPageResponse<AtlasAccountResponse>;
 
 // ==================================================
 // ACCOUNT SUMMARY
 // ==================================================
 
 export interface AtlasAccountSummaryResponse {
+  accountId: AtlasUUID | null;
 
-    accountId: AtlasUUID | null;
+  totalAccounts: number;
 
-    totalAccounts: number;
+  enabledAccounts: number;
 
-    enabledAccounts: number;
+  disabledAccounts: number;
 
-    disabledAccounts: number;
+  activeAccounts: number;
 
-    activeAccounts: number;
+  invalidCredentialAccounts: number;
 
-    invalidCredentialAccounts: number;
+  accessDeniedAccounts: number;
 
-    accessDeniedAccounts: number;
+  apiKeyAccounts: number;
 
-    apiKeyAccounts: number;
+  serviceAccounts: number;
 
-    serviceAccounts: number;
+  syncingAccounts: number;
 
-    syncingAccounts: number;
+  totalOrganizations: number;
 
-    totalOrganizations: number;
+  totalProjects: number;
 
-    totalProjects: number;
+  totalClusters: number;
 
-    totalClusters: number;
+  freeClusters: number;
 
-    freeClusters: number;
+  flexClusters: number;
 
-    flexClusters: number;
+  dedicatedClusters: number;
 
-    dedicatedClusters: number;
+  unknownClusters: number;
 
-    unknownClusters: number;
-
-    totalConnections: number;
+  totalConnections: number;
 }
-
 
 // ==================================================
 // UPDATE ACCOUNT MUTATION ARGUMENT
 // ==================================================
 
 export interface AtlasUpdateAccountArgs {
+  accountId: AtlasUUID;
 
-    accountId: AtlasUUID;
-
-    request: AtlasUpdateAccountRequest;
+  request: AtlasUpdateAccountRequest;
 }
-
 
 // ==================================================
 // UPDATE CREDENTIALS MUTATION ARGUMENT
 // ==================================================
 
 export interface AtlasUpdateCredentialsArgs {
+  accountId: AtlasUUID;
 
-    accountId: AtlasUUID;
-
-    request: AtlasUpdateCredentialsRequest;
+  request: AtlasUpdateCredentialsRequest;
 }

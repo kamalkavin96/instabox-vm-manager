@@ -1,1472 +1,947 @@
-import {
-    useState,
-    type ReactNode,
-} from "react";
+import { useState, type ReactNode } from 'react';
+
+import { useNavigate, useParams } from 'react-router-dom';
 
 import {
-    useNavigate,
-    useParams,
-} from "react-router-dom";
+  ArrowLeft,
+  Cloud,
+  Copy,
+  Database,
+  FolderTree,
+  Globe2,
+  KeyRound,
+  Pencil,
+  Server,
+  ShieldCheck,
+  Trash2,
+  Cpu,
+  Loader2,
+  type LucideIcon,
+} from 'lucide-react';
+
+import { toast } from 'sonner';
+
+import AppPageHeader from '@/components/common/AppPageHeader';
+
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import {
-    ArrowLeft,
-    Cloud,
-    Copy,
-    Database,
-    FolderTree,
-    Globe2,
-    KeyRound,
-    Pencil,
-    Server,
-    ShieldCheck,
-    Trash2,
-    Cpu,
-    Loader2,
-    type LucideIcon,
-} from "lucide-react";
-
-import { toast } from "sonner";
-
-import AppPageHeader from "@/components/common/AppPageHeader";
-
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+  useGetOracleTenancyQuery,
+  useVerifyOracleTenancyMutation,
+} from '../api/oracleTenancyApi';
 
 import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
+  copyToClipboard,
+  formatDate,
+  getErrorMessage,
+  getRegionLabel,
+} from '../utils/tenancy.utils';
+
+import TenancyStatusBadge from '../components/TenancyStatusBadge';
+import TenancyFormModal from '../components/TenancyFormModal';
+import DeleteTenancyModal from '../components/DeleteTenancyModal';
+import SyncTenancyButton from '../components/SyncTenancyButton';
+import TenancyRegionsTable from '../components/TenancyRegionsTable';
+import TenancyUserDetails from '../components/TenancyUserDetails';
+import TenancyJsonPanel from '../components/TenancyJsonPanel';
 
 import {
-    Tabs,
-    TabsContent,
-    TabsList,
-    TabsTrigger,
-} from "@/components/ui/tabs";
+  useGetOracleCompartmentsByTenancyQuery,
+  SyncCompartmentsButton,
+} from '../../compartments';
 
 import {
-    useGetOracleTenancyQuery,
-    useVerifyOracleTenancyMutation,
-} from "../api/oracleTenancyApi";
+  useGetOracleInstancesByTenancyQuery,
+  SyncInstancesButton,
+} from '../../instances';
 
 import {
-    copyToClipboard,
-    formatDate,
-    getErrorMessage,
-    getRegionLabel,
-} from "../utils/tenancy.utils";
+  useGetOracleHeatWaveByTenancyQuery,
+  SyncHeatWaveButton,
+} from '../../heatwave';
 
-import TenancyStatusBadge from "../components/TenancyStatusBadge";
-import TenancyFormModal from "../components/TenancyFormModal";
-import DeleteTenancyModal from "../components/DeleteTenancyModal";
-import SyncTenancyButton from "../components/SyncTenancyButton";
-import TenancyRegionsTable from "../components/TenancyRegionsTable";
-import TenancyUserDetails from "../components/TenancyUserDetails";
-import TenancyJsonPanel from "../components/TenancyJsonPanel";
+import { DatabaseZap } from 'lucide-react';
 
 import {
-    useGetOracleCompartmentsByTenancyQuery,
-    SyncCompartmentsButton,
-} from "../../compartments";
-
-import {
-    useGetOracleInstancesByTenancyQuery,
-    SyncInstancesButton,
-} from "../../instances";
-
-import {
-    useGetOracleHeatWaveByTenancyQuery,
-    SyncHeatWaveButton,
-} from "../../heatwave";
-
-import { DatabaseZap } from "lucide-react";
-
-import {
-
-    useGetOracleBucketsByTenancyQuery,
-
-    SyncBucketsButton,
-
-} from "../../object-storage";
-
+  useGetOracleBucketsByTenancyQuery,
+  SyncBucketsButton,
+} from '../../object-storage';
 
 // ======================================================
 // Oracle Tenancy Details Page
 // ======================================================
 
 export default function OracleTenancyDetailsPage() {
+  const { tenancyId = '' } = useParams<{
+    tenancyId: string;
+  }>();
 
-    const {
-        tenancyId = "",
-    } = useParams<{
-        tenancyId: string;
-    }>();
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  // --------------------------------------------------
+  // Local State
+  // --------------------------------------------------
 
+  const [activeTab, setActiveTab] = useState('overview');
 
-    // --------------------------------------------------
-    // Local State
-    // --------------------------------------------------
+  const [editOpen, setEditOpen] = useState(false);
 
-    const [activeTab, setActiveTab] =
-        useState("overview");
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
-    const [editOpen, setEditOpen] =
-        useState(false);
+  // --------------------------------------------------
+  // Tenancy API
+  // --------------------------------------------------
 
-    const [deleteOpen, setDeleteOpen] =
-        useState(false);
+  const {
+    currentData: tenancy,
 
+    isLoading,
 
-    // --------------------------------------------------
-    // Tenancy API
-    // --------------------------------------------------
+    isFetching,
 
-    const {
+    error,
 
-        currentData: tenancy,
+    refetch,
+  } = useGetOracleTenancyQuery(
+    tenancyId,
 
-        isLoading,
-
-        isFetching,
-
-        error,
-
-        refetch,
-
-    } = useGetOracleTenancyQuery(
-
-        tenancyId,
-
-        {
-            skip: !tenancyId,
-        },
-
-    );
-
-
-    // --------------------------------------------------
-    // HeatWave API
-    // --------------------------------------------------
-
-
-    const heatWaveQuery =
-        useGetOracleHeatWaveByTenancyQuery(
-            tenancyId,
-            {
-                skip: !tenancyId || !tenancy,
-            },
-        );
-
-    const heatWaveCount =
-        heatWaveQuery.currentData?.filter(
-            db => db.lifecycleState !== "DELETED",
-        ).length;
-
-
-    // --------------------------------------------------
-    // Compartment API
-    // --------------------------------------------------
-
-    const compartmentsQuery =
-        useGetOracleCompartmentsByTenancyQuery(
-
-            tenancyId,
-
-            {
-                skip: !tenancyId || !tenancy,
-            },
-
-        );
-
-    const compartmentCount =
-        compartmentsQuery.currentData?.filter(
-
-            (item) =>
-
-                !item.rootCompartment &&
-
-                item.lifecycleState !== "DELETED",
-
-        ).length;
-
-
-    // --------------------------------------------------
-    // Compute Instance API
-    // --------------------------------------------------
-
-    const instancesQuery =
-        useGetOracleInstancesByTenancyQuery(
-
-            tenancyId,
-
-            {
-                skip: !tenancyId || !tenancy,
-            },
-
-        );
-
-    const instanceCount =
-        instancesQuery.currentData?.filter(
-
-            (item) =>
-                item.lifecycleState !== "TERMINATED",
-
-        ).length;
-
-    const runningInstanceCount =
-        instancesQuery.currentData?.filter(
-
-            (item) =>
-                item.lifecycleState === "RUNNING",
-
-        ).length;
-
-    // --------------------------------------------------
-    // STORAGE BUCKER API
-    // --------------------------------------------------
-
-    const bucketsQuery =
-        useGetOracleBucketsByTenancyQuery(
-
-            tenancyId,
-
-            {
-
-                skip: !tenancyId || !tenancy,
-
-            },
-
-        );
-
-
-    // --------------------------------------------------
-    // Mutations
-    // --------------------------------------------------
-
-    const [
-
-        verify,
-
-        {
-            isLoading: verifying,
-        },
-
-    ] = useVerifyOracleTenancyMutation();
-
-
-    // --------------------------------------------------
-    // Event Handlers
-    // --------------------------------------------------
-
-    async function handleVerify() {
-
-        if (!tenancyId) return;
-
-        try {
-
-            const result =
-                await verify(tenancyId).unwrap();
-
-            if (result.verified) {
-
-                toast.success(result.message);
-
-            } else {
-
-                toast.error(result.message);
-            }
-
-        } catch (error) {
-
-            toast.error(
-
-                getErrorMessage(
-                    error,
-                    "Verification failed",
-                ),
-
-            );
-        }
+    {
+      skip: !tenancyId,
     }
+  );
 
-    function openResource(resource: string) {
+  // --------------------------------------------------
+  // HeatWave API
+  // --------------------------------------------------
 
-        navigate(
-            `/oracle/${resource}?tenancyId=${encodeURIComponent(tenancyId)}`,
-        );
+  const heatWaveQuery = useGetOracleHeatWaveByTenancyQuery(tenancyId, {
+    skip: !tenancyId || !tenancy,
+  });
+
+  const heatWaveCount = heatWaveQuery.currentData?.filter(
+    (db) => db.lifecycleState !== 'DELETED'
+  ).length;
+
+  // --------------------------------------------------
+  // Compartment API
+  // --------------------------------------------------
+
+  const compartmentsQuery = useGetOracleCompartmentsByTenancyQuery(
+    tenancyId,
+
+    {
+      skip: !tenancyId || !tenancy,
     }
+  );
 
+  const compartmentCount = compartmentsQuery.currentData?.filter(
+    (item) => !item.rootCompartment && item.lifecycleState !== 'DELETED'
+  ).length;
 
-    // --------------------------------------------------
-    // Loading State
-    // --------------------------------------------------
+  // --------------------------------------------------
+  // Compute Instance API
+  // --------------------------------------------------
 
-    if (isLoading || (isFetching && !tenancy)) {
+  const instancesQuery = useGetOracleInstancesByTenancyQuery(
+    tenancyId,
 
-        return (
-
-            <div className="space-y-5">
-
-                <Skeleton className="h-16 w-full" />
-
-                <Skeleton className="h-48 w-full" />
-
-                <Skeleton className="h-64 w-full" />
-
-            </div>
-
-        );
+    {
+      skip: !tenancyId || !tenancy,
     }
+  );
 
+  const instanceCount = instancesQuery.currentData?.filter(
+    (item) => item.lifecycleState !== 'TERMINATED'
+  ).length;
 
-    // --------------------------------------------------
-    // Error State
-    // --------------------------------------------------
+  const runningInstanceCount = instancesQuery.currentData?.filter(
+    (item) => item.lifecycleState === 'RUNNING'
+  ).length;
 
-    if (error || !tenancy) {
+  // --------------------------------------------------
+  // STORAGE BUCKER API
+  // --------------------------------------------------
 
-        return (
+  const bucketsQuery = useGetOracleBucketsByTenancyQuery(
+    tenancyId,
 
-            <div className="space-y-4">
-
-                <Button
-
-                    variant="ghost"
-
-                    onClick={() =>
-                        navigate("/oracle/tenancies")
-                    }
-
-                >
-
-                    <ArrowLeft className="size-4" />
-
-                    Back to Tenancies
-
-                </Button>
-
-                <div className="rounded-lg border p-10 text-center">
-
-                    <p className="text-destructive">
-
-                        {getErrorMessage(
-                            error,
-                            "Oracle tenancy not found",
-                        )}
-
-                    </p>
-
-                    {tenancyId && (
-
-                        <Button
-
-                            className="mt-4"
-
-                            variant="outline"
-
-                            disabled={isFetching}
-
-                            onClick={() => void refetch()}
-
-                        >
-
-                            {isFetching && (
-
-                                <Loader2 className="size-4 animate-spin" />
-
-                            )}
-
-                            Retry
-
-                        </Button>
-
-                    )}
-
-                </div>
-
-            </div>
-
-        );
+    {
+      skip: !tenancyId || !tenancy,
     }
+  );
 
+  // --------------------------------------------------
+  // Mutations
+  // --------------------------------------------------
 
-    // ==================================================
-    // Page
-    // ==================================================
+  const [verify, { isLoading: verifying }] = useVerifyOracleTenancyMutation();
 
+  // --------------------------------------------------
+  // Event Handlers
+  // --------------------------------------------------
+
+  async function handleVerify() {
+    if (!tenancyId) return;
+
+    try {
+      const result = await verify(tenancyId).unwrap();
+
+      if (result.verified) {
+        toast.success(result.message);
+      } else {
+        toast.error(result.message);
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Verification failed'));
+    }
+  }
+
+  function openResource(resource: string) {
+    navigate(`/oracle/${resource}?tenancyId=${encodeURIComponent(tenancyId)}`);
+  }
+
+  // --------------------------------------------------
+  // Loading State
+  // --------------------------------------------------
+
+  if (isLoading || (isFetching && !tenancy)) {
     return (
+      <div className="space-y-5">
+        <Skeleton className="h-16 w-full" />
 
-        <div className="space-y-6">
+        <Skeleton className="h-48 w-full" />
 
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
 
-            {/* Page Header */}
+  // --------------------------------------------------
+  // Error State
+  // --------------------------------------------------
 
-            <AppPageHeader
+  if (error || !tenancy) {
+    return (
+      <div className="space-y-4">
+        <Button
+          variant="ghost"
 
-                title={tenancy.accountName}
+          onClick={() => navigate('/oracle/tenancies')}
+        >
+          <ArrowLeft className="size-4" />
+          Back to Tenancies
+        </Button>
 
-                subtitle="Oracle Cloud Infrastructure tenancy management"
+        <div className="rounded-lg border p-10 text-center">
+          <p className="text-destructive">
+            {getErrorMessage(error, 'Oracle tenancy not found')}
+          </p>
 
-                actions={
+          {tenancyId && (
+            <Button
+              className="mt-4"
 
-                    <div className="flex flex-wrap items-center gap-2">
+              variant="outline"
 
-                        <Button
+              disabled={isFetching}
 
-                            variant="outline"
-
-                            onClick={() =>
-                                navigate("/oracle/tenancies")
-                            }
-
-                        >
-
-                            <ArrowLeft className="size-4" />
-
-                            Back
-
-                        </Button>
-
-                        <SyncTenancyButton
-                            tenancyId={tenancyId}
-                        />
-
-                        <Button
-
-                            variant="outline"
-
-                            onClick={() =>
-                                setEditOpen(true)
-                            }
-
-                        >
-
-                            <Pencil className="size-4" />
-
-                            Edit
-
-                        </Button>
-
-                        <Button
-
-                            variant="outline"
-
-                            className="text-destructive"
-
-                            onClick={() =>
-                                setDeleteOpen(true)
-                            }
-
-                        >
-
-                            <Trash2 className="size-4" />
-
-                            Remove
-
-                        </Button>
-
-                    </div>
-
-                }
-
-            />
-
-
-            {/* Tenancy Summary */}
-
-            <Card>
-
-                <CardContent className="p-6">
-
-                    <div className="flex flex-wrap items-start gap-5">
-
-                        <div className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-red-500/10 text-red-600">
-
-                            <Cloud className="size-10" />
-
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-
-                            <div className="flex flex-wrap items-center gap-3">
-
-                                <h2 className="text-2xl font-semibold">
-
-                                    {tenancy.accountName}
-
-                                </h2>
-
-                                <TenancyStatusBadge
-
-                                    verified={
-                                        tenancy.credentialsVerified
-                                    }
-
-                                />
-
-                            </div>
-
-                            <p className="mt-1 text-muted-foreground">
-
-                                {tenancy.tenancyName ?? "Oracle Cloud"}
-
-                            </p>
-
-                            <p className="mt-2 text-sm">
-
-                                {tenancy.description || "No description"}
-
-                            </p>
-
-
-                            {/* Summary Badges */}
-
-                            <div className="mt-4 flex flex-wrap gap-2">
-
-                                <Badge variant="secondary">
-
-                                    <Globe2 className="mr-1 size-3" />
-
-                                    {getRegionLabel(tenancy.region)}
-
-                                </Badge>
-
-                                <Badge variant="outline">
-
-                                    <KeyRound className="mr-1 size-3" />
-
-                                    RSA API Authentication
-
-                                </Badge>
-
-                                {compartmentCount !== undefined &&
-                                    !compartmentsQuery.isError && (
-
-                                        <Badge variant="outline">
-
-                                            <FolderTree className="mr-1 size-3" />
-
-                                            {compartmentCount} Compartments
-
-                                        </Badge>
-
-                                    )}
-
-                                {instanceCount !== undefined &&
-                                    !instancesQuery.isError && (
-
-                                        <Badge variant="outline">
-
-                                            <Server className="mr-1 size-3" />
-
-                                            {instanceCount} Instances
-
-                                        </Badge>
-
-                                    )}
-
-                                {runningInstanceCount !== undefined &&
-                                    !instancesQuery.isError && (
-
-                                        <Badge
-                                            variant="outline"
-                                            className="border-emerald-500/30 text-emerald-600"
-                                        >
-
-                                            <span className="mr-1.5 size-2 rounded-full bg-emerald-500" />
-
-                                            {runningInstanceCount} Running
-
-                                        </Badge>
-
-                                    )}
-
-                            </div>
-
-                        </div>
-
-
-                        {/* Verify Credentials */}
-
-                        <Button
-
-                            variant="outline"
-
-                            disabled={verifying}
-
-                            onClick={() =>
-                                void handleVerify()
-                            }
-
-                        >
-
-                            {verifying ? (
-
-                                <Loader2 className="size-4 animate-spin" />
-
-                            ) : (
-
-                                <ShieldCheck className="size-4" />
-
-                            )}
-
-                            {verifying
-
-                                ? "Verifying..."
-
-                                : "Verify Credentials"
-
-                            }
-
-                        </Button>
-
-                    </div>
-
-                </CardContent>
-
-            </Card>
-
-
-            {/* Details Tabs */}
-
-            <Tabs
-
-                value={activeTab}
-
-                onValueChange={setActiveTab}
-
-                className="space-y-5"
-
+              onClick={() => void refetch()}
             >
+              {isFetching && <Loader2 className="size-4 animate-spin" />}
+              Retry
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
-                <div className="overflow-x-auto">
+  // ==================================================
+  // Page
+  // ==================================================
 
-                    <TabsList>
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
 
-                        <TabsTrigger value="overview">
-                            Overview
-                        </TabsTrigger>
+      <AppPageHeader
+        title={tenancy.accountName}
 
-                        <TabsTrigger value="credentials">
-                            Credentials
-                        </TabsTrigger>
+        subtitle="Oracle Cloud Infrastructure tenancy management"
 
-                        <TabsTrigger value="regions">
-                            Regions
-                        </TabsTrigger>
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
 
-                        <TabsTrigger value="iam-user">
-                            IAM User
-                        </TabsTrigger>
+              onClick={() => navigate('/oracle/tenancies')}
+            >
+              <ArrowLeft className="size-4" />
+              Back
+            </Button>
 
-                        <TabsTrigger value="resources">
-                            Resources
-                        </TabsTrigger>
+            <SyncTenancyButton tenancyId={tenancyId} />
 
-                        <TabsTrigger value="raw">
-                            Raw JSON
-                        </TabsTrigger>
+            <Button
+              variant="outline"
 
-                    </TabsList>
+              onClick={() => setEditOpen(true)}
+            >
+              <Pencil className="size-4" />
+              Edit
+            </Button>
 
-                </div>
+            <Button
+              variant="outline"
 
+              className="text-destructive"
 
-                {/* ======================================
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="size-4" />
+              Remove
+            </Button>
+          </div>
+        }
+      />
+
+      {/* Tenancy Summary */}
+
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-wrap items-start gap-5">
+            <div
+              className="flex size-20 shrink-0 items-center justify-center
+                rounded-2xl bg-red-500/10 text-red-600"
+            >
+              <Cloud className="size-10" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-2xl font-semibold">
+                  {tenancy.accountName}
+                </h2>
+
+                <TenancyStatusBadge verified={tenancy.credentialsVerified} />
+              </div>
+
+              <p className="text-muted-foreground mt-1">
+                {tenancy.tenancyName ?? 'Oracle Cloud'}
+              </p>
+
+              <p className="mt-2 text-sm">
+                {tenancy.description || 'No description'}
+              </p>
+
+              {/* Summary Badges */}
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Badge variant="secondary">
+                  <Globe2 className="mr-1 size-3" />
+
+                  {getRegionLabel(tenancy.region)}
+                </Badge>
+
+                <Badge variant="outline">
+                  <KeyRound className="mr-1 size-3" />
+                  RSA API Authentication
+                </Badge>
+
+                {compartmentCount !== undefined &&
+                  !compartmentsQuery.isError && (
+                    <Badge variant="outline">
+                      <FolderTree className="mr-1 size-3" />
+                      {compartmentCount} Compartments
+                    </Badge>
+                  )}
+
+                {instanceCount !== undefined && !instancesQuery.isError && (
+                  <Badge variant="outline">
+                    <Server className="mr-1 size-3" />
+                    {instanceCount} Instances
+                  </Badge>
+                )}
+
+                {runningInstanceCount !== undefined &&
+                  !instancesQuery.isError && (
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-500/30 text-emerald-600"
+                    >
+                      <span
+                        className="mr-1.5 size-2 rounded-full bg-emerald-500"
+                      />
+                      {runningInstanceCount} Running
+                    </Badge>
+                  )}
+              </div>
+            </div>
+
+            {/* Verify Credentials */}
+
+            <Button
+              variant="outline"
+
+              disabled={verifying}
+
+              onClick={() => void handleVerify()}
+            >
+              {verifying ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <ShieldCheck className="size-4" />
+              )}
+
+              {verifying ? 'Verifying...' : 'Verify Credentials'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Details Tabs */}
+
+      <Tabs
+        value={activeTab}
+
+        onValueChange={setActiveTab}
+
+        className="space-y-5"
+      >
+        <div className="overflow-x-auto">
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+
+            <TabsTrigger value="credentials">Credentials</TabsTrigger>
+
+            <TabsTrigger value="regions">Regions</TabsTrigger>
+
+            <TabsTrigger value="iam-user">IAM User</TabsTrigger>
+
+            <TabsTrigger value="resources">Resources</TabsTrigger>
+
+            <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+          </TabsList>
+        </div>
+
+        {/* ======================================
                     Overview
                 ====================================== */}
 
-                <TabsContent value="overview">
+        <TabsContent value="overview">
+          <div className="grid gap-5 xl:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Tenancy Information</CardTitle>
+              </CardHeader>
 
-                    <div className="grid gap-5 xl:grid-cols-2">
+              <CardContent className="space-y-5">
+                <DetailField label="Account Name" value={tenancy.accountName} />
 
-                        <Card>
+                <DetailField label="Tenancy Name" value={tenancy.tenancyName} />
 
-                            <CardHeader>
+                <DetailField
+                  label="Tenancy OCID"
+                  value={tenancy.tenancyId}
+                  copyable
+                  mono
+                />
 
-                                <CardTitle>
-                                    Tenancy Information
-                                </CardTitle>
+                <DetailField label="Description" value={tenancy.description} />
+              </CardContent>
+            </Card>
 
-                            </CardHeader>
+            <Card>
+              <CardHeader>
+                <CardTitle>Region Information</CardTitle>
+              </CardHeader>
 
-                            <CardContent className="space-y-5">
+              <CardContent className="space-y-5">
+                <DetailField
+                  label="Default Region"
+                  value={getRegionLabel(tenancy.region)}
+                />
 
-                                <DetailField
-                                    label="Account Name"
-                                    value={tenancy.accountName}
-                                />
+                <DetailField
+                  label="Default Region ID"
+                  value={tenancy.region}
+                  copyable
+                />
 
-                                <DetailField
-                                    label="Tenancy Name"
-                                    value={tenancy.tenancyName}
-                                />
+                <DetailField
+                  label="Home Region"
+                  value={getRegionLabel(tenancy.homeRegionName)}
+                />
 
-                                <DetailField
-                                    label="Tenancy OCID"
-                                    value={tenancy.tenancyId}
-                                    copyable
-                                    mono
-                                />
+                <DetailField
+                  label="Home Region Key"
+                  value={tenancy.homeRegionKey}
+                />
+              </CardContent>
+            </Card>
 
-                                <DetailField
-                                    label="Description"
-                                    value={tenancy.description}
-                                />
+            <Card className="xl:col-span-2">
+              <CardHeader>
+                <CardTitle>Activity Information</CardTitle>
+              </CardHeader>
 
-                            </CardContent>
+              <CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                <DetailField
+                  label="Registered At"
+                  value={formatDate(tenancy.registeredAt)}
+                />
 
-                        </Card>
+                <DetailField
+                  label="Updated At"
+                  value={formatDate(tenancy.updatedAt)}
+                />
 
+                <DetailField
+                  label="Last Verified"
+                  value={formatDate(tenancy.verifiedAt)}
+                />
 
-                        <Card>
+                <DetailField
+                  label="Last Synchronized"
+                  value={formatDate(tenancy.syncedAt)}
+                />
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
-                            <CardHeader>
-
-                                <CardTitle>
-                                    Region Information
-                                </CardTitle>
-
-                            </CardHeader>
-
-                            <CardContent className="space-y-5">
-
-                                <DetailField
-                                    label="Default Region"
-                                    value={getRegionLabel(
-                                        tenancy.region,
-                                    )}
-                                />
-
-                                <DetailField
-                                    label="Default Region ID"
-                                    value={tenancy.region}
-                                    copyable
-                                />
-
-                                <DetailField
-                                    label="Home Region"
-                                    value={getRegionLabel(
-                                        tenancy.homeRegionName,
-                                    )}
-                                />
-
-                                <DetailField
-                                    label="Home Region Key"
-                                    value={tenancy.homeRegionKey}
-                                />
-
-                            </CardContent>
-
-                        </Card>
-
-
-                        <Card className="xl:col-span-2">
-
-                            <CardHeader>
-
-                                <CardTitle>
-                                    Activity Information
-                                </CardTitle>
-
-                            </CardHeader>
-
-                            <CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
-                                <DetailField
-                                    label="Registered At"
-                                    value={formatDate(
-                                        tenancy.registeredAt,
-                                    )}
-                                />
-
-                                <DetailField
-                                    label="Updated At"
-                                    value={formatDate(
-                                        tenancy.updatedAt,
-                                    )}
-                                />
-
-                                <DetailField
-                                    label="Last Verified"
-                                    value={formatDate(
-                                        tenancy.verifiedAt,
-                                    )}
-                                />
-
-                                <DetailField
-                                    label="Last Synchronized"
-                                    value={formatDate(
-                                        tenancy.syncedAt,
-                                    )}
-                                />
-
-                            </CardContent>
-
-                        </Card>
-
-                    </div>
-
-                </TabsContent>
-
-
-                {/* ======================================
+        {/* ======================================
                     Credentials
                 ====================================== */}
 
-                <TabsContent value="credentials">
+        <TabsContent value="credentials">
+          <Card>
+            <CardHeader>
+              <CardTitle>API Signing Credentials</CardTitle>
+            </CardHeader>
 
-                    <Card>
+            <CardContent className="space-y-6">
+              <DetailField
+                label="User OCID"
+                value={tenancy.userId}
+                copyable
+                mono
+              />
 
-                        <CardHeader>
+              <DetailField
+                label="Fingerprint"
+                value={tenancy.fingerprint}
+                copyable
+                mono
+              />
 
-                            <CardTitle>
-                                API Signing Credentials
-                            </CardTitle>
+              <DetailField
+                label="Authentication Type"
+                value="RSA API Signing Key"
+              />
 
-                        </CardHeader>
+              <DetailField
+                label="Private Key"
+                value="Encrypted on server · Not retrievable"
+              />
 
-                        <CardContent className="space-y-6">
+              <DetailField
+                label="Last Verification"
+                value={formatDate(tenancy.verifiedAt)}
+              />
 
-                            <DetailField
-                                label="User OCID"
-                                value={tenancy.userId}
-                                copyable
-                                mono
-                            />
+              <div className="flex flex-wrap gap-2 border-t pt-5">
+                <Button
+                  variant="outline"
 
-                            <DetailField
-                                label="Fingerprint"
-                                value={tenancy.fingerprint}
-                                copyable
-                                mono
-                            />
+                  disabled={verifying}
 
-                            <DetailField
-                                label="Authentication Type"
-                                value="RSA API Signing Key"
-                            />
+                  onClick={() => void handleVerify()}
+                >
+                  {verifying ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="size-4" />
+                  )}
 
-                            <DetailField
-                                label="Private Key"
-                                value="Encrypted on server · Not retrievable"
-                            />
+                  {verifying ? 'Verifying...' : 'Verify Credentials'}
+                </Button>
 
-                            <DetailField
-                                label="Last Verification"
-                                value={formatDate(
-                                    tenancy.verifiedAt,
-                                )}
-                            />
+                <Button onClick={() => setEditOpen(true)}>
+                  <Pencil className="size-4" />
+                  Replace Credentials
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-                            <div className="flex flex-wrap gap-2 border-t pt-5">
-
-                                <Button
-
-                                    variant="outline"
-
-                                    disabled={verifying}
-
-                                    onClick={() =>
-                                        void handleVerify()
-                                    }
-
-                                >
-
-                                    {verifying ? (
-
-                                        <Loader2 className="size-4 animate-spin" />
-
-                                    ) : (
-
-                                        <ShieldCheck className="size-4" />
-
-                                    )}
-
-                                    {verifying
-
-                                        ? "Verifying..."
-
-                                        : "Verify Credentials"
-
-                                    }
-
-                                </Button>
-
-                                <Button
-
-                                    onClick={() =>
-                                        setEditOpen(true)
-                                    }
-
-                                >
-
-                                    <Pencil className="size-4" />
-
-                                    Replace Credentials
-
-                                </Button>
-
-                            </div>
-
-                        </CardContent>
-
-                    </Card>
-
-                </TabsContent>
-
-
-                {/* ======================================
+        {/* ======================================
                     Regions
                 ====================================== */}
 
-                <TabsContent value="regions">
+        <TabsContent value="regions">
+          {activeTab === 'regions' && (
+            <TenancyRegionsTable
+              tenancyId={tenancyId}
 
-                    {activeTab === "regions" && (
+              defaultRegion={tenancy.region}
+            />
+          )}
+        </TabsContent>
 
-                        <TenancyRegionsTable
-
-                            tenancyId={tenancyId}
-
-                            defaultRegion={tenancy.region}
-
-                        />
-
-                    )}
-
-                </TabsContent>
-
-
-                {/* ======================================
+        {/* ======================================
                     IAM User
                 ====================================== */}
 
-                <TabsContent value="iam-user">
+        <TabsContent value="iam-user">
+          {activeTab === 'iam-user' && (
+            <TenancyUserDetails tenancyId={tenancyId} />
+          )}
+        </TabsContent>
 
-                    {activeTab === "iam-user" && (
-
-                        <TenancyUserDetails
-
-                            tenancyId={tenancyId}
-
-                        />
-
-                    )}
-
-                </TabsContent>
-
-
-                {/* ======================================
+        {/* ======================================
                     Resources
                 ====================================== */}
 
-                <TabsContent value="resources">
+        <TabsContent value="resources">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {/* Compartments */}
 
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ResourceCard
+              title="Compartments"
 
+              description="Manage compartments and nested resource groups."
 
-                        {/* Compartments */}
+              icon={FolderTree}
 
-                        <ResourceCard
+              count={compartmentCount}
 
-                            title="Compartments"
+              loading={compartmentsQuery.isFetching}
 
-                            description="Manage compartments and nested resource groups."
+              error={compartmentsQuery.isError}
 
-                            icon={FolderTree}
+              onClick={() => openResource('compartments')}
 
-                            count={compartmentCount}
+              actions={<SyncCompartmentsButton tenancyId={tenancyId} />}
+            />
 
-                            loading={compartmentsQuery.isFetching}
+            {/* Compute Instances */}
 
-                            error={compartmentsQuery.isError}
+            <ResourceCard
+              title="Compute Instances"
 
-                            onClick={() =>
-                                openResource("compartments")
-                            }
+              description="Create and manage Oracle Cloud virtual machines across all regions."
 
-                            actions={
+              icon={Server}
 
-                                <SyncCompartmentsButton
+              count={instanceCount}
 
-                                    tenancyId={tenancyId}
+              loading={instancesQuery.isFetching}
 
-                                />
+              error={instancesQuery.isError}
 
-                            }
+              metadata={
+                runningInstanceCount !== undefined &&
+                !instancesQuery.isError ? (
+                  <Badge
+                    variant="outline"
 
-                        />
+                    className="border-emerald-500/30 text-emerald-600"
+                  >
+                    {runningInstanceCount} Running
+                  </Badge>
+                ) : null
+              }
 
+              onClick={() => openResource('instances')}
 
-                        {/* Compute Instances */}
+              actions={
+                <SyncInstancesButton
+                  tenancyId={tenancyId}
 
-                        <ResourceCard
+                  label="Sync All"
+                />
+              }
+            />
 
-                            title="Compute Instances"
+            {/* Compute Shapes */}
 
-                            description="Create and manage Oracle Cloud virtual machines across all regions."
+            <ResourceCard
+              title="Compute Shapes"
 
-                            icon={Server}
+              description="Explore CPU, memory and hardware configurations."
 
-                            count={instanceCount}
+              icon={Cpu}
+            />
 
-                            loading={instancesQuery.isFetching}
+            {/* MySQL HeatWave */}
 
-                            error={instancesQuery.isError}
+            <ResourceCard
+              title="MySQL HeatWave"
 
-                            metadata={
+              description="Manage MySQL database systems, storage, high availability and HeatWave clusters."
 
-                                runningInstanceCount !== undefined &&
-                                    !instancesQuery.isError ? (
+              icon={Database}
 
-                                    <Badge
+              count={heatWaveCount}
 
-                                        variant="outline"
+              loading={heatWaveQuery.isFetching}
 
-                                        className="border-emerald-500/30 text-emerald-600"
+              error={heatWaveQuery.isError}
 
-                                    >
+              onClick={() => openResource('heatwave')}
 
-                                        {runningInstanceCount} Running
+              actions={
+                <SyncHeatWaveButton
+                  tenancyId={tenancyId}
 
-                                    </Badge>
+                  label="Sync"
+                />
+              }
+            />
 
-                                ) : null
+            {/* STORAGE OBJECT BUCKET */}
 
-                            }
+            <ResourceCard
+              title="Object Storage"
 
-                            onClick={() =>
-                                openResource("instances")
-                            }
+              description="Manage buckets, files, storage usage and security."
 
-                            actions={
+              icon={DatabaseZap}
 
-                                <SyncInstancesButton
+              count={bucketsQuery.currentData?.length}
 
-                                    tenancyId={tenancyId}
+              loading={bucketsQuery.isFetching}
 
-                                    label="Sync All"
+              error={bucketsQuery.isError}
 
-                                />
+              onClick={() => openResource('object-storage')}
 
-                            }
+              actions={
+                <SyncBucketsButton
+                  tenancyId={tenancyId}
 
-                        />
+                  label="Sync"
+                />
+              }
+            />
+          </div>
+        </TabsContent>
 
-
-                        {/* Compute Shapes */}
-
-                        <ResourceCard
-
-                            title="Compute Shapes"
-
-                            description="Explore CPU, memory and hardware configurations."
-
-                            icon={Cpu}
-
-                        />
-
-
-                        {/* MySQL HeatWave */}
-
-                        <ResourceCard
-
-                            title="MySQL HeatWave"
-
-                            description="Manage MySQL database systems, storage, high availability and HeatWave clusters."
-
-                            icon={Database}
-
-                            count={heatWaveCount}
-
-                            loading={heatWaveQuery.isFetching}
-
-                            error={heatWaveQuery.isError}
-
-                            onClick={() =>
-                                openResource("heatwave")
-                            }
-
-                            actions={
-
-                                <SyncHeatWaveButton
-
-                                    tenancyId={tenancyId}
-
-                                    label="Sync"
-
-                                />
-
-                            }
-
-                        />
-
-                        {/* STORAGE OBJECT BUCKET */}
-
-                        <ResourceCard
-
-                            title="Object Storage"
-
-                            description="Manage buckets, files, storage usage and security."
-
-                            icon={DatabaseZap}
-
-                            count={bucketsQuery.currentData?.length}
-
-                            loading={bucketsQuery.isFetching}
-
-                            error={bucketsQuery.isError}
-
-                            onClick={() => openResource("object-storage")}
-
-                            actions={
-
-                                <SyncBucketsButton
-
-                                    tenancyId={tenancyId}
-
-                                    label="Sync"
-
-                                />
-
-                            }
-
-                        />
-
-                    </div>
-
-                </TabsContent>
-
-
-                {/* ======================================
+        {/* ======================================
                     Raw JSON
                 ====================================== */}
 
-                <TabsContent value="raw">
+        <TabsContent value="raw">
+          {activeTab === 'raw' && <TenancyJsonPanel tenancyId={tenancyId} />}
+        </TabsContent>
+      </Tabs>
 
-                    {activeTab === "raw" && (
+      {/* Edit Tenancy Modal */}
 
-                        <TenancyJsonPanel
+      <TenancyFormModal
+        open={editOpen}
 
-                            tenancyId={tenancyId}
+        onOpenChange={setEditOpen}
 
-                        />
+        tenancy={tenancy}
+      />
 
-                    )}
+      {/* Delete Tenancy Modal */}
 
-                </TabsContent>
+      <DeleteTenancyModal
+        open={deleteOpen}
 
-            </Tabs>
+        onOpenChange={setDeleteOpen}
 
+        tenancy={tenancy}
 
-            {/* Edit Tenancy Modal */}
-
-            <TenancyFormModal
-
-                open={editOpen}
-
-                onOpenChange={setEditOpen}
-
-                tenancy={tenancy}
-
-            />
-
-
-            {/* Delete Tenancy Modal */}
-
-            <DeleteTenancyModal
-
-                open={deleteOpen}
-
-                onOpenChange={setDeleteOpen}
-
-                tenancy={tenancy}
-
-                onDeleted={() =>
-
-                    navigate(
-                        "/oracle/tenancies",
-                        {
-                            replace: true,
-                        },
-                    )
-
-                }
-
-            />
-
-        </div>
-
-    );
+        onDeleted={() =>
+          navigate('/oracle/tenancies', {
+            replace: true,
+          })
+        }
+      />
+    </div>
+  );
 }
-
 
 // ======================================================
 // Reusable Detail Field
 // ======================================================
 
 interface DetailFieldProps {
+  label: string;
 
-    label: string;
+  value?: string | null;
 
-    value?: string | null;
+  copyable?: boolean;
 
-    copyable?: boolean;
-
-    mono?: boolean;
+  mono?: boolean;
 }
 
 function DetailField({
+  label,
 
-    label,
+  value,
 
-    value,
+  copyable = false,
 
-    copyable = false,
-
-    mono = false,
-
+  mono = false,
 }: DetailFieldProps) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-muted-foreground text-sm">{label}</p>
 
-    return (
+      <div className="flex items-center gap-2">
+        <p
+          className={`min-w-0 flex-1 text-sm font-medium break-all ${
+            mono ? 'font-mono' : ''
+          }`}
+        >
+          {value || '—'}
+        </p>
 
-        <div className="space-y-1.5">
+        {copyable && value && (
+          <Button
+            variant="ghost"
 
-            <p className="text-sm text-muted-foreground">
+            size="icon"
 
-                {label}
+            className="size-7 shrink-0"
 
-            </p>
+            aria-label={`Copy ${label}`}
 
-            <div className="flex items-center gap-2">
-
-                <p
-
-                    className={`min-w-0 flex-1 break-all text-sm font-medium ${mono ? "font-mono" : ""
-                        }`}
-
-                >
-
-                    {value || "—"}
-
-                </p>
-
-                {copyable && value && (
-
-                    <Button
-
-                        variant="ghost"
-
-                        size="icon"
-
-                        className="size-7 shrink-0"
-
-                        aria-label={`Copy ${label}`}
-
-                        onClick={() =>
-                            void copyToClipboard(
-                                value,
-                                label,
-                            )
-                        }
-
-                    >
-
-                        <Copy className="size-3.5" />
-
-                    </Button>
-
-                )}
-
-            </div>
-
-        </div>
-
-    );
+            onClick={() => void copyToClipboard(value, label)}
+          >
+            <Copy className="size-3.5" />
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 }
-
 
 // ======================================================
 // Reusable Resource Card
 // ======================================================
 
 interface ResourceCardProps {
+  title: string;
 
-    title: string;
+  description: string;
 
-    description: string;
+  icon: LucideIcon;
 
-    icon: LucideIcon;
+  count?: number;
 
-    count?: number;
+  loading?: boolean;
 
-    loading?: boolean;
+  error?: boolean;
 
-    error?: boolean;
+  metadata?: ReactNode;
 
-    metadata?: ReactNode;
+  actions?: ReactNode;
 
-    actions?: ReactNode;
-
-    onClick?: () => void;
+  onClick?: () => void;
 }
 
 function ResourceCard({
+  title,
 
-    title,
+  description,
 
-    description,
+  icon: Icon,
 
-    icon: Icon,
+  count,
 
-    count,
+  loading = false,
 
-    loading = false,
+  error = false,
 
-    error = false,
+  metadata,
 
-    metadata,
+  actions,
 
-    actions,
-
-    onClick,
-
+  onClick,
 }: ResourceCardProps) {
-
-    const isAvailable =
-        Boolean(onClick);
-
-    return (
-
-        <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
-
-            <CardContent className="flex flex-1 flex-col gap-4 p-5">
-
-
-                {/* Icon and Count */}
-
-                <div className="flex items-center justify-between gap-3">
-
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-
-                        <Icon className="size-6 text-primary" />
-
-                    </div>
-
-                    <div className="flex items-center gap-2">
-
-                        {!isAvailable ? (
-
-                            <Badge variant="secondary">
-
-                                Coming Soon
-
-                            </Badge>
-
-                        ) : loading ? (
-
-                            <Skeleton className="h-8 w-12" />
-
-                        ) : error ? (
-
-                            <Badge
-
-                                variant="outline"
-
-                                className="border-destructive/30 text-destructive"
-
-                            >
-
-                                Unavailable
-
-                            </Badge>
-
-                        ) : count !== undefined ? (
-
-                            <span className="text-2xl font-semibold tabular-nums">
-
-                                {count}
-
-                            </span>
-
-                        ) : (
-
-                            <span className="text-2xl text-muted-foreground">
-
-                                —
-
-                            </span>
-
-                        )}
-
-                    </div>
-
-                </div>
-
-
-                {/* Resource Information */}
-
-                <div className="flex-1 space-y-2">
-
-                    <h3 className="font-semibold">
-
-                        {title}
-
-                    </h3>
-
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-
-                        {description}
-
-                    </p>
-
-                    {metadata && (
-
-                        <div className="flex flex-wrap gap-2">
-
-                            {metadata}
-
-                        </div>
-
-                    )}
-
-                </div>
-
-
-                {/* Resource Actions */}
-
-                <div className="flex flex-wrap items-center gap-2 border-t pt-4">
-
-                    {actions}
-
-                    <Button
-
-                        variant="outline"
-
-                        size="sm"
-
-                        className="flex-1"
-
-                        disabled={!isAvailable}
-
-                        onClick={onClick}
-
-                    >
-
-                        Manage {title}
-
-                    </Button>
-
-                </div>
-
-            </CardContent>
-
-        </Card>
-
-    );
+  const isAvailable = Boolean(onClick);
+
+  return (
+    <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
+      <CardContent className="flex flex-1 flex-col gap-4 p-5">
+        {/* Icon and Count */}
+
+        <div className="flex items-center justify-between gap-3">
+          <div
+            className="bg-primary/10 flex size-12 shrink-0 items-center
+              justify-center rounded-xl"
+          >
+            <Icon className="text-primary size-6" />
+          </div>
+
+          <div className="flex items-center gap-2">
+            {!isAvailable ? (
+              <Badge variant="secondary">Coming Soon</Badge>
+            ) : loading ? (
+              <Skeleton className="h-8 w-12" />
+            ) : error ? (
+              <Badge
+                variant="outline"
+
+                className="border-destructive/30 text-destructive"
+              >
+                Unavailable
+              </Badge>
+            ) : count !== undefined ? (
+              <span className="text-2xl font-semibold tabular-nums">
+                {count}
+              </span>
+            ) : (
+              <span className="text-muted-foreground text-2xl">—</span>
+            )}
+          </div>
+        </div>
+
+        {/* Resource Information */}
+
+        <div className="flex-1 space-y-2">
+          <h3 className="font-semibold">{title}</h3>
+
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            {description}
+          </p>
+
+          {metadata && <div className="flex flex-wrap gap-2">{metadata}</div>}
+        </div>
+
+        {/* Resource Actions */}
+
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+          {actions}
+
+          <Button
+            variant="outline"
+
+            size="sm"
+
+            className="flex-1"
+
+            disabled={!isAvailable}
+
+            onClick={onClick}
+          >
+            Manage {title}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }

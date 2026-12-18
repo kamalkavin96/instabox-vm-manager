@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.instabox.entity;
 
 import jakarta.persistence.*;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,7 +14,6 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 public class InstaboxOrganizationEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -42,5 +42,4 @@ public class InstaboxOrganizationEntity {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
-
 }

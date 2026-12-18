@@ -5,14 +5,8 @@ import java.time.OffsetDateTime;
 public record OracleHeatWaveOperationResponse(
 
         String operation,
-
         String status,
-
         String dbSystemId,
-
         String workRequestId,
-
         OffsetDateTime requestedAt
-
-) {
-}
+    ) {}

@@ -12,6 +12,4 @@ public record DuplicateFileRequest(
         @NotBlank
         @Size(max = 255)
         String newName
-
-) {
-}
+    ) {}

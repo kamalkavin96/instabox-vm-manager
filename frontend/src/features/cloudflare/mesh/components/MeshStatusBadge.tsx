@@ -1,95 +1,62 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from '@/components/ui/badge';
 
-import { cn } from "@/lib/utils";
+import { cn } from '@/lib/utils';
 
 const statusConfig: Record<
-    string,
-    {
-        label: string;
-        color: string;
-        dot: string;
-    }
+  string,
+  {
+    label: string;
+    color: string;
+    dot: string;
+  }
 > = {
+  healthy: {
+    label: 'Online',
 
-    healthy: {
+    color: 'bg-green-500/10 text-green-600 border-green-500/20',
 
-        label: "Online",
+    dot: 'bg-green-500',
+  },
 
-        color: "bg-green-500/10 text-green-600 border-green-500/20",
+  degraded: {
+    label: 'Degraded',
 
-        dot: "bg-green-500",
+    color: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
 
-    },
+    dot: 'bg-amber-500',
+  },
 
-    degraded: {
+  inactive: {
+    label: 'Inactive',
 
-        label: "Degraded",
+    color: 'bg-muted text-muted-foreground',
 
-        color: "bg-amber-500/10 text-amber-600 border-amber-500/20",
+    dot: 'bg-gray-400',
+  },
 
-        dot: "bg-amber-500",
+  down: {
+    label: 'Offline',
 
-    },
+    color: 'bg-red-500/10 text-red-600 border-red-500/20',
 
-    inactive: {
-
-        label: "Inactive",
-
-        color: "bg-muted text-muted-foreground",
-
-        dot: "bg-gray-400",
-
-    },
-
-    down: {
-
-        label: "Offline",
-
-        color: "bg-red-500/10 text-red-600 border-red-500/20",
-
-        dot: "bg-red-500",
-
-    },
-
+    dot: 'bg-red-500',
+  },
 };
 
-export function MeshStatusBadge({
+export function MeshStatusBadge({ status }: { status?: string | null }) {
+  const config = statusConfig[status ?? ''] ?? {
+    label: status ?? 'Unknown',
 
-    status,
+    color: 'bg-muted text-muted-foreground',
 
-}: {
+    dot: 'bg-gray-400',
+  };
 
-    status?: string | null;
+  return (
+    <Badge variant="outline" className={cn('gap-1.5', config.color)}>
+      <span className={cn('size-2 rounded-full', config.dot)} />
 
-}) {
-
-    const config = statusConfig[status ?? ""] ?? {
-
-        label: status ?? "Unknown",
-
-        color: "bg-muted text-muted-foreground",
-
-        dot: "bg-gray-400",
-
-    };
-
-    return (
-
-        <Badge
-            variant="outline"
-            className={cn("gap-1.5", config.color)}
-        >
-
-            <span
-                className={cn(
-                    "size-2 rounded-full",
-                    config.dot
-                )}
-            />
-
-            {config.label}
-
-        </Badge>
-
-    );
+      {config.label}
+    </Badge>
+  );
 }

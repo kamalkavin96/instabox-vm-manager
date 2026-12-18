@@ -1,103 +1,81 @@
-import { useParams } from "react-router-dom";
+import { useParams } from 'react-router-dom';
 
-import { skipToken } from "@reduxjs/toolkit/query";
+import { skipToken } from '@reduxjs/toolkit/query';
 
-import {
-    useGetMachineByIdQuery,
-} from "../services/machineApi";
+import { useGetMachineByIdQuery } from '../services/machineApi';
 
-import {
-    useMachineTab,
-} from "../hooks/useMachineTab";
+import { useMachineTab } from '../hooks/useMachineTab';
 
-import MachineDetailsHeader from "../components/MachineDetailsHeader";
-import MachineDetailsSkeleton from "../components/MachineDetailsSkeleton";
-import MachineDetailsError from "../components/MachineDetailsError";
-import MachineWorkspaceTabs from "../components/MachineWorkspaceTabs";
+import MachineDetailsHeader from '../components/MachineDetailsHeader';
+import MachineDetailsSkeleton from '../components/MachineDetailsSkeleton';
+import MachineDetailsError from '../components/MachineDetailsError';
+import MachineWorkspaceTabs from '../components/MachineWorkspaceTabs';
 
 export default function MachineDetailsPage() {
+  const { machineId } = useParams<{ machineId: string }>();
 
-    const { machineId } = useParams<{ machineId: string }>();
+  console.log('test');
+  console.log(machineId);
 
+  const validId = Boolean(machineId?.trim());
 
-    console.log("test");
-    console.log(machineId);
+  const {
+    currentData: machine,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetMachineByIdQuery(validId && machineId ? machineId : skipToken, {
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+  });
 
-    const validId = Boolean(machineId?.trim());
+  const { activeTab, setActiveTab } = useMachineTab();
 
-    const {
-        currentData: machine,
-        isLoading,
-        isFetching,
-        isError,
-        refetch,
-    } = useGetMachineByIdQuery(
-        validId && machineId ? machineId : skipToken,
-        {
-            refetchOnFocus: true,
-            refetchOnReconnect: true,
-        }
-    );
+  // Loading State
 
-    const {
-        activeTab,
-        setActiveTab,
-    } = useMachineTab();
+  if (isLoading || (isFetching && !machine)) {
+    return <MachineDetailsSkeleton />;
+  }
 
-    // Loading State
+  // Invalid ID or Machine Not Found
 
-    if (isLoading || (isFetching && !machine)) {
-        return <MachineDetailsSkeleton />;
-    }
-
-    // Invalid ID or Machine Not Found
-
-    if (!validId || !machine) {
-
-        return (
-            <MachineDetailsError
-                validId={validId}
-                fetching={isFetching}
-                onRetry={() => void refetch()}
-            />
-        );
-    }
-
-    // Machine Workspace
-
+  if (!validId || !machine) {
     return (
-        <div className="
-            flex h-full min-h-0 min-w-0
-            flex-col overflow-hidden
-        ">
-
-            <MachineDetailsHeader
-                machine={machine}
-                fetching={isFetching}
-                onRefresh={() => void refetch()}
-            />
-
-            {isError && (
-                <div
-                    role="alert"
-                    className="
-                        mb-2 shrink-0 rounded-md
-                        border border-destructive/20
-                        bg-destructive/5 px-3 py-2
-                        text-xs text-destructive
-                    "
-                >
-                    Refresh failed. Showing cached machine details.
-                </div>
-            )}
-
-            <MachineWorkspaceTabs
-                key={machine.machineId}
-                machine={machine}
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-            />
-
-        </div>
+      <MachineDetailsError
+        validId={validId}
+        fetching={isFetching}
+        onRetry={() => void refetch()}
+      />
     );
+  }
+
+  // Machine Workspace
+
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+      <MachineDetailsHeader
+        machine={machine}
+        fetching={isFetching}
+        onRefresh={() => void refetch()}
+      />
+
+      {isError && (
+        <div
+          role="alert"
+          className="border-destructive/20 bg-destructive/5 text-destructive
+            mb-2 shrink-0 rounded-md border px-3 py-2 text-xs"
+        >
+          Refresh failed. Showing cached machine details.
+        </div>
+      )}
+
+      <MachineWorkspaceTabs
+        key={machine.machineId}
+        machine={machine}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+      />
+    </div>
+  );
 }

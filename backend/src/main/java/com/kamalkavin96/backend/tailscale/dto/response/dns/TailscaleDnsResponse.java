@@ -6,27 +6,15 @@ import java.util.Map;
 
 public record TailscaleDnsResponse(
 
-    Long id,
-
-    Long accountId,
-
-    String tailnet,
-
-    Boolean magicDnsEnabled,
-
-    List<String> nameservers,
-
-    List<String> searchPaths,
-
-    Map<String, List<String>> splitDns,
-
-    Map<String, Object> preferences,
-
-    OffsetDateTime createdAt,
-
-    OffsetDateTime updatedAt,
-
-    OffsetDateTime syncedAt
-
-) {
-}
+        Long id,
+        Long accountId,
+        String tailnet,
+        Boolean magicDnsEnabled,
+        List<String> nameservers,
+        List<String> searchPaths,
+        Map<String, List<String>> splitDns,
+        Map<String, Object> preferences,
+        OffsetDateTime createdAt,
+        OffsetDateTime updatedAt,
+        OffsetDateTime syncedAt
+    ) {}

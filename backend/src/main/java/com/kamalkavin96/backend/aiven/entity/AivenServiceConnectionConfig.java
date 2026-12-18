@@ -1,29 +1,26 @@
 package com.kamalkavin96.backend.aiven.entity;
 
-import java.time.Instant;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.*;
 
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import tools.jackson.databind.JsonNode;
+
+import java.time.Instant;
 
 @MappedSuperclass
 @Getter
 @Setter
 @NoArgsConstructor
-public abstract class AivenServiceConnectionConfig
-        extends AivenBaseEntity {
-
+public abstract class AivenServiceConnectionConfig extends AivenBaseEntity {
     // Identification
-
     @Column(name = "organization_id", nullable = false)
     private String organizationId;
 
@@ -34,23 +31,14 @@ public abstract class AivenServiceConnectionConfig
     private String serviceName;
 
     // Service information
-
     private String serviceType;
-
     private String serviceVersion;
-
     private String state;
-
     private String plan;
-
     private String cloudName;
-
     // Connection
-
     private String host;
-
     private Integer port;
-
     private String username;
 
     @JsonIgnore
@@ -62,9 +50,7 @@ public abstract class AivenServiceConnectionConfig
     private String encryptedServiceUri;
 
     // SSL / TLS
-
     private Boolean sslEnabled;
-
     private String sslMode;
 
     @Column(columnDefinition = "TEXT")
@@ -80,7 +66,6 @@ public abstract class AivenServiceConnectionConfig
     private Instant certificateExpiresAt;
 
     // Connection information
-
     @JsonIgnore
     @Column(columnDefinition = "TEXT")
     private String encryptedConnectionInfo;
@@ -90,13 +75,11 @@ public abstract class AivenServiceConnectionConfig
     private String encryptedServiceUriParams;
 
     // Service users and credentials
-
     @JsonIgnore
     @Column(columnDefinition = "TEXT")
     private String encryptedUsers;
 
     // Dynamic configuration — sanitized JSON only
-
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private JsonNode userConfig;
@@ -154,20 +137,14 @@ public abstract class AivenServiceConnectionConfig
     private JsonNode techEmails;
 
     // Complete provider response — encrypted
-
     @JsonIgnore
     @Column(columnDefinition = "TEXT")
     private String encryptedRawServiceDetails;
 
     // Aiven timestamps
-
     private Instant createTime;
-
     private Instant updateTime;
-
     private Instant firstUseTime;
-
     // Synchronization
-
     private Instant syncedAt;
 }

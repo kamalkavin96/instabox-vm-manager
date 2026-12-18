@@ -2,45 +2,37 @@
 // FILE TYPES
 // ============================================================
 
-export type FileType =
-    | "FILE"
-    | "DIRECTORY"
-    | "SYMBOLIC_LINK"
-    | "OTHER";
+export type FileType = 'FILE' | 'DIRECTORY' | 'SYMBOLIC_LINK' | 'OTHER';
 
-export type FileViewMode = "list" | "grid";
+export type FileViewMode = 'list' | 'grid';
 
 export type FileSortField =
-    | "name"
-    | "size"
-    | "modifiedAt"
-    | "type"
-    | "permissions";
+  'name' | 'size' | 'modifiedAt' | 'type' | 'permissions';
 
-export type FileSortDirection = "asc" | "desc";
+export type FileSortDirection = 'asc' | 'desc';
 
-export type FileConflictPolicy = "FAIL" | "SKIP";
+export type FileConflictPolicy = 'FAIL' | 'SKIP';
 
-export type FileClipboardOperation = "copy" | "cut";
+export type FileClipboardOperation = 'copy' | 'cut';
 
 // ============================================================
 // FILE ENTRY
 // ============================================================
 
 export interface FileEntry {
-    name: string;
-    path: string;
-    type: FileType;
-    size: number;
-    extension: string;
-    modifiedAt: string | null;
-    accessedAt: string | null;
-    permissions: string;
-    permissionText: string;
-    uid: number;
-    gid: number;
-    hidden: boolean;
-    symbolicLink: boolean;
+  name: string;
+  path: string;
+  type: FileType;
+  size: number;
+  extension: string;
+  modifiedAt: string | null;
+  accessedAt: string | null;
+  permissions: string;
+  permissionText: string;
+  uid: number;
+  gid: number;
+  hidden: boolean;
+  symbolicLink: boolean;
 }
 
 // ============================================================
@@ -48,19 +40,19 @@ export interface FileEntry {
 // ============================================================
 
 export interface DirectoryResponse {
-    machineId: string;
-    path: string;
-    parentPath: string;
-    homePath: string;
-    totalEntries: number;
-    directoryCount: number;
-    fileCount: number;
-    entries: FileEntry[];
+  machineId: string;
+  path: string;
+  parentPath: string;
+  homePath: string;
+  totalEntries: number;
+  directoryCount: number;
+  fileCount: number;
+  entries: FileEntry[];
 }
 
 export interface DirectoryRequest {
-    machineId: string;
-    path?: string;
+  machineId: string;
+  path?: string;
 }
 
 // ============================================================
@@ -68,18 +60,18 @@ export interface DirectoryRequest {
 // ============================================================
 
 export interface FileConnectionResponse {
-    machineId: string;
-    configured: boolean;
-    connected: boolean;
-    status: string;
-    homePath: string | null;
-    message: string;
-    checkedAt: string;
+  machineId: string;
+  configured: boolean;
+  connected: boolean;
+  status: string;
+  homePath: string | null;
+  message: string;
+  checkedAt: string;
 }
 
 export interface FileHomeResponse {
-    machineId: string;
-    path: string;
+  machineId: string;
+  path: string;
 }
 
 // ============================================================
@@ -87,27 +79,27 @@ export interface FileHomeResponse {
 // ============================================================
 
 export interface MachineRequest {
-    machineId: string;
+  machineId: string;
 }
 
 export interface FilePathRequest extends MachineRequest {
-    path: string;
+  path: string;
 }
 
 export interface CreateFileRequest extends FilePathRequest {
-    name: string;
+  name: string;
 }
 
 export interface CreateFolderRequest extends FilePathRequest {
-    name: string;
+  name: string;
 }
 
 export interface RenameFileRequest extends FilePathRequest {
-    newName: string;
+  newName: string;
 }
 
 export interface DuplicateFileRequest extends FilePathRequest {
-    newName: string;
+  newName: string;
 }
 
 // ============================================================
@@ -115,21 +107,21 @@ export interface DuplicateFileRequest extends FilePathRequest {
 // ============================================================
 
 export interface DeleteFilesRequest extends MachineRequest {
-    paths: string[];
-    recursive: boolean;
+  paths: string[];
+  recursive: boolean;
 }
 
 export interface CopyFilesRequest extends MachineRequest {
-    paths: string[];
-    destination: string;
-    conflictPolicy?: FileConflictPolicy;
+  paths: string[];
+  destination: string;
+  conflictPolicy?: FileConflictPolicy;
 }
 
 export type MoveFilesRequest = CopyFilesRequest;
 
 export interface FilePermissionRequest extends MachineRequest {
-    paths: string[];
-    permissions: string;
+  paths: string[];
+  permissions: string;
 }
 
 // ============================================================
@@ -137,28 +129,28 @@ export interface FilePermissionRequest extends MachineRequest {
 // ============================================================
 
 export interface FileOperationResponse {
-    success: boolean;
-    operation: string;
-    path: string;
-    message: string;
-    completedAt: string;
+  success: boolean;
+  operation: string;
+  path: string;
+  message: string;
+  completedAt: string;
 }
 
 export interface BulkFileItemResult {
-    source: string;
-    destination: string | null;
-    status: "SUCCESS" | "FAILED" | "SKIPPED";
-    message: string;
+  source: string;
+  destination: string | null;
+  status: 'SUCCESS' | 'FAILED' | 'SKIPPED';
+  message: string;
 }
 
 export interface BulkFileOperationResponse {
-    operation: string;
-    total: number;
-    succeeded: number;
-    failed: number;
-    skipped: number;
-    results: BulkFileItemResult[];
-    completedAt: string;
+  operation: string;
+  total: number;
+  succeeded: number;
+  failed: number;
+  skipped: number;
+  results: BulkFileItemResult[];
+  completedAt: string;
 }
 
 // ============================================================
@@ -166,20 +158,20 @@ export interface BulkFileOperationResponse {
 // ============================================================
 
 export interface FileContentResponse {
-    name: string;
-    path: string;
-    content: string;
-    encoding: string;
-    language: string;
-    size: number;
-    version: string;
-    modifiedAt: string | null;
-    editable: boolean;
+  name: string;
+  path: string;
+  content: string;
+  encoding: string;
+  language: string;
+  size: number;
+  version: string;
+  modifiedAt: string | null;
+  editable: boolean;
 }
 
 export interface UpdateFileRequest extends FilePathRequest {
-    content: string;
-    version: string;
+  content: string;
+  version: string;
 }
 
 // ============================================================
@@ -187,70 +179,67 @@ export interface UpdateFileRequest extends FilePathRequest {
 // ============================================================
 
 export interface UploadFilesRequest extends FilePathRequest {
-    files: File[];
+  files: File[];
 }
 
 export interface FileTransferItem {
-    name: string;
-    path: string | null;
-    size: number;
-    success: boolean;
-    message: string;
+  name: string;
+  path: string | null;
+  size: number;
+  success: boolean;
+  message: string;
 }
 
 export interface FileTransferResponse {
-    total: number;
-    succeeded: number;
-    failed: number;
-    transferredBytes: number;
-    files: FileTransferItem[];
-    completedAt: string;
+  total: number;
+  succeeded: number;
+  failed: number;
+  transferredBytes: number;
+  files: FileTransferItem[];
+  completedAt: string;
 }
 
 export type FileTransferStatus =
-    | "queued"
-    | "uploading"
-    | "processing"
-    | "downloading"
-    | "completed"
-    | "failed"
-    | "cancelled";
+  | 'queued'
+  | 'uploading'
+  | 'processing'
+  | 'downloading'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
 
-export type FileTransferDirection =
-    | "upload"
-    | "download";
+export type FileTransferDirection = 'upload' | 'download';
 
 export interface FileTransferTask {
+  id: string;
 
-    id: string;
+  machineId: string;
 
-    machineId: string;
+  name: string;
 
-    name: string;
+  path: string;
 
-    path: string;
+  size: number;
 
-    size: number;
+  transferredBytes: number;
 
-    transferredBytes: number;
+  progress: number;
 
-    progress: number;
+  speed?: number;
 
-    speed?: number;
+  remainingSeconds?: number;
 
-    remainingSeconds?: number;
+  direction: FileTransferDirection;
 
-    direction: FileTransferDirection;
+  status: FileTransferStatus;
 
-    status: FileTransferStatus;
+  error?: string;
 
-    error?: string;
+  createdAt: string;
 
-    createdAt: string;
+  startedAt?: string;
 
-    startedAt?: string;
-
-    completedAt?: string;
+  completedAt?: string;
 }
 
 // ============================================================
@@ -258,9 +247,9 @@ export interface FileTransferTask {
 // ============================================================
 
 export interface FileClipboard {
-    machineId: string;
-    operation: FileClipboardOperation;
-    entries: FileEntry[];
+  machineId: string;
+  operation: FileClipboardOperation;
+  entries: FileEntry[];
 }
 
 // ============================================================
@@ -268,10 +257,10 @@ export interface FileClipboard {
 // ============================================================
 
 export interface FileBookmark {
-    id: string;
-    machineId: string;
-    name: string;
-    path: string;
+  id: string;
+  machineId: string;
+  name: string;
+  path: string;
 }
 
 // ============================================================
@@ -279,13 +268,13 @@ export interface FileBookmark {
 // ============================================================
 
 export interface FileManagerPreferences {
-    viewMode: FileViewMode;
-    sortField: FileSortField;
-    sortDirection: FileSortDirection;
-    showHiddenFiles: boolean;
-    foldersFirst: boolean;
-    showSidebar: boolean;
-    showDetailsPanel: boolean;
+  viewMode: FileViewMode;
+  sortField: FileSortField;
+  sortDirection: FileSortDirection;
+  showHiddenFiles: boolean;
+  foldersFirst: boolean;
+  showSidebar: boolean;
+  showDetailsPanel: boolean;
 }
 
 // ============================================================
@@ -293,13 +282,13 @@ export interface FileManagerPreferences {
 // ============================================================
 
 export interface FileManagerExplorerProps {
-    machineId?: string;
-    showMachineSelector?: boolean;
-    embedded?: boolean;
-    initialPath?: string;
+  machineId?: string;
+  showMachineSelector?: boolean;
+  embedded?: boolean;
+  initialPath?: string;
 }
 
 export interface FileBreadcrumbItem {
-    name: string;
-    path: string;
+  name: string;
+  path: string;
 }

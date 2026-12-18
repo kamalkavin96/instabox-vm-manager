@@ -1,30 +1,28 @@
 package com.kamalkavin96.backend.instabox.services;
 
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import org.springframework.stereotype.Service;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.context.event.EventListener;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-
 import com.kamalkavin96.backend.instabox.source.InstaboxVmSource;
-
 import com.kamalkavin96.backend.ssh.connection.SshConnectionRegistry;
-import com.kamalkavin96.backend.ssh.service.SshSessionManager;
+import com.kamalkavin96.backend.ssh.dto.request.SshConnectionDto;
 import com.kamalkavin96.backend.ssh.mapper.SshConfigurationMapper;
 import com.kamalkavin96.backend.ssh.properties.SshManagerProperties;
-import com.kamalkavin96.backend.ssh.dto.request.SshConnectionDto;
+import com.kamalkavin96.backend.ssh.service.SshSessionManager;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class InstaboxSshReconciliationService {
-
     private final InstaboxVmSource source;
     private final SshConnectionRegistry registry;
     private final SshSessionManager ssh;
@@ -43,31 +41,28 @@ public class InstaboxSshReconciliationService {
             return;
         }
         try {
-
-            Map<String, SshConnectionDto> desired = source.load()
-                    .stream()
-                    .collect(Collectors.toMap(SshConnectionDto::getVmId, Function.identity()));
+            Map<String, SshConnectionDto> desired =
+                    source.load().stream().collect(Collectors.toMap(SshConnectionDto::getVmId, Function.identity()));
             removeObsoleteConnections(desired);
-
             for (SshConnectionDto dto : desired.values()) {
                 try {
                     reconcileConnection(dto);
                 } catch (Exception exception) {
-                    log.warn("SSH reconciliation failed for {}: {}", dto.getVmId(), exception.getClass().getSimpleName());
+                    log.warn(
+                            "SSH reconciliation failed for {}: {}",
+                            dto.getVmId(),
+                            exception.getClass().getSimpleName());
                 }
             }
-
         } catch (Exception exception) {
             log.warn("SSH reconciliation failed: {}", exception.getClass().getSimpleName());
         }
     }
 
     private void removeObsoleteConnections(Map<String, SshConnectionDto> desired) {
-
         for (var connection : registry.findAll()) {
             var config = connection.config();
-            if (!"INSTABOX".equalsIgnoreCase(
-                    config.metadata().provider())) {
+            if (!"INSTABOX".equalsIgnoreCase(config.metadata().provider())) {
                 continue;
             }
             if (!desired.containsKey(config.vmId())) {
@@ -78,10 +73,8 @@ public class InstaboxSshReconciliationService {
     }
 
     private void reconcileConnection(SshConnectionDto dto) {
-
         String vmId = dto.getVmId();
         var desiredConfig = mapper.toConfig(dto);
-
         if (registry.contains(vmId)) {
             var existingConfig = registry.require(vmId).config();
             if (!"INSTABOX".equalsIgnoreCase(existingConfig.metadata().provider())) {

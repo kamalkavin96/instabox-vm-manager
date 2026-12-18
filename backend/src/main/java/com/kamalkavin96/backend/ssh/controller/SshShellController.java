@@ -13,36 +13,29 @@ import java.io.IOException;
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/ssh/vms/{vmId}/shell")
 public class SshShellController {
-
     private final SshSessionManager sshManager;
 
     @GetMapping
     public ShellStatusDto getStatus(
-
-            @PathVariable String vmId
-
+            @PathVariable
+            String vmId
     ) {
-
         return sshManager.getShellStatus(vmId);
     }
 
     @PostMapping("/restart")
     public ShellStatusDto restart(
-
-            @PathVariable String vmId
-
+            @PathVariable
+            String vmId
     ) throws IOException {
-
         return sshManager.restartShell(vmId);
     }
 
     @DeleteMapping
     public ShellStatusDto close(
-
-            @PathVariable String vmId
-
+            @PathVariable
+            String vmId
     ) {
-
         return sshManager.closeShell(vmId);
     }
 }

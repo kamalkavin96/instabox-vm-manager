@@ -1,33 +1,23 @@
-import type { RouteObject } from "react-router-dom";
+import type { RouteObject } from 'react-router-dom';
 
-import { cloudflareAccountRoutes } from "./accounts/routes";
+import { cloudflareAccountRoutes } from './accounts/routes';
 
-import {
-    cloudflareWorkerRoutes,
-} from "./workers/routes";
+import { cloudflareWorkerRoutes } from './workers/routes';
 
-import {
-    cloudflareTunnelRoutes,
-} from "@/features/cloudflare/tunnels";
+import { cloudflareTunnelRoutes } from '@/features/cloudflare/tunnels';
 
-import {
-    cloudflareZoneRoutes,
-} from "@/features/cloudflare/zones";
+import { cloudflareZoneRoutes } from '@/features/cloudflare/zones';
 
-import {
-    cloudflareDnsRecordRoutes,
-} from "./dns-records";
+import { cloudflareDnsRecordRoutes } from './dns-records';
 
-import { cloudflareMeshRoutes } from "./mesh";
+import { cloudflareMeshRoutes } from './mesh';
 
 export const cloudflareRoutes: RouteObject[] = [
-
-    ...cloudflareAccountRoutes,
-    ...cloudflareWorkerRoutes,
-    ...cloudflareTunnelRoutes,
-    ...cloudflareZoneRoutes,
-    ...cloudflareDnsRecordRoutes,
-    ...cloudflareMeshRoutes,
-    ...cloudflareDnsRecordRoutes,
-
+  ...cloudflareAccountRoutes,
+  ...cloudflareWorkerRoutes,
+  ...cloudflareTunnelRoutes,
+  ...cloudflareZoneRoutes,
+  ...cloudflareDnsRecordRoutes,
+  ...cloudflareMeshRoutes,
+  ...cloudflareDnsRecordRoutes,
 ];

@@ -2,6 +2,7 @@ package com.kamalkavin96.backend.ssh.dto.request;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 
 @Getter
@@ -10,7 +11,6 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SshCommandRequest {
-
     @NotBlank
     private String command;
 

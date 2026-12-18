@@ -1,205 +1,141 @@
-import type {
-    AtlasAuthType,
-} from "../../common/types/atlas.enums";
+import type { AtlasAuthType } from '../../common/types/atlas.enums';
 
-import type {
-    AtlasCreateAccountRequest,
-} from "../types/atlasAccount.types";
-
+import type { AtlasCreateAccountRequest } from '../types/atlasAccount.types';
 
 // ==================================================
 // FORM VALUES
 // ==================================================
 
 export interface AtlasAccountFormValues {
+  accountName: string;
 
-    accountName: string;
+  description: string;
 
-    description: string;
+  authType: AtlasAuthType;
 
-    authType: AtlasAuthType;
+  publicKey: string;
 
-    publicKey: string;
+  privateKey: string;
 
-    privateKey: string;
+  clientId: string;
 
-    clientId: string;
-
-    clientSecret: string;
-
+  clientSecret: string;
 }
-
 
 // ==================================================
 // VALIDATION ERRORS
 // ==================================================
 
 export type AtlasAccountFormErrors = Partial<
-
-    Record<keyof AtlasAccountFormValues, string>
-
+  Record<keyof AtlasAccountFormValues, string>
 >;
-
 
 // ==================================================
 // DEFAULT VALUES
 // ==================================================
 
-export function createAtlasAccountFormValues():
-    AtlasAccountFormValues {
+export function createAtlasAccountFormValues(): AtlasAccountFormValues {
+  return {
+    accountName: '',
 
-    return {
+    description: '',
 
-        accountName: "",
+    authType: 'API_KEY',
 
-        description: "",
+    publicKey: '',
 
-        authType: "API_KEY",
+    privateKey: '',
 
-        publicKey: "",
+    clientId: '',
 
-        privateKey: "",
-
-        clientId: "",
-
-        clientSecret: "",
-
-    };
-
+    clientSecret: '',
+  };
 }
-
 
 // ==================================================
 // VALIDATION
 // ==================================================
 
 export function validateAtlasAccountForm(
-
-    values: AtlasAccountFormValues,
-
+  values: AtlasAccountFormValues
 ): AtlasAccountFormErrors {
+  const errors: AtlasAccountFormErrors = {};
 
-    const errors: AtlasAccountFormErrors = {};
+  // Account Name
 
+  if (!values.accountName.trim()) {
+    errors.accountName = 'Account name is required.';
+  }
 
-    // Account Name
+  // API Key Authentication
 
-    if (!values.accountName.trim()) {
-
-        errors.accountName =
-            "Account name is required.";
-
+  if (values.authType === 'API_KEY') {
+    if (!values.publicKey.trim()) {
+      errors.publicKey = 'Public key is required.';
     }
 
+    if (!values.privateKey.trim()) {
+      errors.privateKey = 'Private key is required.';
+    }
+  }
 
-    // API Key Authentication
+  // Service Account Authentication
 
-    if (values.authType === "API_KEY") {
-
-        if (!values.publicKey.trim()) {
-
-            errors.publicKey =
-                "Public key is required.";
-
-        }
-
-        if (!values.privateKey.trim()) {
-
-            errors.privateKey =
-                "Private key is required.";
-
-        }
-
+  if (values.authType === 'SERVICE_ACCOUNT') {
+    if (!values.clientId.trim()) {
+      errors.clientId = 'Client ID is required.';
     }
 
-
-    // Service Account Authentication
-
-    if (values.authType === "SERVICE_ACCOUNT") {
-
-        if (!values.clientId.trim()) {
-
-            errors.clientId =
-                "Client ID is required.";
-
-        }
-
-        if (!values.clientSecret.trim()) {
-
-            errors.clientSecret =
-                "Client secret is required.";
-
-        }
-
+    if (!values.clientSecret.trim()) {
+      errors.clientSecret = 'Client secret is required.';
     }
+  }
 
-    return errors;
-
+  return errors;
 }
-
 
 // ==================================================
 // CHECK VALIDATION ERRORS
 // ==================================================
 
 export function hasAtlasAccountFormErrors(
-
-    errors: AtlasAccountFormErrors,
-
+  errors: AtlasAccountFormErrors
 ): boolean {
-
-    return Object.keys(errors).length > 0;
-
+  return Object.keys(errors).length > 0;
 }
-
 
 // ==================================================
 // BUILD CREATE ACCOUNT REQUEST
 // ==================================================
 
 export function buildAtlasCreateAccountRequest(
-
-    values: AtlasAccountFormValues,
-
+  values: AtlasAccountFormValues
 ): AtlasCreateAccountRequest {
+  const commonFields = {
+    accountName: values.accountName.trim(),
 
-    const commonFields = {
+    description: values.description.trim() || undefined,
+  };
 
-        accountName: values.accountName.trim(),
-
-        description:
-            values.description.trim() || undefined,
-
-    };
-
-
-    if (values.authType === "API_KEY") {
-
-        return {
-
-            ...commonFields,
-
-            authType: "API_KEY",
-
-            publicKey: values.publicKey.trim(),
-
-            privateKey: values.privateKey.trim(),
-
-        };
-
-    }
-
-
+  if (values.authType === 'API_KEY') {
     return {
+      ...commonFields,
 
-        ...commonFields,
+      authType: 'API_KEY',
 
-        authType: "SERVICE_ACCOUNT",
+      publicKey: values.publicKey.trim(),
 
-        clientId: values.clientId.trim(),
-
-        clientSecret: values.clientSecret.trim(),
-
+      privateKey: values.privateKey.trim(),
     };
+  }
 
+  return {
+    ...commonFields,
+
+    authType: 'SERVICE_ACCOUNT',
+
+    clientId: values.clientId.trim(),
+
+    clientSecret: values.clientSecret.trim(),
+  };
 }

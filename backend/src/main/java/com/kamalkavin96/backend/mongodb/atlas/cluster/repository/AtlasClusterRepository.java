@@ -7,14 +7,11 @@ import com.kamalkavin96.backend.mongodb.atlas.common.enums.AtlasSyncStatus;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-
 import org.springframework.data.repository.query.Param;
-
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -22,186 +19,126 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface AtlasClusterRepository extends
+public interface AtlasClusterRepository
+        extends JpaRepository<AtlasClusterEntity, UUID>, JpaSpecificationExecutor<AtlasClusterEntity> {
+    // Cluster Lookup
+    Optional<AtlasClusterEntity> findByAccountIdAndProjectIdAndClusterName(
+            UUID accountId,
+            UUID projectId,
+            String clusterName
+    );
 
-                JpaRepository<AtlasClusterEntity, UUID>,
+    Optional<AtlasClusterEntity> findByIdAndAccountId(UUID id, UUID accountId);
 
-                JpaSpecificationExecutor<AtlasClusterEntity> {
+    Optional<AtlasClusterEntity> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
-        // Cluster Lookup
+    Optional<AtlasClusterEntity> findByIdAndProjectId(UUID id, UUID projectId);
 
-        Optional<AtlasClusterEntity> findByAccountIdAndProjectIdAndClusterName(
-                        UUID accountId,
-                        UUID projectId,
-                        String clusterName);
+    // Duplicate Validation
+    boolean existsByAccountIdAndProjectIdAndClusterName(UUID accountId, UUID projectId, String clusterName);
 
-        Optional<AtlasClusterEntity> findByIdAndAccountId(
-                        UUID id,
-                        UUID accountId);
+    // Account Scoped Queries
+    List<AtlasClusterEntity> findAllByAccountId(UUID accountId);
 
-        Optional<AtlasClusterEntity> findByIdAndOrganizationId(
-                        UUID id,
-                        UUID organizationId);
+    Page<AtlasClusterEntity> findAllByAccountId(UUID accountId, Pageable pageable);
 
-        Optional<AtlasClusterEntity> findByIdAndProjectId(
-                        UUID id,
-                        UUID projectId);
+    // Organization Scoped Queries
+    List<AtlasClusterEntity> findAllByOrganizationId(UUID organizationId);
 
-        // Duplicate Validation
+    Page<AtlasClusterEntity> findAllByOrganizationId(UUID organizationId, Pageable pageable);
 
-        boolean existsByAccountIdAndProjectIdAndClusterName(
-                        UUID accountId,
-                        UUID projectId,
-                        String clusterName);
+    // Project Scoped Queries
+    List<AtlasClusterEntity> findAllByProjectId(UUID projectId);
 
-        // Account Scoped Queries
+    Page<AtlasClusterEntity> findAllByProjectId(UUID projectId, Pageable pageable);
 
-        List<AtlasClusterEntity> findAllByAccountId(
-                        UUID accountId);
+    // Resource Status
+    long countByResourceStatus(AtlasResourceStatus resourceStatus);
 
-        Page<AtlasClusterEntity> findAllByAccountId(
-                        UUID accountId,
-                        Pageable pageable);
+    long countByAccountIdAndResourceStatus(UUID accountId, AtlasResourceStatus resourceStatus);
 
-        // Organization Scoped Queries
+    long countByOrganizationIdAndResourceStatus(UUID organizationId, AtlasResourceStatus resourceStatus);
 
-        List<AtlasClusterEntity> findAllByOrganizationId(
-                        UUID organizationId);
+    long countByProjectIdAndResourceStatus(UUID projectId, AtlasResourceStatus resourceStatus);
 
-        Page<AtlasClusterEntity> findAllByOrganizationId(
-                        UUID organizationId,
-                        Pageable pageable);
+    // Synchronization Status
+    long countBySyncStatus(AtlasSyncStatus syncStatus);
 
-        // Project Scoped Queries
+    long countByAccountIdAndSyncStatus(UUID accountId, AtlasSyncStatus syncStatus);
 
-        List<AtlasClusterEntity> findAllByProjectId(
-                        UUID projectId);
+    long countByOrganizationIdAndSyncStatus(UUID organizationId, AtlasSyncStatus syncStatus);
 
-        Page<AtlasClusterEntity> findAllByProjectId(
-                        UUID projectId,
-                        Pageable pageable);
+    long countByProjectIdAndSyncStatus(UUID projectId, AtlasSyncStatus syncStatus);
 
-        // Resource Status
+    // Cluster Lifecycle Statistics
+    long countByStateName(String stateName);
 
-        long countByResourceStatus(
-                        AtlasResourceStatus resourceStatus);
+    long countByPausedTrue();
 
-        long countByAccountIdAndResourceStatus(
-                        UUID accountId,
-                        AtlasResourceStatus resourceStatus);
+    long countByPausedFalse();
 
-        long countByOrganizationIdAndResourceStatus(
-                        UUID organizationId,
-                        AtlasResourceStatus resourceStatus);
+    long countByPausedIsNull();
 
-        long countByProjectIdAndResourceStatus(
-                        UUID projectId,
-                        AtlasResourceStatus resourceStatus);
+    long countByBackupEnabledTrue();
 
-        // Synchronization Status
+    long countByBackupEnabledFalse();
 
-        long countBySyncStatus(
-                        AtlasSyncStatus syncStatus);
+    // Infrastructure Statistics
+    long countByProviderName(String providerName);
 
-        long countByAccountIdAndSyncStatus(
-                        UUID accountId,
-                        AtlasSyncStatus syncStatus);
+    long countByInstanceSize(String instanceSize);
 
-        long countByOrganizationIdAndSyncStatus(
-                        UUID organizationId,
-                        AtlasSyncStatus syncStatus);
+    long countByClusterType(String clusterType);
 
-        long countByProjectIdAndSyncStatus(
-                        UUID projectId,
-                        AtlasSyncStatus syncStatus);
+    // Parent Resource Statistics
+    long countByAccountId(UUID accountId);
 
-        // Cluster Lifecycle Statistics
+    long countByOrganizationId(UUID organizationId);
 
-        long countByStateName(
-                        String stateName);
+    long countByProjectId(UUID projectId);
 
-        long countByPausedTrue();
+    // Account Cascade Deletion
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(
+            """
+            DELETE FROM AtlasClusterEntity cluster
+            WHERE cluster.accountId = :accountId
+            """)
+    int deleteAllByAccountId(
+            @Param("accountId")
+            UUID accountId
+    );
 
-        long countByPausedFalse();
+    // Organization Cascade Deletion
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(
+            """
+            DELETE FROM AtlasClusterEntity cluster
+            WHERE cluster.organizationId = :organizationId
+            """)
+    int deleteAllByOrganizationId(
+            @Param("organizationId")
+            UUID organizationId
+    );
 
-        long countByPausedIsNull();
+    // Project Cascade Deletion
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(
+            """
+            DELETE FROM AtlasClusterEntity cluster
+            WHERE cluster.projectId = :projectId
+            """)
+    int deleteAllByProjectId(
+            @Param("projectId")
+            UUID projectId
+    );
 
-        long countByBackupEnabledTrue();
+    // Deployment Type Counts
+    long countByDeploymentType(AtlasDeploymentType deploymentType);
 
-        long countByBackupEnabledFalse();
+    long countByAccountIdAndDeploymentType(UUID accountId, AtlasDeploymentType deploymentType);
 
-        // Infrastructure Statistics
+    long countByOrganizationIdAndDeploymentType(UUID organizationId, AtlasDeploymentType deploymentType);
 
-        long countByProviderName(
-                        String providerName);
-
-        long countByInstanceSize(
-                        String instanceSize);
-
-        long countByClusterType(
-                        String clusterType);
-
-        // Parent Resource Statistics
-
-        long countByAccountId(
-                        UUID accountId);
-
-        long countByOrganizationId(
-                        UUID organizationId);
-
-        long countByProjectId(
-                        UUID projectId);
-
-        // Account Cascade Deletion
-
-        @Modifying(flushAutomatically = true, clearAutomatically = true)
-        @Query("""
-                        DELETE FROM AtlasClusterEntity cluster
-                        WHERE cluster.accountId = :accountId
-                        """)
-        int deleteAllByAccountId(
-                        @Param("accountId") UUID accountId);
-
-        // Organization Cascade Deletion
-
-        @Modifying(flushAutomatically = true, clearAutomatically = true)
-        @Query("""
-                        DELETE FROM AtlasClusterEntity cluster
-                        WHERE cluster.organizationId = :organizationId
-                        """)
-        int deleteAllByOrganizationId(
-                        @Param("organizationId") UUID organizationId);
-
-        // Project Cascade Deletion
-
-        @Modifying(flushAutomatically = true, clearAutomatically = true)
-        @Query("""
-                        DELETE FROM AtlasClusterEntity cluster
-                        WHERE cluster.projectId = :projectId
-                        """)
-        int deleteAllByProjectId(
-                        @Param("projectId") UUID projectId);
-
-        // Deployment Type Counts
-
-        long countByDeploymentType(
-                        AtlasDeploymentType deploymentType);
-
-        long countByAccountIdAndDeploymentType(
-
-                        UUID accountId,
-
-                        AtlasDeploymentType deploymentType);
-
-        long countByOrganizationIdAndDeploymentType(
-
-                        UUID organizationId,
-
-                        AtlasDeploymentType deploymentType);
-
-        long countByProjectIdAndDeploymentType(
-
-                        UUID projectId,
-
-                        AtlasDeploymentType deploymentType);
+    long countByProjectIdAndDeploymentType(UUID projectId, AtlasDeploymentType deploymentType);
 }

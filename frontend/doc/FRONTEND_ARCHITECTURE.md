@@ -43,27 +43,27 @@ Shared Infrastructure
 
 ## 2. Technology Stack
 
-| Technology | Responsibility |
-|---|---|
-| Vite | Development server and build tooling |
-| React | UI development |
-| TypeScript | Type safety |
-| React Router | Navigation and routing |
-| Redux Toolkit | Global client state management |
-| RTK Query | Server state, API caching and mutations |
-| React Redux | React and Redux integration |
-| React Context | Global modal and theme management |
-| fetchBaseQuery | Shared HTTP client |
-| Axios | Optional specialized HTTP integration |
-| React Hook Form | Form state management |
-| Zod | Schema validation |
-| shadcn/ui | Customizable UI components |
-| Radix UI | Accessible UI primitives |
-| Tailwind CSS v4 | Styling and responsive layouts |
-| Lucide React | Icons |
-| Geist | Typography |
-| Sonner | Toast notifications |
-| TanStack Table | Advanced data tables |
+| Technology      | Responsibility                          |
+| --------------- | --------------------------------------- |
+| Vite            | Development server and build tooling    |
+| React           | UI development                          |
+| TypeScript      | Type safety                             |
+| React Router    | Navigation and routing                  |
+| Redux Toolkit   | Global client state management          |
+| RTK Query       | Server state, API caching and mutations |
+| React Redux     | React and Redux integration             |
+| React Context   | Global modal and theme management       |
+| fetchBaseQuery  | Shared HTTP client                      |
+| Axios           | Optional specialized HTTP integration   |
+| React Hook Form | Form state management                   |
+| Zod             | Schema validation                       |
+| shadcn/ui       | Customizable UI components              |
+| Radix UI        | Accessible UI primitives                |
+| Tailwind CSS v4 | Styling and responsive layouts          |
+| Lucide React    | Icons                                   |
+| Geist           | Typography                              |
+| Sonner          | Toast notifications                     |
+| TanStack Table  | Advanced data tables                    |
 
 ## 3. UI Configuration
 
@@ -256,19 +256,19 @@ features/machines/
 
 ### Folder Responsibilities
 
-| Folder | Responsibility |
-|---|---|
-| pages | Complete feature-specific screens |
-| components | Feature-specific UI components |
-| services | RTK Query endpoint definitions |
-| store | Redux slices and selectors |
-| hooks | Reusable feature-specific logic |
-| types | TypeScript interfaces and types |
-| schemas | Zod validation schemas |
-| utils | Feature-specific helper functions |
-| constants | Feature-specific constants |
-| routes.tsx | Feature routing configuration |
-| index.ts | Public exports of the feature |
+| Folder     | Responsibility                    |
+| ---------- | --------------------------------- |
+| pages      | Complete feature-specific screens |
+| components | Feature-specific UI components    |
+| services   | RTK Query endpoint definitions    |
+| store      | Redux slices and selectors        |
+| hooks      | Reusable feature-specific logic   |
+| types      | TypeScript interfaces and types   |
+| schemas    | Zod validation schemas            |
+| utils      | Feature-specific helper functions |
+| constants  | Feature-specific constants        |
+| routes.tsx | Feature routing configuration     |
+| index.ts   | Public exports of the feature     |
 
 Create folders only when they are required.
 
@@ -515,37 +515,37 @@ features/
 ### Generated Hook Examples
 
 ```typescript
-useGetMachinesQuery()
-useGetMachineQuery(machineId)
-useCreateMachineMutation()
-useStartMachineMutation()
-useStopMachineMutation()
-useSuspendMachineMutation()
-useResumeMachineMutation()
-useDeleteMachineMutation()
+useGetMachinesQuery();
+useGetMachineQuery(machineId);
+useCreateMachineMutation();
+useStartMachineMutation();
+useStopMachineMutation();
+useSuspendMachineMutation();
+useResumeMachineMutation();
+useDeleteMachineMutation();
 ```
 
 ## 9. State Management Strategy
 
-| State Type | Technology |
-|---|---|
-| Server data | RTK Query |
-| API caching | RTK Query |
-| API mutations | RTK Query |
-| API polling | RTK Query |
-| Global client state | Redux Toolkit |
-| Feature client state | Redux Toolkit |
-| Authentication metadata | Redux Toolkit |
-| Selected machine | Redux Toolkit |
-| Selected organization | Redux Toolkit |
-| Terminal tab metadata | Redux Toolkit |
-| User preferences | Redux Toolkit |
-| Modal state | React Context |
-| Theme state | React Context |
-| Form state | React Hook Form |
-| Local component state | React useState |
-| URL state | React Router |
-| Form validation | Zod |
+| State Type              | Technology      |
+| ----------------------- | --------------- |
+| Server data             | RTK Query       |
+| API caching             | RTK Query       |
+| API mutations           | RTK Query       |
+| API polling             | RTK Query       |
+| Global client state     | Redux Toolkit   |
+| Feature client state    | Redux Toolkit   |
+| Authentication metadata | Redux Toolkit   |
+| Selected machine        | Redux Toolkit   |
+| Selected organization   | Redux Toolkit   |
+| Terminal tab metadata   | Redux Toolkit   |
+| User preferences        | Redux Toolkit   |
+| Modal state             | React Context   |
+| Theme state             | React Context   |
+| Form state              | React Hook Form |
+| Local component state   | React useState  |
+| URL state               | React Router    |
+| Form validation         | Zod             |
 
 ### State Management Decision Flow
 
@@ -638,9 +638,9 @@ custom
 const { openModal, closeModal } = useModal();
 
 openModal({
-    title: "Add Machine",
-    size: "lg",
-    children: <AddMachineForm />,
+  title: 'Add Machine',
+  size: 'lg',
+  children: <AddMachineForm />,
 });
 ```
 
@@ -648,10 +648,10 @@ openModal({
 
 ```tsx
 openModal({
-    title: "SSH Terminal",
-    width: "95vw",
-    height: "85vh",
-    children: <SshTerminal />,
+  title: 'SSH Terminal',
+  width: '95vw',
+  height: '85vh',
+  children: <SshTerminal />,
 });
 ```
 
@@ -659,9 +659,9 @@ openModal({
 
 ```tsx
 openModal({
-    title: "File Manager",
-    size: "full",
-    children: <SftpFileExplorer />,
+  title: 'File Manager',
+  size: 'full',
+  children: <SftpFileExplorer />,
 });
 ```
 
@@ -728,19 +728,19 @@ AppLayout
 
 ### Example Routes
 
-| Route | Page |
-|---|---|
-| / | Dashboard |
-| /machines | Virtual Machines |
-| /machines/:id | Machine Details |
-| /organizations | Organizations |
-| /ports | Ports |
-| /docker | Docker Management |
-| /ssh | SSH Management |
-| /sftp | File Manager |
-| /monitoring | Monitoring |
-| /settings | Settings |
-| /login | Login |
+| Route          | Page              |
+| -------------- | ----------------- |
+| /              | Dashboard         |
+| /machines      | Virtual Machines  |
+| /machines/:id  | Machine Details   |
+| /organizations | Organizations     |
+| /ports         | Ports             |
+| /docker        | Docker Management |
+| /ssh           | SSH Management    |
+| /sftp          | File Manager      |
+| /monitoring    | Monitoring        |
+| /settings      | Settings          |
+| /login         | Login             |
 
 ### Routing Rules
 
@@ -894,41 +894,41 @@ Error categories:
 
 ## 18. Naming Conventions
 
-| File Type | Convention | Example |
-|---|---|---|
-| React component | PascalCase | MachineCard.tsx |
-| Page | PascalCase + Page | MachinesPage.tsx |
-| Provider | PascalCase + Provider | ReduxProvider.tsx |
-| Context | PascalCase + Context | ModalContext.ts |
-| Hook | camelCase with use prefix | useMachines.ts |
-| API service | camelCase + Api | machineApi.ts |
-| Redux slice | camelCase + Slice | machineSlice.ts |
-| Redux selector | camelCase + Selectors | machineSelectors.ts |
-| Types | feature.types.ts | machine.types.ts |
-| Schema | feature.schema.ts | machine.schema.ts |
-| Utility | camelCase | formatBytes.ts |
-| Constants | UPPER_SNAKE_CASE | API_BASE_URL |
-| Feature directory | lowercase | machines |
-| Route configuration | routes.tsx | routes.tsx |
-| Public exports | index.ts | index.ts |
+| File Type           | Convention                | Example             |
+| ------------------- | ------------------------- | ------------------- |
+| React component     | PascalCase                | MachineCard.tsx     |
+| Page                | PascalCase + Page         | MachinesPage.tsx    |
+| Provider            | PascalCase + Provider     | ReduxProvider.tsx   |
+| Context             | PascalCase + Context      | ModalContext.ts     |
+| Hook                | camelCase with use prefix | useMachines.ts      |
+| API service         | camelCase + Api           | machineApi.ts       |
+| Redux slice         | camelCase + Slice         | machineSlice.ts     |
+| Redux selector      | camelCase + Selectors     | machineSelectors.ts |
+| Types               | feature.types.ts          | machine.types.ts    |
+| Schema              | feature.schema.ts         | machine.schema.ts   |
+| Utility             | camelCase                 | formatBytes.ts      |
+| Constants           | UPPER_SNAKE_CASE          | API_BASE_URL        |
+| Feature directory   | lowercase                 | machines            |
+| Route configuration | routes.tsx                | routes.tsx          |
+| Public exports      | index.ts                  | index.ts            |
 
 ## 19. Import Guidelines
 
 Use the @/ alias for shared modules.
 
 ```typescript
-import { Button } from "@/components/ui/button";
-import { useModal } from "@/hooks/useModal";
-import { baseApi } from "@/store/api/baseApi";
-import { useAppDispatch } from "@/store/hooks";
+import { Button } from '@/components/ui/button';
+import { useModal } from '@/hooks/useModal';
+import { baseApi } from '@/store/api/baseApi';
+import { useAppDispatch } from '@/store/hooks';
 ```
 
 Use relative imports within the same feature.
 
 ```typescript
-import MachineCard from "../components/MachineCard";
-import { useGetMachinesQuery } from "../services/machineApi";
-import type { Machine } from "../types/machine.types";
+import MachineCard from '../components/MachineCard';
+import { useGetMachinesQuery } from '../services/machineApi';
+import type { Machine } from '../types/machine.types';
 ```
 
 Use public feature exports for cross-feature imports.
@@ -1345,37 +1345,37 @@ Application
 
 ### Layout Specifications
 
-| Property | Value |
-|---|---|
-| Header height | 56px |
-| Sidebar width | 240px |
-| Collapsed sidebar width | 56px |
-| Body font size | 14px |
-| Table font size | 13px |
-| Page title size | 24px |
-| Table row height | 40-44px |
-| Border radius | 4-6px |
-| Font | Geist |
-| Icon library | Lucide React |
-| Component density | Compact |
-| Shadow usage | Minimal |
+| Property                | Value        |
+| ----------------------- | ------------ |
+| Header height           | 56px         |
+| Sidebar width           | 240px        |
+| Collapsed sidebar width | 56px         |
+| Body font size          | 14px         |
+| Table font size         | 13px         |
+| Page title size         | 24px         |
+| Table row height        | 40-44px      |
+| Border radius           | 4-6px        |
+| Font                    | Geist        |
+| Icon library            | Lucide React |
+| Component density       | Compact      |
+| Shadow usage            | Minimal      |
 
 ### Colour System
 
-| Design Token | Light Mode | Dark Mode |
-|---|---|---|
-| Primary | 🔵 `#0C66E4` | 🔵 `#579DFF` |
+| Design Token  | Light Mode   | Dark Mode    |
+| ------------- | ------------ | ------------ |
+| Primary       | 🔵 `#0C66E4` | 🔵 `#579DFF` |
 | Primary hover | 🔵 `#0055CC` | 🔵 `#85B8FF` |
-| Background | ⬜ `#FFFFFF` | ⬛ `#1D2125` |
-| Sidebar | ⬜ `#F7F8F9` | ⬛ `#161A1D` |
-| Surface | ⬜ `#FFFFFF` | ⬛ `#22272B` |
-| Border | ◻️ `#DCDFE4` | ◼️ `#38414A` |
-| Text | ⬛ `#172B4D` | ⬜ `#DEE4EA` |
-| Muted text | ◼️ `#626F86` | ◻️ `#9FADBC` |
-| Success | 🟢 `#216E4E` | 🟢 `#7EE2B8` |
-| Warning | 🟠 `#974F0C` | 🟡 `#F5CD47` |
-| Danger | 🔴 `#AE2E24` | 🔴 `#F87168` |
-| Selected | 🔵 `#E9F2FF` | 🔵 `#1C2B41` |
+| Background    | ⬜ `#FFFFFF` | ⬛ `#1D2125` |
+| Sidebar       | ⬜ `#F7F8F9` | ⬛ `#161A1D` |
+| Surface       | ⬜ `#FFFFFF` | ⬛ `#22272B` |
+| Border        | ◻️ `#DCDFE4` | ◼️ `#38414A` |
+| Text          | ⬛ `#172B4D` | ⬜ `#DEE4EA` |
+| Muted text    | ◼️ `#626F86` | ◻️ `#9FADBC` |
+| Success       | 🟢 `#216E4E` | 🟢 `#7EE2B8` |
+| Warning       | 🟠 `#974F0C` | 🟡 `#F5CD47` |
+| Danger        | 🔴 `#AE2E24` | 🔴 `#F87168` |
+| Selected      | 🔵 `#E9F2FF` | 🔵 `#1C2B41` |
 
 ### Colour System Rules
 
@@ -1553,20 +1553,20 @@ Do not create duplicate modal implementations.
 
 Use consistent semantic status colours.
 
-| Status | Colour |
-|---|---|
-| Running | Green |
-| Connected | Green |
-| Healthy | Green |
-| Stopped | Neutral |
+| Status       | Colour  |
+| ------------ | ------- |
+| Running      | Green   |
+| Connected    | Green   |
+| Healthy      | Green   |
+| Stopped      | Neutral |
 | Disconnected | Neutral |
-| Suspended | Amber |
-| Pending | Amber |
-| Starting | Blue |
-| Processing | Blue |
-| Failed | Red |
-| Error | Red |
-| Unknown | Neutral |
+| Suspended    | Amber   |
+| Pending      | Amber   |
+| Starting     | Blue    |
+| Processing   | Blue    |
+| Failed       | Red     |
+| Error        | Red     |
+| Unknown      | Neutral |
 
 Do not communicate status using colour alone.
 Always include readable status text.
@@ -1868,7 +1868,7 @@ navigation configuration.
 Use one Redux state property:
 
 ```typescript
-expandedProvider: string | null
+expandedProvider: string | null;
 ```
 
 ### Sidebar Footer
@@ -1893,23 +1893,23 @@ User dropdown actions may include:
 
 ### Sidebar Layout Specifications
 
-| Property | Value |
-|---|---|
-| Expanded width | 248px |
-| Collapsed width | 56px |
-| Height | 100dvh |
-| Header height | 64px |
-| Navigation item height | 34-36px |
-| Navigation font size | 13px |
-| Navigation icon size | 16px |
-| Provider font weight | 600 |
-| Child indentation | 28px |
-| Border radius | 4-6px |
-| Transition duration | 150-200ms |
-| Footer position | Bottom |
-| Content overflow | Independent scroll |
-| Navigation type | Single accordion |
-| Mobile navigation | Overlay drawer |
+| Property               | Value              |
+| ---------------------- | ------------------ |
+| Expanded width         | 248px              |
+| Collapsed width        | 56px               |
+| Height                 | 100dvh             |
+| Header height          | 64px               |
+| Navigation item height | 34-36px            |
+| Navigation font size   | 13px               |
+| Navigation icon size   | 16px               |
+| Provider font weight   | 600                |
+| Child indentation      | 28px               |
+| Border radius          | 4-6px              |
+| Transition duration    | 150-200ms          |
+| Footer position        | Bottom             |
+| Content overflow       | Independent scroll |
+| Navigation type        | Single accordion   |
+| Mobile navigation      | Overlay drawer     |
 
 ### Collapsed Sidebar
 
@@ -1981,17 +1981,17 @@ All properties except title are optional.
 
 ```typescript
 interface AppPageHeaderProps {
-    title: string;
-    subtitle?: string;
-    description?: string;
-    icon?: ReactNode;
-    badge?: ReactNode;
-    breadcrumb?: ReactNode;
-    metadata?: ReactNode;
-    actions?: ReactNode;
-    children?: ReactNode;
-    className?: string;
-    bordered?: boolean;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  icon?: ReactNode;
+  badge?: ReactNode;
+  breadcrumb?: ReactNode;
+  metadata?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  bordered?: boolean;
 }
 ```
 
@@ -2050,9 +2050,9 @@ src/store/slices/layoutSlice.ts
 
 ```typescript
 interface LayoutState {
-    sidebarCollapsed: boolean;
-    expandedProvider: string | null;
-    mobileSidebarOpen: boolean;
+  sidebarCollapsed: boolean;
+  expandedProvider: string | null;
+  mobileSidebarOpen: boolean;
 }
 ```
 

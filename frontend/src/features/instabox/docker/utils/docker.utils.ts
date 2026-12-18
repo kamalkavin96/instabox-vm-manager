@@ -1,429 +1,324 @@
 import type {
-    DockerContainer,
-    DockerContainerResponse,
-    DockerContainerPort,
-    DockerFleet,
-    DockerFleetResponse,
-    DockerMachineOption,
-    DockerMachineResource,
-    DockerStateFilter,
-} from "../types/docker.types";
+  DockerContainer,
+  DockerContainerResponse,
+  DockerContainerPort,
+  DockerFleet,
+  DockerFleetResponse,
+  DockerMachineOption,
+  DockerMachineResource,
+  DockerStateFilter,
+} from '../types/docker.types';
 
-export function normalizeDockerValue(
-    value: unknown
-): string {
-    return String(value ?? "")
-        .trim()
-        .toLowerCase();
+export function normalizeDockerValue(value: unknown): string {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase();
 }
 
-export function asArray<T>(
-    value?: T[] | null
-): T[] {
-    return Array.isArray(value) ? value : [];
+export function asArray<T>(value?: T[] | null): T[] {
+  return Array.isArray(value) ? value : [];
 }
 
 // Format individual Docker port mapping
 
-export function formatDockerPort(
-    port: DockerContainerPort
-): string {
+export function formatDockerPort(port: DockerContainerPort): string {
+  const protocol = port.portType || 'tcp';
 
-    const protocol = port.portType || "tcp";
+  const privatePort = port.privatePort;
 
-    const privatePort = port.privatePort;
+  if (privatePort == null) {
+    return '-';
+  }
 
-    if (privatePort == null) {
-        return "-";
-    }
+  if (port.publicPort == null) {
+    return `${privatePort}/${protocol}`;
+  }
 
-    if (port.publicPort == null) {
-        return `${privatePort}/${protocol}`;
-    }
+  const ipAddress = port.ipAddress;
 
-    const ipAddress = port.ipAddress;
+  const formattedIp = ipAddress?.includes(':') ? `[${ipAddress}]` : ipAddress;
 
-    const formattedIp = ipAddress?.includes(":")
-        ? `[${ipAddress}]`
-        : ipAddress;
+  const host = formattedIp ? `${formattedIp}:` : '';
 
-    const host = formattedIp
-        ? `${formattedIp}:`
-        : "";
-
-    return `${host}${port.publicPort} → ${privatePort}/${protocol}`;
+  return `${host}${port.publicPort} → ${privatePort}/${protocol}`;
 }
 
 // Format all container port mappings
 
-export function formatDockerPorts(
-    ports: DockerContainerPort[]
-): string {
+export function formatDockerPorts(ports: DockerContainerPort[]): string {
+  if (!ports.length) {
+    return '-';
+  }
 
-    if (!ports.length) {
-        return "-";
-    }
-
-    return Array.from(
-        new Set(ports.map(formatDockerPort))
-    ).join(", ");
+  return Array.from(new Set(ports.map(formatDockerPort))).join(', ');
 }
 
 // Normalize nested container response
 
 export function normalizeContainer(
-    entry: DockerContainerResponse
+  entry: DockerContainerResponse
 ): DockerContainer {
+  const container = entry.container;
 
-    const container = entry.container;
+  const portMappings = asArray(entry.ports);
 
-    const portMappings = asArray(entry.ports);
+  return {
+    ...container,
 
-    return {
-        ...container,
+    name: container.containerName,
 
-        name: container.containerName,
+    ports: formatDockerPorts(portMappings),
 
-        ports: formatDockerPorts(portMappings),
+    portMappings,
 
-        portMappings,
+    mounts: asArray(entry.mounts),
 
-        mounts: asArray(entry.mounts),
+    networks: asArray(entry.networks),
 
-        networks: asArray(entry.networks),
-
-        imageDescription:
-            entry.imageDescription ?? null,
-    };
+    imageDescription: entry.imageDescription ?? null,
+  };
 }
 
 // Normalize complete fleet response
 
 export function normalizeDockerFleet(
-    response: DockerFleetResponse
+  response: DockerFleetResponse
 ): DockerFleet {
+  if (!response || typeof response !== 'object' || Array.isArray(response)) {
+    throw new Error('Invalid Docker fleet response');
+  }
 
-    if (
-        !response ||
-        typeof response !== "object" ||
-        Array.isArray(response)
-    ) {
-        throw new Error(
-            "Invalid Docker fleet response"
-        );
-    }
+  return {
+    containers: asArray(response.containers).map(normalizeContainer),
 
-    return {
-        containers: asArray(response.containers)
-            .map(normalizeContainer),
+    images: asArray(response.images),
 
-        images: asArray(response.images),
+    volumes: asArray(response.volumes),
 
-        volumes: asArray(response.volumes),
+    networks: asArray(response.networks),
 
-        networks: asArray(response.networks),
-
-        ports: asArray(response.ports),
-    };
+    ports: asArray(response.ports),
+  };
 }
 
 // Scope all resource types to a particular machine
 
 export function scopeDockerFleet(
-    fleet: DockerFleet,
-    machineId?: string
+  fleet: DockerFleet,
+  machineId?: string
 ): DockerFleet {
+  if (!machineId) {
+    return fleet;
+  }
 
-    if (!machineId) {
-        return fleet;
-    }
+  return {
+    containers: fleet.containers.filter((item) => item.machineId === machineId),
 
-    return {
-        containers: fleet.containers.filter(
-            (item) => item.machineId === machineId
-        ),
+    images: fleet.images.filter((item) => item.machineId === machineId),
 
-        images: fleet.images.filter(
-            (item) => item.machineId === machineId
-        ),
+    volumes: fleet.volumes.filter((item) => item.machineId === machineId),
 
-        volumes: fleet.volumes.filter(
-            (item) => item.machineId === machineId
-        ),
+    networks: fleet.networks.filter((item) => item.machineId === machineId),
 
-        networks: fleet.networks.filter(
-            (item) => item.machineId === machineId
-        ),
-
-        ports: fleet.ports.filter(
-            (item) => item.machineId === machineId
-        ),
-    };
+    ports: fleet.ports.filter((item) => item.machineId === machineId),
+  };
 }
 
 // Format bytes
 
-export function formatDockerBytes(
-    value?: number | null
-): string {
+export function formatDockerBytes(value?: number | null): string {
+  if (value == null) {
+    return '-';
+  }
 
-    if (value == null) {
-        return "-";
-    }
+  const bytes = Number(value);
 
-    const bytes = Number(value);
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return '-';
+  }
 
-    if (!Number.isFinite(bytes) || bytes < 0) {
-        return "-";
-    }
+  if (bytes === 0) {
+    return '0 B';
+  }
 
-    if (bytes === 0) {
-        return "0 B";
-    }
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
 
-    const units = [
-        "B",
-        "KiB",
-        "MiB",
-        "GiB",
-        "TiB",
-    ];
+  const index = Math.min(
+    Math.max(Math.floor(Math.log(bytes) / Math.log(1024)), 0),
+    units.length - 1
+  );
 
-    const index = Math.min(
-        Math.max(
-            Math.floor(
-                Math.log(bytes) / Math.log(1024)
-            ),
-            0
-        ),
-        units.length - 1
-    );
-
-    return `${(
-        bytes / 1024 ** index
-    ).toFixed(1)} ${units[index]}`;
+  return `${(bytes / 1024 ** index).toFixed(1)} ${units[index]}`;
 }
 
 // Format timestamps
 
-export function formatDockerTimestamp(
-    value?: string | number | null
-): string {
+export function formatDockerTimestamp(value?: string | number | null): string {
+  if (value == null || value === '') {
+    return '-';
+  }
 
-    if (value == null || value === "") {
-        return "-";
-    }
+  const timestamp =
+    typeof value === 'number' && value < 1e12 ? value * 1000 : value;
 
-    const timestamp =
-        typeof value === "number" && value < 1e12
-            ? value * 1000
-            : value;
+  const date = new Date(timestamp);
 
-    const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) {
+    return '-';
+  }
 
-    if (Number.isNaN(date.getTime())) {
-        return "-";
-    }
-
-    return date.toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
+  return date.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 // Normalize container state
 
-export function getContainerState(
-    container: DockerContainer
-): string {
+export function getContainerState(container: DockerContainer): string {
+  const state = normalizeDockerValue(container.state || container.status);
 
-    const state = normalizeDockerValue(
-        container.state || container.status
-    );
+  if (state.includes('paused')) {
+    return 'paused';
+  }
 
-    if (state.includes("paused")) {
-        return "paused";
-    }
+  if (state.startsWith('restarting')) {
+    return 'restarting';
+  }
 
-    if (state.startsWith("restarting")) {
-        return "restarting";
-    }
+  if (state.startsWith('running') || state.startsWith('up')) {
+    return 'running';
+  }
 
-    if (
-        state.startsWith("running") ||
-        state.startsWith("up")
-    ) {
-        return "running";
-    }
+  if (state.startsWith('exited') || state.startsWith('stopped')) {
+    return 'stopped';
+  }
 
-    if (
-        state.startsWith("exited") ||
-        state.startsWith("stopped")
-    ) {
-        return "stopped";
-    }
+  if (state.startsWith('dead')) {
+    return 'dead';
+  }
 
-    if (state.startsWith("dead")) {
-        return "dead";
-    }
+  if (state.startsWith('created')) {
+    return 'created';
+  }
 
-    if (state.startsWith("created")) {
-        return "created";
-    }
+  if (state.startsWith('removing')) {
+    return 'removing';
+  }
 
-    if (state.startsWith("removing")) {
-        return "removing";
-    }
-
-    return state || "unknown";
+  return state || 'unknown';
 }
 
 // Container state filter
 
 export function matchesContainerState(
-    container: DockerContainer,
-    filter: DockerStateFilter
+  container: DockerContainer,
+  filter: DockerStateFilter
 ): boolean {
+  if (filter === 'ALL') {
+    return true;
+  }
 
-    if (filter === "ALL") {
-        return true;
-    }
-
-    return getContainerState(container) === filter;
+  return getContainerState(container) === filter;
 }
 
 // Build machine filter options
 
 export function buildDockerMachineOptions(
-    fleet: DockerFleet
+  fleet: DockerFleet
 ): DockerMachineOption[] {
+  const resources = [
+    ...fleet.containers,
+    ...fleet.images,
+    ...fleet.volumes,
+    ...fleet.networks,
+    ...fleet.ports,
+  ];
 
-    const resources = [
-        ...fleet.containers,
-        ...fleet.images,
-        ...fleet.volumes,
-        ...fleet.networks,
-        ...fleet.ports,
-    ];
+  const machines = new Map<string, string>();
 
-    const machines = new Map<string, string>();
+  for (const resource of resources) {
+    const id = resource.machineId?.trim();
 
-    for (const resource of resources) {
+    if (!id) continue;
 
-        const id = resource.machineId?.trim();
+    const name = resource.machineName?.trim();
 
-        if (!id) continue;
-
-        const name = resource.machineName?.trim();
-
-        if (name) {
-            machines.set(id, `${name} (${id})`);
-
-        } else if (!machines.has(id)) {
-            machines.set(id, id);
-        }
+    if (name) {
+      machines.set(id, `${name} (${id})`);
+    } else if (!machines.has(id)) {
+      machines.set(id, id);
     }
+  }
 
-    return Array.from(machines.entries())
-        .map(([value, label]) => ({
-            value,
-            label,
-        }))
-        .sort((a, b) =>
-            a.label.localeCompare(b.label)
-        );
+  return Array.from(machines.entries())
+    .map(([value, label]) => ({
+      value,
+      label,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 // Resource search and machine filter
 
-export function filterDockerResources<
-    T extends DockerMachineResource
->(
-    resources: T[],
-    searchQuery: string,
-    machineId?: string
+export function filterDockerResources<T extends DockerMachineResource>(
+  resources: T[],
+  searchQuery: string,
+  machineId?: string
 ): T[] {
+  const query = normalizeDockerValue(searchQuery);
 
-    const query = normalizeDockerValue(searchQuery);
+  return resources.filter((resource) => {
+    if (machineId && resource.machineId !== machineId) {
+      return false;
+    }
 
-    return resources.filter((resource) => {
+    if (!query) {
+      return true;
+    }
 
-        if (
-            machineId &&
-            resource.machineId !== machineId
-        ) {
-            return false;
-        }
-
-        if (!query) {
-            return true;
-        }
-
-        return JSON.stringify(resource)
-            .toLowerCase()
-            .includes(query);
-    });
+    return JSON.stringify(resource).toLowerCase().includes(query);
+  });
 }
 
 // API error handling
 
 export function getDockerError(
-    error: unknown,
-    fallback = "Docker operation failed."
+  error: unknown,
+  fallback = 'Docker operation failed.'
 ): string {
-
-    if (
-        typeof error !== "object" ||
-        error === null
-    ) {
-        return fallback;
-    }
-
-    if ("data" in error) {
-
-        const data = error.data;
-
-        if (typeof data === "string") {
-            return data;
-        }
-
-        if (
-            typeof data === "object" &&
-            data !== null
-        ) {
-
-            if (
-                "message" in data &&
-                typeof data.message === "string"
-            ) {
-                return data.message;
-            }
-
-            if (
-                "detail" in data &&
-                typeof data.detail === "string"
-            ) {
-                return data.detail;
-            }
-        }
-    }
-
-    if (
-        "message" in error &&
-        typeof error.message === "string"
-    ) {
-        return error.message;
-    }
-
-    if (
-        "error" in error &&
-        typeof error.error === "string"
-    ) {
-        return error.error;
-    }
-
+  if (typeof error !== 'object' || error === null) {
     return fallback;
+  }
+
+  if ('data' in error) {
+    const data = error.data;
+
+    if (typeof data === 'string') {
+      return data;
+    }
+
+    if (typeof data === 'object' && data !== null) {
+      if ('message' in data && typeof data.message === 'string') {
+        return data.message;
+      }
+
+      if ('detail' in data && typeof data.detail === 'string') {
+        return data.detail;
+      }
+    }
+  }
+
+  if ('message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+
+  if ('error' in error && typeof error.error === 'string') {
+    return error.error;
+  }
+
+  return fallback;
 }

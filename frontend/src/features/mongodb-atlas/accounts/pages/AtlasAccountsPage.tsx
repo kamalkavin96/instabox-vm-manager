@@ -1,490 +1,353 @@
-import {
-    Users,
-    Plus,
-    RefreshCw,
-    AlertCircle,
-} from "lucide-react";
+import { Users, Plus, RefreshCw, AlertCircle } from 'lucide-react';
 
-import AppPageHeader from "@/components/common/AppPageHeader";
+import AppPageHeader from '@/components/common/AppPageHeader';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
-import {
-    Alert,
-    AlertDescription,
-    AlertTitle,
-} from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-import {
-    getAtlasErrorMessage,
-} from "../../common/utils/atlasError.utils";
+import { getAtlasErrorMessage } from '../../common/utils/atlasError.utils';
 
-import AtlasAccountsStats
-    from "../components/AtlasAccountsStats";
+import AtlasAccountsStats from '../components/AtlasAccountsStats';
 
-import AtlasAccountsToolbar
-    from "../components/AtlasAccountsToolbar";
+import AtlasAccountsToolbar from '../components/AtlasAccountsToolbar';
 
-import AtlasAccountsTable
-    from "../components/AtlasAccountsTable";
+import AtlasAccountsTable from '../components/AtlasAccountsTable';
 
-import AddAtlasAccountDialog
-    from "../components/AddAtlasAccountDialog";
+import AddAtlasAccountDialog from '../components/AddAtlasAccountDialog';
 
-import DeleteAtlasAccountDialog
-    from "../components/DeleteAtlasAccountDialog";
+import DeleteAtlasAccountDialog from '../components/DeleteAtlasAccountDialog';
 
-import {
-    useAtlasAccountsPage,
-} from "../hooks/useAtlasAccountsPage";
-
+import { useAtlasAccountsPage } from '../hooks/useAtlasAccountsPage';
 
 // =============================================================
 // ACCOUNTS PAGE
 // =============================================================
 
 export default function AtlasAccountsPage() {
+  const {
+    // Account data
 
-    const {
+    accountsData,
+    summary,
 
-        // Account data
+    // Query states
 
-        accountsData,
-        summary,
+    isAccountsLoading,
+    isAccountsFetching,
+    isAccountsError,
+    accountsError,
 
+    isSummaryLoading,
+    isSummaryFetching,
+    isSummaryError,
+    summaryError,
 
-        // Query states
+    isRefreshing,
+    isSearching,
 
-        isAccountsLoading,
-        isAccountsFetching,
-        isAccountsError,
-        accountsError,
+    // Pagination
 
-        isSummaryLoading,
-        isSummaryFetching,
-        isSummaryError,
-        summaryError,
+    page,
+    pageSize,
 
-        isRefreshing,
-        isSearching,
+    handlePageChange,
+    handlePageSizeChange,
 
+    // Search and filters
 
-        // Pagination
+    search,
+    setSearch,
 
-        page,
-        pageSize,
+    authType,
+    status,
+    syncStatus,
+    enabled,
+    hasFilters,
 
-        handlePageChange,
-        handlePageSizeChange,
+    handleAuthTypeChange,
+    handleStatusChange,
+    handleSyncStatusChange,
+    handleEnabledChange,
+    handleResetFilters,
 
+    // Add account
 
-        // Search and filters
+    addDialogOpen,
+    setAddDialogOpen,
 
-        search,
-        setSearch,
+    // Delete account
 
-        authType,
-        status,
-        syncStatus,
-        enabled,
-        hasFilters,
+    selectedAccount,
+    deleteError,
 
-        handleAuthTypeChange,
-        handleStatusChange,
-        handleSyncStatusChange,
-        handleEnabledChange,
-        handleResetFilters,
+    handleOpenDeleteDialog,
+    handleDeleteDialogOpenChange,
+    handleDeleteAccount,
 
+    // Operations
 
-        // Add account
+    syncingAccountId,
+    deletingAccountId,
 
-        addDialogOpen,
-        setAddDialogOpen,
+    isSyncingAll,
+    isOperationInProgress,
 
+    handleSyncAccount,
+    handleSyncAllAccounts,
+    handleRefresh,
+    handleViewAccount,
 
-        // Delete account
+    // Refetch
 
-        selectedAccount,
-        deleteError,
+    refetchAccounts,
+    refetchSummary,
+  } = useAtlasAccountsPage();
 
-        handleOpenDeleteDialog,
-        handleDeleteDialogOpenChange,
-        handleDeleteAccount,
+  // =========================================================
+  // PAGE STATES
+  // =========================================================
 
+  const hasEnabledAccounts =
+    summary?.enabledAccounts != null ? summary.enabledAccounts > 0 : true;
 
-        // Operations
+  const actionsDisabled =
+    isOperationInProgress || addDialogOpen || Boolean(selectedAccount);
 
-        syncingAccountId,
-        deletingAccountId,
+  const isSyncDisabled =
+    actionsDisabled ||
+    isAccountsLoading ||
+    isAccountsError ||
+    !hasEnabledAccounts;
 
-        isSyncingAll,
-        isOperationInProgress,
+  const isAddDisabled = isOperationInProgress || Boolean(selectedAccount);
 
-        handleSyncAccount,
-        handleSyncAllAccounts,
-        handleRefresh,
-        handleViewAccount,
+  const isTableLoading =
+    isAccountsLoading || (isAccountsFetching && !accountsData);
 
+  const isTableFetching = isAccountsFetching || isSearching;
 
-        // Refetch
+  // =========================================================
+  // PAGE ACTIONS
+  // =========================================================
 
-        refetchAccounts,
-        refetchSummary,
-
-    } = useAtlasAccountsPage();
-
-
-    // =========================================================
-    // PAGE STATES
-    // =========================================================
-
-    const hasEnabledAccounts =
-
-        summary?.enabledAccounts != null
-
-            ? summary.enabledAccounts > 0
-
-            : true;
-
-
-    const actionsDisabled =
-
-        isOperationInProgress
-        || addDialogOpen
-        || Boolean(selectedAccount);
-
-
-    const isSyncDisabled =
-
-        actionsDisabled
-        || isAccountsLoading
-        || isAccountsError
-        || !hasEnabledAccounts;
-
-
-    const isAddDisabled =
-
-        isOperationInProgress
-        || Boolean(selectedAccount);
-
-
-    const isTableLoading =
-
-        isAccountsLoading
-        || (
-            isAccountsFetching
-            && !accountsData
-        );
-
-
-    const isTableFetching =
-
-        isAccountsFetching
-        || isSearching;
-
-
-    // =========================================================
-    // PAGE ACTIONS
-    // =========================================================
-
-    function handleAddAccount() {
-
-        if (!isAddDisabled) {
-
-            setAddDialogOpen(true);
-
-        }
-
+  function handleAddAccount() {
+    if (!isAddDisabled) {
+      setAddDialogOpen(true);
     }
+  }
 
+  // =========================================================
+  // PAGE RENDER
+  // =========================================================
 
-    // =========================================================
-    // PAGE RENDER
-    // =========================================================
+  return (
+    <div className="space-y-4">
+      {/* ============================================= */}
+      {/* PAGE HEADER                                   */}
+      {/* ============================================= */}
 
-    return (
+      <AppPageHeader
+        title="Accounts"
 
-        <div className="space-y-4">
+        breadcrumb="MongoDB Atlas / Accounts"
 
+        icon={<Users className="size-5" />}
 
-            {/* ============================================= */}
-            {/* PAGE HEADER                                   */}
-            {/* ============================================= */}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
 
-            <AppPageHeader
+              size="sm"
 
-                title="Accounts"
+              disabled={isSyncDisabled}
 
-                breadcrumb="MongoDB Atlas / Accounts"
-
-                icon={<Users className="size-5" />}
-
-                actions={
-
-                    <div className="flex flex-wrap items-center gap-2">
-
-                        <Button
-
-                            variant="outline"
-
-                            size="sm"
-
-                            disabled={isSyncDisabled}
-
-                            onClick={() => {
-
-                                if (!isSyncDisabled) {
-
-                                    void handleSyncAllAccounts();
-
-                                }
-
-                            }}
-
-                        >
-
-                            <RefreshCw className={`
-                                size-4
-                                ${isSyncingAll ? "animate-spin" : ""}
-                            `} />
-
-                            {isSyncingAll
-                                ? "Synchronizing..."
-                                : "Sync All"}
-
-                        </Button>
-
-
-                        <Button
-
-                            size="sm"
-
-                            disabled={isAddDisabled}
-
-                            onClick={handleAddAccount}
-
-                        >
-
-                            <Plus className="size-4" />
-
-                            Add Account
-
-                        </Button>
-
-                    </div>
-
+              onClick={() => {
+                if (!isSyncDisabled) {
+                  void handleSyncAllAccounts();
                 }
+              }}
+            >
+              <RefreshCw
+                className={`size-4 ${isSyncingAll ? 'animate-spin' : ''} `}
+              />
 
-            />
+              {isSyncingAll ? 'Synchronizing...' : 'Sync All'}
+            </Button>
 
+            <Button
+              size="sm"
 
-            {/* ============================================= */}
-            {/* ACCOUNT STATISTICS ERROR                      */}
-            {/* ============================================= */}
+              disabled={isAddDisabled}
 
-            {isSummaryError && (
+              onClick={handleAddAccount}
+            >
+              <Plus className="size-4" />
+              Add Account
+            </Button>
+          </div>
+        }
+      />
 
-                <Alert variant="destructive">
+      {/* ============================================= */}
+      {/* ACCOUNT STATISTICS ERROR                      */}
+      {/* ============================================= */}
 
-                    <AlertCircle className="size-4" />
+      {isSummaryError && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
 
-                    <AlertTitle>
+          <AlertTitle>Account statistics unavailable</AlertTitle>
 
-                        Account statistics unavailable
+          <AlertDescription>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                {getAtlasErrorMessage(
+                  summaryError,
+                  'Unable to load account statistics.'
+                )}
+              </span>
 
-                    </AlertTitle>
+              <Button
+                variant="outline"
 
-                    <AlertDescription>
+                size="sm"
 
-                        <div className="
-                            flex flex-wrap items-center
-                            justify-between gap-3
-                        ">
+                disabled={isSummaryFetching}
 
-                            <span>
-
-                                {getAtlasErrorMessage(
-                                    summaryError,
-                                    "Unable to load account statistics.",
-                                )}
-
-                            </span>
-
-                            <Button
-
-                                variant="outline"
-
-                                size="sm"
-
-                                disabled={isSummaryFetching}
-
-                                onClick={() => void refetchSummary()}
-
-                            >
-
-                                <RefreshCw className={`
-                                    size-3.5
-                                    ${isSummaryFetching
-                                        ? "animate-spin"
-                                        : ""}
-                                `} />
-
-                                Retry
-
-                            </Button>
-
-                        </div>
-
-                    </AlertDescription>
-
-                </Alert>
-
-            )}
-
-
-            {/* ============================================= */}
-            {/* ACCOUNT STATISTICS                            */}
-            {/* ============================================= */}
-
-            {!isSummaryError && (
-
-                <AtlasAccountsStats
-
-                    summary={summary}
-
-                    isLoading={isSummaryLoading}
-
+                onClick={() => void refetchSummary()}
+              >
+                <RefreshCw
+                  className={`size-3.5
+                  ${isSummaryFetching ? 'animate-spin' : ''} `}
                 />
+                Retry
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
 
-            )}
+      {/* ============================================= */}
+      {/* ACCOUNT STATISTICS                            */}
+      {/* ============================================= */}
 
+      {!isSummaryError && (
+        <AtlasAccountsStats
+          summary={summary}
 
-            {/* ============================================= */}
-            {/* TABLE TOOLBAR                                 */}
-            {/* ============================================= */}
+          isLoading={isSummaryLoading}
+        />
+      )}
 
-            <AtlasAccountsToolbar
+      {/* ============================================= */}
+      {/* TABLE TOOLBAR                                 */}
+      {/* ============================================= */}
 
-                search={search}
+      <AtlasAccountsToolbar
+        search={search}
 
-                authType={authType}
+        authType={authType}
 
-                status={status}
+        status={status}
 
-                syncStatus={syncStatus}
+        syncStatus={syncStatus}
 
-                enabled={enabled}
+        enabled={enabled}
 
-                hasFilters={hasFilters}
+        hasFilters={hasFilters}
 
-                isRefreshing={
-                    isRefreshing
-                    || isAccountsFetching
-                    || isSummaryFetching
-                }
+        isRefreshing={isRefreshing || isAccountsFetching || isSummaryFetching}
 
-                onSearchChange={setSearch}
+        onSearchChange={setSearch}
 
-                onAuthTypeChange={handleAuthTypeChange}
+        onAuthTypeChange={handleAuthTypeChange}
 
-                onStatusChange={handleStatusChange}
+        onStatusChange={handleStatusChange}
 
-                onSyncStatusChange={handleSyncStatusChange}
+        onSyncStatusChange={handleSyncStatusChange}
 
-                onEnabledChange={handleEnabledChange}
+        onEnabledChange={handleEnabledChange}
 
-                onRefresh={() => void handleRefresh()}
+        onRefresh={() => void handleRefresh()}
 
-                onReset={handleResetFilters}
+        onReset={handleResetFilters}
+      />
 
-            />
+      {/* ============================================= */}
+      {/* ACCOUNTS TABLE                                */}
+      {/* ============================================= */}
 
+      <AtlasAccountsTable
+        data={accountsData}
 
-            {/* ============================================= */}
-            {/* ACCOUNTS TABLE                                */}
-            {/* ============================================= */}
+        page={page}
 
-            <AtlasAccountsTable
+        pageSize={pageSize}
 
-                data={accountsData}
+        isLoading={isTableLoading}
 
-                page={page}
+        isFetching={isTableFetching}
 
-                pageSize={pageSize}
+        isError={isAccountsError}
 
-                isLoading={isTableLoading}
+        error={accountsError}
 
-                isFetching={isTableFetching}
+        isSyncingAll={isSyncingAll}
 
-                isError={isAccountsError}
+        syncingAccountId={syncingAccountId}
 
-                error={accountsError}
+        deletingAccountId={deletingAccountId}
 
-                isSyncingAll={isSyncingAll}
+        hasFilters={hasFilters}
 
-                syncingAccountId={syncingAccountId}
+        actionsDisabled={actionsDisabled}
 
-                deletingAccountId={deletingAccountId}
+        onView={handleViewAccount}
 
-                hasFilters={hasFilters}
+        onSync={handleSyncAccount}
 
-                actionsDisabled={actionsDisabled}
+        onDelete={handleOpenDeleteDialog}
 
-                onView={handleViewAccount}
+        onPageChange={handlePageChange}
 
-                onSync={handleSyncAccount}
+        onPageSizeChange={handlePageSizeChange}
 
-                onDelete={handleOpenDeleteDialog}
+        onAddAccount={handleAddAccount}
 
-                onPageChange={handlePageChange}
+        onResetFilters={handleResetFilters}
 
-                onPageSizeChange={handlePageSizeChange}
+        onRetry={() => void refetchAccounts()}
+      />
 
-                onAddAccount={handleAddAccount}
+      {/* ============================================= */}
+      {/* ADD ACCOUNT DIALOG                            */}
+      {/* ============================================= */}
 
-                onResetFilters={handleResetFilters}
+      <AddAtlasAccountDialog
+        open={addDialogOpen}
 
-                onRetry={() => void refetchAccounts()}
+        onOpenChange={setAddDialogOpen}
+      />
 
-            />
+      {/* ============================================= */}
+      {/* DELETE ACCOUNT DIALOG                         */}
+      {/* ============================================= */}
 
+      <DeleteAtlasAccountDialog
+        open={Boolean(selectedAccount)}
 
-            {/* ============================================= */}
-            {/* ADD ACCOUNT DIALOG                            */}
-            {/* ============================================= */}
+        account={selectedAccount}
 
-            <AddAtlasAccountDialog
+        isDeleting={Boolean(deletingAccountId)}
 
-                open={addDialogOpen}
+        error={deleteError}
 
-                onOpenChange={setAddDialogOpen}
+        onOpenChange={handleDeleteDialogOpenChange}
 
-            />
-
-
-            {/* ============================================= */}
-            {/* DELETE ACCOUNT DIALOG                         */}
-            {/* ============================================= */}
-
-            <DeleteAtlasAccountDialog
-
-                open={Boolean(selectedAccount)}
-
-                account={selectedAccount}
-
-                isDeleting={Boolean(deletingAccountId)}
-
-                error={deleteError}
-
-                onOpenChange={handleDeleteDialogOpenChange}
-
-                onConfirm={handleDeleteAccount}
-
-            />
-
-
-        </div>
-
-    );
-
+        onConfirm={handleDeleteAccount}
+      />
+    </div>
+  );
 }

@@ -1,195 +1,124 @@
-import {
-    Eye,
-    MoreHorizontal,
-    RefreshCw,
-    Trash2,
-    Loader2,
-} from "lucide-react";
+import { Eye, MoreHorizontal, RefreshCw, Trash2, Loader2 } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
 
 import {
-    Button,
-} from "@/components/ui/button";
-
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface AtlasResourceActionsProps {
+  onView?: () => void;
 
-    onView?: () => void;
+  onSync?: () => void | Promise<void>;
 
-    onSync?: () => void | Promise<void>;
+  onDelete?: () => void;
 
-    onDelete?: () => void;
+  isSyncing?: boolean;
 
-    isSyncing?: boolean;
+  isDeleting?: boolean;
 
-    isDeleting?: boolean;
+  syncDisabled?: boolean;
 
-    syncDisabled?: boolean;
+  deleteDisabled?: boolean;
 
-    deleteDisabled?: boolean;
-
-    disabled?: boolean;
-
+  disabled?: boolean;
 }
 
-
 export default function AtlasResourceActions({
+  onView,
 
-    onView,
+  onSync,
 
-    onSync,
+  onDelete,
 
-    onDelete,
+  isSyncing = false,
 
-    isSyncing = false,
+  isDeleting = false,
 
-    isDeleting = false,
+  syncDisabled = false,
 
-    syncDisabled = false,
+  deleteDisabled = false,
 
-    deleteDisabled = false,
-
-    disabled = false,
-
+  disabled = false,
 }: AtlasResourceActionsProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
 
-    return (
+          variant="ghost"
 
-        <DropdownMenu>
+          size="icon"
 
-            <DropdownMenuTrigger asChild>
+          className="size-8"
 
-                <Button
+          disabled={disabled}
 
-                    type="button"
+          aria-label="Resource actions"
 
-                    variant="ghost"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
 
-                    size="icon"
+      <DropdownMenuContent
+        align="end"
 
-                    className="size-8"
+        className="w-48"
 
-                    disabled={disabled}
+        onClick={(event) => event.stopPropagation()}
+      >
+        {onView && (
+          <DropdownMenuItem onSelect={onView}>
+            <Eye className="mr-2 size-4" />
+            View Details
+          </DropdownMenuItem>
+        )}
 
-                    aria-label="Resource actions"
+        {onSync && (
+          <DropdownMenuItem
+            disabled={syncDisabled || isSyncing || isDeleting}
 
-                    onClick={(event) => event.stopPropagation()}
+            onSelect={() => void onSync()}
+          >
+            {isSyncing ? (
+              <Loader2 className="mr-2 size-4 animate-spin" />
+            ) : (
+              <RefreshCw className="mr-2 size-4" />
+            )}
 
-                >
+            {isSyncing ? 'Syncing...' : 'Synchronize'}
+          </DropdownMenuItem>
+        )}
 
-                    <MoreHorizontal className="size-4" />
+        {onDelete && (
+          <>
+            {(onView || onSync) && <DropdownMenuSeparator />}
 
-                </Button>
+            <DropdownMenuItem
+              disabled={deleteDisabled || isDeleting || isSyncing}
 
-            </DropdownMenuTrigger>
+              onSelect={onDelete}
 
-            <DropdownMenuContent
-
-                align="end"
-
-                className="w-48"
-
-                onClick={(event) => event.stopPropagation()}
-
+              className="text-destructive focus:text-destructive"
             >
+              {isDeleting ? (
+                <Loader2 className="mr-2 size-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 size-4" />
+              )}
 
-                {onView && (
-
-                    <DropdownMenuItem onSelect={onView}>
-
-                        <Eye className="mr-2 size-4" />
-
-                        View Details
-
-                    </DropdownMenuItem>
-
-                )}
-
-                {onSync && (
-
-                    <DropdownMenuItem
-
-                        disabled={
-                            syncDisabled
-                            || isSyncing
-                            || isDeleting
-                        }
-
-                        onSelect={() => void onSync()}
-
-                    >
-
-                        {isSyncing ? (
-
-                            <Loader2 className="mr-2 size-4 animate-spin" />
-
-                        ) : (
-
-                            <RefreshCw className="mr-2 size-4" />
-
-                        )}
-
-                        {isSyncing ? "Syncing..." : "Synchronize"}
-
-                    </DropdownMenuItem>
-
-                )}
-
-                {onDelete && (
-
-                    <>
-
-                        {(onView || onSync) && (
-
-                            <DropdownMenuSeparator />
-
-                        )}
-
-                        <DropdownMenuItem
-
-                            disabled={
-                                deleteDisabled
-                                || isDeleting
-                                || isSyncing
-                            }
-
-                            onSelect={onDelete}
-
-                            className="text-destructive focus:text-destructive"
-
-                        >
-
-                            {isDeleting ? (
-
-                                <Loader2 className="mr-2 size-4 animate-spin" />
-
-                            ) : (
-
-                                <Trash2 className="mr-2 size-4" />
-
-                            )}
-
-                            {isDeleting
-                                ? "Removing..."
-                                : "Remove Locally"}
-
-                        </DropdownMenuItem>
-
-                    </>
-
-                )}
-
-            </DropdownMenuContent>
-
-        </DropdownMenu>
-
-    );
-
+              {isDeleting ? 'Removing...' : 'Remove Locally'}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }

@@ -1,20 +1,19 @@
 package com.kamalkavin96.backend.aiven.dto.client.response;
 
-import java.time.Instant;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import lombok.Data;
 import lombok.AllArgsConstructor;
+import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AivenAccountDetailResponse {
-
     @JsonProperty("user")
     private UserDetails user;
 
@@ -23,7 +22,6 @@ public class AivenAccountDetailResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class UserDetails {
-
         @JsonProperty("real_name")
         private String realName;
 

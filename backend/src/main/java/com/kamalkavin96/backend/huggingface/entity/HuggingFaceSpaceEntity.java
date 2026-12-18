@@ -1,30 +1,28 @@
 package com.kamalkavin96.backend.huggingface.entity;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-
 import jakarta.persistence.*;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 
 @Entity
-@Table(name = "huggingface_spaces", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_hf_account_space", columnNames = { "account_id", "space_id" })
-}, indexes = {
-        @Index(name = "idx_hf_space_account", columnList = "account_id")
-})
+@Table(
+    name = "huggingface_spaces",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_hf_account_space", columnNames = {"account_id", "space_id"}) },
+    indexes = {@Index(name = "idx_hf_space_account", columnList = "account_id")}
+)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class HuggingFaceSpaceEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -75,7 +73,6 @@ public class HuggingFaceSpaceEntity {
     private String subdomain;
 
     // Card information
-
     @Column(name = "title")
     private String title;
 
@@ -107,7 +104,6 @@ public class HuggingFaceSpaceEntity {
     private Boolean pinned;
 
     // Runtime information
-
     @Column(name = "stage")
     private String stage;
 
@@ -130,7 +126,6 @@ public class HuggingFaceSpaceEntity {
     private Integer requestedReplicas;
 
     // Additional metadata
-
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "tags", columnDefinition = "jsonb")
     private List<String> tags;
@@ -152,7 +147,6 @@ public class HuggingFaceSpaceEntity {
     private Map<String, Object> runtimeDetails;
 
     // Timestamps
-
     @Column(name = "space_created_at")
     private OffsetDateTime spaceCreatedAt;
 

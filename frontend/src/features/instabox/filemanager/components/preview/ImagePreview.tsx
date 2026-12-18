@@ -1,210 +1,163 @@
-import {
-    useState,
-} from "react";
+import { useState } from 'react';
 
-import {
-    ZoomIn,
-    ZoomOut,
-    RotateCw,
-    Maximize,
-    ImageOff,
-} from "lucide-react";
+import { ZoomIn, ZoomOut, RotateCw, Maximize, ImageOff } from 'lucide-react';
 
-import FileManagerButton from "../FileManagerButton";
+import FileManagerButton from '../FileManagerButton';
 
 interface ImagePreviewProps {
+  src: string;
 
-    src: string;
-
-    name: string;
+  name: string;
 }
 
-export default function ImagePreview({
-    src,
-    name,
-}: ImagePreviewProps) {
+export default function ImagePreview({ src, name }: ImagePreviewProps) {
+  const [zoom, setZoom] = useState(100);
 
-    const [zoom, setZoom] =
-        useState(100);
+  const [rotation, setRotation] = useState(0);
 
-    const [rotation, setRotation] =
-        useState(0);
+  const [fit, setFit] = useState(true);
 
-    const [fit, setFit] =
-        useState(true);
+  const [failed, setFailed] = useState(false);
 
-    const [failed, setFailed] =
-        useState(false);
+  const [dimensions, setDimensions] = useState({
+    width: 0,
+    height: 0,
+  });
 
-    const [dimensions, setDimensions] =
-        useState({
-            width: 0,
-            height: 0,
-        });
+  const reset = () => {
+    setZoom(100);
 
-    const reset = () => {
+    setRotation(0);
 
-        setZoom(100);
+    setFit(true);
+  };
 
-        setRotation(0);
+  const changeZoom = (amount: number) => {
+    setFit(false);
 
-        setFit(true);
-    };
+    setZoom((previous) => Math.min(400, Math.max(25, previous + amount)));
+  };
 
-    const changeZoom = (amount: number) => {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Preview toolbar */}
 
-        setFit(false);
+      <div
+        className="bg-muted/20 flex shrink-0 items-center justify-center gap-2
+          border-b p-2"
+      >
+        <FileManagerButton
+          icon={ZoomOut}
+          label="Zoom out"
+          iconOnly
+          disabled={zoom <= 25}
+          onClick={() => changeZoom(-25)}
+        />
 
-        setZoom((previous) =>
-            Math.min(
-                400,
-                Math.max(25, previous + amount)
-            )
-        );
-    };
+        <span className="min-w-12 text-center text-xs">
+          {fit ? 'Fit' : `${zoom}%`}
+        </span>
 
-    return (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <FileManagerButton
+          icon={ZoomIn}
+          label="Zoom in"
+          iconOnly
+          disabled={zoom >= 400}
+          onClick={() => changeZoom(25)}
+        />
 
-            {/* Preview toolbar */}
+        <FileManagerButton
+          icon={RotateCw}
+          label="Rotate clockwise"
+          iconOnly
+          onClick={() => setRotation((previous) => (previous + 90) % 360)}
+        />
 
-            <div className="flex shrink-0 items-center justify-center gap-2 border-b bg-muted/20 p-2">
+        <FileManagerButton
+          icon={Maximize}
+          label="Fit to window"
+          iconOnly
+          active={fit}
+          onClick={reset}
+        />
 
-                <FileManagerButton
-                    icon={ZoomOut}
-                    label="Zoom out"
-                    iconOnly
-                    disabled={zoom <= 25}
-                    onClick={() => changeZoom(-25)}
-                />
+        <button
+          type="button"
+          className="hover:bg-muted rounded-md px-2 py-1 text-xs"
+          onClick={() => {
+            setFit(false);
 
-                <span className="min-w-12 text-center text-xs">
-                    {fit ? "Fit" : `${zoom}%`}
-                </span>
+            setZoom(100);
+          }}
+        >
+          Actual size
+        </button>
+      </div>
 
-                <FileManagerButton
-                    icon={ZoomIn}
-                    label="Zoom in"
-                    iconOnly
-                    disabled={zoom >= 400}
-                    onClick={() => changeZoom(25)}
-                />
+      {/* Image container */}
 
-                <FileManagerButton
-                    icon={RotateCw}
-                    label="Rotate clockwise"
-                    iconOnly
-                    onClick={() =>
-                        setRotation(
-                            (previous) =>
-                                (previous + 90) % 360
-                        )
-                    }
-                />
+      <div className="bg-muted/20 min-h-0 flex-1 overflow-auto p-4">
+        {failed ? (
+          <div
+            className="text-muted-foreground flex h-full flex-col items-center
+              justify-center gap-3"
+          >
+            <ImageOff className="size-10" />
 
-                <FileManagerButton
-                    icon={Maximize}
-                    label="Fit to window"
-                    iconOnly
-                    active={fit}
-                    onClick={reset}
-                />
+            <p className="text-sm">Unable to display image</p>
+          </div>
+        ) : (
+          <div
+            className="flex min-h-full min-w-full items-center justify-center"
+          >
+            <img
+              src={src}
 
-                <button
-                    type="button"
-                    className="rounded-md px-2 py-1 text-xs hover:bg-muted"
-                    onClick={() => {
+              alt={name}
 
-                        setFit(false);
+              draggable={false}
 
-                        setZoom(100);
-                    }}
-                >
-                    Actual size
-                </button>
+              onError={() => setFailed(true)}
 
-            </div>
+              onLoad={(event) => {
+                setDimensions({
+                  width: event.currentTarget.naturalWidth,
 
-            {/* Image container */}
+                  height: event.currentTarget.naturalHeight,
+                });
+              }}
 
-            <div className="min-h-0 flex-1 overflow-auto bg-muted/20 p-4">
+              className={
+                fit
+                  ? 'max-h-[55dvh] max-w-full object-contain'
+                  : 'max-w-none object-contain'
+              }
 
-                {failed ? (
+              style={{
+                width:
+                  fit || !dimensions.width
+                    ? undefined
+                    : (dimensions.width * zoom) / 100,
 
-                    <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
+                transform: `rotate(${rotation}deg)`,
+              }}
+            />
+          </div>
+        )}
+      </div>
 
-                        <ImageOff className="size-10" />
+      {/* Image metadata */}
 
-                        <p className="text-sm">
-                            Unable to display image
-                        </p>
+      <div
+        className="text-muted-foreground flex shrink-0 items-center
+          justify-between border-t px-3 py-2 text-xs"
+      >
+        <span>
+          {dimensions.width} × {dimensions.height} px
+        </span>
 
-                    </div>
-
-                ) : (
-
-                    <div className="flex min-h-full min-w-full items-center justify-center">
-
-                        <img
-                            src={src}
-
-                            alt={name}
-
-                            draggable={false}
-
-                            onError={() =>
-                                setFailed(true)
-                            }
-
-                            onLoad={(event) => {
-
-                                setDimensions({
-                                    width:
-                                        event.currentTarget.naturalWidth,
-
-                                    height:
-                                        event.currentTarget.naturalHeight,
-                                });
-                            }}
-
-                            className={
-                                fit
-                                    ? "max-h-[55dvh] max-w-full object-contain"
-                                    : "max-w-none object-contain"
-                            }
-
-                            style={{
-
-                                width:
-                                    fit || !dimensions.width
-                                        ? undefined
-                                        : dimensions.width * zoom / 100,
-
-                                transform:
-                                    `rotate(${rotation}deg)`,
-                            }}
-                        />
-
-                    </div>
-
-                )}
-
-            </div>
-
-            {/* Image metadata */}
-
-            <div className="flex shrink-0 items-center justify-between border-t px-3 py-2 text-xs text-muted-foreground">
-
-                <span>
-                    {dimensions.width} × {dimensions.height} px
-                </span>
-
-                <span>
-                    {rotation}°
-                </span>
-
-            </div>
-
-        </div>
-    );
+        <span>{rotation}°</span>
+      </div>
+    </div>
+  );
 }

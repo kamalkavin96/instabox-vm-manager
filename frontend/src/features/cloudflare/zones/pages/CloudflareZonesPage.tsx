@@ -1,692 +1,449 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState } from 'react';
+
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import {
-    useNavigate,
-    useSearchParams,
-} from "react-router-dom";
+  Globe,
+  Plus,
+  Search,
+  RefreshCw,
+  CheckCircle2,
+  Clock,
+  PauseCircle,
+  AlertCircle,
+  Loader2,
+  type LucideIcon,
+} from 'lucide-react';
+
+import { toast } from 'sonner';
+
+import AppPageHeader from '@/components/common/AppPageHeader';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+
+import { Card, CardContent } from '@/components/ui/card';
 
 import {
-    Globe,
-    Plus,
-    Search,
-    RefreshCw,
-    CheckCircle2,
-    Clock,
-    PauseCircle,
-    AlertCircle,
-    Loader2,
-    type LucideIcon,
-} from "lucide-react";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
-import { toast } from "sonner";
-
-import AppPageHeader from "@/components/common/AppPageHeader";
-
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useGetCloudflareAccountsQuery } from '../../accounts/api/cloudflareAccountApi';
 
 import {
-    Card,
-    CardContent,
-} from "@/components/ui/card";
+  useGetCloudflareZonesQuery,
+  useGetCloudflareZonesByAccountQuery,
+  useSyncCloudflareZonesMutation,
+} from '../api/cloudflareZoneApi';
 
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-
-import {
-    useGetCloudflareAccountsQuery,
-} from "../../accounts/api/cloudflareAccountApi";
-
-import {
-    useGetCloudflareZonesQuery,
-    useGetCloudflareZonesByAccountQuery,
-    useSyncCloudflareZonesMutation,
-} from "../api/cloudflareZoneApi";
-
-import { ZoneCard } from "../components/ZoneCard";
-import { CreateZoneModal } from "../components/CreateZoneModal";
-import { SyncZonesButton } from "../components/SyncZonesButton";
+import { ZoneCard } from '../components/ZoneCard';
+import { CreateZoneModal } from '../components/CreateZoneModal';
+import { SyncZonesButton } from '../components/SyncZonesButton';
 
 interface StatCardProps {
+  label: string;
 
-    label: string;
+  value: number;
 
-    value: number;
+  icon: LucideIcon;
 
-    icon: LucideIcon;
-
-    color: string;
+  color: string;
 }
 
-function StatCard({
-    label,
-    value,
-    icon: Icon,
-    color,
-}: StatCardProps) {
+function StatCard({ label, value, icon: Icon, color }: StatCardProps) {
+  return (
+    <Card className="gap-0 py-0">
+      <CardContent className="flex items-center justify-between p-4">
+        <div>
+          <p className="text-muted-foreground text-sm">{label}</p>
 
-    return (
-        <Card className="gap-0 py-0">
+          <p className="mt-1 text-2xl font-semibold">{value}</p>
+        </div>
 
-            <CardContent className="flex items-center justify-between p-4">
-
-                <div>
-
-                    <p className="text-sm text-muted-foreground">
-                        {label}
-                    </p>
-
-                    <p className="mt-1 text-2xl font-semibold">
-                        {value}
-                    </p>
-
-                </div>
-
-                <Icon className={`size-7 ${color}`} />
-
-            </CardContent>
-
-        </Card>
-    );
+        <Icon className={`size-7 ${color}`} />
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function CloudflareZonesPage() {
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-    const [searchParams, setSearchParams] =
-        useSearchParams();
+  const selectedAccount = searchParams.get('accountId') || 'all';
 
-    const selectedAccount =
-        searchParams.get("accountId") || "all";
+  const [search, setSearch] = useState('');
 
-    const [search, setSearch] =
-        useState("");
+  const [statusFilter, setStatusFilter] = useState('all');
 
-    const [statusFilter, setStatusFilter] =
-        useState("all");
+  const [typeFilter, setTypeFilter] = useState('all');
 
-    const [typeFilter, setTypeFilter] =
-        useState("all");
+  const [createOpen, setCreateOpen] = useState(false);
 
-    const [createOpen, setCreateOpen] =
-        useState(false);
+  const [syncingAll, setSyncingAll] = useState(false);
 
-    const [syncingAll, setSyncingAll] =
-        useState(false);
+  const accountsQuery = useGetCloudflareAccountsQuery();
 
-    const accountsQuery =
-        useGetCloudflareAccountsQuery();
+  const accounts = accountsQuery.data ?? [];
 
-    const accounts = accountsQuery.data ?? [];
+  const allZones = useGetCloudflareZonesQuery(undefined, {
+    skip: selectedAccount !== 'all',
+  });
 
-    const allZones =
-        useGetCloudflareZonesQuery(undefined, {
+  const accountZones = useGetCloudflareZonesByAccountQuery(selectedAccount, {
+    skip: selectedAccount === 'all',
+  });
 
-            skip: selectedAccount !== "all",
+  const activeQuery = selectedAccount === 'all' ? allZones : accountZones;
 
-        });
+  const zones = activeQuery.currentData ?? [];
 
-    const accountZones =
-        useGetCloudflareZonesByAccountQuery(
-            selectedAccount,
-            {
-                skip: selectedAccount === "all",
-            }
-        );
+  const [syncZones] = useSyncCloudflareZonesMutation();
 
-    const activeQuery =
-        selectedAccount === "all"
-            ? allZones
-            : accountZones;
+  const accountNames = useMemo(
+    () => new Map(accounts.map((account) => [account.accountId, account.name])),
 
-    const zones = activeQuery.currentData ?? [];
+    [accounts]
+  );
 
-    const [syncZones] =
-        useSyncCloudflareZonesMutation();
+  const filteredZones = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
 
-    const accountNames = useMemo(
+    return zones.filter((zone) => {
+      const matchesSearch =
+        !keyword ||
+        zone.name.toLowerCase().includes(keyword) ||
+        zone.zoneId.toLowerCase().includes(keyword) ||
+        (accountNames.get(zone.accountId) ?? zone.accountName ?? '')
+          .toLowerCase()
+          .includes(keyword);
 
-        () => new Map(
-            accounts.map((account) => [
-                account.accountId,
-                account.name,
-            ])
-        ),
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'paused'
+          ? zone.paused === true
+          : zone.status === statusFilter);
 
-        [accounts]
+      const matchesType = typeFilter === 'all' || zone.type === typeFilter;
 
-    );
+      return matchesSearch && matchesStatus && matchesType;
+    });
+  }, [zones, search, statusFilter, typeFilter, accountNames]);
 
-    const filteredZones = useMemo(() => {
+  const stats = useMemo(
+    () => ({
+      total: zones.length,
 
-        const keyword = search.trim().toLowerCase();
+      active: zones.filter(
+        (zone) => zone.status === 'active' && zone.paused !== true
+      ).length,
 
-        return zones.filter((zone) => {
+      pending: zones.filter(
+        (zone) => zone.status === 'pending' || zone.status === 'initializing'
+      ).length,
 
-            const matchesSearch =
+      paused: zones.filter((zone) => zone.paused === true).length,
+    }),
+    [zones]
+  );
 
-                !keyword ||
+  const changeAccount = (value: string) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
 
-                zone.name.toLowerCase().includes(keyword) ||
+      if (value === 'all') {
+        next.delete('accountId');
+      } else {
+        next.set('accountId', value);
+      }
 
-                zone.zoneId.toLowerCase().includes(keyword) ||
+      return next;
+    });
+  };
 
-                (
-                    accountNames.get(zone.accountId)
-                    ?? zone.accountName
-                    ?? ""
-                ).toLowerCase().includes(keyword);
+  const handleSyncAll = async () => {
+    if (syncingAll) return;
 
-            const matchesStatus =
+    setSyncingAll(true);
 
-                statusFilter === "all" ||
+    let success = 0;
+    let failed = 0;
 
-                (
-                    statusFilter === "paused"
-                        ? zone.paused === true
-                        : zone.status === statusFilter
-                );
-
-            const matchesType =
-
-                typeFilter === "all" ||
-
-                zone.type === typeFilter;
-
-            return matchesSearch
-                && matchesStatus
-                && matchesType;
-
-        });
-
-    }, [
-        zones,
-        search,
-        statusFilter,
-        typeFilter,
-        accountNames,
-    ]);
-
-    const stats = useMemo(() => ({
-
-        total: zones.length,
-
-        active: zones.filter(
-            (zone) =>
-                zone.status === "active" &&
-                zone.paused !== true
-        ).length,
-
-        pending: zones.filter(
-            (zone) =>
-                zone.status === "pending" ||
-                zone.status === "initializing"
-        ).length,
-
-        paused: zones.filter(
-            (zone) => zone.paused === true
-        ).length,
-
-    }), [zones]);
-
-    const changeAccount = (value: string) => {
-
-        setSearchParams((previous) => {
-
-            const next = new URLSearchParams(previous);
-
-            if (value === "all") {
-
-                next.delete("accountId");
-
-            } else {
-
-                next.set("accountId", value);
-            }
-
-            return next;
-        });
-    };
-
-    const handleSyncAll = async () => {
-
-        if (syncingAll) return;
-
-        setSyncingAll(true);
-
-        let success = 0;
-        let failed = 0;
-
+    try {
+      for (const account of accounts) {
         try {
+          await syncZones({
+            accountId: account.accountId,
 
-            for (const account of accounts) {
+            removeMissing: false,
+          }).unwrap();
 
-                try {
-
-                    await syncZones({
-
-                        accountId: account.accountId,
-
-                        removeMissing: false,
-
-                    }).unwrap();
-
-                    success++;
-
-                } catch {
-
-                    failed++;
-                }
-            }
-
-            if (failed > 0) {
-
-                toast.warning(
-                    `${success} accounts synchronized, `
-                    + `${failed} failed`
-                );
-
-            } else {
-
-                toast.success(
-                    `${success} accounts synchronized`
-                );
-            }
-
-        } finally {
-
-            setSyncingAll(false);
+          success++;
+        } catch {
+          failed++;
         }
-    };
+      }
 
-    return (
-        <div className="space-y-6">
+      if (failed > 0) {
+        toast.warning(
+          `${success} accounts synchronized, ` + `${failed} failed`
+        );
+      } else {
+        toast.success(`${success} accounts synchronized`);
+      }
+    } finally {
+      setSyncingAll(false);
+    }
+  };
 
-            <AppPageHeader
-                title="Cloudflare Zones"
-                subtitle="Manage domains, nameservers and zone configuration"
-                actions={
-
-                    <div className="flex flex-wrap gap-2">
-
-                        <Button
-                            variant="outline"
-                            disabled={
-                                activeQuery.isFetching ||
-                                activeQuery.isUninitialized
-                            }
-                            onClick={() => activeQuery.refetch()}
-                        >
-
-                            <RefreshCw
-                                className={
-                                    activeQuery.isFetching
-                                        ? "size-4 animate-spin"
-                                        : "size-4"
-                                }
-                            />
-
-                            Refresh
-
-                        </Button>
-
-                        {selectedAccount === "all" ? (
-
-                            <Button
-                                variant="outline"
-                                disabled={
-                                    syncingAll ||
-                                    accounts.length === 0
-                                }
-                                onClick={handleSyncAll}
-                            >
-
-                                {syncingAll
-                                    ? <Loader2 className="size-4 animate-spin" />
-                                    : <RefreshCw className="size-4" />
-                                }
-
-                                Sync All Accounts
-
-                            </Button>
-
-                        ) : (
-
-                            <SyncZonesButton
-                                accountId={selectedAccount}
-                                disabled={syncingAll}
-                            />
-
-                        )}
-
-                        <Button
-                            disabled={accounts.length === 0}
-                            onClick={() => setCreateOpen(true)}
-                        >
-
-                            <Plus className="size-4" />
-
-                            Add Zone
-
-                        </Button>
-
-                    </div>
-
+  return (
+    <div className="space-y-6">
+      <AppPageHeader
+        title="Cloudflare Zones"
+        subtitle="Manage domains, nameservers and zone configuration"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={activeQuery.isFetching || activeQuery.isUninitialized}
+              onClick={() => activeQuery.refetch()}
+            >
+              <RefreshCw
+                className={
+                  activeQuery.isFetching ? 'size-4 animate-spin' : 'size-4'
                 }
-            />
+              />
+              Refresh
+            </Button>
 
-            {/* STATISTICS */}
-
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
-                <StatCard
-                    label="Total Zones"
-                    value={stats.total}
-                    icon={Globe}
-                    color="text-orange-500"
-                />
-
-                <StatCard
-                    label="Active"
-                    value={stats.active}
-                    icon={CheckCircle2}
-                    color="text-green-500"
-                />
-
-                <StatCard
-                    label="Pending / Initializing"
-                    value={stats.pending}
-                    icon={Clock}
-                    color="text-amber-500"
-                />
-
-                <StatCard
-                    label="Paused"
-                    value={stats.paused}
-                    icon={PauseCircle}
-                    color="text-slate-500"
-                />
-
-            </div>
-
-            {/* FILTERS */}
-
-            <div className="flex flex-wrap items-center gap-3">
-
-                <div className="relative min-w-[200px] flex-1">
-
-                    <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-
-                    <Input
-                        value={search}
-                        onChange={(event) =>
-                            setSearch(event.target.value)
-                        }
-                        placeholder="Search domains..."
-                        className="pl-9"
-                    />
-
-                </div>
-
-                <Select
-                    value={selectedAccount}
-                    onValueChange={changeAccount}
-                >
-
-                    <SelectTrigger className="w-[220px]">
-
-                        <SelectValue placeholder="Select account" />
-
-                    </SelectTrigger>
-
-                    <SelectContent>
-
-                        <SelectItem value="all">
-                            All Accounts
-                        </SelectItem>
-
-                        {accounts.map((account) => (
-
-                            <SelectItem
-                                key={account.accountId}
-                                value={account.accountId}
-                            >
-                                {account.name}
-                            </SelectItem>
-
-                        ))}
-
-                    </SelectContent>
-
-                </Select>
-
-                <Select
-                    value={statusFilter}
-                    onValueChange={setStatusFilter}
-                >
-
-                    <SelectTrigger className="w-[160px]">
-                        <SelectValue />
-                    </SelectTrigger>
-
-                    <SelectContent>
-
-                        <SelectItem value="all">
-                            All Statuses
-                        </SelectItem>
-
-                        <SelectItem value="active">
-                            Active
-                        </SelectItem>
-
-                        <SelectItem value="pending">
-                            Pending
-                        </SelectItem>
-
-                        <SelectItem value="initializing">
-                            Initializing
-                        </SelectItem>
-
-                        <SelectItem value="paused">
-                            Paused
-                        </SelectItem>
-
-                        <SelectItem value="moved">
-                            Moved
-                        </SelectItem>
-
-                        <SelectItem value="deactivated">
-                            Deactivated
-                        </SelectItem>
-
-                    </SelectContent>
-
-                </Select>
-
-                <Select
-                    value={typeFilter}
-                    onValueChange={setTypeFilter}
-                >
-
-                    <SelectTrigger className="w-[160px]">
-                        <SelectValue />
-                    </SelectTrigger>
-
-                    <SelectContent>
-
-                        <SelectItem value="all">
-                            All Types
-                        </SelectItem>
-
-                        <SelectItem value="full">
-                            Full
-                        </SelectItem>
-
-                        <SelectItem value="partial">
-                            Partial
-                        </SelectItem>
-
-                        <SelectItem value="secondary">
-                            Secondary
-                        </SelectItem>
-
-                        <SelectItem value="internal">
-                            Internal
-                        </SelectItem>
-
-                    </SelectContent>
-
-                </Select>
-
-            </div>
-
-            {accountsQuery.isError && (
-
-                <p className="text-sm text-destructive">
-
-                    Unable to load Cloudflare accounts.
-
-                </p>
-
+            {selectedAccount === 'all' ? (
+              <Button
+                variant="outline"
+                disabled={syncingAll || accounts.length === 0}
+                onClick={handleSyncAll}
+              >
+                {syncingAll ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-4" />
+                )}
+                Sync All Accounts
+              </Button>
+            ) : (
+              <SyncZonesButton
+                accountId={selectedAccount}
+                disabled={syncingAll}
+              />
             )}
 
-            <p className="text-sm text-muted-foreground">
+            <Button
+              disabled={accounts.length === 0}
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="size-4" />
+              Add Zone
+            </Button>
+          </div>
+        }
+      />
 
-                Showing {filteredZones.length} of {zones.length} zones
+      {/* STATISTICS */}
 
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Total Zones"
+          value={stats.total}
+          icon={Globe}
+          color="text-orange-500"
+        />
+
+        <StatCard
+          label="Active"
+          value={stats.active}
+          icon={CheckCircle2}
+          color="text-green-500"
+        />
+
+        <StatCard
+          label="Pending / Initializing"
+          value={stats.pending}
+          icon={Clock}
+          color="text-amber-500"
+        />
+
+        <StatCard
+          label="Paused"
+          value={stats.paused}
+          icon={PauseCircle}
+          color="text-slate-500"
+        />
+      </div>
+
+      {/* FILTERS */}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] flex-1">
+          <Search
+            className="text-muted-foreground absolute top-1/2 left-3 size-4
+              -translate-y-1/2"
+          />
+
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search domains..."
+            className="pl-9"
+          />
+        </div>
+
+        <Select value={selectedAccount} onValueChange={changeAccount}>
+          <SelectTrigger className="w-[220px]">
+            <SelectValue placeholder="Select account" />
+          </SelectTrigger>
+
+          <SelectContent>
+            <SelectItem value="all">All Accounts</SelectItem>
+
+            {accounts.map((account) => (
+              <SelectItem key={account.accountId} value={account.accountId}>
+                {account.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue />
+          </SelectTrigger>
+
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+
+            <SelectItem value="active">Active</SelectItem>
+
+            <SelectItem value="pending">Pending</SelectItem>
+
+            <SelectItem value="initializing">Initializing</SelectItem>
+
+            <SelectItem value="paused">Paused</SelectItem>
+
+            <SelectItem value="moved">Moved</SelectItem>
+
+            <SelectItem value="deactivated">Deactivated</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue />
+          </SelectTrigger>
+
+          <SelectContent>
+            <SelectItem value="all">All Types</SelectItem>
+
+            <SelectItem value="full">Full</SelectItem>
+
+            <SelectItem value="partial">Partial</SelectItem>
+
+            <SelectItem value="secondary">Secondary</SelectItem>
+
+            <SelectItem value="internal">Internal</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {accountsQuery.isError && (
+        <p className="text-destructive text-sm">
+          Unable to load Cloudflare accounts.
+        </p>
+      )}
+
+      <p className="text-muted-foreground text-sm">
+        Showing {filteredZones.length} of {zones.length} zones
+      </p>
+
+      {/* CONTENT */}
+
+      {activeQuery.isFetching && !activeQuery.currentData ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton key={index} className="h-64" />
+          ))}
+        </div>
+      ) : activeQuery.isError ? (
+        <Card>
+          <CardContent className="flex flex-col items-center py-12">
+            <AlertCircle className="text-destructive size-10" />
+
+            <h3 className="mt-4 font-semibold">Unable to load zones</h3>
+
+            <Button
+              variant="outline"
+              className="mt-4"
+              onClick={() => activeQuery.refetch()}
+            >
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      ) : filteredZones.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center py-14">
+            <Globe className="text-muted-foreground size-12" />
+
+            <h3 className="mt-4 font-semibold">
+              {zones.length ? 'No matching zones' : 'No zones available'}
+            </h3>
+
+            <p className="text-muted-foreground mt-2 text-sm">
+              {zones.length
+                ? 'Try changing the filters.'
+                : 'Synchronize an account or add a domain.'}
             </p>
 
-            {/* CONTENT */}
-
-            {activeQuery.isFetching && !activeQuery.currentData ? (
-
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-
-                    {Array.from({ length: 6 }, (_, index) => (
-
-                        <Skeleton
-                            key={index}
-                            className="h-64"
-                        />
-
-                    ))}
-
-                </div>
-
-            ) : activeQuery.isError ? (
-
-                <Card>
-
-                    <CardContent className="flex flex-col items-center py-12">
-
-                        <AlertCircle className="size-10 text-destructive" />
-
-                        <h3 className="mt-4 font-semibold">
-                            Unable to load zones
-                        </h3>
-
-                        <Button
-                            variant="outline"
-                            className="mt-4"
-                            onClick={() => activeQuery.refetch()}
-                        >
-                            Retry
-                        </Button>
-
-                    </CardContent>
-
-                </Card>
-
-            ) : filteredZones.length === 0 ? (
-
-                <Card>
-
-                    <CardContent className="flex flex-col items-center py-14">
-
-                        <Globe className="size-12 text-muted-foreground" />
-
-                        <h3 className="mt-4 font-semibold">
-
-                            {zones.length
-                                ? "No matching zones"
-                                : "No zones available"
-                            }
-
-                        </h3>
-
-                        <p className="mt-2 text-sm text-muted-foreground">
-
-                            {zones.length
-                                ? "Try changing the filters."
-                                : "Synchronize an account or add a domain."
-                            }
-
-                        </p>
-
-                        {!zones.length && (
-
-                            <Button
-                                className="mt-4"
-                                disabled={accounts.length === 0}
-                                onClick={() => setCreateOpen(true)}
-                            >
-
-                                <Plus className="size-4" />
-
-                                Add Zone
-
-                            </Button>
-
-                        )}
-
-                    </CardContent>
-
-                </Card>
-
-            ) : (
-
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-
-                    {filteredZones.map((zone) => (
-
-                        <ZoneCard
-                            key={`${zone.accountId}:${zone.zoneId}`}
-                            zone={zone}
-                            accountName={
-                                accountNames.get(zone.accountId)
-                            }
-                        />
-
-                    ))}
-
-                </div>
-
+            {!zones.length && (
+              <Button
+                className="mt-4"
+                disabled={accounts.length === 0}
+                onClick={() => setCreateOpen(true)}
+              >
+                <Plus className="size-4" />
+                Add Zone
+              </Button>
             )}
-
-            <CreateZoneModal
-                open={createOpen}
-                onOpenChange={setCreateOpen}
-                accountId={
-                    selectedAccount === "all"
-                        ? undefined
-                        : selectedAccount
-                }
-                onCreated={(zone) =>
-                    navigate(
-                        `/cloudflare/zones/`
-                        + `${encodeURIComponent(zone.accountId)}/`
-                        + encodeURIComponent(zone.zoneId)
-                    )
-                }
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filteredZones.map((zone) => (
+            <ZoneCard
+              key={`${zone.accountId}:${zone.zoneId}`}
+              zone={zone}
+              accountName={accountNames.get(zone.accountId)}
             />
-
+          ))}
         </div>
-    );
+      )}
+
+      <CreateZoneModal
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        accountId={selectedAccount === 'all' ? undefined : selectedAccount}
+        onCreated={(zone) =>
+          navigate(
+            `/cloudflare/zones/` +
+              `${encodeURIComponent(zone.accountId)}/` +
+              encodeURIComponent(zone.zoneId)
+          )
+        }
+      />
+    </div>
+  );
 }

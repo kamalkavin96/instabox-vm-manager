@@ -6,6 +6,4 @@ public record CloudflareDomainUpdateRequest(
 
         @NotNull
         Boolean autoRenew
-
-) {
-}
+    ) {}

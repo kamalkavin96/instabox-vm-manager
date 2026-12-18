@@ -1,161 +1,122 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState } from 'react';
 
 import {
-    ALL_MACHINES,
-    DEFAULT_DOCKER_FILTERS,
-} from "../constants/docker.constants";
+  ALL_MACHINES,
+  DEFAULT_DOCKER_FILTERS,
+} from '../constants/docker.constants';
 
 import type {
-    DockerFleet,
-    DockerFiltersState,
-    DockerResourceType,
-} from "../types/docker.types";
+  DockerFleet,
+  DockerFiltersState,
+  DockerResourceType,
+} from '../types/docker.types';
 
 import {
-    filterDockerResources,
-    matchesContainerState,
-    scopeDockerFleet,
-} from "../utils/docker.utils";
+  filterDockerResources,
+  matchesContainerState,
+  scopeDockerFleet,
+} from '../utils/docker.utils';
 
-export function useDockerFilters(
-    fleet: DockerFleet,
-    fixedMachineId?: string
-) {
+export function useDockerFilters(fleet: DockerFleet, fixedMachineId?: string) {
+  const [activeTab, setActiveTab] = useState<DockerResourceType>('containers');
 
-    const [activeTab, setActiveTab] =
-        useState<DockerResourceType>("containers");
+  const [filters, setFilters] = useState<DockerFiltersState>(
+    DEFAULT_DOCKER_FILTERS
+  );
 
-    const [filters, setFilters] =
-        useState<DockerFiltersState>(
-            DEFAULT_DOCKER_FILTERS
-        );
+  const selectedMachineId =
+    fixedMachineId ||
+    (filters.selectedMachine !== ALL_MACHINES
+      ? filters.selectedMachine
+      : undefined);
 
-    const selectedMachineId =
-        fixedMachineId ||
-        (
-            filters.selectedMachine !== ALL_MACHINES
-                ? filters.selectedMachine
-                : undefined
-        );
+  // Machine-level filtering
 
-    // Machine-level filtering
+  const scopedFleet = useMemo(
+    () => scopeDockerFleet(fleet, selectedMachineId),
+    [fleet, selectedMachineId]
+  );
 
-    const scopedFleet = useMemo(
-        () => scopeDockerFleet(
-            fleet,
-            selectedMachineId
-        ),
-        [fleet, selectedMachineId]
-    );
+  // Search and state filtering
 
-    // Search and state filtering
+  const filteredFleet = useMemo<DockerFleet>(
+    () => ({
+      containers: filterDockerResources(
+        scopedFleet.containers,
+        filters.searchQuery
+      ).filter((container) =>
+        matchesContainerState(container, filters.stateFilter)
+      ),
 
-    const filteredFleet = useMemo<DockerFleet>(() => ({
+      images: filterDockerResources(scopedFleet.images, filters.searchQuery),
 
-        containers: filterDockerResources(
-            scopedFleet.containers,
-            filters.searchQuery
-        ).filter((container) =>
-            matchesContainerState(
-                container,
-                filters.stateFilter
-            )
-        ),
+      volumes: filterDockerResources(scopedFleet.volumes, filters.searchQuery),
 
-        images: filterDockerResources(
-            scopedFleet.images,
-            filters.searchQuery
-        ),
+      networks: filterDockerResources(
+        scopedFleet.networks,
+        filters.searchQuery
+      ),
 
-        volumes: filterDockerResources(
-            scopedFleet.volumes,
-            filters.searchQuery
-        ),
+      ports: filterDockerResources(scopedFleet.ports, filters.searchQuery),
+    }),
+    [scopedFleet, filters.searchQuery, filters.stateFilter]
+  );
 
-        networks: filterDockerResources(
-            scopedFleet.networks,
-            filters.searchQuery
-        ),
+  // Resource counts
 
-        ports: filterDockerResources(
-            scopedFleet.ports,
-            filters.searchQuery
-        ),
+  const counts = useMemo(
+    () => ({
+      containers: scopedFleet.containers.length,
 
-    }), [
-        scopedFleet,
-        filters.searchQuery,
-        filters.stateFilter,
-    ]);
+      images: scopedFleet.images.length,
 
-    // Resource counts
+      volumes: scopedFleet.volumes.length,
 
-    const counts = useMemo(() => ({
+      networks: scopedFleet.networks.length,
 
-        containers: scopedFleet.containers.length,
+      ports: scopedFleet.ports.length,
+    }),
+    [scopedFleet]
+  );
 
-        images: scopedFleet.images.length,
+  const hasActiveFilters =
+    Boolean(filters.searchQuery.trim()) ||
+    (!fixedMachineId && filters.selectedMachine !== ALL_MACHINES) ||
+    (activeTab === 'containers' && filters.stateFilter !== 'ALL');
 
-        volumes: scopedFleet.volumes.length,
+  function updateFilter<K extends keyof DockerFiltersState>(
+    key: K,
+    value: DockerFiltersState[K]
+  ) {
+    setFilters((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
+  }
 
-        networks: scopedFleet.networks.length,
+  function changeTab(tab: DockerResourceType) {
+    setActiveTab(tab);
 
-        ports: scopedFleet.ports.length,
+    setFilters((previous) => ({
+      ...previous,
+      stateFilter: 'ALL',
+    }));
+  }
 
-    }), [scopedFleet]);
+  function resetFilters() {
+    setFilters(DEFAULT_DOCKER_FILTERS);
+  }
 
-    const hasActiveFilters =
-        Boolean(filters.searchQuery.trim()) ||
-
-        (
-            !fixedMachineId &&
-            filters.selectedMachine !== ALL_MACHINES
-        ) ||
-
-        (
-            activeTab === "containers" &&
-            filters.stateFilter !== "ALL"
-        );
-
-    function updateFilter<
-        K extends keyof DockerFiltersState
-    >(
-        key: K,
-        value: DockerFiltersState[K]
-    ) {
-
-        setFilters((previous) => ({
-            ...previous,
-            [key]: value,
-        }));
-    }
-
-    function changeTab(
-        tab: DockerResourceType
-    ) {
-
-        setActiveTab(tab);
-
-        setFilters((previous) => ({
-            ...previous,
-            stateFilter: "ALL",
-        }));
-    }
-
-    function resetFilters() {
-        setFilters(DEFAULT_DOCKER_FILTERS);
-    }
-
-    return {
-        activeTab,
-        filters,
-        scopedFleet,
-        filteredFleet,
-        counts,
-        selectedMachineId,
-        hasActiveFilters,
-        updateFilter,
-        changeTab,
-        resetFilters,
-    };
+  return {
+    activeTab,
+    filters,
+    scopedFleet,
+    filteredFleet,
+    counts,
+    selectedMachineId,
+    hasActiveFilters,
+    updateFilter,
+    changeTab,
+    resetFilters,
+  };
 }

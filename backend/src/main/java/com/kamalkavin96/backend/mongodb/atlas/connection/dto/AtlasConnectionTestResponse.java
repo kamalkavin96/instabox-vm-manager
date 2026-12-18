@@ -8,24 +8,13 @@ import java.util.UUID;
 public record AtlasConnectionTestResponse(
 
         UUID connectionId,
-
         UUID clusterId,
-
         String connectionName,
-
         boolean success,
-
         AtlasConnectionStatus status,
-
         String message,
-
         Long latencyMs,
-
         long durationMs,
-
         String serverVersion,
-
         Instant testedAt
-
-) {
-}
+    ) {}

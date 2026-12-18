@@ -11,7 +11,6 @@ public record OracleInstanceUpdateRequest(
         String displayName,
 
         String shape,
-
         @Positive
         Float ocpus,
 
@@ -19,8 +18,5 @@ public record OracleInstanceUpdateRequest(
         Float memoryInGBs,
 
         Map<String, String> freeformTags,
-
         Map<String, Map<String, Object>> definedTags
-
-) {
-}
+    ) {}

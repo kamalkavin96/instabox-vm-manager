@@ -13,6 +13,4 @@ public record MachineSyncResponse(
         int portsUpdated,
         int portsDeleted,
         int totalPorts
-
-) {
-}
+    ) {}

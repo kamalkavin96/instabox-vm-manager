@@ -1,148 +1,113 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
-import { Loader2, Trash2 } from "lucide-react";
-import { toast } from "sonner";
-
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
-
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Loader2, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 import {
-    useDeleteOracleTenancyMutation,
-} from "../api/oracleTenancyApi";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
-import type {
-    OracleTenancy,
-} from "../types/tenancy.types";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
-import {
-    getErrorMessage,
-} from "../utils/tenancy.utils";
+import { useDeleteOracleTenancyMutation } from '../api/oracleTenancyApi';
+
+import type { OracleTenancy } from '../types/tenancy.types';
+
+import { getErrorMessage } from '../utils/tenancy.utils';
 
 interface DeleteTenancyModalProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    tenancy: OracleTenancy;
-    onDeleted?: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  tenancy: OracleTenancy;
+  onDeleted?: () => void;
 }
 
 export default function DeleteTenancyModal({
-    open,
-    onOpenChange,
-    tenancy,
-    onDeleted,
+  open,
+  onOpenChange,
+  tenancy,
+  onDeleted,
 }: DeleteTenancyModalProps) {
+  const [confirmation, setConfirmation] = useState('');
 
-    const [confirmation, setConfirmation] = useState("");
+  const [deleteTenancy, { isLoading }] = useDeleteOracleTenancyMutation();
 
-    const [deleteTenancy, { isLoading }] =
-        useDeleteOracleTenancyMutation();
+  useEffect(() => {
+    setConfirmation('');
+  }, [open, tenancy.tenancyId]);
 
-    useEffect(() => {
-        setConfirmation("");
-    }, [open, tenancy.tenancyId]);
+  async function handleDelete() {
+    if (confirmation !== 'DELETE') return;
 
-    async function handleDelete() {
+    try {
+      await deleteTenancy(tenancy.tenancyId).unwrap();
 
-        if (confirmation !== "DELETE") return;
+      toast.success('Oracle tenancy removed');
 
-        try {
-
-            await deleteTenancy(
-                tenancy.tenancyId,
-            ).unwrap();
-
-            toast.success("Oracle tenancy removed");
-
-            onOpenChange(false);
-            onDeleted?.();
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(error, "Deletion failed"),
-            );
-        }
+      onOpenChange(false);
+      onDeleted?.();
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Deletion failed'));
     }
+  }
 
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!isLoading) onOpenChange(value);
-            }}
-        >
-            <DialogContent>
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) onOpenChange(value);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-destructive flex items-center gap-2">
+            <Trash2 className="size-5" />
+            Remove Oracle Tenancy
+          </DialogTitle>
 
-                <DialogHeader>
+          <DialogDescription>
+            Remove {tenancy.accountName} from Cloud Manager. This does not
+            delete your actual Oracle Cloud account or remote resources.
+          </DialogDescription>
+        </DialogHeader>
 
-                    <DialogTitle className="flex items-center gap-2 text-destructive">
-                        <Trash2 className="size-5" />
-                        Remove Oracle Tenancy
-                    </DialogTitle>
+        <div className="space-y-2">
+          <Label htmlFor="delete-confirmation">Type DELETE to confirm</Label>
 
-                    <DialogDescription>
-                        Remove {tenancy.accountName} from Cloud Manager.
-                        This does not delete your actual Oracle Cloud
-                        account or remote resources.
-                    </DialogDescription>
+          <Input
+            id="delete-confirmation"
+            value={confirmation}
+            disabled={isLoading}
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+        </div>
 
-                </DialogHeader>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
 
-                <div className="space-y-2">
-
-                    <Label htmlFor="delete-confirmation">
-                        Type DELETE to confirm
-                    </Label>
-
-                    <Input
-                        id="delete-confirmation"
-                        value={confirmation}
-                        disabled={isLoading}
-                        onChange={(event) =>
-                            setConfirmation(event.target.value)
-                        }
-                    />
-
-                </div>
-
-                <DialogFooter>
-
-                    <Button
-                        variant="outline"
-                        disabled={isLoading}
-                        onClick={() => onOpenChange(false)}
-                    >
-                        Cancel
-                    </Button>
-
-                    <Button
-                        variant="destructive"
-                        disabled={
-                            isLoading ||
-                            confirmation !== "DELETE"
-                        }
-                        onClick={() => void handleDelete()}
-                    >
-                        {isLoading && (
-                            <Loader2 className="size-4 animate-spin" />
-                        )}
-
-                        Remove Tenancy
-                    </Button>
-
-                </DialogFooter>
-
-            </DialogContent>
-        </Dialog>
-    );
+          <Button
+            variant="destructive"
+            disabled={isLoading || confirmation !== 'DELETE'}
+            onClick={() => void handleDelete()}
+          >
+            {isLoading && <Loader2 className="size-4 animate-spin" />}
+            Remove Tenancy
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

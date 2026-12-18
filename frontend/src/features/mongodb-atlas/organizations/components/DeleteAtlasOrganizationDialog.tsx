@@ -1,111 +1,77 @@
-import { skipToken } from "@reduxjs/toolkit/query";
+import { skipToken } from '@reduxjs/toolkit/query';
 
-import AtlasCascadeDeleteDialog
-    from "../../common/components/AtlasCascadeDeleteDialog";
+import AtlasCascadeDeleteDialog from '../../common/components/AtlasCascadeDeleteDialog';
 
-import {
-    buildAtlasDeleteImpact,
-} from "../../common/utils/atlasDelete.utils";
+import { buildAtlasDeleteImpact } from '../../common/utils/atlasDelete.utils';
 
-import {
-    useGetAtlasOrganizationSummaryQuery,
-} from "../api/atlasOrganizationApi";
+import { useGetAtlasOrganizationSummaryQuery } from '../api/atlasOrganizationApi';
 
-import type {
-    AtlasOrganizationResponse,
-} from "../types/atlasOrganization.types";
+import type { AtlasOrganizationResponse } from '../types/atlasOrganization.types';
 
 interface Props {
+  open: boolean;
 
-    open: boolean;
+  organization: AtlasOrganizationResponse | null;
 
-    organization: AtlasOrganizationResponse | null;
+  isDeleting?: boolean;
 
-    isDeleting?: boolean;
+  error?: string | null;
 
-    error?: string | null;
+  onOpenChange: (open: boolean) => void;
 
-    onOpenChange: (open: boolean) => void;
-
-    onConfirm: () => void | Promise<void>;
+  onConfirm: () => void | Promise<void>;
 }
 
 export default function DeleteAtlasOrganizationDialog({
-    open,
-    organization,
-    isDeleting = false,
-    error,
-    onOpenChange,
-    onConfirm,
+  open,
+  organization,
+  isDeleting = false,
+  error,
+  onOpenChange,
+  onConfirm,
 }: Props) {
+  const resourceId = organization?.id;
 
-    const resourceId = organization?.id;
+  const summaryQuery = useGetAtlasOrganizationSummaryQuery(
+    open && resourceId ? resourceId : skipToken,
 
-    const summaryQuery =
-        useGetAtlasOrganizationSummaryQuery(
+    {
+      refetchOnMountOrArgChange: true,
+    }
+  );
 
-            open && resourceId
-                ? resourceId
-                : skipToken,
+  const summary = summaryQuery.currentData;
 
-            {
-                refetchOnMountOrArgChange: true,
-            },
+  const impact = summary
+    ? buildAtlasDeleteImpact('ORGANIZATION', summary)
+    : null;
 
-        );
-
-    const summary = summaryQuery.currentData;
-
-    const impact = summary
-
-        ? buildAtlasDeleteImpact(
-            "ORGANIZATION",
-            summary,
-        )
-
-        : null;
-
-    return (
-        <AtlasCascadeDeleteDialog
-            open={open}
-            target={
-                organization
-                    ? {
-                        id: organization.id,
-                        name: organization.organizationName,
-                        level: "ORGANIZATION",
-                    }
-                    : null
+  return (
+    <AtlasCascadeDeleteDialog
+      open={open}
+      target={
+        organization
+          ? {
+              id: organization.id,
+              name: organization.organizationName,
+              level: 'ORGANIZATION',
             }
-            impact={impact}
-            isLoadingImpact={
-                summaryQuery.isLoading
-                || summaryQuery.isFetching
-            }
-            isImpactError={
-                summaryQuery.isError
-                || (
-                    Boolean(summary)
-                    && impact === null
-                )
-            }
-            isDeleting={isDeleting}
-            error={error}
-            onRetryImpact={() => {
-
-                if (
-                    open
-                    && resourceId
-                    && !summaryQuery.isUninitialized
-                ) {
-
-                    void summaryQuery.refetch();
-
-                }
-
-            }}
-            onOpenChange={onOpenChange}
-            onConfirm={onConfirm}
-        />
-    );
+          : null
+      }
+      impact={impact}
+      isLoadingImpact={summaryQuery.isLoading || summaryQuery.isFetching}
+      isImpactError={
+        summaryQuery.isError || (Boolean(summary) && impact === null)
+      }
+      isDeleting={isDeleting}
+      error={error}
+      onRetryImpact={() => {
+        if (open && resourceId && !summaryQuery.isUninitialized) {
+          void summaryQuery.refetch();
+        }
+      }}
+      onOpenChange={onOpenChange}
+      onConfirm={onConfirm}
+    />
+  );
 }

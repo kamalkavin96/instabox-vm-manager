@@ -1,42 +1,28 @@
 package com.kamalkavin96.backend.cloudflare.entity;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import jakarta.persistence.*;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+
 @Entity
 @Table(
-        name = "cloudflare_workers",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_cf_account_worker",
-                        columnNames = {
-                                "account_id",
-                                "worker_id"
-                        }
-                )
-        },
-        indexes = {
-                @Index(
-                        name = "idx_cf_worker_account",
-                        columnList = "account_id"
-                )
-        }
+    name = "cloudflare_workers",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_cf_account_worker", columnNames = {"account_id", "worker_id"}) },
+    indexes = {@Index(name = "idx_cf_worker_account", columnList = "account_id")}
 )
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class CloudflareWorkerEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

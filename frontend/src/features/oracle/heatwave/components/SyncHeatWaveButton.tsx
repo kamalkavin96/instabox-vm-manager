@@ -1,205 +1,143 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from 'lucide-react';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-
-import {
-    useSyncAllOracleHeatWaveMutation,
-    useSyncOracleHeatWaveTenancyMutation,
-    useSyncOracleHeatWaveScopeMutation,
-} from "../api/oracleHeatWaveApi";
+import { Button } from '@/components/ui/button';
 
 import {
-    getErrorMessage,
-} from "../../tenancies/utils/tenancy.utils";
+  useSyncAllOracleHeatWaveMutation,
+  useSyncOracleHeatWaveTenancyMutation,
+  useSyncOracleHeatWaveScopeMutation,
+} from '../api/oracleHeatWaveApi';
+
+import { getErrorMessage } from '../../tenancies/utils/tenancy.utils';
 
 interface Props {
-    tenancyId?: string;
-    compartmentId?: string;
-    region?: string;
-    className?: string;
-    label?: string;
-    disabled?: boolean;
+  tenancyId?: string;
+  compartmentId?: string;
+  region?: string;
+  className?: string;
+  label?: string;
+  disabled?: boolean;
 }
 
 const normalize = (value?: string) => {
+  const normalized = value?.trim();
 
-    const normalized = value?.trim();
-
-    return !normalized || normalized.toLowerCase() === "all"
-        ? undefined
-        : normalized;
+  return !normalized || normalized.toLowerCase() === 'all'
+    ? undefined
+    : normalized;
 };
 
 export default function SyncHeatWaveButton({
-
-    tenancyId,
-    compartmentId,
-    region,
-    className,
-    label,
-    disabled = false,
-
+  tenancyId,
+  compartmentId,
+  region,
+  className,
+  label,
+  disabled = false,
 }: Props) {
+  const tenancy = normalize(tenancyId);
 
-    const tenancy = normalize(tenancyId);
+  const compartment = normalize(compartmentId);
 
-    const compartment = normalize(compartmentId);
+  const selectedRegion = normalize(region);
 
-    const selectedRegion = normalize(region);
+  const [syncAll, globalState] = useSyncAllOracleHeatWaveMutation({
+    fixedCacheKey: 'sync-all-oracle-heatwave',
+  });
 
-    const [syncAll, globalState] =
-        useSyncAllOracleHeatWaveMutation({
+  const [syncTenancy, tenancyState] = useSyncOracleHeatWaveTenancyMutation({
+    fixedCacheKey: `sync-heatwave-${tenancy}`,
+  });
 
-            fixedCacheKey: "sync-all-oracle-heatwave",
-        });
+  const [syncScope, scopeState] = useSyncOracleHeatWaveScopeMutation({
+    fixedCacheKey: `sync-heatwave-${tenancy}-${compartment}-${selectedRegion}`,
+  });
 
-    const [syncTenancy, tenancyState] =
-        useSyncOracleHeatWaveTenancyMutation({
+  const isLoading =
+    globalState.isLoading || tenancyState.isLoading || scopeState.isLoading;
 
-            fixedCacheKey: `sync-heatwave-${tenancy}`,
-        });
+  const globalMode = !tenancy && !compartment && !selectedRegion;
 
-    const [syncScope, scopeState] =
-        useSyncOracleHeatWaveScopeMutation({
+  const tenancyMode = !!tenancy && !compartment && !selectedRegion;
 
-            fixedCacheKey:
-                `sync-heatwave-${tenancy}-${compartment}-${selectedRegion}`,
-        });
+  const scopedMode = !!tenancy && !!compartment && !!selectedRegion;
 
-    const isLoading =
-        globalState.isLoading ||
-        tenancyState.isLoading ||
-        scopeState.isLoading;
+  const validSelection = globalMode || tenancyMode || scopedMode;
 
-    const globalMode =
-        !tenancy && !compartment && !selectedRegion;
-
-    const tenancyMode =
-        !!tenancy && !compartment && !selectedRegion;
-
-    const scopedMode =
-        !!tenancy && !!compartment && !!selectedRegion;
-
-    const validSelection =
-        globalMode || tenancyMode || scopedMode;
-
-    async function handleSync() {
-
-        if (disabled || isLoading || !validSelection) {
-            return;
-        }
-
-        try {
-
-            const result = globalMode
-
-                ? await syncAll().unwrap()
-
-                : tenancyMode && tenancy
-
-                    ? await syncTenancy(tenancy).unwrap()
-
-                    : await syncScope({
-
-                        tenancyId: tenancy!,
-
-                        compartmentId: compartment!,
-
-                        region: selectedRegion!,
-
-                    }).unwrap();
-
-            switch (result.status) {
-
-                case "SUCCESS":
-
-                    toast.success(
-                        `${result.synchronizedDbSystems} DB systems synchronized`,
-                    );
-
-                    break;
-
-                case "PARTIAL_SUCCESS":
-
-                    toast.warning(
-                        `${result.synchronizedDbSystems} DB systems synchronized. ${result.failures.length} failures.`,
-                    );
-
-                    break;
-
-                case "EMPTY":
-
-                    toast.info("No Oracle tenancies registered");
-
-                    break;
-
-                case "FAILED":
-
-                    toast.error(
-                        result.failures[0]?.message ??
-                        "HeatWave synchronization failed",
-                    );
-
-                    break;
-            }
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "HeatWave synchronization failed",
-                ),
-            );
-        }
+  async function handleSync() {
+    if (disabled || isLoading || !validSelection) {
+      return;
     }
 
-    return (
+    try {
+      const result = globalMode
+        ? await syncAll().unwrap()
+        : tenancyMode && tenancy
+          ? await syncTenancy(tenancy).unwrap()
+          : await syncScope({
+              tenancyId: tenancy!,
 
-        <Button
+              compartmentId: compartment!,
 
-            variant="outline"
+              region: selectedRegion!,
+            }).unwrap();
 
-            size="sm"
+      switch (result.status) {
+        case 'SUCCESS':
+          toast.success(
+            `${result.synchronizedDbSystems} DB systems synchronized`
+          );
 
-            className={className}
+          break;
 
-            disabled={
-                disabled ||
-                isLoading ||
-                !validSelection
-            }
+        case 'PARTIAL_SUCCESS':
+          toast.warning(
+            `${result.synchronizedDbSystems} DB systems synchronized. ${result.failures.length} failures.`
+          );
 
-            onClick={() => void handleSync()}
+          break;
 
-        >
+        case 'EMPTY':
+          toast.info('No Oracle tenancies registered');
 
-            <RefreshCw
-                className={`size-4 ${
-                    isLoading ? "animate-spin" : ""
-                }`}
-            />
+          break;
 
-            {isLoading
+        case 'FAILED':
+          toast.error(
+            result.failures[0]?.message ?? 'HeatWave synchronization failed'
+          );
 
-                ? "Syncing..."
+          break;
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'HeatWave synchronization failed'));
+    }
+  }
 
-                : label ?? (
+  return (
+    <Button
+      variant="outline"
 
-                    globalMode
+      size="sm"
 
-                        ? "Sync All Tenancies"
+      className={className}
 
-                        : scopedMode
+      disabled={disabled || isLoading || !validSelection}
 
-                            ? "Sync DB Systems"
+      onClick={() => void handleSync()}
+    >
+      <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
 
-                            : "Sync Tenancy"
-                )
-            }
-
-        </Button>
-    );
+      {isLoading
+        ? 'Syncing...'
+        : (label ??
+          (globalMode
+            ? 'Sync All Tenancies'
+            : scopedMode
+              ? 'Sync DB Systems'
+              : 'Sync Tenancy'))}
+    </Button>
+  );
 }

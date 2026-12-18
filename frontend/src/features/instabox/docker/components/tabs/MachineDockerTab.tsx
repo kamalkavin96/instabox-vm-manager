@@ -1,17 +1,9 @@
-import { DockerExplorer } from "@/features/instabox/docker";
+import { DockerExplorer } from '@/features/instabox/docker';
 
 interface Props {
-    machineId: string;
+  machineId: string;
 }
 
-export default function MachineDockerTab({
-    machineId,
-}: Readonly<Props>) {
-    return (
-        <DockerExplorer
-            key={machineId}
-            machineId={machineId}
-            embedded
-        />
-    );
+export default function MachineDockerTab({ machineId }: Readonly<Props>) {
+  return <DockerExplorer key={machineId} machineId={machineId} embedded />;
 }

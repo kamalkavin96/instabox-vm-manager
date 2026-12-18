@@ -6,35 +6,20 @@ import java.util.List;
 public record OracleGlobalInstanceSyncResponse(
 
         String status,
-
         int totalTenancies,
-
         int successfulTenancies,
-
         int partialTenancies,
-
         int failedTenancies,
-
         int synchronizedInstances,
-
         OffsetDateTime startedAt,
-
         OffsetDateTime completedAt,
-
         List<OracleInstanceSyncResponse> results,
-
         List<TenancyFailure> failures
-
-) {
-
-    public record TenancyFailure(
-
-            String tenancyId,
-
-            String accountName,
-
-            String message
-
     ) {
-    }
+        public record TenancyFailure(
+
+                String tenancyId,
+                String accountName,
+                String message
+            ) {}
 }

@@ -1,78 +1,65 @@
 export interface AivenOrganization {
+  id: string;
 
-    id: string;
+  organizationId: string;
 
-    organizationId: string;
+  organizationName: string | null;
 
-    organizationName: string | null;
+  accountId: string | null;
 
-    accountId: string | null;
+  tier: string | null;
 
-    tier: string | null;
+  createTime: string | null;
 
-    createTime: string | null;
+  updateTime: string | null;
 
-    updateTime: string | null;
+  syncedAt: string | null;
 
-    syncedAt: string | null;
+  createdAt: string;
 
-    createdAt: string;
-
-    updatedAt: string;
-
+  updatedAt: string;
 }
-
 
 export interface AivenOrganizationSyncRequest {
+  organizationId: string;
 
-    organizationId: string;
-
-    userId?: string;
-
+  userId?: string;
 }
-
 
 export interface AivenOrganizationSyncResponse {
+  scope: string;
 
-    scope: string;
+  resourceId: string;
 
-    resourceId: string;
+  status: 'SUCCESS' | 'PARTIAL_SUCCESS' | 'FAILED';
 
-    status: "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
+  message: string;
 
-    message: string;
+  resources: {
+    accounts: number;
 
-    resources: {
+    organizations: number;
 
-        accounts: number;
+    projects: number;
 
-        organizations: number;
+    services: number;
+  };
 
-        projects: number;
+  startedAt: string;
 
-        services: number;
+  completedAt: string;
 
-    };
-
-    startedAt: string;
-
-    completedAt: string;
-
-    durationMs: number;
-
+  durationMs: number;
 }
 
-
 export interface AivenOrganizationDeleteResponse {
+  operation: string;
 
-    operation: string;
+  resourceId: string;
 
-    resourceId: string;
+  status: string;
 
-    status: string;
+  message: string;
 
-    message: string;
-
-    completedAt: string;
-
+  completedAt: string;
 }

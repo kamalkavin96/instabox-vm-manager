@@ -1,106 +1,95 @@
 import type {
-    AtlasResourceStatus,
-    AtlasSyncStatus,
-} from "../../common/types/atlas.enums";
+  AtlasResourceStatus,
+  AtlasSyncStatus,
+} from '../../common/types/atlas.enums';
 
 import type {
-    AtlasUUID,
-    AtlasJsonObject,
-    AtlasResourceEntity,
-    AtlasPageParams,
-    AtlasPageResponse,
-} from "../../common/types/atlas.common.types";
-
+  AtlasUUID,
+  AtlasJsonObject,
+  AtlasResourceEntity,
+  AtlasPageParams,
+  AtlasPageResponse,
+} from '../../common/types/atlas.common.types';
 
 // ==================================================
 // ORGANIZATION RESPONSE
 // ==================================================
 
-export interface AtlasOrganizationResponse
-    extends AtlasResourceEntity {
+export interface AtlasOrganizationResponse extends AtlasResourceEntity {
+  accountId: AtlasUUID;
 
-    accountId: AtlasUUID;
+  organizationId: string;
 
-    organizationId: string;
+  organizationName: string;
 
-    organizationName: string;
+  description: string | null;
 
-    description: string | null;
-
-    metadata: AtlasJsonObject | null;
+  metadata: AtlasJsonObject | null;
 }
-
 
 // ==================================================
 // ORGANIZATION LIST PARAMETERS
 // ==================================================
 
-export interface AtlasOrganizationListParams
-    extends AtlasPageParams {
+export interface AtlasOrganizationListParams extends AtlasPageParams {
+  accountId?: AtlasUUID;
 
-    accountId?: AtlasUUID;
+  resourceStatus?: AtlasResourceStatus;
 
-    resourceStatus?: AtlasResourceStatus;
-
-    syncStatus?: AtlasSyncStatus;
+  syncStatus?: AtlasSyncStatus;
 }
-
 
 // ==================================================
 // ORGANIZATION SCOPE
 // ==================================================
 
 export interface AtlasOrganizationScope {
-
-    accountId?: AtlasUUID;
+  accountId?: AtlasUUID;
 }
-
 
 // ==================================================
 // ORGANIZATION PAGE RESPONSE
 // ==================================================
 
 export type AtlasOrganizationPageResponse =
-    AtlasPageResponse<AtlasOrganizationResponse>;
-
+  AtlasPageResponse<AtlasOrganizationResponse>;
 
 // ==================================================
 // ORGANIZATION SUMMARY
 // ==================================================
 
 export interface AtlasOrganizationSummaryResponse {
+  accountId: AtlasUUID | null;
 
-    accountId: AtlasUUID | null;
+  organizationId: AtlasUUID | null;
 
-    organizationId: AtlasUUID | null;
+  totalOrganizations: number;
 
-    totalOrganizations: number;
+  activeOrganizations: number;
 
-    activeOrganizations: number;
+  unavailableOrganizations: number;
 
-    unavailableOrganizations: number;
+  unknownOrganizations: number;
 
-    unknownOrganizations: number;
+  syncedOrganizations: number;
 
-    syncedOrganizations: number;
+  syncingOrganizations: number;
 
-    syncingOrganizations: number;
+  partiallySyncedOrganizations: number;
 
-    partiallySyncedOrganizations: number;
+  failedOrganizations: number;
 
-    failedOrganizations: number;
+  totalProjects: number;
 
-    totalProjects: number;
+  totalClusters: number;
 
-    totalClusters: number;
+  freeClusters: number;
 
-    freeClusters: number;
+  flexClusters: number;
 
-    flexClusters: number;
+  dedicatedClusters: number;
 
-    dedicatedClusters: number;
+  unknownClusters: number;
 
-    unknownClusters: number;
-
-    totalConnections: number;
+  totalConnections: number;
 }

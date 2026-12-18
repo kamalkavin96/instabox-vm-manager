@@ -1,81 +1,57 @@
 import type {
-    AwsAccount,
-    AwsAccountRequest,
-    AwsIdentity,
-} from "../types/awsAccount.types";
+  AwsAccount,
+  AwsAccountRequest,
+  AwsIdentity,
+} from '../types/awsAccount.types';
 
-const API_BASE = (
-    import.meta.env.VITE_API_BASE_URL || "/api/v1"
-).replace(/\/$/, "");
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(
+  /\/$/,
+  ''
+);
 
 const BASE = `${API_BASE}/aws/accounts`;
 
 async function credentialRequest<T>(
+  path: string,
 
-    path: string,
+  method: 'POST' | 'PUT',
 
-    method: "POST" | "PUT",
-
-    request: AwsAccountRequest
-
+  request: AwsAccountRequest
 ): Promise<T> {
+  const response = await fetch(`${BASE}${path}`, {
+    method,
 
-    const response = await fetch(`${BASE}${path}`, {
+    credentials: 'include',
 
-        method,
+    cache: 'no-store',
 
-        credentials: "include",
+    headers: {
+      'Content-Type': 'application/json',
+    },
 
-        cache: "no-store",
+    body: JSON.stringify(request),
+  });
 
-        headers: {
-            "Content-Type": "application/json",
-        },
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
 
-        body: JSON.stringify(request),
-    });
+    throw new Error(
+      error?.message ||
+        error?.detail ||
+        `AWS request failed (${response.status})`
+    );
+  }
 
-    if (!response.ok) {
-
-        const error = await response.json()
-            .catch(() => null);
-
-        throw new Error(
-            error?.message ||
-            error?.detail ||
-            `AWS request failed (${response.status})`
-        );
-    }
-
-    return response.json();
+  return response.json();
 }
 
 export const awsCredentialApi = {
+  register: (request: AwsAccountRequest) =>
+    credentialRequest<AwsAccount>('', 'POST', request),
 
-    register: (request: AwsAccountRequest) =>
+  verify: (request: AwsAccountRequest) =>
+    credentialRequest<AwsIdentity>('/verify', 'POST', request),
 
-        credentialRequest<AwsAccount>(
-            "",
-            "POST",
-            request
-        ),
-
-    verify: (request: AwsAccountRequest) =>
-
-        credentialRequest<AwsIdentity>(
-            "/verify",
-            "POST",
-            request
-        ),
-
-    update: (
-        id: number,
-        request: AwsAccountRequest
-    ) =>
-
-        credentialRequest<AwsAccount>(
-            `/${id}`,
-            "PUT",
-            request
-        ),
+  update: (id: number, request: AwsAccountRequest) =>
+    credentialRequest<AwsAccount>(`/${id}`, 'PUT', request),
 };

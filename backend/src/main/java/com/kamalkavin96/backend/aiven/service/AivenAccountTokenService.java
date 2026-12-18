@@ -6,16 +6,12 @@ import org.springframework.util.StringUtils;
 
 import com.kamalkavin96.backend.aiven.constant.AivenErrorCode;
 import com.kamalkavin96.backend.aiven.exception.AivenException;
-
 import com.kamalkavin96.backend.aiven.entity
         .AivenAccountEntity;
-
 import com.kamalkavin96.backend.aiven.repository
         .AivenAccountRepository;
-
 import com.kamalkavin96.backend.aiven.repository
         .AivenAccountOrganizationRepository;
-
 import com.kamalkavin96.backend.aiven.security
         .AivenEncryptionService;
 
@@ -26,10 +22,8 @@ import lombok.RequiredArgsConstructor;
 public class AivenAccountTokenService {
 
     private final AivenAccountRepository accountRepository;
-
     private final AivenAccountOrganizationRepository
             accountOrganizationRepository;
-
     private final AivenEncryptionService encryptionService;
 
     public String getToken(String userId) {

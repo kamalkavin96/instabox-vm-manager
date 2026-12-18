@@ -18,11 +18,7 @@ public record AwsDynamoDbUpdateTableRequest(
         String tableClass,
 
         Boolean deletionProtectionEnabled,
-
         Boolean streamEnabled,
-
         @Pattern(regexp = "KEYS_ONLY|NEW_IMAGE|OLD_IMAGE|NEW_AND_OLD_IMAGES")
         String streamViewType
-
-) {
-}
+    ) {}

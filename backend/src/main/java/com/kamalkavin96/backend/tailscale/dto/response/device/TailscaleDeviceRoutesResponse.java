@@ -4,9 +4,6 @@ import java.util.List;
 
 public record TailscaleDeviceRoutesResponse(
 
-    List<String> advertisedRoutes,
-
-    List<String> enabledRoutes
-
-) {
-}
+        List<String> advertisedRoutes,
+        List<String> enabledRoutes
+    ) {}

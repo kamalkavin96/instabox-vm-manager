@@ -1,21 +1,20 @@
 package com.kamalkavin96.backend.aiven.dto.client.response;
 
-import java.util.List;
-import java.util.Map;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import lombok.Data;
 import lombok.AllArgsConstructor;
+import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
+import java.util.Map;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AivenProjectListResponse {
-
     @JsonProperty("projects")
     private List<ProjectDetails> projects;
 
@@ -27,7 +26,6 @@ public class AivenProjectListResponse {
     @NoArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ProjectDetails {
-
         @JsonProperty("account_id")
         private String accountId;
 

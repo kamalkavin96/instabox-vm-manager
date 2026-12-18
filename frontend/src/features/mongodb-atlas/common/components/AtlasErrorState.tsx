@@ -1,136 +1,91 @@
-import {
-    AlertCircle,
-    RefreshCw,
-    Loader2,
-} from "lucide-react";
+import { AlertCircle, RefreshCw, Loader2 } from 'lucide-react';
 
-import {
-    Button,
-} from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
-import {
-    cn,
-} from "@/lib/utils";
+import { cn } from '@/lib/utils';
 
-import {
-    getAtlasErrorMessage,
-} from "../utils/atlasError.utils";
-
+import { getAtlasErrorMessage } from '../utils/atlasError.utils';
 
 interface AtlasErrorStateProps {
+  error?: unknown;
 
-    error?: unknown;
+  title?: string;
 
-    title?: string;
+  description?: string;
 
-    description?: string;
+  onRetry?: () => void;
 
-    onRetry?: () => void;
+  isRetrying?: boolean;
 
-    isRetrying?: boolean;
-
-    className?: string;
-
+  className?: string;
 }
 
-
 export default function AtlasErrorState({
+  error,
 
-    error,
+  title = 'Unable to load resources',
 
-    title = "Unable to load resources",
+  description,
 
-    description,
+  onRetry,
 
-    onRetry,
+  isRetrying = false,
 
-    isRetrying = false,
-
-    className,
-
+  className,
 }: AtlasErrorStateProps) {
+  const message =
+    description ??
+    getAtlasErrorMessage(
+      error,
 
-    const message = description
-
-        ?? getAtlasErrorMessage(
-
-            error,
-
-            "Something went wrong. Please try again.",
-
-        );
-
-
-    return (
-
-        <div
-
-            role="alert"
-
-            className={cn(
-
-                "flex min-h-64 flex-col items-center justify-center gap-4 rounded-lg border border-destructive/20 bg-destructive/5 p-8 text-center",
-
-                className,
-
-            )}
-
-        >
-
-            <div className="flex size-14 items-center justify-center rounded-full bg-destructive/10">
-
-                <AlertCircle className="size-7 text-destructive" />
-
-            </div>
-
-            <div className="space-y-2">
-
-                <h3 className="font-semibold">
-
-                    {title}
-
-                </h3>
-
-                <p className="max-w-md break-words text-sm text-muted-foreground">
-
-                    {message}
-
-                </p>
-
-            </div>
-
-            {onRetry && (
-
-                <Button
-
-                    type="button"
-
-                    variant="outline"
-
-                    disabled={isRetrying}
-
-                    onClick={onRetry}
-
-                >
-
-                    {isRetrying ? (
-
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-
-                    ) : (
-
-                        <RefreshCw className="mr-2 size-4" />
-
-                    )}
-
-                    {isRetrying ? "Retrying..." : "Try Again"}
-
-                </Button>
-
-            )}
-
-        </div>
-
+      'Something went wrong. Please try again.'
     );
 
+  return (
+    <div
+      role="alert"
+
+      className={cn(
+        `border-destructive/20 bg-destructive/5 flex min-h-64 flex-col
+        items-center justify-center gap-4 rounded-lg border p-8 text-center`,
+
+        className
+      )}
+    >
+      <div
+        className="bg-destructive/10 flex size-14 items-center justify-center
+          rounded-full"
+      >
+        <AlertCircle className="text-destructive size-7" />
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="font-semibold">{title}</h3>
+
+        <p className="text-muted-foreground max-w-md text-sm break-words">
+          {message}
+        </p>
+      </div>
+
+      {onRetry && (
+        <Button
+          type="button"
+
+          variant="outline"
+
+          disabled={isRetrying}
+
+          onClick={onRetry}
+        >
+          {isRetrying ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : (
+            <RefreshCw className="mr-2 size-4" />
+          )}
+
+          {isRetrying ? 'Retrying...' : 'Try Again'}
+        </Button>
+      )}
+    </div>
+  );
 }

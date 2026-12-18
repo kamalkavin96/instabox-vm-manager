@@ -1,229 +1,202 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState } from 'react';
 
-import type { AivenService } from "../types/aivenService.types";
-import type {
-    AccountOrganizationMapping,
-} from "../services/aivenServiceApi";
+import type { AivenService } from '../types/aivenService.types';
+import type { AccountOrganizationMapping } from '../services/aivenServiceApi';
 
 export interface ServiceFilterValues {
-    search: string;
-    account: string;
-    organization: string;
-    project: string;
-    serviceType: string;
-    state: string;
-    cloud: string;
-    plan: string;
+  search: string;
+  account: string;
+  organization: string;
+  project: string;
+  serviceType: string;
+  state: string;
+  cloud: string;
+  plan: string;
 }
 
 export type ServiceFilterKey = keyof ServiceFilterValues;
 
 export const DEFAULT_SERVICE_FILTERS: ServiceFilterValues = {
-    search: "",
-    account: "",
-    organization: "",
-    project: "",
-    serviceType: "",
-    state: "",
-    cloud: "",
-    plan: "",
+  search: '',
+  account: '',
+  organization: '',
+  project: '',
+  serviceType: '',
+  state: '',
+  cloud: '',
+  plan: '',
 };
 
-function uniqueValues(
-    values: (string | null | undefined)[],
-): string[] {
-    return [...new Set(
-        values.filter((value): value is string => Boolean(value))
-    )].sort((a, b) => a.localeCompare(b));
+function uniqueValues(values: (string | null | undefined)[]): string[] {
+  return [
+    ...new Set(values.filter((value): value is string => Boolean(value))),
+  ].sort((a, b) => a.localeCompare(b));
 }
 
 export function useServiceFilters(
-    services: AivenService[],
-    mappings: AccountOrganizationMapping[],
+  services: AivenService[],
+  mappings: AccountOrganizationMapping[]
 ) {
-    const [filters, setFilters] = useState<ServiceFilterValues>(
-        DEFAULT_SERVICE_FILTERS,
+  const [filters, setFilters] = useState<ServiceFilterValues>(
+    DEFAULT_SERVICE_FILTERS
+  );
+
+  // Account -> Organization lookup
+
+  const accountOrganizationMap = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+
+    for (const mapping of mappings) {
+      if (!map.has(mapping.userId)) {
+        map.set(mapping.userId, new Set());
+      }
+
+      map.get(mapping.userId)!.add(mapping.organizationId);
+    }
+
+    return map;
+  }, [mappings]);
+
+  // Account-scoped services
+
+  const accountServices = useMemo(() => {
+    if (!filters.account) return services;
+
+    const organizations = accountOrganizationMap.get(filters.account);
+
+    return services.filter((service) =>
+      organizations?.has(service.organizationId)
     );
+  }, [services, filters.account, accountOrganizationMap]);
 
-    // Account -> Organization lookup
+  // Organization-scoped services
 
-    const accountOrganizationMap = useMemo(() => {
-        const map = new Map<string, Set<string>>();
+  const organizationServices = useMemo(() => {
+    if (!filters.organization) return accountServices;
 
-        for (const mapping of mappings) {
-            if (!map.has(mapping.userId)) {
-                map.set(mapping.userId, new Set());
-            }
+    return accountServices.filter(
+      (service) => service.organizationId === filters.organization
+    );
+  }, [accountServices, filters.organization]);
 
-            map.get(mapping.userId)!.add(mapping.organizationId);
-        }
+  // Project-scoped services
 
-        return map;
-    }, [mappings]);
+  const projectServices = useMemo(() => {
+    if (!filters.project) return organizationServices;
 
-    // Account-scoped services
+    return organizationServices.filter(
+      (service) => service.projectId === filters.project
+    );
+  }, [organizationServices, filters.project]);
 
-    const accountServices = useMemo(() => {
-        if (!filters.account) return services;
+  // Available filter options
 
-        const organizations =
-            accountOrganizationMap.get(filters.account);
+  const options = useMemo(
+    () => ({
+      organizations: uniqueValues(
+        accountServices.map((service) => service.organizationId)
+      ),
 
-        return services.filter(service =>
-            organizations?.has(service.organizationId),
-        );
-    }, [services, filters.account, accountOrganizationMap]);
+      projects: uniqueValues(
+        organizationServices.map((service) => service.projectId)
+      ),
 
-    // Organization-scoped services
+      serviceTypes: uniqueValues(
+        projectServices.map((service) => service.serviceType)
+      ),
 
-    const organizationServices = useMemo(() => {
-        if (!filters.organization) return accountServices;
+      states: uniqueValues(
+        projectServices.map((service) => service.state || 'UNKNOWN')
+      ),
 
-        return accountServices.filter(service =>
-            service.organizationId === filters.organization,
-        );
-    }, [accountServices, filters.organization]);
+      clouds: uniqueValues(projectServices.map((service) => service.cloudName)),
 
-    // Project-scoped services
+      plans: uniqueValues(projectServices.map((service) => service.plan)),
+    }),
+    [accountServices, organizationServices, projectServices]
+  );
 
-    const projectServices = useMemo(() => {
-        if (!filters.project) return organizationServices;
+  // Final filtered services
 
-        return organizationServices.filter(service =>
-            service.projectId === filters.project,
-        );
-    }, [organizationServices, filters.project]);
+  const filteredServices = useMemo(() => {
+    const keyword = filters.search.trim().toLowerCase();
 
-    // Available filter options
+    return projectServices.filter((service) => {
+      if (filters.serviceType && service.serviceType !== filters.serviceType)
+        return false;
 
-    const options = useMemo(() => ({
-        organizations: uniqueValues(
-            accountServices.map(service => service.organizationId),
-        ),
+      if (filters.state && (service.state || 'UNKNOWN') !== filters.state)
+        return false;
 
-        projects: uniqueValues(
-            organizationServices.map(service => service.projectId),
-        ),
+      if (filters.cloud && service.cloudName !== filters.cloud) return false;
 
-        serviceTypes: uniqueValues(
-            projectServices.map(service => service.serviceType),
-        ),
+      if (filters.plan && service.plan !== filters.plan) return false;
 
-        states: uniqueValues(
-            projectServices.map(service => service.state || "UNKNOWN"),
-        ),
+      if (!keyword) return true;
 
-        clouds: uniqueValues(
-            projectServices.map(service => service.cloudName),
-        ),
+      return [
+        service.serviceName,
+        service.serviceType,
+        service.serviceTypeDescription,
+        service.serviceVersion,
+        service.organizationId,
+        service.projectId,
+        service.state,
+        service.plan,
+        service.cloudName,
+        service.cloudDescription,
+        service.host,
+        service.port?.toString(),
+      ].some((value) => value?.toLowerCase().includes(keyword));
+    });
+  }, [projectServices, filters]);
 
-        plans: uniqueValues(
-            projectServices.map(service => service.plan),
-        ),
-    }), [accountServices, organizationServices, projectServices]);
+  // Dependent filter handling
 
-    // Final filtered services
+  function updateFilter(key: ServiceFilterKey, value: string) {
+    setFilters((previous) => {
+      const next = {
+        ...previous,
+        [key]: value,
+      };
 
-    const filteredServices = useMemo(() => {
-        const keyword = filters.search.trim().toLowerCase();
+      if (key === 'account') {
+        next.organization = '';
+        next.project = '';
+      }
 
-        return projectServices.filter(service => {
-            if (
-                filters.serviceType &&
-                service.serviceType !== filters.serviceType
-            ) return false;
+      if (key === 'organization') {
+        next.project = '';
+      }
 
-            if (
-                filters.state &&
-                (service.state || "UNKNOWN") !== filters.state
-            ) return false;
+      if (key === 'account' || key === 'organization' || key === 'project') {
+        next.serviceType = '';
+        next.state = '';
+        next.cloud = '';
+        next.plan = '';
+      }
 
-            if (
-                filters.cloud &&
-                service.cloudName !== filters.cloud
-            ) return false;
+      return next;
+    });
+  }
 
-            if (
-                filters.plan &&
-                service.plan !== filters.plan
-            ) return false;
+  function resetFilters() {
+    setFilters(DEFAULT_SERVICE_FILTERS);
+  }
 
-            if (!keyword) return true;
+  const activeFilterCount = Object.entries(filters).filter(
+    ([key, value]) => key !== 'search' && Boolean(value)
+  ).length;
 
-            return [
-                service.serviceName,
-                service.serviceType,
-                service.serviceTypeDescription,
-                service.serviceVersion,
-                service.organizationId,
-                service.projectId,
-                service.state,
-                service.plan,
-                service.cloudName,
-                service.cloudDescription,
-                service.host,
-                service.port?.toString(),
-            ].some(value =>
-                value?.toLowerCase().includes(keyword),
-            );
-        });
-    }, [projectServices, filters]);
+  const hasFilters = activeFilterCount > 0 || Boolean(filters.search.trim());
 
-    // Dependent filter handling
-
-    function updateFilter(
-        key: ServiceFilterKey,
-        value: string,
-    ) {
-        setFilters(previous => {
-            const next = {
-                ...previous,
-                [key]: value,
-            };
-
-            if (key === "account") {
-                next.organization = "";
-                next.project = "";
-            }
-
-            if (key === "organization") {
-                next.project = "";
-            }
-
-            if (
-                key === "account" ||
-                key === "organization" ||
-                key === "project"
-            ) {
-                next.serviceType = "";
-                next.state = "";
-                next.cloud = "";
-                next.plan = "";
-            }
-
-            return next;
-        });
-    }
-
-    function resetFilters() {
-        setFilters(DEFAULT_SERVICE_FILTERS);
-    }
-
-    const activeFilterCount = Object.entries(filters)
-        .filter(([key, value]) =>
-            key !== "search" && Boolean(value),
-        ).length;
-
-    const hasFilters =
-        activeFilterCount > 0 || Boolean(filters.search.trim());
-
-    return {
-        filters,
-        options,
-        filteredServices,
-        updateFilter,
-        resetFilters,
-        activeFilterCount,
-        hasFilters,
-    };
+  return {
+    filters,
+    options,
+    filteredServices,
+    updateFilter,
+    resetFilters,
+    activeFilterCount,
+    hasFilters,
+  };
 }

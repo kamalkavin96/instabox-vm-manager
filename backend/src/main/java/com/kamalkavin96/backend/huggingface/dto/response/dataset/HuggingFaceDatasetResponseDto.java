@@ -1,10 +1,10 @@
 package com.kamalkavin96.backend.huggingface.dto.response.dataset;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.time.OffsetDateTime;
+import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record HuggingFaceDatasetResponseDto(
@@ -12,7 +12,6 @@ public record HuggingFaceDatasetResponseDto(
         String id,
         String author,
         String sha,
-
         @JsonProperty("private")
         Boolean privateDataset,
 
@@ -23,12 +22,11 @@ public record HuggingFaceDatasetResponseDto(
         OffsetDateTime createdAt,
         OffsetDateTime lastModified,
         List<Sibling> siblings
+    ) {
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record Sibling(
 
-) {
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Sibling(
-            String rfilename,
-            Long size
-    ) {}
+                String rfilename,
+                Long size
+            ) {}
 }

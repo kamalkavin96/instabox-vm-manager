@@ -1,11 +1,11 @@
 package com.kamalkavin96.backend.cloudflare.dto.request.worker;
 
-import java.util.List;
-import java.util.Map;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
+import java.util.Map;
 
 public record CloudflareWorkerCreateRequest(
 
@@ -15,12 +15,7 @@ public record CloudflareWorkerCreateRequest(
         String name,
 
         Boolean logpush,
-
         List<String> tags,
-
         Map<String, Object> observability,
-
         Map<String, Object> subdomain
-
-) {
-}
+    ) {}

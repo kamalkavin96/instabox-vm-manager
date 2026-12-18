@@ -1,28 +1,22 @@
 package com.kamalkavin96.backend.aiven.mapper;
 
-import java.time.Instant;
+import com.kamalkavin96.backend.aiven.dto.client.response.AivenProjectListResponse.ProjectDetails;
+import com.kamalkavin96.backend.aiven.entity.AivenProjectEntity;
+
+import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.ObjectMapper;
 
-import com.kamalkavin96.backend.aiven.entity.AivenProjectEntity;
-
-import com.kamalkavin96.backend.aiven.dto.client.response.AivenProjectListResponse.ProjectDetails;
-
-import lombok.RequiredArgsConstructor;
+import java.time.Instant;
 
 @Component
 @RequiredArgsConstructor
 public class AivenProjectMapper {
-
     private final ObjectMapper objectMapper;
 
-    public void update(
-            AivenProjectEntity entity,
-            String organizationId,
-            ProjectDetails dto) {
-
+    public void update(AivenProjectEntity entity, String organizationId, ProjectDetails dto) {
         entity.setOrganizationId(organizationId);
         entity.setProjectId(dto.getProjectId());
         entity.setAccountId(dto.getAccountId());

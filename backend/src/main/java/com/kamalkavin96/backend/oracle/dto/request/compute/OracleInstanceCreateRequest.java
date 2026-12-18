@@ -20,7 +20,6 @@ public record OracleInstanceCreateRequest(
         String availabilityDomain,
 
         String faultDomain,
-
         @NotBlank
         String shape,
 
@@ -37,7 +36,6 @@ public record OracleInstanceCreateRequest(
         String subnetId,
 
         Boolean assignPublicIp,
-
         @NotBlank
         String sshPublicKey,
 
@@ -45,8 +43,5 @@ public record OracleInstanceCreateRequest(
         Long bootVolumeSizeInGBs,
 
         Map<String, String> freeformTags,
-
         Map<String, Map<String, Object>> definedTags
-
-) {
-}
+    ) {}

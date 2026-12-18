@@ -1,302 +1,207 @@
-import {
-    useCallback,
-} from "react";
+import { useCallback } from 'react';
 
-import {
-    useDispatch,
-    useSelector,
-} from "react-redux";
+import { useDispatch, useSelector } from 'react-redux';
 
-import {
-    toast,
-} from "sonner";
+import { toast } from 'sonner';
 
 import type {
-    FileEntry,
-    FileClipboardOperation,
-} from "../types/fileManager.types";
+  FileEntry,
+  FileClipboardOperation,
+} from '../types/fileManager.types';
 
-import type {
-    FileManagerState,
-} from "../store/fileManagerSlice";
+import type { FileManagerState } from '../store/fileManagerSlice';
 
 import {
-
-    setFileClipboard,
-
-    clearFileClipboard,
-
-} from "../store/fileManagerSlice";
+  setFileClipboard,
+  clearFileClipboard,
+} from '../store/fileManagerSlice';
 
 import {
+  useCopyFilesMutation,
+  useMoveFilesMutation,
+} from '../services/fileManagerApi';
 
-    useCopyFilesMutation,
-
-    useMoveFilesMutation,
-
-} from "../services/fileManagerApi";
-
-import {
-
-    getFileManagerError,
-
-} from "../utils/fileManager.utils";
+import { getFileManagerError } from '../utils/fileManager.utils';
 
 interface FileManagerRootState {
-
-    fileManager: FileManagerState;
+  fileManager: FileManagerState;
 }
 
-export function useFileClipboard(
-    machineId: string
-) {
+export function useFileClipboard(machineId: string) {
+  const dispatch = useDispatch();
 
-    const dispatch = useDispatch();
+  const clipboard = useSelector(
+    (state: FileManagerRootState) => state.fileManager.clipboard
+  );
 
-    const clipboard = useSelector(
+  const [copyFiles, { isLoading: isCopying }] = useCopyFilesMutation();
 
-        (state: FileManagerRootState) =>
-            state.fileManager.clipboard
-    );
+  const [moveFiles, { isLoading: isMoving }] = useMoveFilesMutation();
 
-    const [
-        copyFiles,
-        { isLoading: isCopying },
-    ] = useCopyFilesMutation();
+  // ========================================================
+  // COPY / CUT
+  // ========================================================
 
-    const [
-        moveFiles,
-        { isLoading: isMoving },
-    ] = useMoveFilesMutation();
+  const setClipboard = useCallback(
+    (
+      entries: FileEntry[],
 
-    // ========================================================
-    // COPY / CUT
-    // ========================================================
-
-    const setClipboard = useCallback((
-
-        entries: FileEntry[],
-
-        operation: FileClipboardOperation
-
+      operation: FileClipboardOperation
     ) => {
+      if (!entries.length) {
+        return;
+      }
 
-        if (!entries.length) {
+      dispatch(
+        setFileClipboard({
+          machineId,
 
-            return;
+          operation,
+
+          entries,
+        })
+      );
+
+      toast.success(
+        `${entries.length} item(s) ${operation === 'copy' ? 'copied' : 'cut'}`
+      );
+    },
+    [dispatch, machineId]
+  );
+
+  const copy = useCallback(
+    (entries: FileEntry[]) => setClipboard(entries, 'copy'),
+
+    [setClipboard]
+  );
+
+  const cut = useCallback(
+    (entries: FileEntry[]) => setClipboard(entries, 'cut'),
+
+    [setClipboard]
+  );
+
+  // ========================================================
+  // CLEAR
+  // ========================================================
+
+  const clear = useCallback(() => {
+    dispatch(clearFileClipboard());
+  }, [dispatch]);
+
+  // ========================================================
+  // PASTE
+  // ========================================================
+
+  const paste = useCallback(
+    async (destination: string) => {
+      if (!clipboard?.entries.length) {
+        return;
+      }
+
+      if (clipboard.machineId !== machineId) {
+        toast.warning('Cross-machine transfers are not yet supported');
+
+        return;
+      }
+
+      try {
+        const request = {
+          machineId,
+
+          paths: clipboard.entries.map((entry) => entry.path),
+
+          destination,
+
+          conflictPolicy: 'FAIL' as const,
+        };
+
+        const result =
+          clipboard.operation === 'cut'
+            ? await moveFiles(request).unwrap()
+            : await copyFiles(request).unwrap();
+
+        if (result.failed || result.skipped) {
+          toast.warning(
+            `${result.succeeded} completed, ` +
+              `${result.failed} failed, ` +
+              `${result.skipped} skipped`
+          );
+        } else {
+          toast.success(`${result.succeeded} item(s) transferred`);
         }
 
-        dispatch(
-            setFileClipboard({
+        // Keep failed cut entries available for retry.
 
-                machineId,
+        if (clipboard.operation === 'cut') {
+          const successfulPaths = new Set(
+            result.results
 
-                operation,
+              .filter((item) => item.status === 'SUCCESS')
 
-                entries,
-            })
-        );
+              .map((item) => item.source)
+          );
 
-        toast.success(
+          const remaining = clipboard.entries.filter(
+            (entry) => !successfulPaths.has(entry.path)
+          );
 
-            `${entries.length} item(s) ${
-                operation === "copy"
-                    ? "copied"
-                    : "cut"
-            }`
-        );
+          if (remaining.length) {
+            dispatch(
+              setFileClipboard({
+                ...clipboard,
 
-    }, [dispatch, machineId]);
-
-    const copy = useCallback(
-
-        (entries: FileEntry[]) =>
-            setClipboard(entries, "copy"),
-
-        [setClipboard]
-    );
-
-    const cut = useCallback(
-
-        (entries: FileEntry[]) =>
-            setClipboard(entries, "cut"),
-
-        [setClipboard]
-    );
-
-    // ========================================================
-    // CLEAR
-    // ========================================================
-
-    const clear = useCallback(() => {
-
-        dispatch(clearFileClipboard());
-
-    }, [dispatch]);
-
-    // ========================================================
-    // PASTE
-    // ========================================================
-
-    const paste = useCallback(async (
-        destination: string
-    ) => {
-
-        if (!clipboard?.entries.length) {
-
-            return;
-        }
-
-        if (clipboard.machineId !== machineId) {
-
-            toast.warning(
-                "Cross-machine transfers are not yet supported"
+                entries: remaining,
+              })
             );
-
-            return;
+          } else {
+            clear();
+          }
         }
 
-        try {
+        return result;
+      } catch (error) {
+        toast.error(getFileManagerError(error));
 
-            const request = {
+        return undefined;
+      }
+    },
+    [clipboard, machineId, copyFiles, moveFiles, dispatch, clear]
+  );
 
-                machineId,
+  // ========================================================
+  // CUT STATE
+  // ========================================================
 
-                paths: clipboard.entries.map(
-                    (entry) => entry.path
-                ),
+  const isCut = useCallback(
+    (path: string) => {
+      return (
+        clipboard?.machineId === machineId &&
+        clipboard.operation === 'cut' &&
+        clipboard.entries.some((entry) => entry.path === path)
+      );
+    },
+    [clipboard, machineId]
+  );
 
-                destination,
+  return {
+    clipboard,
 
-                conflictPolicy: "FAIL" as const,
-            };
+    copy,
 
-            const result = clipboard.operation === "cut"
+    cut,
 
-                ? await moveFiles(request).unwrap()
+    paste,
 
-                : await copyFiles(request).unwrap();
+    clear,
 
-            if (result.failed || result.skipped) {
+    isCut,
 
-                toast.warning(
-                    `${result.succeeded} completed, ` +
-                    `${result.failed} failed, ` +
-                    `${result.skipped} skipped`
-                );
+    canPaste:
+      Boolean(clipboard?.entries.length) && clipboard?.machineId === machineId,
 
-            } else {
+    clipboardCount: clipboard?.entries.length || 0,
 
-                toast.success(
-                    `${result.succeeded} item(s) transferred`
-                );
-            }
-
-            // Keep failed cut entries available for retry.
-
-            if (clipboard.operation === "cut") {
-
-                const successfulPaths = new Set(
-
-                    result.results
-
-                        .filter(
-                            (item) =>
-                                item.status === "SUCCESS"
-                        )
-
-                        .map(
-                            (item) => item.source
-                        )
-                );
-
-                const remaining = clipboard.entries.filter(
-
-                    (entry) =>
-                        !successfulPaths.has(entry.path)
-                );
-
-                if (remaining.length) {
-
-                    dispatch(
-                        setFileClipboard({
-
-                            ...clipboard,
-
-                            entries: remaining,
-                        })
-                    );
-
-                } else {
-
-                    clear();
-                }
-            }
-
-            return result;
-
-        } catch (error) {
-
-            toast.error(
-                getFileManagerError(error)
-            );
-
-            return undefined;
-        }
-
-    }, [
-
-        clipboard,
-
-        machineId,
-
-        copyFiles,
-
-        moveFiles,
-
-        dispatch,
-
-        clear,
-    ]);
-
-    // ========================================================
-    // CUT STATE
-    // ========================================================
-
-    const isCut = useCallback((path: string) => {
-
-        return clipboard?.machineId === machineId &&
-
-            clipboard.operation === "cut" &&
-
-            clipboard.entries.some(
-                (entry) => entry.path === path
-            );
-
-    }, [clipboard, machineId]);
-
-    return {
-
-        clipboard,
-
-        copy,
-
-        cut,
-
-        paste,
-
-        clear,
-
-        isCut,
-
-        canPaste:
-            Boolean(clipboard?.entries.length) &&
-            clipboard?.machineId === machineId,
-
-        clipboardCount:
-            clipboard?.entries.length || 0,
-
-        isPasting:
-            isCopying || isMoving,
-    };
+    isPasting: isCopying || isMoving,
+  };
 }

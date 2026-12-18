@@ -2,10 +2,10 @@ package com.kamalkavin96.backend.cloudflare.entity;
 
 import jakarta.persistence.*;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -19,29 +19,11 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-        name = "cloudflare_domains",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_cf_domain_account_name",
-                        columnNames = {
-                                "account_id",
-                                "domain_name"
-                        }
-                )
-        },
-        indexes = {
-                @Index(
-                        name = "idx_cf_domain_account",
-                        columnList = "account_id"
-                ),
-                @Index(
-                        name = "idx_cf_domain_expiry",
-                        columnList = "domain_expires_at"
-                )
-        }
+    name = "cloudflare_domains",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_cf_domain_account_name", columnNames = {"account_id", "domain_name"}) },
+    indexes = { @Index(name = "idx_cf_domain_account", columnList = "account_id"), @Index(name = "idx_cf_domain_expiry", columnList = "domain_expires_at") }
 )
 public class CloudflareDomainEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -69,10 +51,7 @@ public class CloudflareDomainEntity {
     private OffsetDateTime domainExpiresAt;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "domain_details",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "domain_details", columnDefinition = "jsonb")
     private Map<String, Object> domainDetails;
 
     @Column(name = "synced_at")

@@ -15,34 +15,11 @@ import java.util.Map;
 @Getter
 @Setter
 @Table(
-        name = "aws_dynamodb_tables",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_aws_dynamodb_account_region_table",
-                        columnNames = {
-                                "account_id",
-                                "region",
-                                "table_name"
-                        }
-                )
-        },
-        indexes = {
-                @Index(
-                        name = "idx_aws_dynamodb_account",
-                        columnList = "account_id"
-                ),
-                @Index(
-                        name = "idx_aws_dynamodb_region",
-                        columnList = "region"
-                ),
-                @Index(
-                        name = "idx_aws_dynamodb_status",
-                        columnList = "table_status"
-                )
-        }
+    name = "aws_dynamodb_tables",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_aws_dynamodb_account_region_table", columnNames = {"account_id", "region", "table_name"}) },
+    indexes = { @Index(name = "idx_aws_dynamodb_account", columnList = "account_id"), @Index(name = "idx_aws_dynamodb_region", columnList = "region"), @Index(name = "idx_aws_dynamodb_status", columnList = "table_status") }
 )
 public class AwsDynamoDbTableEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -66,29 +43,17 @@ public class AwsDynamoDbTableEntity {
     private String tableStatus;
 
     private String billingMode;
-
     private String tableClass;
-
     private String partitionKey;
-
     private String partitionKeyType;
-
     private String sortKey;
-
     private String sortKeyType;
-
     private Long itemCount;
-
     private Long tableSizeBytes;
-
     private Long readCapacityUnits;
-
     private Long writeCapacityUnits;
-
     private Boolean deletionProtectionEnabled;
-
     private Boolean streamEnabled;
-
     private String streamViewType;
 
     @Column(length = 2048)
@@ -99,11 +64,8 @@ public class AwsDynamoDbTableEntity {
     private Map<String, Object> tableDetails;
 
     private OffsetDateTime awsCreatedAt;
-
     private OffsetDateTime createdAt;
-
     private OffsetDateTime updatedAt;
-
     private OffsetDateTime syncedAt;
 
     @Version

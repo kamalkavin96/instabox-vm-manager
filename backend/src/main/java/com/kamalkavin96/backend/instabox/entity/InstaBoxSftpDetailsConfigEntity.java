@@ -1,7 +1,5 @@
 package com.kamalkavin96.backend.instabox.entity;
 
-import java.time.Instant;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -16,17 +14,17 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "instabox_sftp_configs_details")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class InstaBoxSftpDetailsConfigEntity {
-
     // ###################################################
     // Identity
     // ###################################################
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -34,7 +32,7 @@ public class InstaBoxSftpDetailsConfigEntity {
     @Column(name = "token_id", nullable = false, unique = true, length = 100)
     private String tokenId;
 
-     @Column(name = "machine_id", nullable = false, length = 100)
+    @Column(name = "machine_id", nullable = false, length = 100)
     private String machineId;
 
     @Column(name = "host", nullable = false, length = 255)
@@ -67,11 +65,9 @@ public class InstaBoxSftpDetailsConfigEntity {
     @Column(name = "background_active", nullable = false)
     private Boolean backgroundActive = false;
 
-   
     // ###################################################
     // Configuration Status
     // ###################################################
-
     @Column(name = "revoked", nullable = false)
     private Boolean revoked = false;
 
@@ -81,7 +77,6 @@ public class InstaBoxSftpDetailsConfigEntity {
     // ###################################################
     // Audit Columns
     // ###################################################
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -91,7 +86,6 @@ public class InstaBoxSftpDetailsConfigEntity {
     // ###################################################
     // Lifecycle Callbacks
     // ###################################################
-
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();

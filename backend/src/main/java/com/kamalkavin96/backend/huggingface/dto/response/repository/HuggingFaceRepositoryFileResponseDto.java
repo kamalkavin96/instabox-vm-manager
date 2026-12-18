@@ -10,15 +10,12 @@ public record HuggingFaceRepositoryFileResponseDto(
         Long size,
         String path,
         Lfs lfs
+    ) {
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        public record Lfs(
 
-) {
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Lfs(
-
-            String oid,
-            Long size,
-            Long pointerSize
-
-    ) {}
+                String oid,
+                Long size,
+                Long pointerSize
+            ) {}
 }

@@ -1,25 +1,15 @@
-export {
-    cloudflareDomainRoutes,
-} from "./routes";
+export { cloudflareDomainRoutes } from './routes';
 
-export {
-    cloudflareDomainApi,
-} from "./api/cloudflareDomainApi";
+export { cloudflareDomainApi } from './api/cloudflareDomainApi';
 
-export {
-    SyncDomainsButton,
-} from "./components/SyncDomainsButton";
+export { SyncDomainsButton } from './components/SyncDomainsButton';
 
-export {
-    DomainStatusBadge,
-} from "./components/DomainStatusBadge";
+export { DomainStatusBadge } from './components/DomainStatusBadge';
 
 export type {
-
-    CloudflareDomain,
-    DomainIdentifier,
-    DomainAvailability,
-    DomainPricing,
-    DomainWorkflow,
-
-} from "./types/domain.types";
+  CloudflareDomain,
+  DomainIdentifier,
+  DomainAvailability,
+  DomainPricing,
+  DomainWorkflow,
+} from './types/domain.types';

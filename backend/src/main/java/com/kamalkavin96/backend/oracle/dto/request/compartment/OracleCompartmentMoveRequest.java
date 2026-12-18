@@ -4,8 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 
 public record OracleCompartmentMoveRequest(
 
-    @NotBlank
-    String targetCompartmentId
-
-) {
-}
+        @NotBlank
+        String targetCompartmentId
+    ) {}

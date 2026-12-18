@@ -1,11 +1,5 @@
 package com.kamalkavin96.backend.cloudflare.entity;
 
-import java.time.OffsetDateTime;
-import java.util.Map;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
@@ -21,22 +15,23 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.OffsetDateTime;
+import java.util.Map;
+
 @Entity
 @Table(name = "cloudflare_accounts")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class CloudflareAccountEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(
-            name = "account_id",
-            nullable = false,
-            unique = true
-    )
+    @Column(name = "account_id", nullable = false, unique = true)
     private String accountId;
 
     @Column(name = "name")
@@ -48,7 +43,6 @@ public class CloudflareAccountEntity {
     // --------------------------------------------------
     // Account settings
     // --------------------------------------------------
-
     @Column(name = "enforce_two_factor")
     private Boolean enforceTwoFactor;
 
@@ -70,47 +64,30 @@ public class CloudflareAccountEntity {
     // --------------------------------------------------
     // Raw metadata
     // --------------------------------------------------
-
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "managed_by",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "managed_by", columnDefinition = "jsonb")
     private Map<String, Object> managedBy;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "account_details",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "account_details", columnDefinition = "jsonb")
     private Map<String, Object> accountDetails;
 
     // --------------------------------------------------
     // API credentials
     // --------------------------------------------------
-
     @JsonIgnore
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    @Column(
-            name = "api_token",
-            nullable = false,
-            length = 2048
-    )
+    @Column(name = "api_token", nullable = false, length = 2048)
     private String apiToken;
 
     // --------------------------------------------------
     // Timestamps
     // --------------------------------------------------
-
     @Column(name = "account_created_at")
     private OffsetDateTime accountCreatedAt;
 
-    @Column(
-            name = "registered_at",
-            nullable = false,
-            updatable = false
-    )
+    @Column(name = "registered_at", nullable = false, updatable = false)
     private OffsetDateTime registeredAt;
 
     @Column(name = "synced_at")

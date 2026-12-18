@@ -1,7 +1,5 @@
 package com.kamalkavin96.backend.huggingface.entity;
 
-import java.time.OffsetDateTime;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.*;
@@ -12,13 +10,14 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.time.OffsetDateTime;
+
 @Entity
 @Table(name = "huggingface_accounts")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class HuggingFaceAccountEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

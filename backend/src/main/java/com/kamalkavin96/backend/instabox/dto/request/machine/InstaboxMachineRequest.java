@@ -1,27 +1,23 @@
 package com.kamalkavin96.backend.instabox.dto.request.machine;
 
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+
 import lombok.Data;
 
 import java.util.Map;
 
 @Data
 public class InstaboxMachineRequest {
-
     // Basic Information
     @NotBlank(message = "Machine ID is required")
     private String machineId;
 
     private String name;
-
     // Template Information
     private String templateId;
-
     private String templateVersion;
-
     private String templateDigest;
 
     // Machine Specifications
@@ -42,16 +38,11 @@ public class InstaboxMachineRequest {
     private Integer storageSizeGiB;
 
     private String storageMountPath;
-
     private Boolean storagePersistent;
-
     private Boolean storageSynced;
-
     private Long snapshotSeq;
-
     // Runtime Information
     private Boolean runtimeReady;
-
     private Boolean processesPreserved;
 
     // Lifecycle Configuration
@@ -63,15 +54,11 @@ public class InstaboxMachineRequest {
 
     // Additional Metadata
     private Map<String, Object> metadata;
-
     // Security Information
     private Boolean vault;
-
     private String guestUser;
-
     // Organization Information
     private String organizationId;
-
     // Billing Information
     private Boolean free;
 }

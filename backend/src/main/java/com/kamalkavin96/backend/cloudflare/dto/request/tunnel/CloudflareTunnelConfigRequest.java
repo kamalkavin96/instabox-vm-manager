@@ -1,42 +1,34 @@
 package com.kamalkavin96.backend.cloudflare.dto.request.tunnel;
 
-import java.util.List;
-import java.util.Map;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+
+import java.util.List;
+import java.util.Map;
 
 public record CloudflareTunnelConfigRequest(
 
         @NotNull
         @Valid
         Config config
-
-) {
-
-    public record Config(
-
-            @NotEmpty
-            List<@NotNull @Valid Ingress> ingress,
-
-            Map<String, Object> originRequest
-
     ) {
-    }
+        public record Config(
 
-    public record Ingress(
+                @NotEmpty
+                List<@NotNull @Valid Ingress> ingress,
 
-            String hostname,
+                Map<String, Object> originRequest
+            ) {}
 
-            String path,
+        public record Ingress(
 
-            @NotBlank
-            String service,
+                String hostname,
+                String path,
+                @NotBlank
+                String service,
 
-            Map<String, Object> originRequest
-
-    ) {
-    }
+                Map<String, Object> originRequest
+            ) {}
 }

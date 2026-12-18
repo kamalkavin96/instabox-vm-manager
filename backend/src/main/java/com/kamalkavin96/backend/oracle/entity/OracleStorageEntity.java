@@ -4,10 +4,10 @@ import com.kamalkavin96.backend.oracle.enums.OracleStorageType;
 
 import jakarta.persistence.*;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -21,41 +21,11 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-        name = "oracle_storage_resources",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_oracle_storage_resource",
-                        columnNames = {
-                                "tenancy_id",
-                                "resource_id"
-                        }
-                )
-        },
-        indexes = {
-                @Index(
-                        name = "idx_storage_tenancy",
-                        columnList = "tenancy_id"
-                ),
-                @Index(
-                        name = "idx_storage_compartment",
-                        columnList = "compartment_id"
-                ),
-                @Index(
-                        name = "idx_storage_type",
-                        columnList = "resource_type"
-                ),
-                @Index(
-                        name = "idx_storage_region",
-                        columnList = "region"
-                ),
-                @Index(
-                        name = "idx_storage_scope",
-                        columnList = "tenancy_id,compartment_id,region,resource_type"
-                )
-        }
+    name = "oracle_storage_resources",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_oracle_storage_resource", columnNames = {"tenancy_id", "resource_id"}) },
+    indexes = { @Index(name = "idx_storage_tenancy", columnList = "tenancy_id"), @Index(name = "idx_storage_compartment", columnList = "compartment_id"), @Index(name = "idx_storage_type", columnList = "resource_type"), @Index(name = "idx_storage_region", columnList = "region"), @Index(name = "idx_storage_scope", columnList = "tenancy_id,compartment_id,region,resource_type") }
 )
 public class OracleStorageEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -77,13 +47,9 @@ public class OracleStorageEntity {
     private String region;
 
     private String availabilityDomain;
-
     private String displayName;
-
     private String lifecycleState;
-
     private Long sizeInGBs;
-
     private Long vpusPerGB;
 
     @Column(length = 512)
@@ -108,6 +74,5 @@ public class OracleStorageEntity {
     private Map<String, Object> resourceDetails;
 
     private OffsetDateTime resourceCreatedAt;
-
     private OffsetDateTime syncedAt;
 }

@@ -1,38 +1,27 @@
-import type {
-    ReactNode,
-} from "react";
+import type { ReactNode } from 'react';
 
-import AtlasSyncResultDialog
-    from "./AtlasSyncResultDialog";
+import AtlasSyncResultDialog from './AtlasSyncResultDialog';
 
-import {
-    useAtlasSyncResult,
-} from "../hooks/useAtlasSyncResult";
+import { useAtlasSyncResult } from '../hooks/useAtlasSyncResult';
 
 interface Props {
-
-    children: ReactNode;
+  children: ReactNode;
 }
 
-export default function AtlasSyncProvider({
-    children,
-}: Props) {
+export default function AtlasSyncProvider({ children }: Props) {
+  const state = useAtlasSyncResult();
 
-    const state = useAtlasSyncResult();
+  return (
+    <>
+      {children}
 
-    return (
-        <>
-
-            {children}
-
-            <AtlasSyncResultDialog
-                open={state.open}
-                operation={state.operation}
-                report={state.report}
-                pendingResults={state.pendingResults}
-                onClose={state.closeResult}
-            />
-
-        </>
-    );
+      <AtlasSyncResultDialog
+        open={state.open}
+        operation={state.operation}
+        report={state.report}
+        pendingResults={state.pendingResults}
+        onClose={state.closeResult}
+      />
+    </>
+  );
 }

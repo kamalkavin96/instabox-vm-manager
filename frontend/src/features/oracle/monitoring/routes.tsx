@@ -1,16 +1,12 @@
-import { lazy } from "react";
+import { lazy } from 'react';
 
-import type {
-    RouteObject,
-} from "react-router-dom";
+import type { RouteObject } from 'react-router-dom';
 
-const MonitoringPage = lazy(
-    () => import("./pages/MonitoringPage")
-);
+const MonitoringPage = lazy(() => import('./pages/MonitoringPage'));
 
 export const oracleMonitoringRoutes: RouteObject[] = [
-    {
-        path: "/oracle/monitoring",
-        element: <MonitoringPage />,
-    },
+  {
+    path: '/oracle/monitoring',
+    element: <MonitoringPage />,
+  },
 ];

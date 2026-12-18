@@ -4,7 +4,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 public final class SshDeadline {
-
     private final long deadline;
 
     public SshDeadline(long timeoutMs) {

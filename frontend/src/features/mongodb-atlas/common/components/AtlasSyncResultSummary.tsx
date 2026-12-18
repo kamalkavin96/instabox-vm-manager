@@ -1,251 +1,167 @@
 import {
-    CircleCheck,
-    CircleX,
-    TriangleAlert,
-    MinusCircle,
-    PlusCircle,
-    RefreshCw,
-    CircleOff,
-} from "lucide-react";
+  CircleCheck,
+  CircleX,
+  TriangleAlert,
+  MinusCircle,
+  PlusCircle,
+  RefreshCw,
+  CircleOff,
+} from 'lucide-react';
+
+import { Alert, AlertDescription } from '@/components/ui/alert';
+
+import AtlasStatsCard from './AtlasStatsCard';
+
+import AtlasSyncResultBadge from './AtlasSyncResultBadge';
 
 import {
-    Alert,
-    AlertDescription,
-} from "@/components/ui/alert";
+  formatAtlasDuration,
+  formatAtlasDateTime,
+} from '../utils/atlasFormat.utils';
 
-import AtlasStatsCard from "./AtlasStatsCard";
-
-import AtlasSyncResultBadge
-    from "./AtlasSyncResultBadge";
-
-import {
-    formatAtlasDuration,
-    formatAtlasDateTime,
-} from "../utils/atlasFormat.utils";
-
-import type {
-    AtlasSyncReport,
-} from "../types/atlasSyncResult.types";
+import type { AtlasSyncReport } from '../types/atlasSyncResult.types';
 
 interface Props {
-
-    report: AtlasSyncReport;
+  report: AtlasSyncReport;
 }
 
 const OUTCOME_CONFIG = {
+  SUCCESS: {
+    title: 'Synchronization Completed',
 
-    SUCCESS: {
+    description: 'Resource synchronization completed successfully.',
 
-        title: "Synchronization Completed",
+    icon: CircleCheck,
 
-        description:
-            "Resource synchronization completed successfully.",
+    className: 'text-emerald-500',
+  },
 
-        icon: CircleCheck,
+  PARTIAL_SUCCESS: {
+    title: 'Synchronization Completed with Warnings',
 
-        className: "text-emerald-500",
+    description: 'Some resources or accounts require attention.',
 
-    },
+    icon: TriangleAlert,
 
-    PARTIAL_SUCCESS: {
+    className: 'text-amber-500',
+  },
 
-        title: "Synchronization Completed with Warnings",
+  FAILED: {
+    title: 'Synchronization Failed',
 
-        description:
-            "Some resources or accounts require attention.",
+    description: 'Synchronization did not complete successfully.',
 
-        icon: TriangleAlert,
+    icon: CircleX,
 
-        className: "text-amber-500",
+    className: 'text-destructive',
+  },
 
-    },
+  NO_CHANGES: {
+    title: 'No Changes',
 
-    FAILED: {
+    description: 'No created or updated resources were reported.',
 
-        title: "Synchronization Failed",
+    icon: MinusCircle,
 
-        description:
-            "Synchronization did not complete successfully.",
-
-        icon: CircleX,
-
-        className: "text-destructive",
-
-    },
-
-    NO_CHANGES: {
-
-        title: "No Changes",
-
-        description:
-            "No created or updated resources were reported.",
-
-        icon: MinusCircle,
-
-        className: "text-muted-foreground",
-
-    },
-
+    className: 'text-muted-foreground',
+  },
 };
 
-export default function AtlasSyncResultSummary({
-    report,
-}: Props) {
+export default function AtlasSyncResultSummary({ report }: Props) {
+  const config = OUTCOME_CONFIG[report.outcome];
 
-    const config = OUTCOME_CONFIG[report.outcome];
+  const Icon = config.icon;
 
-    const Icon = config.icon;
+  return (
+    <div className="space-y-5">
+      <div className="bg-muted/20 space-y-3 rounded-xl border p-6 text-center">
+        <Icon className={`mx-auto size-12 ${config.className}`} />
 
-    return (
-        <div className="space-y-5">
+        <h3 className="text-lg font-semibold">{config.title}</h3>
 
-            <div className="space-y-3 rounded-xl border bg-muted/20 p-6 text-center">
+        <p className="text-muted-foreground text-sm">{config.description}</p>
 
-                <Icon className={`mx-auto size-12 ${config.className}`} />
+        <AtlasSyncResultBadge outcome={report.outcome} />
+      </div>
 
-                <h3 className="text-lg font-semibold">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <AtlasStatsCard
+          title="Created"
+          value={report.totals.created}
+          icon={PlusCircle}
+          tone="success"
+        />
 
-                    {config.title}
+        <AtlasStatsCard
+          title="Updated"
+          value={report.totals.updated}
+          icon={RefreshCw}
+          tone="info"
+        />
 
-                </h3>
+        <AtlasStatsCard
+          title="Unavailable"
+          value={report.totals.unavailable}
+          icon={CircleOff}
+          tone="warning"
+        />
 
-                <p className="text-sm text-muted-foreground">
+        <AtlasStatsCard
+          title="Failed"
+          value={report.totals.failed}
+          icon={CircleX}
+          tone="danger"
+        />
+      </div>
 
-                    {config.description}
+      <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
+        <div>
+          <p className="text-muted-foreground text-xs">Request Duration</p>
 
-                </p>
-
-                <AtlasSyncResultBadge
-                    outcome={report.outcome}
-                />
-
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-
-                <AtlasStatsCard
-                    title="Created"
-                    value={report.totals.created}
-                    icon={PlusCircle}
-                    tone="success"
-                />
-
-                <AtlasStatsCard
-                    title="Updated"
-                    value={report.totals.updated}
-                    icon={RefreshCw}
-                    tone="info"
-                />
-
-                <AtlasStatsCard
-                    title="Unavailable"
-                    value={report.totals.unavailable}
-                    icon={CircleOff}
-                    tone="warning"
-                />
-
-                <AtlasStatsCard
-                    title="Failed"
-                    value={report.totals.failed}
-                    icon={CircleX}
-                    tone="danger"
-                />
-
-            </div>
-
-            <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
-
-                <div>
-
-                    <p className="text-xs text-muted-foreground">
-
-                        Request Duration
-
-                    </p>
-
-                    <p className="mt-1 font-medium">
-
-                        {formatAtlasDuration(report.durationMs)}
-
-                    </p>
-
-                </div>
-
-                <div>
-
-                    <p className="text-xs text-muted-foreground">
-
-                        Completed At
-
-                    </p>
-
-                    <p className="mt-1 font-medium">
-
-                        {formatAtlasDateTime(report.completedAt)}
-
-                    </p>
-
-                </div>
-
-            </div>
-
-            {(
-                report.failedAccounts > 0
-                || report.partialAccounts > 0
-            ) && (
-
-                <Alert>
-
-                    <TriangleAlert className="size-4" />
-
-                    <AlertDescription>
-
-                        Failed accounts: {report.failedAccounts}.
-
-                        {" "}Partially synchronized accounts:
-                        {" "}{report.partialAccounts}.
-
-                    </AlertDescription>
-
-                </Alert>
-
-            )}
-
-            {report.totals.unavailable > 0 && (
-
-                <Alert>
-
-                    <TriangleAlert className="size-4" />
-
-                    <AlertDescription>
-
-                        Unavailable resources remain in the local
-                        inventory. They are not automatically deleted
-                        by this synchronization.
-
-                    </AlertDescription>
-
-                </Alert>
-
-            )}
-
-            {report.error && (
-
-                <Alert variant="destructive">
-
-                    <AlertDescription>
-
-                        {report.error}
-
-                        {" "}Resource counts are unavailable when
-                        the request does not return a valid report.
-
-                    </AlertDescription>
-
-                </Alert>
-
-            )}
-
+          <p className="mt-1 font-medium">
+            {formatAtlasDuration(report.durationMs)}
+          </p>
         </div>
-    );
+
+        <div>
+          <p className="text-muted-foreground text-xs">Completed At</p>
+
+          <p className="mt-1 font-medium">
+            {formatAtlasDateTime(report.completedAt)}
+          </p>
+        </div>
+      </div>
+
+      {(report.failedAccounts > 0 || report.partialAccounts > 0) && (
+        <Alert>
+          <TriangleAlert className="size-4" />
+
+          <AlertDescription>
+            Failed accounts: {report.failedAccounts}. Partially synchronized
+            accounts: {report.partialAccounts}.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {report.totals.unavailable > 0 && (
+        <Alert>
+          <TriangleAlert className="size-4" />
+
+          <AlertDescription>
+            Unavailable resources remain in the local inventory. They are not
+            automatically deleted by this synchronization.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {report.error && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {report.error} Resource counts are unavailable when the request does
+            not return a valid report.
+          </AlertDescription>
+        </Alert>
+      )}
+    </div>
+  );
 }

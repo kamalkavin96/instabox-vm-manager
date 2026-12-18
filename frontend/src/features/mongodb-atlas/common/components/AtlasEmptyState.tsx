@@ -1,89 +1,57 @@
-import type {
-    ReactNode,
-} from "react";
+import type { ReactNode } from 'react';
 
-import {
-    Database,
-} from "lucide-react";
+import { Database } from 'lucide-react';
 
-import type {
-    LucideIcon,
-} from "lucide-react";
+import type { LucideIcon } from 'lucide-react';
 
-import {
-    cn,
-} from "@/lib/utils";
-
+import { cn } from '@/lib/utils';
 
 interface AtlasEmptyStateProps {
+  title?: string;
 
-    title?: string;
+  description?: string;
 
-    description?: string;
+  icon?: LucideIcon;
 
-    icon?: LucideIcon;
+  action?: ReactNode;
 
-    action?: ReactNode;
-
-    className?: string;
-
+  className?: string;
 }
 
-
 export default function AtlasEmptyState({
+  title = 'No resources found',
 
-    title = "No resources found",
+  description = 'There are no resources available to display.',
 
-    description = "There are no resources available to display.",
+  icon: Icon = Database,
 
-    icon: Icon = Database,
+  action,
 
-    action,
-
-    className,
-
+  className,
 }: AtlasEmptyStateProps) {
+  return (
+    <div
+      className={cn(
+        `flex min-h-64 flex-col items-center justify-center gap-4 rounded-lg
+        border border-dashed p-8 text-center`,
 
-    return (
+        className
+      )}
+    >
+      <div
+        className="bg-muted flex size-14 items-center justify-center
+          rounded-full"
+      >
+        <Icon className="text-muted-foreground size-7" />
+      </div>
 
-        <div
+      <div className="space-y-1">
+        <h3 className="font-semibold">{title}</h3>
 
-            className={cn(
+        <p className="text-muted-foreground max-w-md text-sm">{description}</p>
+      </div>
 
-                "flex min-h-64 flex-col items-center justify-center gap-4 rounded-lg border border-dashed p-8 text-center",
-
-                className,
-
-            )}
-
-        >
-
-            <div className="flex size-14 items-center justify-center rounded-full bg-muted">
-
-                <Icon className="size-7 text-muted-foreground" />
-
-            </div>
-
-            <div className="space-y-1">
-
-                <h3 className="font-semibold">
-
-                    {title}
-
-                </h3>
-
-                <p className="max-w-md text-sm text-muted-foreground">
-
-                    {description}
-
-                </p>
-
-            </div>
-
-            {action}
-
-        </div>
-
-    );
-
+      {action}
+    </div>
+  );
 }

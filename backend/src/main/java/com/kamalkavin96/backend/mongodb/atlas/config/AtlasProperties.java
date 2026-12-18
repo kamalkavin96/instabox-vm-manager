@@ -23,118 +23,109 @@ import java.util.List;
 @Validated
 @ConfigurationProperties(prefix = "mongodb.atlas")
 public class AtlasProperties {
+    @Valid
+    @NotNull
+    private Api api = new Api();
 
-        @Valid
+    @Valid
+    @NotNull
+    private Auth auth = new Auth();
+
+    @Valid
+    @NotNull
+    private Sync sync = new Sync();
+
+    @Valid
+    @NotNull
+    private Security security = new Security();
+
+    @Valid
+    @NotNull
+    private Connection connection = new Connection();
+
+    @Getter
+    @Setter
+    public static class Api {
+        @NotBlank
+        private String baseUrl = "https://cloud.mongodb.com/api/atlas/v2";
+
+        @NotBlank
+        private String oauthTokenUrl = "https://cloud.mongodb.com/api/oauth/token";
+
+        @NotBlank
+        private String mediaType = "application/vnd.atlas.2025-03-12+json";
+
         @NotNull
-        private Api api = new Api();
+        private Duration connectTimeout = Duration.ofSeconds(10);
 
-        @Valid
         @NotNull
-        private Auth auth = new Auth();
+        private Duration readTimeout = Duration.ofSeconds(30);
 
-        @Valid
         @NotNull
-        private Sync sync = new Sync();
+        private Duration connectionRequestTimeout = Duration.ofSeconds(10);
 
-        @Valid
+        @Min(1)
+        private int maxConnections = 50;
+
+        @Min(1)
+        private int maxConnectionsPerRoute = 10;
+
+        @Min(1)
+        @Max(500)
+        private int pageSize = 100;
+    }
+
+    @Getter
+    @Setter
+    public static class Auth {
         @NotNull
-        private Security security = new Security();
+        private Duration tokenExpiryBuffer = Duration.ofSeconds(60);
+    }
 
-        @Valid
+    @Getter
+    @Setter
+    public static class Sync {
+        @Min(1)
+        private int maxConcurrency = 5;
+
+        @Min(0)
+        private int maxRetries = 3;
+
         @NotNull
-        private Connection connection = new Connection();
+        private Duration retryDelay = Duration.ofSeconds(2);
+    }
 
-        @Getter
-        @Setter
-        public static class Api {
+    @Getter
+    @Setter
+    public static class Security {
+        @NotBlank
+        private String encryptionKey;
+    }
 
-                @NotBlank
-                private String baseUrl = "https://cloud.mongodb.com/api/atlas/v2";
+    @Getter
+    @Setter
+    public static class Connection {
+        @NotNull
+        private Duration connectTimeout = Duration.ofSeconds(10);
 
-                @NotBlank
-                private String oauthTokenUrl = "https://cloud.mongodb.com/api/oauth/token";
+        @NotNull
+        private Duration socketTimeout = Duration.ofSeconds(15);
 
-                @NotBlank
-                private String mediaType = "application/vnd.atlas.2025-03-12+json";
+        @NotNull
+        private Duration serverSelectionTimeout = Duration.ofSeconds(10);
 
-                @NotNull
-                private Duration connectTimeout = Duration.ofSeconds(10);
+        @Min(1)
+        private int maxPoolSize = 10;
 
-                @NotNull
-                private Duration readTimeout = Duration.ofSeconds(30);
+        @Min(0)
+        private int minPoolSize = 0;
 
-                @NotNull
-                private Duration connectionRequestTimeout = Duration.ofSeconds(10);
+        @NotNull
+        private Duration maxIdleTime = Duration.ofSeconds(60);
 
-                @Min(1)
-                private int maxConnections = 50;
-
-                @Min(1)
-                private int maxConnectionsPerRoute = 10;
-
-                @Min(1)
-                @Max(500)
-                private int pageSize = 100;
-        }
-
-        @Getter
-        @Setter
-        public static class Auth {
-
-                @NotNull
-                private Duration tokenExpiryBuffer = Duration.ofSeconds(60);
-        }
-
-        @Getter
-        @Setter
-        public static class Sync {
-
-                @Min(1)
-                private int maxConcurrency = 5;
-
-                @Min(0)
-                private int maxRetries = 3;
-
-                @NotNull
-                private Duration retryDelay = Duration.ofSeconds(2);
-        }
-
-        @Getter
-        @Setter
-        public static class Security {
-
-                @NotBlank
-                private String encryptionKey;
-        }
-
-        @Getter
-        @Setter
-        public static class Connection {
-
-                @NotNull
-                private Duration connectTimeout = Duration.ofSeconds(10);
-
-                @NotNull
-                private Duration socketTimeout = Duration.ofSeconds(15);
-
-                @NotNull
-                private Duration serverSelectionTimeout = Duration.ofSeconds(10);
-
-                @Min(1)
-                private int maxPoolSize = 10;
-
-                @Min(0)
-                private int minPoolSize = 0;
-
-                @NotNull
-                private Duration maxIdleTime = Duration.ofSeconds(60);
-
-                private boolean tlsEnabled = true;
-
-                private List<String> allowedHosts = new ArrayList<>(List.of("*.mongodb.net"));
-
-                private List<Integer> allowedPorts = new ArrayList<>(List.of(27017));
-
-                private boolean allowInsecureTls = false;
-        }
+        private boolean tlsEnabled = true;
+        private List<String> allowedHosts = new ArrayList<>(List.of("*.mongodb.net"));
+        private List<Integer> allowedPorts = new ArrayList<>(List.of(27017));
+        private boolean allowInsecureTls = false;
+    }
 }

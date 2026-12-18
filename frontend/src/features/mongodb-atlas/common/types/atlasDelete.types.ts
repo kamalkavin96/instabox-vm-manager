@@ -1,40 +1,32 @@
-import type {
-    AtlasDeleteResponse,
-} from "./atlas.common.types";
+import type { AtlasDeleteResponse } from './atlas.common.types';
 
 export type AtlasDeleteLevel =
-    | "ACCOUNT"
-    | "ORGANIZATION"
-    | "PROJECT"
-    | "CLUSTER";
+  'ACCOUNT' | 'ORGANIZATION' | 'PROJECT' | 'CLUSTER';
 
 export interface AtlasDeleteImpact {
+  accounts: number;
 
-    accounts: number;
+  organizations: number;
 
-    organizations: number;
+  projects: number;
 
-    projects: number;
+  clusters: number;
 
-    clusters: number;
-
-    connections: number;
+  connections: number;
 }
 
 export interface AtlasDeleteTarget {
+  id: string;
 
-    id: string;
+  name: string;
 
-    name: string;
-
-    level: AtlasDeleteLevel;
+  level: AtlasDeleteLevel;
 }
 
 export interface AtlasDeleteResultEntry {
+  id: string;
 
-    id: string;
+  level: AtlasDeleteLevel;
 
-    level: AtlasDeleteLevel;
-
-    response: AtlasDeleteResponse;
+  response: AtlasDeleteResponse;
 }

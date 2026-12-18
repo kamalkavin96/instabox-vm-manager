@@ -1,277 +1,221 @@
-import { baseApi } from "@/store/api/baseApi";
+import { baseApi } from '@/store/api/baseApi';
 
 import type {
-    AwsDynamoDbTable,
-    AwsDynamoDbCreateTableRequest,
-    AwsDynamoDbUpdateTableRequest,
-    AwsDynamoDbSyncResponse,
-    DynamoDbTableIdentifier,
-} from "../types/awsDynamoDb.types";
+  AwsDynamoDbTable,
+  AwsDynamoDbCreateTableRequest,
+  AwsDynamoDbUpdateTableRequest,
+  AwsDynamoDbSyncResponse,
+  DynamoDbTableIdentifier,
+} from '../types/awsDynamoDb.types';
 
-const BASE = "/aws/dynamodb";
+const BASE = '/aws/dynamodb';
 
-const regionPath = (
-    accountId: number,
-    region: string
-) =>
-    `${BASE}/account/${accountId}/region/${encodeURIComponent(region)}`;
+const regionPath = (accountId: number, region: string) =>
+  `${BASE}/account/${accountId}/region/${encodeURIComponent(region)}`;
 
-const tablePath = (
-    identifier: DynamoDbTableIdentifier
-) =>
-    `${regionPath(
-        identifier.accountId,
-        identifier.region
-    )}/table/${encodeURIComponent(identifier.tableName)}`;
+const tablePath = (identifier: DynamoDbTableIdentifier) =>
+  `${regionPath(
+    identifier.accountId,
+    identifier.region
+  )}/table/${encodeURIComponent(identifier.tableName)}`;
 
 export const awsDynamoDbApi = baseApi
-    .enhanceEndpoints({
-        addTagTypes: ["AwsDynamoDbTable"],
-    })
-    .injectEndpoints({
+  .enhanceEndpoints({
+    addTagTypes: ['AwsDynamoDbTable'],
+  })
+  .injectEndpoints({
+    endpoints: (builder) => ({
+      getAwsDynamoDbTables: builder.query<AwsDynamoDbTable[], void>({
+        query: () => BASE,
 
-        endpoints: (builder) => ({
+        providesTags: ['AwsDynamoDbTable'],
+      }),
 
-            getAwsDynamoDbTables:
-                builder.query<AwsDynamoDbTable[], void>({
+      getAwsDynamoDbTableById: builder.query<AwsDynamoDbTable, number>({
+        query: (id) => `${BASE}/id/${id}`,
 
-                    query: () => BASE,
+        providesTags: ['AwsDynamoDbTable'],
+      }),
 
-                    providesTags: ["AwsDynamoDbTable"],
-                }),
+      getAwsDynamoDbTablesByAccount: builder.query<AwsDynamoDbTable[], number>({
+        query: (accountId) => `${BASE}/account/${accountId}`,
 
-            getAwsDynamoDbTableById:
-                builder.query<AwsDynamoDbTable, number>({
+        providesTags: ['AwsDynamoDbTable'],
+      }),
 
-                    query: (id) => `${BASE}/id/${id}`,
+      getAwsDynamoDbTablesByRegion: builder.query<
+        AwsDynamoDbTable[],
+        { accountId: number; region: string }
+      >({
+        query: ({ accountId, region }) => regionPath(accountId, region),
 
-                    providesTags: ["AwsDynamoDbTable"],
-                }),
+        providesTags: ['AwsDynamoDbTable'],
+      }),
 
-            getAwsDynamoDbTablesByAccount:
-                builder.query<AwsDynamoDbTable[], number>({
+      getAwsDynamoDbTable: builder.query<
+        AwsDynamoDbTable,
+        DynamoDbTableIdentifier
+      >({
+        query: tablePath,
 
-                    query: (accountId) =>
-                        `${BASE}/account/${accountId}`,
+        providesTags: ['AwsDynamoDbTable'],
+      }),
 
-                    providesTags: ["AwsDynamoDbTable"],
-                }),
+      getAwsDynamoDbTableDetails: builder.query<
+        AwsDynamoDbTable,
+        DynamoDbTableIdentifier
+      >({
+        query: (identifier) => `${tablePath(identifier)}/details`,
 
-            getAwsDynamoDbTablesByRegion:
-                builder.query<
-                    AwsDynamoDbTable[],
-                    { accountId: number; region: string }
-                >({
+        providesTags: ['AwsDynamoDbTable'],
+      }),
 
-                    query: ({ accountId, region }) =>
-                        regionPath(accountId, region),
+      createAwsDynamoDbTable: builder.mutation<
+        AwsDynamoDbTable,
+        {
+          accountId: number;
+          region: string;
+          body: AwsDynamoDbCreateTableRequest;
+        }
+      >({
+        query: ({ accountId, region, body }) => ({
+          url: `${regionPath(accountId, region)}/tables`,
 
-                    providesTags: ["AwsDynamoDbTable"],
-                }),
+          method: 'POST',
 
-            getAwsDynamoDbTable:
-                builder.query<
-                    AwsDynamoDbTable,
-                    DynamoDbTableIdentifier
-                >({
-
-                    query: tablePath,
-
-                    providesTags: ["AwsDynamoDbTable"],
-                }),
-
-            getAwsDynamoDbTableDetails:
-                builder.query<
-                    AwsDynamoDbTable,
-                    DynamoDbTableIdentifier
-                >({
-
-                    query: (identifier) =>
-                        `${tablePath(identifier)}/details`,
-
-                    providesTags: ["AwsDynamoDbTable"],
-                }),
-
-            createAwsDynamoDbTable:
-                builder.mutation<
-                    AwsDynamoDbTable,
-                    {
-                        accountId: number;
-                        region: string;
-                        body: AwsDynamoDbCreateTableRequest;
-                    }
-                >({
-
-                    query: ({ accountId, region, body }) => ({
-
-                        url: `${regionPath(accountId, region)}/tables`,
-
-                        method: "POST",
-
-                        body,
-                    }),
-
-                    invalidatesTags: ["AwsDynamoDbTable"],
-                }),
-
-            updateAwsDynamoDbTable:
-                builder.mutation<
-                    AwsDynamoDbTable,
-                    DynamoDbTableIdentifier & {
-                        body: AwsDynamoDbUpdateTableRequest;
-                    }
-                >({
-
-                    query: ({ body, ...identifier }) => ({
-
-                        url: tablePath(identifier),
-
-                        method: "PATCH",
-
-                        body,
-                    }),
-
-                    invalidatesTags: ["AwsDynamoDbTable"],
-                }),
-
-            deleteAwsDynamoDbTable:
-                builder.mutation<
-                    AwsDynamoDbTable,
-                    DynamoDbTableIdentifier & {
-                        confirmation: string;
-                    }
-                >({
-
-                    query: ({
-                        confirmation,
-                        ...identifier
-                    }) => ({
-
-                        url: tablePath(identifier),
-
-                        method: "DELETE",
-
-                        params: { confirmation },
-                    }),
-
-                    invalidatesTags: ["AwsDynamoDbTable"],
-                }),
-
-            syncAwsDynamoDbTable:
-                builder.mutation<
-                    AwsDynamoDbTable,
-                    DynamoDbTableIdentifier
-                >({
-
-                    query: (identifier) => ({
-
-                        url: `${tablePath(identifier)}/sync`,
-
-                        method: "POST",
-                    }),
-
-                    invalidatesTags: ["AwsDynamoDbTable"],
-                }),
-
-            syncAwsDynamoDbRegion:
-                builder.mutation<
-                    AwsDynamoDbSyncResponse,
-                    {
-                        accountId: number;
-                        region: string;
-                        removeMissing?: boolean;
-                    }
-                >({
-
-                    query: ({
-                        accountId,
-                        region,
-                        removeMissing = false,
-                    }) => ({
-
-                        url: `${regionPath(accountId, region)}/sync`,
-
-                        method: "POST",
-
-                        params: { removeMissing },
-                    }),
-
-                    invalidatesTags: ["AwsDynamoDbTable"],
-                }),
-
-            syncAwsDynamoDbAccount:
-                builder.mutation<
-                    AwsDynamoDbSyncResponse,
-                    {
-                        accountId: number;
-                        removeMissing?: boolean;
-                    }
-                >({
-
-                    query: ({
-                        accountId,
-                        removeMissing = false,
-                    }) => ({
-
-                        url: `${BASE}/account/${accountId}/sync-all`,
-
-                        method: "POST",
-
-                        params: { removeMissing },
-                    }),
-
-                    invalidatesTags: ["AwsDynamoDbTable"],
-                }),
-
-            syncAllAwsDynamoDb:
-                builder.mutation<
-                    AwsDynamoDbSyncResponse,
-                    { removeMissing?: boolean }
-                >({
-
-                    query: ({ removeMissing = false }) => ({
-
-                        url: `${BASE}/sync-all`,
-
-                        method: "POST",
-
-                        params: { removeMissing },
-                    }),
-
-                    invalidatesTags: ["AwsDynamoDbTable"],
-                }),
-
+          body,
         }),
 
-        overrideExisting: false,
-    });
+        invalidatesTags: ['AwsDynamoDbTable'],
+      }),
+
+      updateAwsDynamoDbTable: builder.mutation<
+        AwsDynamoDbTable,
+        DynamoDbTableIdentifier & {
+          body: AwsDynamoDbUpdateTableRequest;
+        }
+      >({
+        query: ({ body, ...identifier }) => ({
+          url: tablePath(identifier),
+
+          method: 'PATCH',
+
+          body,
+        }),
+
+        invalidatesTags: ['AwsDynamoDbTable'],
+      }),
+
+      deleteAwsDynamoDbTable: builder.mutation<
+        AwsDynamoDbTable,
+        DynamoDbTableIdentifier & {
+          confirmation: string;
+        }
+      >({
+        query: ({ confirmation, ...identifier }) => ({
+          url: tablePath(identifier),
+
+          method: 'DELETE',
+
+          params: { confirmation },
+        }),
+
+        invalidatesTags: ['AwsDynamoDbTable'],
+      }),
+
+      syncAwsDynamoDbTable: builder.mutation<
+        AwsDynamoDbTable,
+        DynamoDbTableIdentifier
+      >({
+        query: (identifier) => ({
+          url: `${tablePath(identifier)}/sync`,
+
+          method: 'POST',
+        }),
+
+        invalidatesTags: ['AwsDynamoDbTable'],
+      }),
+
+      syncAwsDynamoDbRegion: builder.mutation<
+        AwsDynamoDbSyncResponse,
+        {
+          accountId: number;
+          region: string;
+          removeMissing?: boolean;
+        }
+      >({
+        query: ({ accountId, region, removeMissing = false }) => ({
+          url: `${regionPath(accountId, region)}/sync`,
+
+          method: 'POST',
+
+          params: { removeMissing },
+        }),
+
+        invalidatesTags: ['AwsDynamoDbTable'],
+      }),
+
+      syncAwsDynamoDbAccount: builder.mutation<
+        AwsDynamoDbSyncResponse,
+        {
+          accountId: number;
+          removeMissing?: boolean;
+        }
+      >({
+        query: ({ accountId, removeMissing = false }) => ({
+          url: `${BASE}/account/${accountId}/sync-all`,
+
+          method: 'POST',
+
+          params: { removeMissing },
+        }),
+
+        invalidatesTags: ['AwsDynamoDbTable'],
+      }),
+
+      syncAllAwsDynamoDb: builder.mutation<
+        AwsDynamoDbSyncResponse,
+        { removeMissing?: boolean }
+      >({
+        query: ({ removeMissing = false }) => ({
+          url: `${BASE}/sync-all`,
+
+          method: 'POST',
+
+          params: { removeMissing },
+        }),
+
+        invalidatesTags: ['AwsDynamoDbTable'],
+      }),
+    }),
+
+    overrideExisting: false,
+  });
 
 export const {
+  useGetAwsDynamoDbTablesQuery,
 
-    useGetAwsDynamoDbTablesQuery,
+  useGetAwsDynamoDbTableByIdQuery,
 
-    useGetAwsDynamoDbTableByIdQuery,
+  useGetAwsDynamoDbTablesByAccountQuery,
 
-    useGetAwsDynamoDbTablesByAccountQuery,
+  useGetAwsDynamoDbTablesByRegionQuery,
 
-    useGetAwsDynamoDbTablesByRegionQuery,
+  useGetAwsDynamoDbTableQuery,
 
-    useGetAwsDynamoDbTableQuery,
+  useGetAwsDynamoDbTableDetailsQuery,
 
-    useGetAwsDynamoDbTableDetailsQuery,
+  useCreateAwsDynamoDbTableMutation,
 
-    useCreateAwsDynamoDbTableMutation,
+  useUpdateAwsDynamoDbTableMutation,
 
-    useUpdateAwsDynamoDbTableMutation,
+  useDeleteAwsDynamoDbTableMutation,
 
-    useDeleteAwsDynamoDbTableMutation,
+  useSyncAwsDynamoDbTableMutation,
 
-    useSyncAwsDynamoDbTableMutation,
+  useSyncAwsDynamoDbRegionMutation,
 
-    useSyncAwsDynamoDbRegionMutation,
+  useSyncAwsDynamoDbAccountMutation,
 
-    useSyncAwsDynamoDbAccountMutation,
-
-    useSyncAllAwsDynamoDbMutation,
-
+  useSyncAllAwsDynamoDbMutation,
 } = awsDynamoDbApi;

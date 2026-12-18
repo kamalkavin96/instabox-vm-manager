@@ -1,253 +1,147 @@
-import { useState } from "react";
+import { useState } from 'react';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
-import { Checkbox } from "@/components/ui/checkbox";
-
-import {
-
-    Dialog,
-
-    DialogContent,
-
-    DialogHeader,
-
-    DialogTitle,
-
-    DialogDescription,
-
-    DialogFooter,
-
-} from "@/components/ui/dialog";
+import { Checkbox } from '@/components/ui/checkbox';
 
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
-    useUpdateOracleBucketMutation,
-
-} from "../api/oracleObjectStorageApi";
+import { useUpdateOracleBucketMutation } from '../api/oracleObjectStorageApi';
 
 import type {
+  OracleBucket,
+  BucketUpdateRequest,
+} from '../types/objectStorage.types';
 
-    OracleBucket,
-
-    BucketUpdateRequest,
-
-} from "../types/objectStorage.types";
-
-import {
-
-    getErrorMessage,
-
-} from "../../tenancies/utils/tenancy.utils";
+import { getErrorMessage } from '../../tenancies/utils/tenancy.utils';
 
 export default function BucketSettingsModal({
+  bucket,
 
-    bucket,
-
-    onClose,
-
+  onClose,
 }: {
+  bucket: OracleBucket;
 
-    bucket: OracleBucket;
-
-    onClose: () => void;
-
+  onClose: () => void;
 }) {
+  const [versioning, setVersioning] = useState(bucket.versioning === 'Enabled');
 
-    const [versioning, setVersioning] = useState(
+  const [events, setEvents] = useState(bucket.objectEventsEnabled ?? false);
 
-        bucket.versioning === "Enabled",
+  const [confirmed, setConfirmed] = useState(false);
 
-    );
+  const [update, { isLoading }] = useUpdateOracleBucketMutation();
 
-    const [events, setEvents] = useState(
+  async function save() {
+    const body: BucketUpdateRequest = {};
 
-        bucket.objectEventsEnabled ?? false,
-
-    );
-
-    const [confirmed, setConfirmed] = useState(false);
-
-    const [update, { isLoading }] =
-        useUpdateOracleBucketMutation();
-
-    async function save() {
-
-        const body: BucketUpdateRequest = {};
-
-        if (versioning !== (bucket.versioning === "Enabled")) {
-
-            body.versioning = versioning
-
-                ? "Enabled"
-
-                : "Suspended";
-        }
-
-        if (events !== bucket.objectEventsEnabled) {
-
-            body.objectEventsEnabled = events;
-        }
-
-        if (Object.keys(body).length === 0) {
-
-            onClose();
-
-            return;
-        }
-
-        try {
-
-            await update({
-
-                id: bucket.id,
-
-                body,
-
-            }).unwrap();
-
-            toast.success("Bucket settings updated");
-
-            onClose();
-
-        } catch (error) {
-
-            toast.error(
-
-                getErrorMessage(error, "Update failed"),
-
-            );
-        }
+    if (versioning !== (bucket.versioning === 'Enabled')) {
+      body.versioning = versioning ? 'Enabled' : 'Suspended';
     }
 
-    return (
+    if (events !== bucket.objectEventsEnabled) {
+      body.objectEventsEnabled = events;
+    }
 
-        <Dialog
+    if (Object.keys(body).length === 0) {
+      onClose();
 
-            open
+      return;
+    }
 
-            onOpenChange={open => {
+    try {
+      await update({
+        id: bucket.id,
 
-                if (!open && !isLoading) onClose();
+        body,
+      }).unwrap();
 
-            }}
+      toast.success('Bucket settings updated');
 
-        >
+      onClose();
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Update failed'));
+    }
+  }
 
-            <DialogContent>
+  return (
+    <Dialog
+      open
 
-                <DialogHeader>
+      onOpenChange={(open) => {
+        if (!open && !isLoading) onClose();
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Bucket Settings</DialogTitle>
 
-                    <DialogTitle>Bucket Settings</DialogTitle>
+          <DialogDescription>{bucket.bucketName}</DialogDescription>
+        </DialogHeader>
 
-                    <DialogDescription>
+        <div className="space-y-5">
+          <label className="flex items-center gap-3">
+            <Checkbox
+              checked={versioning}
 
-                        {bucket.bucketName}
+              onCheckedChange={(value) => setVersioning(value === true)}
+            />
+            Enable object versioning
+          </label>
 
-                    </DialogDescription>
+          <label className="flex items-center gap-3">
+            <Checkbox
+              checked={events}
 
-                </DialogHeader>
+              onCheckedChange={(value) => setEvents(value === true)}
+            />
+            Enable object events
+          </label>
 
-                <div className="space-y-5">
+          <p className="bg-muted rounded-lg p-3 text-sm">
+            Suspending versioning does not delete existing object versions.
+            Retained versions consume storage.
+          </p>
 
-                    <label className="flex items-center gap-3">
+          <label className="flex items-start gap-3 text-sm">
+            <Checkbox
+              checked={confirmed}
 
-                        <Checkbox
+              onCheckedChange={(value) => setConfirmed(value === true)}
+            />
+            Confirm these configuration changes.
+          </label>
+        </div>
 
-                            checked={versioning}
+        <DialogFooter>
+          <Button
+            variant="outline"
 
-                            onCheckedChange={value =>
+            disabled={isLoading}
 
-                                setVersioning(value === true)
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
 
-                            }
+          <Button
+            disabled={!confirmed || isLoading}
 
-                        />
-
-                        Enable object versioning
-
-                    </label>
-
-                    <label className="flex items-center gap-3">
-
-                        <Checkbox
-
-                            checked={events}
-
-                            onCheckedChange={value =>
-
-                                setEvents(value === true)
-
-                            }
-
-                        />
-
-                        Enable object events
-
-                    </label>
-
-                    <p className="rounded-lg bg-muted p-3 text-sm">
-
-                        Suspending versioning does not delete existing
-
-                        object versions. Retained versions consume storage.
-
-                    </p>
-
-                    <label className="flex items-start gap-3 text-sm">
-
-                        <Checkbox
-
-                            checked={confirmed}
-
-                            onCheckedChange={value =>
-
-                                setConfirmed(value === true)
-
-                            }
-
-                        />
-
-                        Confirm these configuration changes.
-
-                    </label>
-
-                </div>
-
-                <DialogFooter>
-
-                    <Button
-
-                        variant="outline"
-
-                        disabled={isLoading}
-
-                        onClick={onClose}
-
-                    >
-
-                        Cancel
-
-                    </Button>
-
-                    <Button
-
-                        disabled={!confirmed || isLoading}
-
-                        onClick={() => void save()}
-
-                    >
-
-                        Save Settings
-
-                    </Button>
-
-                </DialogFooter>
-
-            </DialogContent>
-
-        </Dialog>
-    );
+            onClick={() => void save()}
+          >
+            Save Settings
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

@@ -1,279 +1,209 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import {
-    Code2,
-    Copy,
-    MoreHorizontal,
-    Pencil,
-    Trash2,
-    ArrowUpRight,
-    Clock,
-} from "lucide-react";
+  Code2,
+  Copy,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  ArrowUpRight,
+  Clock,
+} from 'lucide-react';
 
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardFooter,
-} from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Card,
+  CardContent,
+  CardHeader,
+  CardFooter,
+} from '@/components/ui/card';
 
 import {
-    AccountStatusBadge,
-} from "../../accounts/components/AccountStatusBadge";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
-import { EditWorkerModal } from "./EditWorkerModal";
-import { DeleteWorkerModal } from "./DeleteWorkerModal";
-import { SyncWorkerButton } from "./SyncWorkersButton";
+import { AccountStatusBadge } from '../../accounts/components/AccountStatusBadge';
 
-import type {
-    CloudflareWorker,
-} from "../types/worker.types";
+import { EditWorkerModal } from './EditWorkerModal';
+import { DeleteWorkerModal } from './DeleteWorkerModal';
+import { SyncWorkerButton } from './SyncWorkersButton';
+
+import type { CloudflareWorker } from '../types/worker.types';
 
 import {
-    getWorkerRoute,
-    copyToClipboard,
-    formatRelativeTime,
-} from "../utils/worker.utils";
+  getWorkerRoute,
+  copyToClipboard,
+  formatRelativeTime,
+} from '../utils/worker.utils';
 
 interface WorkerCardProps {
-    worker: CloudflareWorker;
-    accountName?: string;
+  worker: CloudflareWorker;
+  accountName?: string;
 }
 
-export function WorkerCard({
-    worker,
-    accountName,
-}: WorkerCardProps) {
+export function WorkerCard({ worker, accountName }: WorkerCardProps) {
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
-    const [editOpen, setEditOpen] = useState(false);
-    const [deleteOpen, setDeleteOpen] = useState(false);
+  const openDetails = () => navigate(getWorkerRoute(worker));
 
-    const openDetails = () =>
-        navigate(getWorkerRoute(worker));
+  return (
+    <>
+      <Card
+        className="gap-0 overflow-hidden py-0 transition-all
+          hover:border-orange-500/40 hover:shadow-md"
+      >
+        <CardHeader className="p-4">
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-orange-500/10 p-3">
+              <Code2 className="size-6 text-orange-500" />
+            </div>
 
-    return (
-        <>
-            <Card className="gap-0 overflow-hidden py-0
-                             transition-all hover:border-orange-500/40
-                             hover:shadow-md">
+            <div className="min-w-0 flex-1">
+              <button
+                className="block max-w-full truncate text-left font-semibold
+                  hover:text-orange-500"
+                onClick={openDetails}
+              >
+                {worker.name}
+              </button>
 
-                <CardHeader className="p-4">
+              <p className="text-muted-foreground mt-1 truncate text-xs">
+                {accountName ?? worker.accountId}
+              </p>
 
-                    <div className="flex items-start gap-3">
+              <Badge variant="outline" className="mt-2">
+                {worker.workerDeployedAt
+                  ? 'Deployment recorded'
+                  : 'No deployment recorded'}
+              </Badge>
+            </div>
 
-                        <div className="rounded-xl bg-orange-500/10 p-3">
-                            <Code2 className="size-6 text-orange-500" />
-                        </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Worker actions">
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
 
-                        <div className="min-w-0 flex-1">
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={openDetails}>
+                  <ArrowUpRight className="size-4" />
+                  Manage
+                </DropdownMenuItem>
 
-                            <button
-                                className="block max-w-full truncate
-                                           text-left font-semibold
-                                           hover:text-orange-500"
-                                onClick={openDetails}
-                            >
-                                {worker.name}
-                            </button>
+                <DropdownMenuItem onClick={() => setEditOpen(true)}>
+                  <Pencil className="size-4" />
+                  Edit Worker
+                </DropdownMenuItem>
 
-                            <p className="mt-1 truncate text-xs text-muted-foreground">
-                                {accountName ?? worker.accountId}
-                            </p>
+                <DropdownMenuItem
+                  onClick={() => copyToClipboard(worker.workerId, 'Worker ID')}
+                >
+                  <Copy className="size-4" />
+                  Copy Worker ID
+                </DropdownMenuItem>
 
-                            <Badge
-                                variant="outline"
-                                className="mt-2"
-                            >
-                                {worker.workerDeployedAt
-                                    ? "Deployment recorded"
-                                    : "No deployment recorded"
-                                }
-                            </Badge>
+                <DropdownMenuSeparator />
 
-                        </div>
+                <DropdownMenuItem
+                  className="text-destructive"
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <Trash2 className="size-4" />
+                  Delete Worker
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </CardHeader>
 
-                        <DropdownMenu>
+        <CardContent className="space-y-3 px-4 pb-4">
+          <div className="bg-muted/30 rounded-lg border p-2.5">
+            <p className="text-muted-foreground text-xs">Worker ID</p>
 
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label="Worker actions"
-                                >
-                                    <MoreHorizontal className="size-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate text-xs">
+                {worker.workerId}
+              </code>
 
-                            <DropdownMenuContent align="end">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                aria-label="Copy Worker ID"
+                onClick={() => copyToClipboard(worker.workerId, 'Worker ID')}
+              >
+                <Copy className="size-3.5" />
+              </Button>
+            </div>
+          </div>
 
-                                <DropdownMenuItem onClick={openDetails}>
-                                    <ArrowUpRight className="size-4" />
-                                    Manage
-                                </DropdownMenuItem>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Observability</span>
 
-                                <DropdownMenuItem
-                                    onClick={() => setEditOpen(true)}
-                                >
-                                    <Pencil className="size-4" />
-                                    Edit Worker
-                                </DropdownMenuItem>
+            <AccountStatusBadge enabled={worker.observabilityEnabled} />
+          </div>
 
-                                <DropdownMenuItem
-                                    onClick={() =>
-                                        copyToClipboard(
-                                            worker.workerId,
-                                            "Worker ID"
-                                        )
-                                    }
-                                >
-                                    <Copy className="size-4" />
-                                    Copy Worker ID
-                                </DropdownMenuItem>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Workers.dev</span>
 
-                                <DropdownMenuSeparator />
+            <AccountStatusBadge enabled={worker.subdomainEnabled} />
+          </div>
 
-                                <DropdownMenuItem
-                                    className="text-destructive"
-                                    onClick={() => setDeleteOpen(true)}
-                                >
-                                    <Trash2 className="size-4" />
-                                    Delete Worker
-                                </DropdownMenuItem>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">Logpush</span>
 
-                            </DropdownMenuContent>
+            <AccountStatusBadge enabled={worker.logpush} />
+          </div>
 
-                        </DropdownMenu>
+          <div className="flex flex-wrap gap-1">
+            {worker.tags?.slice(0, 5).map((tag) => (
+              <Badge key={tag} variant="secondary">
+                {tag}
+              </Badge>
+            ))}
+          </div>
 
-                    </div>
+          <div className="text-muted-foreground flex items-center gap-2 text-xs">
+            <Clock className="size-3.5" />
+            {formatRelativeTime(worker.syncedAt)}
+          </div>
+        </CardContent>
 
-                </CardHeader>
+        <CardFooter className="bg-muted/20 flex justify-between border-t p-3">
+          <SyncWorkerButton
+            accountId={worker.accountId}
+            workerId={worker.workerId}
+          />
 
-                <CardContent className="space-y-3 px-4 pb-4">
+          <Button size="sm" onClick={openDetails}>
+            Manage
+            <ArrowUpRight className="size-4" />
+          </Button>
+        </CardFooter>
+      </Card>
 
-                    <div className="rounded-lg border bg-muted/30 p-2.5">
+      <EditWorkerModal
+        worker={worker}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
 
-                        <p className="text-xs text-muted-foreground">
-                            Worker ID
-                        </p>
-
-                        <div className="mt-1 flex items-center gap-2">
-
-                            <code className="min-w-0 flex-1 truncate text-xs">
-                                {worker.workerId}
-                            </code>
-
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-7"
-                                aria-label="Copy Worker ID"
-                                onClick={() =>
-                                    copyToClipboard(
-                                        worker.workerId,
-                                        "Worker ID"
-                                    )
-                                }
-                            >
-                                <Copy className="size-3.5" />
-                            </Button>
-
-                        </div>
-
-                    </div>
-
-                    <div className="flex items-center justify-between text-sm">
-
-                        <span className="text-muted-foreground">
-                            Observability
-                        </span>
-
-                        <AccountStatusBadge
-                            enabled={worker.observabilityEnabled}
-                        />
-
-                    </div>
-
-                    <div className="flex items-center justify-between text-sm">
-
-                        <span className="text-muted-foreground">
-                            Workers.dev
-                        </span>
-
-                        <AccountStatusBadge
-                            enabled={worker.subdomainEnabled}
-                        />
-
-                    </div>
-
-                    <div className="flex items-center justify-between text-sm">
-
-                        <span className="text-muted-foreground">
-                            Logpush
-                        </span>
-
-                        <AccountStatusBadge enabled={worker.logpush} />
-
-                    </div>
-
-                    <div className="flex flex-wrap gap-1">
-
-                        {worker.tags?.slice(0, 5).map((tag) => (
-                            <Badge key={tag} variant="secondary">
-                                {tag}
-                            </Badge>
-                        ))}
-
-                    </div>
-
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Clock className="size-3.5" />
-                        {formatRelativeTime(worker.syncedAt)}
-                    </div>
-
-                </CardContent>
-
-                <CardFooter className="flex justify-between border-t bg-muted/20 p-3">
-
-                    <SyncWorkerButton
-                        accountId={worker.accountId}
-                        workerId={worker.workerId}
-                    />
-
-                    <Button size="sm" onClick={openDetails}>
-                        Manage
-                        <ArrowUpRight className="size-4" />
-                    </Button>
-
-                </CardFooter>
-
-            </Card>
-
-            <EditWorkerModal
-                worker={worker}
-                open={editOpen}
-                onOpenChange={setEditOpen}
-            />
-
-            <DeleteWorkerModal
-                worker={worker}
-                open={deleteOpen}
-                onOpenChange={setDeleteOpen}
-            />
-
-        </>
-    );
+      <DeleteWorkerModal
+        worker={worker}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      />
+    </>
+  );
 }

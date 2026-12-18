@@ -1,119 +1,81 @@
-import {
-    RefreshCw,
-    Loader2,
-} from "lucide-react";
+import { RefreshCw, Loader2 } from 'lucide-react';
 
-import {
-    Button,
-} from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
-import {
-    cn,
-} from "@/lib/utils";
-
+import { cn } from '@/lib/utils';
 
 interface AtlasSyncButtonProps {
+  onSync: () => void | Promise<void>;
 
-    onSync: () => void | Promise<void>;
+  isSyncing?: boolean;
 
-    isSyncing?: boolean;
+  disabled?: boolean;
 
-    disabled?: boolean;
+  label?: string;
 
-    label?: string;
+  loadingLabel?: string;
 
-    loadingLabel?: string;
+  iconOnly?: boolean;
 
-    iconOnly?: boolean;
+  className?: string;
 
-    className?: string;
-
-    variant?:
-    | "default"
-    | "outline"
-    | "secondary"
-    | "ghost";
-
+  variant?: 'default' | 'outline' | 'secondary' | 'ghost';
 }
 
-
 export default function AtlasSyncButton({
+  onSync,
 
-    onSync,
+  isSyncing = false,
 
-    isSyncing = false,
+  disabled = false,
 
-    disabled = false,
+  label = 'Sync',
 
-    label = "Sync",
+  loadingLabel = 'Syncing...',
 
-    loadingLabel = "Syncing...",
+  iconOnly = false,
 
-    iconOnly = false,
+  className,
 
-    className,
-
-    variant = "outline",
-
+  variant = 'outline',
 }: AtlasSyncButtonProps) {
+  const Icon = isSyncing ? Loader2 : RefreshCw;
 
-    const Icon = isSyncing
-        ? Loader2
-        : RefreshCw;
+  return (
+    <Button
+      type="button"
 
+      variant={variant}
 
-    return (
+      size={iconOnly ? 'icon' : 'default'}
 
-        <Button
+      disabled={disabled || isSyncing}
 
-            type="button"
+      aria-label={isSyncing ? loadingLabel : label}
 
-            variant={variant}
+      aria-busy={isSyncing}
 
-            size={iconOnly ? "icon" : "default"}
+      title={isSyncing ? loadingLabel : label}
 
-            disabled={disabled || isSyncing}
+      className={cn(
+        'gap-2',
 
-            aria-label={isSyncing ? loadingLabel : label}
+        iconOnly && 'size-8',
 
-            aria-busy={isSyncing}
+        className
+      )}
 
-            title={isSyncing ? loadingLabel : label}
+      onClick={() => void onSync()}
+    >
+      <Icon
+        className={cn(
+          'size-4',
 
-            className={cn(
+          isSyncing && 'animate-spin'
+        )}
+      />
 
-                "gap-2",
-
-                iconOnly && "size-8",
-
-                className,
-
-            )}
-
-            onClick={() => void onSync()}
-
-        >
-
-            <Icon
-
-                className={cn(
-
-                    "size-4",
-
-                    isSyncing && "animate-spin",
-
-                )}
-
-            />
-
-            {!iconOnly && (
-
-                isSyncing ? loadingLabel : label
-
-            )}
-
-        </Button>
-
-    );
-
+      {!iconOnly && (isSyncing ? loadingLabel : label)}
+    </Button>
+  );
 }

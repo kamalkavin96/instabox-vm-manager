@@ -7,26 +7,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
-public interface AwsDynamoDbTableRepository
-        extends JpaRepository<AwsDynamoDbTableEntity, Long> {
+public interface AwsDynamoDbTableRepository extends JpaRepository<AwsDynamoDbTableEntity, Long> {
+    List<AwsDynamoDbTableEntity> findAllByOrderByTableNameAsc();
 
-    List<AwsDynamoDbTableEntity>
-    findAllByOrderByTableNameAsc();
+    List<AwsDynamoDbTableEntity> findByAccountIdOrderByTableNameAsc(Long accountId);
 
-    List<AwsDynamoDbTableEntity>
-    findByAccountIdOrderByTableNameAsc(Long accountId);
+    List<AwsDynamoDbTableEntity> findByAccountIdAndRegionOrderByTableNameAsc(Long accountId, String region);
 
-    List<AwsDynamoDbTableEntity>
-    findByAccountIdAndRegionOrderByTableNameAsc(
-            Long accountId,
-            String region
-    );
+    List<AwsDynamoDbTableEntity> findByTableStatusOrderByTableNameAsc(String tableStatus);
 
-    List<AwsDynamoDbTableEntity>
-    findByTableStatusOrderByTableNameAsc(String tableStatus);
-
-    Optional<AwsDynamoDbTableEntity>
-    findByAccountIdAndRegionAndTableName(
+    Optional<AwsDynamoDbTableEntity> findByAccountIdAndRegionAndTableName(
             Long accountId,
             String region,
             String tableName
@@ -36,9 +26,5 @@ public interface AwsDynamoDbTableRepository
 
     void deleteByAccountId(Long accountId);
 
-    void deleteByAccountIdAndRegionAndTableName(
-            Long accountId,
-            String region,
-            String tableName
-    );
+    void deleteByAccountIdAndRegionAndTableName(Long accountId, String region, String tableName);
 }

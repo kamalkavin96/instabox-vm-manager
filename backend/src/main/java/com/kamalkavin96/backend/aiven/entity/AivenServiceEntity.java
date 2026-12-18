@@ -1,29 +1,25 @@
 package com.kamalkavin96.backend.aiven.entity;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-
 import jakarta.persistence.*;
 
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.Instant;
 
 @Entity
-@Table(name = "aiven_services", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_aiven_service", columnNames = { "project_id", "service_name" })
-}, indexes = {
-        @Index(name = "idx_aiven_service_org", columnList = "organization_id"),
-        @Index(name = "idx_aiven_service_type", columnList = "service_type"),
-        @Index(name = "idx_aiven_service_state", columnList = "state")
-})
+@Table(
+    name = "aiven_services",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_aiven_service", columnNames = {"project_id", "service_name"}) },
+    indexes = { @Index(name = "idx_aiven_service_org", columnList = "organization_id"), @Index(name = "idx_aiven_service_type", columnList = "service_type"), @Index(name = "idx_aiven_service_state", columnList = "state") }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 public class AivenServiceEntity extends AivenBaseEntity {
-
     // Identification
-
     @Column(name = "organization_id", nullable = false)
     private String organizationId;
 
@@ -40,9 +36,7 @@ public class AivenServiceEntity extends AivenBaseEntity {
     private String serviceTypeDescription;
 
     private String serviceVersion;
-
     // Service status
-
     private String state;
     private String plan;
 
@@ -51,46 +45,32 @@ public class AivenServiceEntity extends AivenBaseEntity {
 
     private Boolean clusterPlan;
     private Boolean terminationProtection;
-
     // Cloud information
-
     private String cloudName;
     private String cloudDescription;
     private String cmkId;
     private String projectVpcId;
-
     // Resources
-
     private Integer nodeCount;
     private Integer nodeCpuCount;
     private Integer nodeMemoryMb;
     private Long diskSpaceMb;
-
     // Connection information
-
     private String host;
     private Integer port;
-
     // Common features
-
     private Boolean enhancedLogging;
     private Boolean httpProxyQueryParameters;
     private Boolean serviceIntegrationsEnabled;
     private Boolean kafkaConnectServiceIntegration;
-
     // Maintenance
-
     private String maintenanceDay;
     private String maintenanceTime;
     private Boolean maintenanceEnabled;
-
     // Aiven timestamps
-
     private Instant createTime;
     private Instant updateTime;
     private Instant firstUseTime;
-
     // Synchronization
-
     private Instant syncedAt;
 }

@@ -1,108 +1,94 @@
-import {
-    useEffect,
-    useMemo,
-    useRef,
-    type ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 
-import { toast } from "sonner";
+import { toast } from 'sonner';
 
-import {
-    useAppDispatch,
-    useAppSelector,
-} from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
-import {
-    TooltipProvider,
-} from "@/components/ui/tooltip";
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 // ============================================================
 // COMPONENTS
 // ============================================================
 
-import FileManagerBreadcrumb from "./FileManagerBreadcrumb";
-import FileManagerToolbar from "./FileManagerToolbar";
-import FileManagerSidebar from "./FileManagerSidebar";
-import FileManagerStatusBar from "./FileManagerStatusBar";
-import FileDetailsPanel from "./FileDetailsPanel";
-import FileContextMenu from "./FileContextMenu";
-import FileBackgroundContextMenu from "./FileBackgroundContextMenu";
-import FileOperationDialogs from "./FileOperationDialogs";
+import FileManagerBreadcrumb from './FileManagerBreadcrumb';
+import FileManagerToolbar from './FileManagerToolbar';
+import FileManagerSidebar from './FileManagerSidebar';
+import FileManagerStatusBar from './FileManagerStatusBar';
+import FileDetailsPanel from './FileDetailsPanel';
+import FileContextMenu from './FileContextMenu';
+import FileBackgroundContextMenu from './FileBackgroundContextMenu';
+import FileOperationDialogs from './FileOperationDialogs';
 
-import FileListView from "./views/FileListView";
-import FileGridView from "./views/FileGridView";
-import FileEmptyState from "./views/FileEmptyState";
+import FileListView from './views/FileListView';
+import FileGridView from './views/FileGridView';
+import FileEmptyState from './views/FileEmptyState';
 
-import FileDropOverlay from "./upload/FileDropOverlay";
+import FileDropOverlay from './upload/FileDropOverlay';
 
 // ============================================================
 // HOOKS
 // ============================================================
 
-import { useFileNavigation } from "../hooks/useFileNavigation";
-import { useFileSelection } from "../hooks/useFileSelection";
-import { useFileFilters } from "../hooks/useFileFilters";
-import { useFileClipboard } from "../hooks/useFileClipboard";
-import { useFileOperations } from "../hooks/useFileOperations";
-import { useFileKeyboardShortcuts } from "../hooks/useFileKeyboardShortcuts";
-import { useFileTransfers } from "../hooks/useFileTransfers";
-import { useFileDropzone } from "../hooks/useFileDropzone";
+import { useFileNavigation } from '../hooks/useFileNavigation';
+import { useFileSelection } from '../hooks/useFileSelection';
+import { useFileFilters } from '../hooks/useFileFilters';
+import { useFileClipboard } from '../hooks/useFileClipboard';
+import { useFileOperations } from '../hooks/useFileOperations';
+import { useFileKeyboardShortcuts } from '../hooks/useFileKeyboardShortcuts';
+import { useFileTransfers } from '../hooks/useFileTransfers';
+import { useFileDropzone } from '../hooks/useFileDropzone';
 
 // ============================================================
 // API
 // ============================================================
 
-import {
-    useGetDirectoryQuery,
-} from "../services/fileManagerApi";
+import { useGetDirectoryQuery } from '../services/fileManagerApi';
 
 // ============================================================
 // REDUX
 // ============================================================
 
 import {
-    setFileViewMode,
-    setFileSortField,
-    setFileSortDirection,
-    toggleHiddenFiles,
-    toggleFoldersFirst,
-    toggleFileManagerSidebar,
-    toggleFileDetailsPanel,
-} from "../store/fileManagerSlice";
+  setFileViewMode,
+  setFileSortField,
+  setFileSortDirection,
+  toggleHiddenFiles,
+  toggleFoldersFirst,
+  toggleFileManagerSidebar,
+  toggleFileDetailsPanel,
+} from '../store/fileManagerSlice';
 
 // ============================================================
 // TYPES
 // ============================================================
 
 import type {
-    FileEntry,
-    FileSortField,
-    FileViewMode,
-} from "../types/fileManager.types";
+  FileEntry,
+  FileSortField,
+  FileViewMode,
+} from '../types/fileManager.types';
 
 // ============================================================
 // UTILITIES
 // ============================================================
 
-import {
-    getFileManagerError,
-} from "../utils/fileManager.utils";
+import { getFileManagerError } from '../utils/fileManager.utils';
 
 import {
-    getLastDirectory,
-    saveLastDirectory,
-} from "../utils/fileNavigationStorage";
+  getLastDirectory,
+  saveLastDirectory,
+} from '../utils/fileNavigationStorage';
 
 // ============================================================
 // INTERFACES
 // ============================================================
 
 interface FileManagerWorkspaceProps {
-    machineId: string;
-    homePath: string;
-    rootPath?: string;
-    initialPath?: string;
-    embedded?: boolean;
+  machineId: string;
+  homePath: string;
+  rootPath?: string;
+  initialPath?: string;
+  embedded?: boolean;
 }
 
 const EMPTY_ENTRIES: FileEntry[] = [];
@@ -112,1235 +98,1003 @@ const EMPTY_ENTRIES: FileEntry[] = [];
 // ============================================================
 
 export default function FileManagerWorkspace({
-    machineId,
-    homePath,
-    rootPath = "/",
-    initialPath,
-    embedded = false,
+  machineId,
+  homePath,
+  rootPath = '/',
+  initialPath,
+  embedded = false,
 }: FileManagerWorkspaceProps) {
+  // ========================================================
+  // REDUX
+  // ========================================================
 
-    // ========================================================
-    // REDUX
-    // ========================================================
+  const dispatch = useAppDispatch();
 
-    const dispatch = useAppDispatch();
+  const preferences = useAppSelector((state) => state.fileManager.preferences);
 
-    const preferences = useAppSelector(
-        (state) => state.fileManager.preferences
+  // ========================================================
+  // REFERENCES
+  // ========================================================
+
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // ========================================================
+  // NAVIGATION
+  // ========================================================
+
+  const navigation = useFileNavigation({
+    initialPath: initialPath || getLastDirectory(machineId) || homePath,
+
+    homePath,
+
+    rootPath,
+  });
+
+  const currentPath = navigation.currentPath;
+
+  // ========================================================
+  // DIRECTORY API
+  // ========================================================
+
+  const directoryQuery = useGetDirectoryQuery(
+    {
+      machineId,
+      path: currentPath,
+    },
+    {
+      refetchOnMountOrArgChange: true,
+      refetchOnFocus: false,
+      refetchOnReconnect: true,
+    }
+  );
+
+  const directory = directoryQuery.currentData;
+
+  const entries = directory?.entries ?? EMPTY_ENTRIES;
+
+  const existingNames = useMemo(
+    () => entries.map((entry) => entry.name),
+    [entries]
+  );
+
+  const directoryReady = Boolean(directory) && !directoryQuery.isError;
+
+  // ========================================================
+  // REMEMBER LAST OPENED DIRECTORY
+  // ========================================================
+
+  useEffect(() => {
+    if (directoryReady && !directoryQuery.isFetching) {
+      saveLastDirectory(machineId, currentPath);
+    }
+  }, [machineId, currentPath, directoryReady, directoryQuery.isFetching]);
+
+  // ========================================================
+  // FILTERING
+  // ========================================================
+
+  const filters = useFileFilters(entries, preferences);
+
+  // ========================================================
+  // SELECTION
+  // ========================================================
+
+  const selection = useFileSelection(filters.filteredEntries);
+
+  const selectedEntries = selection.selectedEntries;
+
+  const singleEntry =
+    selectedEntries.length === 1 ? selectedEntries[0] : undefined;
+
+  const { clearSelection } = selection;
+
+  const { clearFilters } = filters;
+
+  // Reset selection and filters on directory changes.
+
+  useEffect(() => {
+    clearSelection();
+
+    clearFilters();
+  }, [machineId, currentPath, clearSelection, clearFilters]);
+
+  // Reset selection on filter changes.
+
+  useEffect(() => {
+    clearSelection();
+  }, [
+    filters.search,
+    filters.typeFilter,
+    preferences.showHiddenFiles,
+    clearSelection,
+  ]);
+
+  // ========================================================
+  // CLIPBOARD
+  // ========================================================
+
+  const clipboard = useFileClipboard(machineId);
+
+  // ========================================================
+  // TRANSFER MANAGER
+  // ========================================================
+
+  const transfers = useFileTransfers();
+
+  // ========================================================
+  // DOWNLOAD
+  // ========================================================
+
+  const downloadEntries = (items: FileEntry[]): void => {
+    const regularFiles = items.filter((entry) => entry.type === 'FILE');
+
+    if (!regularFiles.length) {
+      toast.warning('Only regular files can be downloaded');
+
+      return;
+    }
+
+    if (regularFiles.length !== items.length) {
+      toast.warning('Non-regular files will be skipped');
+    }
+
+    transfers.downloadFiles(machineId, regularFiles);
+  };
+
+  const handleDownload = (entry: FileEntry): void => {
+    downloadEntries([entry]);
+  };
+
+  // ========================================================
+  // FILE OPERATIONS
+  // ========================================================
+
+  const operations = useFileOperations({
+    onNavigate: navigation.navigate,
+
+    onDownload: handleDownload,
+  });
+
+  const busy =
+    !directoryReady || clipboard.isPasting || Boolean(operations.dialog);
+
+  // ========================================================
+  // DRAG AND DROP
+  // ========================================================
+
+  const dropzone = useFileDropzone({
+    machineId,
+
+    currentPath,
+
+    existingNames,
+
+    disabled: busy,
+  });
+
+  // ========================================================
+  // CREATE FILE
+  // ========================================================
+
+  const handleCreateFile = () => {
+    if (busy) return;
+
+    operations.createFile();
+  };
+
+  // ========================================================
+  // CREATE FOLDER
+  // ========================================================
+
+  const handleCreateFolder = () => {
+    if (busy) return;
+
+    operations.createFolder();
+  };
+
+  // ========================================================
+  // UPLOAD
+  // ========================================================
+
+  const handleUpload = () => {
+    if (busy) return;
+
+    operations.upload();
+  };
+
+  // ========================================================
+  // DOWNLOAD SELECTED
+  // ========================================================
+
+  const handleDownloadSelected = () => {
+    if (busy || !selectedEntries.length) return;
+
+    downloadEntries(selectedEntries);
+  };
+
+  // ========================================================
+  // OPEN
+  // ========================================================
+
+  const handleOpen = (entry: FileEntry) => {
+    if (busy) return;
+
+    operations.open(entry);
+  };
+
+  // ========================================================
+  // EDIT
+  // ========================================================
+
+  const handleEdit = (entry: FileEntry) => {
+    if (busy) return;
+
+    operations.edit(entry);
+  };
+
+  // ========================================================
+  // PREVIEW
+  // ========================================================
+
+  const handlePreview = (entry: FileEntry) => {
+    if (busy) return;
+
+    operations.preview(entry);
+  };
+
+  // ========================================================
+  // REFRESH
+  // ========================================================
+
+  const handleRefresh = () => {
+    if (directoryQuery.isFetching) return;
+
+    void directoryQuery.refetch();
+  };
+
+  // ========================================================
+  // COPY CURRENT PATH
+  // ========================================================
+
+  const handleCopyCurrentPath = async () => {
+    try {
+      await navigator.clipboard.writeText(currentPath);
+
+      toast.success('Directory path copied');
+    } catch {
+      toast.error('Unable to copy directory path');
+    }
+  };
+
+  // ========================================================
+  // VIEW MODE
+  // ========================================================
+
+  const handleViewModeChange = (mode: FileViewMode) => {
+    dispatch(setFileViewMode(mode));
+  };
+
+  // ========================================================
+  // SORTING
+  // ========================================================
+
+  const handleSortFieldChange = (field: FileSortField) => {
+    dispatch(setFileSortField(field));
+  };
+
+  const toggleSortDirection = () => {
+    dispatch(
+      setFileSortDirection(preferences.sortDirection === 'asc' ? 'desc' : 'asc')
     );
+  };
 
-    // ========================================================
-    // REFERENCES
-    // ========================================================
+  const handleSort = (field: FileSortField) => {
+    if (preferences.sortField === field) {
+      toggleSortDirection();
 
-    const containerRef = useRef<HTMLDivElement>(null);
+      return;
+    }
 
-    const searchRef = useRef<HTMLInputElement>(null);
+    dispatch(setFileSortField(field));
 
-    // ========================================================
-    // NAVIGATION
-    // ========================================================
+    dispatch(setFileSortDirection('asc'));
+  };
 
-    const navigation = useFileNavigation({
+  // ========================================================
+  // VIEW PREFERENCES
+  // ========================================================
 
-        initialPath:
-            initialPath ||
-            getLastDirectory(machineId) ||
-            homePath,
+  const handleToggleHiddenFiles = () => {
+    dispatch(toggleHiddenFiles());
+  };
 
-        homePath,
+  const handleToggleFoldersFirst = () => {
+    dispatch(toggleFoldersFirst());
+  };
 
-        rootPath,
-    });
+  const handleToggleSidebar = () => {
+    dispatch(toggleFileManagerSidebar());
+  };
 
-    const currentPath = navigation.currentPath;
+  const handleToggleDetailsPanel = () => {
+    dispatch(toggleFileDetailsPanel());
+  };
 
-    // ========================================================
-    // DIRECTORY API
-    // ========================================================
+  // ========================================================
+  // COPY
+  // ========================================================
 
-    const directoryQuery = useGetDirectoryQuery(
-        {
-            machineId,
-            path: currentPath,
-        },
-        {
-            refetchOnMountOrArgChange: true,
-            refetchOnFocus: false,
-            refetchOnReconnect: true,
-        }
+  const handleCopy = () => {
+    if (busy || !selectedEntries.length) return;
+
+    clipboard.copy(selectedEntries);
+  };
+
+  // ========================================================
+  // CUT
+  // ========================================================
+
+  const handleCut = () => {
+    if (busy || !selectedEntries.length) return;
+
+    clipboard.cut(selectedEntries);
+  };
+
+  // ========================================================
+  // PASTE
+  // ========================================================
+
+  const handlePaste = async () => {
+    if (busy || !clipboard.canPaste) return;
+
+    await clipboard.paste(currentPath);
+  };
+
+  // ========================================================
+  // RENAME
+  // ========================================================
+
+  const handleRename = () => {
+    if (busy || !singleEntry) return;
+
+    operations.rename(singleEntry);
+  };
+
+  // ========================================================
+  // DELETE
+  // ========================================================
+
+  const handleDelete = () => {
+    if (busy || !selectedEntries.length) return;
+
+    operations.remove(selectedEntries);
+  };
+
+  // ========================================================
+  // DUPLICATE
+  // ========================================================
+
+  const handleDuplicate = () => {
+    if (busy || !singleEntry) return;
+
+    operations.duplicate(singleEntry);
+  };
+
+  // ========================================================
+  // PROPERTIES
+  // ========================================================
+
+  const handleProperties = () => {
+    if (busy || !singleEntry) return;
+
+    operations.properties(singleEntry);
+  };
+
+  // ========================================================
+  // PERMISSIONS
+  // ========================================================
+
+  const handlePermissions = () => {
+    if (busy || !selectedEntries.length) return;
+
+    operations.permissions(selectedEntries);
+  };
+
+  // ========================================================
+  // KEYBOARD SHORTCUTS
+  // ========================================================
+
+  useFileKeyboardShortcuts({
+    containerRef,
+
+    enabled: !busy,
+
+    onCopy: handleCopy,
+
+    onCut: handleCut,
+
+    onPaste: () => {
+      void handlePaste();
+    },
+
+    onDelete: handleDelete,
+
+    onRename: handleRename,
+
+    onSelectAll: selection.selectAll,
+
+    onClearSelection: selection.clearSelection,
+
+    onRefresh: handleRefresh,
+
+    onOpen: () => {
+      if (singleEntry) {
+        handleOpen(singleEntry);
+      }
+    },
+
+    onGoBack: navigation.goBack,
+
+    onGoForward: navigation.goForward,
+
+    onGoUp: navigation.goUp,
+
+    onSearch: () => {
+      searchRef.current?.focus();
+    },
+
+    onNewFolder: handleCreateFolder,
+  });
+
+  // ========================================================
+  // CONTEXT MENU SELECTION
+  // ========================================================
+
+  const getContextEntries = (entry: FileEntry): FileEntry[] => {
+    if (selection.selectedPaths.has(entry.path) && selectedEntries.length > 1) {
+      return selectedEntries;
+    }
+
+    return [entry];
+  };
+
+  // ========================================================
+  // FILE CONTEXT MENU
+  // ========================================================
+
+  const renderContextMenu = (entry: FileEntry, children: ReactNode) => {
+    return (
+      <FileContextMenu
+        entry={entry}
+
+        canPaste={clipboard.canPaste}
+
+        disabled={busy}
+
+        onOpen={() => {
+          handleOpen(entry);
+        }}
+
+        onEdit={() => {
+          handleEdit(entry);
+        }}
+
+        onPreview={() => {
+          handlePreview(entry);
+        }}
+
+        onDownload={() => {
+          if (busy) return;
+
+          downloadEntries(getContextEntries(entry));
+        }}
+
+        onCut={() => {
+          if (busy) return;
+
+          clipboard.cut(getContextEntries(entry));
+        }}
+
+        onCopy={() => {
+          if (busy) return;
+
+          clipboard.copy(getContextEntries(entry));
+        }}
+
+        onPaste={() => {
+          if (busy || !clipboard.canPaste || entry.type !== 'DIRECTORY') return;
+
+          void clipboard.paste(entry.path);
+        }}
+
+        onRename={() => {
+          if (busy) return;
+
+          operations.rename(entry);
+        }}
+
+        onDuplicate={() => {
+          if (busy) return;
+
+          operations.duplicate(entry);
+        }}
+
+        onDelete={() => {
+          if (busy) return;
+
+          operations.remove(getContextEntries(entry));
+        }}
+
+        onPermissions={() => {
+          if (busy) return;
+
+          operations.permissions(getContextEntries(entry));
+        }}
+
+        onProperties={() => {
+          if (busy) return;
+
+          operations.properties(entry);
+        }}
+
+        onCopyPath={() => {
+          void operations.copyPath(entry);
+        }}
+      >
+        {children}
+      </FileContextMenu>
     );
+  };
 
-    const directory = directoryQuery.currentData;
+  // ========================================================
+  // DIRECTORY CONTENT
+  // ========================================================
 
-    const entries = directory?.entries ?? EMPTY_ENTRIES;
+  const renderDirectoryContent = () => {
+    // Loading state.
 
-    const existingNames = useMemo(
-        () => entries.map((entry) => entry.name),
-        [entries]
-    );
+    if (!directory && directoryQuery.isFetching) {
+      return <FileEmptyState type="loading" />;
+    }
 
-    const directoryReady =
-        Boolean(directory) &&
-        !directoryQuery.isError;
+    // Error state.
 
-    // ========================================================
-    // REMEMBER LAST OPENED DIRECTORY
-    // ========================================================
+    if (directoryQuery.isError) {
+      return (
+        <FileEmptyState
+          type="error"
 
-    useEffect(() => {
+          message={getFileManagerError(
+            directoryQuery.error,
+            'Unable to load directory'
+          )}
 
-        if (
-            directoryReady &&
-            !directoryQuery.isFetching
-        ) {
+          onRetry={handleRefresh}
+        />
+      );
+    }
 
-            saveLastDirectory(
-                machineId,
-                currentPath
-            );
-        }
+    // Initial state.
 
-    }, [
-        machineId,
-        currentPath,
-        directoryReady,
-        directoryQuery.isFetching,
-    ]);
+    if (!directory) {
+      return <FileEmptyState type="loading" />;
+    }
 
-    // ========================================================
-    // FILTERING
-    // ========================================================
+    // Empty directory.
 
-    const filters = useFileFilters(
-        entries,
-        preferences
-    );
+    if (!entries.length) {
+      return (
+        <FileEmptyState
+          type="empty"
 
-    // ========================================================
-    // SELECTION
-    // ========================================================
+          onCreateFolder={handleCreateFolder}
 
-    const selection = useFileSelection(
-        filters.filteredEntries
-    );
+          onUpload={handleUpload}
+        />
+      );
+    }
 
-    const selectedEntries = selection.selectedEntries;
+    // No matching files.
 
-    const singleEntry =
-        selectedEntries.length === 1
-            ? selectedEntries[0]
-            : undefined;
+    if (!filters.filteredEntries.length) {
+      return (
+        <FileEmptyState
+          type="search"
 
-    const { clearSelection } = selection;
+          onClearSearch={() => {
+            filters.clearFilters();
 
-    const { clearFilters } = filters;
-
-    // Reset selection and filters on directory changes.
-
-    useEffect(() => {
-
-        clearSelection();
-
-        clearFilters();
-
-    }, [
-        machineId,
-        currentPath,
-        clearSelection,
-        clearFilters,
-    ]);
-
-    // Reset selection on filter changes.
-
-    useEffect(() => {
-
-        clearSelection();
-
-    }, [
-        filters.search,
-        filters.typeFilter,
-        preferences.showHiddenFiles,
-        clearSelection,
-    ]);
-
-    // ========================================================
-    // CLIPBOARD
-    // ========================================================
-
-    const clipboard = useFileClipboard(machineId);
-
-    // ========================================================
-    // TRANSFER MANAGER
-    // ========================================================
-
-    const transfers = useFileTransfers();
-
-    // ========================================================
-    // DOWNLOAD
-    // ========================================================
-
-    const downloadEntries = (
-        items: FileEntry[]
-    ): void => {
-
-        const regularFiles = items.filter(
-            (entry) => entry.type === "FILE"
-        );
-
-        if (!regularFiles.length) {
-
-            toast.warning(
-                "Only regular files can be downloaded"
-            );
-
-            return;
-        }
-
-        if (regularFiles.length !== items.length) {
-
-            toast.warning(
-                "Non-regular files will be skipped"
-            );
-        }
-
-        transfers.downloadFiles(
-            machineId,
-            regularFiles
-        );
-    };
-
-    const handleDownload = (
-        entry: FileEntry
-    ): void => {
-
-        downloadEntries([entry]);
-    };
-
-    // ========================================================
-    // FILE OPERATIONS
-    // ========================================================
-
-    const operations = useFileOperations({
-
-        onNavigate: navigation.navigate,
-
-        onDownload: handleDownload,
-    });
-
-    const busy =
-        !directoryReady ||
-        clipboard.isPasting ||
-        Boolean(operations.dialog);
-
-    // ========================================================
-    // DRAG AND DROP
-    // ========================================================
-
-    const dropzone = useFileDropzone({
-
-        machineId,
-
-        currentPath,
-
-        existingNames,
-
-        disabled: busy,
-    });
-
-    // ========================================================
-    // CREATE FILE
-    // ========================================================
-
-    const handleCreateFile = () => {
-
-        if (busy) return;
-
-        operations.createFile();
-    };
-
-    // ========================================================
-    // CREATE FOLDER
-    // ========================================================
-
-    const handleCreateFolder = () => {
-
-        if (busy) return;
-
-        operations.createFolder();
-    };
-
-    // ========================================================
-    // UPLOAD
-    // ========================================================
-
-    const handleUpload = () => {
-
-        if (busy) return;
-
-        operations.upload();
-    };
-
-    // ========================================================
-    // DOWNLOAD SELECTED
-    // ========================================================
-
-    const handleDownloadSelected = () => {
-
-        if (busy || !selectedEntries.length) return;
-
-        downloadEntries(selectedEntries);
-    };
-
-    // ========================================================
-    // OPEN
-    // ========================================================
-
-    const handleOpen = (entry: FileEntry) => {
-
-        if (busy) return;
-
-        operations.open(entry);
-    };
-
-    // ========================================================
-    // EDIT
-    // ========================================================
-
-    const handleEdit = (entry: FileEntry) => {
-
-        if (busy) return;
-
-        operations.edit(entry);
-    };
-
-    // ========================================================
-    // PREVIEW
-    // ========================================================
-
-    const handlePreview = (entry: FileEntry) => {
-
-        if (busy) return;
-
-        operations.preview(entry);
-    };
-
-    // ========================================================
-    // REFRESH
-    // ========================================================
-
-    const handleRefresh = () => {
-
-        if (directoryQuery.isFetching) return;
-
-        void directoryQuery.refetch();
-    };
-
-    // ========================================================
-    // COPY CURRENT PATH
-    // ========================================================
-
-    const handleCopyCurrentPath = async () => {
-
-        try {
-
-            await navigator.clipboard.writeText(
-                currentPath
-            );
-
-            toast.success("Directory path copied");
-
-        } catch {
-
-            toast.error("Unable to copy directory path");
-        }
-    };
-
-    // ========================================================
-    // VIEW MODE
-    // ========================================================
-
-    const handleViewModeChange = (
-        mode: FileViewMode
-    ) => {
-
-        dispatch(setFileViewMode(mode));
-    };
-
-    // ========================================================
-    // SORTING
-    // ========================================================
-
-    const handleSortFieldChange = (
-        field: FileSortField
-    ) => {
-
-        dispatch(setFileSortField(field));
-    };
-
-    const toggleSortDirection = () => {
-
-        dispatch(
-            setFileSortDirection(
-                preferences.sortDirection === "asc"
-                    ? "desc"
-                    : "asc"
-            )
-        );
-    };
-
-    const handleSort = (
-        field: FileSortField
-    ) => {
-
-        if (preferences.sortField === field) {
-
-            toggleSortDirection();
-
-            return;
-        }
-
-        dispatch(setFileSortField(field));
-
-        dispatch(setFileSortDirection("asc"));
-    };
-
-    // ========================================================
-    // VIEW PREFERENCES
-    // ========================================================
-
-    const handleToggleHiddenFiles = () => {
-
-        dispatch(toggleHiddenFiles());
-    };
-
-    const handleToggleFoldersFirst = () => {
-
-        dispatch(toggleFoldersFirst());
-    };
-
-    const handleToggleSidebar = () => {
-
-        dispatch(toggleFileManagerSidebar());
-    };
-
-    const handleToggleDetailsPanel = () => {
-
-        dispatch(toggleFileDetailsPanel());
-    };
-
-    // ========================================================
-    // COPY
-    // ========================================================
-
-    const handleCopy = () => {
-
-        if (busy || !selectedEntries.length) return;
-
-        clipboard.copy(selectedEntries);
-    };
-
-    // ========================================================
-    // CUT
-    // ========================================================
-
-    const handleCut = () => {
-
-        if (busy || !selectedEntries.length) return;
-
-        clipboard.cut(selectedEntries);
-    };
-
-    // ========================================================
-    // PASTE
-    // ========================================================
-
-    const handlePaste = async () => {
-
-        if (busy || !clipboard.canPaste) return;
-
-        await clipboard.paste(currentPath);
-    };
-
-    // ========================================================
-    // RENAME
-    // ========================================================
-
-    const handleRename = () => {
-
-        if (busy || !singleEntry) return;
-
-        operations.rename(singleEntry);
-    };
-
-    // ========================================================
-    // DELETE
-    // ========================================================
-
-    const handleDelete = () => {
-
-        if (busy || !selectedEntries.length) return;
-
-        operations.remove(selectedEntries);
-    };
-
-    // ========================================================
-    // DUPLICATE
-    // ========================================================
-
-    const handleDuplicate = () => {
-
-        if (busy || !singleEntry) return;
-
-        operations.duplicate(singleEntry);
-    };
-
-    // ========================================================
-    // PROPERTIES
-    // ========================================================
-
-    const handleProperties = () => {
-
-        if (busy || !singleEntry) return;
-
-        operations.properties(singleEntry);
-    };
-
-    // ========================================================
-    // PERMISSIONS
-    // ========================================================
-
-    const handlePermissions = () => {
-
-        if (busy || !selectedEntries.length) return;
-
-        operations.permissions(selectedEntries);
-    };
-
-    // ========================================================
-    // KEYBOARD SHORTCUTS
-    // ========================================================
-
-    useFileKeyboardShortcuts({
-
-        containerRef,
-
-        enabled: !busy,
-
-        onCopy: handleCopy,
-
-        onCut: handleCut,
-
-        onPaste: () => {
-            void handlePaste();
-        },
-
-        onDelete: handleDelete,
-
-        onRename: handleRename,
-
-        onSelectAll: selection.selectAll,
-
-        onClearSelection: selection.clearSelection,
-
-        onRefresh: handleRefresh,
-
-        onOpen: () => {
-
-            if (singleEntry) {
-                handleOpen(singleEntry);
+            if (
+              !preferences.showHiddenFiles &&
+              entries.every((entry) => entry.hidden)
+            ) {
+              handleToggleHiddenFiles();
             }
-        },
+          }}
+        />
+      );
+    }
 
-        onGoBack: navigation.goBack,
+    // Grid view.
 
-        onGoForward: navigation.goForward,
+    if (preferences.viewMode === 'grid') {
+      return (
+        <FileGridView
+          entries={filters.filteredEntries}
 
-        onGoUp: navigation.goUp,
+          selectedPaths={selection.selectedPaths}
 
-        onSearch: () => {
-            searchRef.current?.focus();
-        },
+          isCut={clipboard.isCut}
 
-        onNewFolder: handleCreateFolder,
-    });
+          onSelect={selection.select}
 
-    // ========================================================
-    // CONTEXT MENU SELECTION
-    // ========================================================
+          onToggle={selection.toggle}
 
-    const getContextEntries = (
-        entry: FileEntry
-    ): FileEntry[] => {
+          onOpen={handleOpen}
 
-        if (
-            selection.selectedPaths.has(entry.path) &&
-            selectedEntries.length > 1
-        ) {
+          renderContextMenu={renderContextMenu}
+        />
+      );
+    }
 
-            return selectedEntries;
-        }
-
-        return [entry];
-    };
-
-    // ========================================================
-    // FILE CONTEXT MENU
-    // ========================================================
-
-    const renderContextMenu = (
-        entry: FileEntry,
-        children: ReactNode
-    ) => {
-
-        return (
-
-            <FileContextMenu
-
-                entry={entry}
-
-                canPaste={clipboard.canPaste}
-
-                disabled={busy}
-
-                onOpen={() => {
-                    handleOpen(entry);
-                }}
-
-                onEdit={() => {
-                    handleEdit(entry);
-                }}
-
-                onPreview={() => {
-                    handlePreview(entry);
-                }}
-
-                onDownload={() => {
-
-                    if (busy) return;
-
-                    downloadEntries(
-                        getContextEntries(entry)
-                    );
-                }}
-
-                onCut={() => {
-
-                    if (busy) return;
-
-                    clipboard.cut(
-                        getContextEntries(entry)
-                    );
-                }}
-
-                onCopy={() => {
-
-                    if (busy) return;
-
-                    clipboard.copy(
-                        getContextEntries(entry)
-                    );
-                }}
-
-                onPaste={() => {
-
-                    if (
-                        busy ||
-                        !clipboard.canPaste ||
-                        entry.type !== "DIRECTORY"
-                    ) return;
-
-                    void clipboard.paste(entry.path);
-                }}
-
-                onRename={() => {
-
-                    if (busy) return;
-
-                    operations.rename(entry);
-                }}
-
-                onDuplicate={() => {
-
-                    if (busy) return;
-
-                    operations.duplicate(entry);
-                }}
-
-                onDelete={() => {
-
-                    if (busy) return;
-
-                    operations.remove(
-                        getContextEntries(entry)
-                    );
-                }}
-
-                onPermissions={() => {
-
-                    if (busy) return;
-
-                    operations.permissions(
-                        getContextEntries(entry)
-                    );
-                }}
-
-                onProperties={() => {
-
-                    if (busy) return;
-
-                    operations.properties(entry);
-                }}
-
-                onCopyPath={() => {
-
-                    void operations.copyPath(entry);
-                }}
-            >
-
-                {children}
-
-            </FileContextMenu>
-        );
-    };
-
-    // ========================================================
-    // DIRECTORY CONTENT
-    // ========================================================
-
-    const renderDirectoryContent = () => {
-
-        // Loading state.
-
-        if (
-            !directory &&
-            directoryQuery.isFetching
-        ) {
-
-            return (
-                <FileEmptyState type="loading" />
-            );
-        }
-
-        // Error state.
-
-        if (directoryQuery.isError) {
-
-            return (
-
-                <FileEmptyState
-
-                    type="error"
-
-                    message={getFileManagerError(
-                        directoryQuery.error,
-                        "Unable to load directory"
-                    )}
-
-                    onRetry={handleRefresh}
-                />
-            );
-        }
-
-        // Initial state.
-
-        if (!directory) {
-
-            return (
-                <FileEmptyState type="loading" />
-            );
-        }
-
-        // Empty directory.
-
-        if (!entries.length) {
-
-            return (
-
-                <FileEmptyState
-
-                    type="empty"
-
-                    onCreateFolder={handleCreateFolder}
-
-                    onUpload={handleUpload}
-                />
-            );
-        }
-
-        // No matching files.
-
-        if (!filters.filteredEntries.length) {
-
-            return (
-
-                <FileEmptyState
-
-                    type="search"
-
-                    onClearSearch={() => {
-
-                        filters.clearFilters();
-
-                        if (
-                            !preferences.showHiddenFiles &&
-                            entries.every(
-                                (entry) => entry.hidden
-                            )
-                        ) {
-
-                            handleToggleHiddenFiles();
-                        }
-                    }}
-                />
-            );
-        }
-
-        // Grid view.
-
-        if (preferences.viewMode === "grid") {
-
-            return (
-
-                <FileGridView
-
-                    entries={filters.filteredEntries}
-
-                    selectedPaths={selection.selectedPaths}
-
-                    isCut={clipboard.isCut}
-
-                    onSelect={selection.select}
-
-                    onToggle={selection.toggle}
-
-                    onOpen={handleOpen}
-
-                    renderContextMenu={renderContextMenu}
-                />
-            );
-        }
-
-        // List view.
-
-        return (
-
-            <FileListView
-
-                entries={filters.filteredEntries}
-
-                selectedPaths={selection.selectedPaths}
-
-                allSelected={selection.allSelected}
-
-                partiallySelected={
-                    selection.partiallySelected
-                }
-
-                sortField={preferences.sortField}
-
-                sortDirection={preferences.sortDirection}
-
-                isCut={clipboard.isCut}
-
-                onSelect={selection.select}
-
-                onToggle={selection.toggle}
-
-                onToggleAll={selection.toggleAll}
-
-                onOpen={handleOpen}
-
-                onSort={handleSort}
-
-                onProperties={(entry) => {
-
-                    if (busy) return;
-
-                    operations.properties(entry);
-                }}
-
-                renderContextMenu={renderContextMenu}
-            />
-        );
-    };
-
-    // ========================================================
-    // WORKSPACE UI
-    // ========================================================
+    // List view.
 
     return (
+      <FileListView
+        entries={filters.filteredEntries}
 
-        <TooltipProvider delayDuration={300}>
+        selectedPaths={selection.selectedPaths}
 
-            <div
+        allSelected={selection.allSelected}
 
-                ref={containerRef}
+        partiallySelected={selection.partiallySelected}
 
-                tabIndex={0}
+        sortField={preferences.sortField}
 
-                aria-label="File manager workspace"
+        sortDirection={preferences.sortDirection}
 
-                className={[
+        isCut={clipboard.isCut}
 
-                    "flex min-h-0 min-w-0 flex-1 flex-col",
+        onSelect={selection.select}
 
-                    "overflow-hidden bg-background outline-none",
+        onToggle={selection.toggle}
 
-                    embedded ? "" : "rounded-b-lg",
+        onToggleAll={selection.toggleAll}
 
-                ].join(" ")}
-            >
+        onOpen={handleOpen}
 
-                {/* =========================================
+        onSort={handleSort}
+
+        onProperties={(entry) => {
+          if (busy) return;
+
+          operations.properties(entry);
+        }}
+
+        renderContextMenu={renderContextMenu}
+      />
+    );
+  };
+
+  // ========================================================
+  // WORKSPACE UI
+  // ========================================================
+
+  return (
+    <TooltipProvider delayDuration={300}>
+      <div
+        ref={containerRef}
+
+        tabIndex={0}
+
+        aria-label="File manager workspace"
+
+        className={[
+          'flex min-h-0 min-w-0 flex-1 flex-col',
+
+          'bg-background overflow-hidden outline-none',
+
+          embedded ? '' : 'rounded-b-lg',
+        ].join(' ')}
+      >
+        {/* =========================================
                     BREADCRUMB NAVIGATION
                 ========================================= */}
 
-                <FileManagerBreadcrumb
+        <FileManagerBreadcrumb
+          currentPath={currentPath}
 
-                    currentPath={currentPath}
+          breadcrumbs={navigation.breadcrumbs}
 
-                    breadcrumbs={navigation.breadcrumbs}
+          canGoBack={navigation.canGoBack}
 
-                    canGoBack={navigation.canGoBack}
+          canGoForward={navigation.canGoForward}
 
-                    canGoForward={navigation.canGoForward}
+          canGoUp={navigation.canGoUp}
 
-                    canGoUp={navigation.canGoUp}
+          refreshing={directoryQuery.isFetching}
 
-                    refreshing={directoryQuery.isFetching}
+          search={filters.search}
 
-                    search={filters.search}
+          searchRef={searchRef}
 
-                    searchRef={searchRef}
+          onSearchChange={filters.setSearch}
 
-                    onSearchChange={filters.setSearch}
+          onNavigate={navigation.navigate}
 
-                    onNavigate={navigation.navigate}
+          onBack={navigation.goBack}
 
-                    onBack={navigation.goBack}
+          onForward={navigation.goForward}
 
-                    onForward={navigation.goForward}
+          onUp={navigation.goUp}
 
-                    onUp={navigation.goUp}
+          onHome={navigation.goHome}
 
-                    onHome={navigation.goHome}
+          onRefresh={handleRefresh}
+        />
 
-                    onRefresh={handleRefresh}
-                />
-
-                {/* =========================================
+        {/* =========================================
                     TOOLBAR
                 ========================================= */}
 
-                <FileManagerToolbar
+        <FileManagerToolbar
+          selectedEntries={selectedEntries}
 
-                    selectedEntries={selectedEntries}
+          preferences={preferences}
 
-                    preferences={preferences}
+          typeFilter={filters.typeFilter}
 
-                    typeFilter={filters.typeFilter}
+          canPaste={clipboard.canPaste}
 
-                    canPaste={clipboard.canPaste}
+          clipboardCount={clipboard.clipboardCount}
 
-                    clipboardCount={clipboard.clipboardCount}
+          busy={busy}
 
-                    busy={busy}
+          onCreateFile={handleCreateFile}
 
-                    onCreateFile={handleCreateFile}
+          onCreateFolder={handleCreateFolder}
 
-                    onCreateFolder={handleCreateFolder}
+          onUpload={handleUpload}
 
-                    onUpload={handleUpload}
+          onDownload={handleDownloadSelected}
 
-                    onDownload={handleDownloadSelected}
+          onCut={handleCut}
 
-                    onCut={handleCut}
+          onCopy={handleCopy}
 
-                    onCopy={handleCopy}
+          onPaste={() => {
+            void handlePaste();
+          }}
 
-                    onPaste={() => {
-                        void handlePaste();
-                    }}
+          onRename={handleRename}
 
-                    onRename={handleRename}
+          onDelete={handleDelete}
 
-                    onDelete={handleDelete}
+          onDuplicate={handleDuplicate}
 
-                    onDuplicate={handleDuplicate}
+          onProperties={handleProperties}
 
-                    onProperties={handleProperties}
+          onPermissions={handlePermissions}
 
-                    onPermissions={handlePermissions}
+          onViewModeChange={handleViewModeChange}
 
-                    onViewModeChange={handleViewModeChange}
+          onSortFieldChange={handleSortFieldChange}
 
-                    onSortFieldChange={handleSortFieldChange}
+          onToggleSortDirection={toggleSortDirection}
 
-                    onToggleSortDirection={toggleSortDirection}
+          onToggleHiddenFiles={handleToggleHiddenFiles}
 
-                    onToggleHiddenFiles={handleToggleHiddenFiles}
+          onToggleFoldersFirst={handleToggleFoldersFirst}
 
-                    onToggleFoldersFirst={handleToggleFoldersFirst}
+          onToggleSidebar={handleToggleSidebar}
 
-                    onToggleSidebar={handleToggleSidebar}
+          onToggleDetailsPanel={handleToggleDetailsPanel}
 
-                    onToggleDetailsPanel={handleToggleDetailsPanel}
+          onTypeFilterChange={filters.setTypeFilter}
+        />
 
-                    onTypeFilterChange={filters.setTypeFilter}
-                />
-
-                {/* =========================================
+        {/* =========================================
                     MAIN WORKSPACE
                 ========================================= */}
 
-                <div className="
-                    flex min-h-0 min-w-0
-                    flex-1 overflow-hidden
-                ">
-
-                    {/* =====================================
+        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          {/* =====================================
                         NAVIGATION SIDEBAR
                     ===================================== */}
 
-                    {preferences.showSidebar && (
+          {preferences.showSidebar && (
+            <div className="hidden min-h-0 shrink-0 md:flex">
+              <FileManagerSidebar
+                machineId={machineId}
 
-                        <div className="
-                            hidden min-h-0
-                            shrink-0 md:flex
-                        ">
+                currentPath={currentPath}
 
-                            <FileManagerSidebar
+                homePath={homePath}
 
-                                machineId={machineId}
+                rootPath={rootPath}
 
-                                currentPath={currentPath}
+                onNavigate={navigation.navigate}
 
-                                homePath={homePath}
+                onCollapse={handleToggleSidebar}
+              />
+            </div>
+          )}
 
-                                rootPath={rootPath}
-
-                                onNavigate={navigation.navigate}
-
-                                onCollapse={handleToggleSidebar}
-                            />
-
-                        </div>
-                    )}
-
-                    {/* =====================================
+          {/* =====================================
                         BACKGROUND CONTEXT MENU
                     ===================================== */}
 
-                    <FileBackgroundContextMenu
+          <FileBackgroundContextMenu
+            currentPath={currentPath}
 
-                        currentPath={currentPath}
+            preferences={preferences}
 
-                        preferences={preferences}
+            disabled={busy}
 
-                        disabled={busy}
+            canPaste={clipboard.canPaste}
 
-                        canPaste={clipboard.canPaste}
+            clipboardCount={clipboard.clipboardCount}
 
-                        clipboardCount={clipboard.clipboardCount}
+            canGoUp={navigation.canGoUp}
 
-                        canGoUp={navigation.canGoUp}
+            hasEntries={filters.filteredEntries.length > 0}
 
-                        hasEntries={
-                            filters.filteredEntries.length > 0
-                        }
+            hasSelection={selectedEntries.length > 0}
 
-                        hasSelection={
-                            selectedEntries.length > 0
-                        }
+            refreshing={directoryQuery.isFetching}
 
-                        refreshing={directoryQuery.isFetching}
+            onCreateFile={handleCreateFile}
 
-                        onCreateFile={handleCreateFile}
+            onCreateFolder={handleCreateFolder}
 
-                        onCreateFolder={handleCreateFolder}
+            onUpload={handleUpload}
 
-                        onUpload={handleUpload}
+            onPaste={() => {
+              void handlePaste();
+            }}
 
-                        onPaste={() => {
-                            void handlePaste();
-                        }}
+            onCopyCurrentPath={() => {
+              void handleCopyCurrentPath();
+            }}
 
-                        onCopyCurrentPath={() => {
-                            void handleCopyCurrentPath();
-                        }}
+            onRefresh={handleRefresh}
 
-                        onRefresh={handleRefresh}
+            onGoUp={navigation.goUp}
 
-                        onGoUp={navigation.goUp}
+            onGoHome={navigation.goHome}
 
-                        onGoHome={navigation.goHome}
+            onSelectAll={selection.selectAll}
 
-                        onSelectAll={selection.selectAll}
+            onClearSelection={selection.clearSelection}
 
-                        onClearSelection={selection.clearSelection}
+            onViewModeChange={handleViewModeChange}
 
-                        onViewModeChange={handleViewModeChange}
+            onSortFieldChange={handleSortFieldChange}
 
-                        onSortFieldChange={handleSortFieldChange}
+            onToggleSortDirection={toggleSortDirection}
 
-                        onToggleSortDirection={toggleSortDirection}
+            onToggleHiddenFiles={handleToggleHiddenFiles}
 
-                        onToggleHiddenFiles={handleToggleHiddenFiles}
+            onToggleFoldersFirst={handleToggleFoldersFirst}
 
-                        onToggleFoldersFirst={handleToggleFoldersFirst}
+            onToggleSidebar={handleToggleSidebar}
 
-                        onToggleSidebar={handleToggleSidebar}
-
-                        onToggleDetailsPanel={handleToggleDetailsPanel}
-                    >
-
-                        {/* =================================
+            onToggleDetailsPanel={handleToggleDetailsPanel}
+          >
+            {/* =================================
                             DIRECTORY DROPZONE
                         ================================= */}
 
-                        <main
+            <main
+              {...dropzone.getRootProps({
+                className: [
+                  'relative flex min-h-0',
 
-                            {...dropzone.getRootProps({
+                  'min-w-0 flex-1 flex-col',
 
-                                className: [
+                  'overflow-hidden',
+                ].join(' '),
+              })}
+            >
+              <input {...dropzone.getInputProps()} />
 
-                                    "relative flex min-h-0",
+              {renderDirectoryContent()}
 
-                                    "min-w-0 flex-1 flex-col",
+              <FileDropOverlay
+                active={dropzone.isDragActive}
 
-                                    "overflow-hidden",
+                rejected={dropzone.isDragReject}
 
-                                ].join(" "),
-                            })}
-                        >
+                currentPath={currentPath}
+              />
+            </main>
+          </FileBackgroundContextMenu>
 
-                            <input
-                                {...dropzone.getInputProps()}
-                            />
-
-                            {renderDirectoryContent()}
-
-                            <FileDropOverlay
-
-                                active={dropzone.isDragActive}
-
-                                rejected={dropzone.isDragReject}
-
-                                currentPath={currentPath}
-                            />
-
-                        </main>
-
-                    </FileBackgroundContextMenu>
-
-                    {/* =====================================
+          {/* =====================================
                         DETAILS PANEL
                     ===================================== */}
 
-                    {preferences.showDetailsPanel && (
+          {preferences.showDetailsPanel && (
+            <div className="hidden min-h-0 shrink-0 xl:flex">
+              <FileDetailsPanel
+                selectedEntries={selectedEntries}
 
-                        <div className="
-                            hidden min-h-0
-                            shrink-0 xl:flex
-                        ">
+                currentPath={currentPath}
 
-                            <FileDetailsPanel
+                onClose={handleToggleDetailsPanel}
 
-                                selectedEntries={selectedEntries}
+                onCopyPath={(entry) => {
+                  void operations.copyPath(entry);
+                }}
 
-                                currentPath={currentPath}
+                onDownload={(entry) => {
+                  if (busy) return;
 
-                                onClose={handleToggleDetailsPanel}
+                  handleDownload(entry);
+                }}
 
-                                onCopyPath={(entry) => {
+                onEdit={handleEdit}
 
-                                    void operations.copyPath(entry);
-                                }}
+                onPreview={handlePreview}
 
-                                onDownload={(entry) => {
+                onProperties={(entry) => {
+                  if (busy) return;
 
-                                    if (busy) return;
+                  operations.properties(entry);
+                }}
 
-                                    handleDownload(entry);
-                                }}
+                onPermissions={(items) => {
+                  if (busy) return;
 
-                                onEdit={handleEdit}
+                  operations.permissions(items);
+                }}
+              />
+            </div>
+          )}
+        </div>
 
-                                onPreview={handlePreview}
-
-                                onProperties={(entry) => {
-
-                                    if (busy) return;
-
-                                    operations.properties(entry);
-                                }}
-
-                                onPermissions={(items) => {
-
-                                    if (busy) return;
-
-                                    operations.permissions(items);
-                                }}
-                            />
-
-                        </div>
-                    )}
-
-                </div>
-
-                {/* =========================================
+        {/* =========================================
                     STATUS BAR
                 ========================================= */}
 
-                <FileManagerStatusBar
+        <FileManagerStatusBar
+          totalEntries={directory?.totalEntries ?? 0}
 
-                    totalEntries={
-                        directory?.totalEntries ?? 0
-                    }
+          visibleEntries={filters.filteredEntries.length}
 
-                    visibleEntries={
-                        filters.filteredEntries.length
-                    }
+          directoryCount={directory?.directoryCount ?? 0}
 
-                    directoryCount={
-                        directory?.directoryCount ?? 0
-                    }
+          fileCount={directory?.fileCount ?? 0}
 
-                    fileCount={
-                        directory?.fileCount ?? 0
-                    }
+          selectedEntries={selectedEntries}
 
-                    selectedEntries={selectedEntries}
+          clipboardCount={clipboard.clipboardCount}
 
-                    clipboardCount={clipboard.clipboardCount}
+          connected={directoryReady}
 
-                    connected={directoryReady}
+          refreshing={directoryQuery.isFetching}
+        />
 
-                    refreshing={directoryQuery.isFetching}
-                />
-
-                {/* =========================================
+        {/* =========================================
                     OPERATION DIALOGS
                 ========================================= */}
 
-                <FileOperationDialogs
+        <FileOperationDialogs
+          dialog={operations.dialog}
 
-                    dialog={operations.dialog}
+          machineId={machineId}
 
-                    machineId={machineId}
+          currentPath={currentPath}
 
-                    currentPath={currentPath}
+          existingNames={existingNames}
 
-                    existingNames={existingNames}
+          onClose={operations.closeDialog}
 
-                    onClose={operations.closeDialog}
-
-                    onDeleted={selection.clearSelection}
-                />
-
-            </div>
-
-        </TooltipProvider>
-    );
+          onDeleted={selection.clearSelection}
+        />
+      </div>
+    </TooltipProvider>
+  );
 }

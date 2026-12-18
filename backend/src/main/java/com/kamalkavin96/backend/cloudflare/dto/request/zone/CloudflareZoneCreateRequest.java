@@ -12,6 +12,4 @@ public record CloudflareZoneCreateRequest(
 
         @Pattern(regexp = "full|partial|secondary|internal")
         String type
-
-) {
-}
+    ) {}

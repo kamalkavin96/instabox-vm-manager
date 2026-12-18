@@ -1,10 +1,10 @@
 package com.kamalkavin96.backend.instabox.filemanager.dto.request;
 
-import java.util.List;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 public record DeleteFilesRequest(
 
@@ -13,6 +13,4 @@ public record DeleteFilesRequest(
         List<@NotBlank @Size(max = 4096) String> paths,
 
         boolean recursive
-
-) {
-}
+    ) {}

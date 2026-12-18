@@ -4,10 +4,10 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.*;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -21,18 +21,10 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-        name = "oracle_tenancies",
-        uniqueConstraints = {
-
-                @UniqueConstraint(
-                        name = "uk_oracle_tenancy_id",
-                        columnNames = "tenancy_id"
-                )
-
-        }
+    name = "oracle_tenancies",
+    uniqueConstraints = {@UniqueConstraint(name = "uk_oracle_tenancy_id", columnNames = "tenancy_id")}
 )
 public class OracleTenancyEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -41,10 +33,10 @@ public class OracleTenancyEntity {
     private String accountName;
 
     @Column(
-            name = "tenancy_id",
-            nullable = false,
-            length = 512,
-            updatable = false
+        name = "tenancy_id",
+        nullable = false,
+        length = 512,
+        updatable = false
     )
     private String tenancyId;
 
@@ -54,11 +46,7 @@ public class OracleTenancyEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(
-            name = "user_id",
-            nullable = false,
-            length = 512
-    )
+    @Column(name = "user_id", nullable = false, length = 512)
     private String userId;
 
     @Column(nullable = false)
@@ -75,40 +63,27 @@ public class OracleTenancyEntity {
 
     @JsonIgnore
     @Column(
-            name = "encrypted_private_key",
-            nullable = false,
-            columnDefinition = "TEXT"
+        name = "encrypted_private_key",
+        nullable = false,
+        columnDefinition = "TEXT"
     )
     private String encryptedPrivateKey;
 
     @JsonIgnore
-    @Column(
-            name = "encrypted_passphrase",
-            columnDefinition = "TEXT"
-    )
+    @Column(name = "encrypted_passphrase", columnDefinition = "TEXT")
     private String encryptedPassphrase;
 
-    @Column(
-            name = "credentials_verified",
-            nullable = false
-    )
+    @Column(name = "credentials_verified", nullable = false)
     private Boolean credentialsVerified;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "tenancy_details",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "tenancy_details", columnDefinition = "jsonb")
     private Map<String, Object> tenancyDetails;
 
     @Column(name = "verified_at")
     private OffsetDateTime verifiedAt;
 
-    @Column(
-            name = "registered_at",
-            nullable = false,
-            updatable = false
-    )
+    @Column(name = "registered_at", nullable = false, updatable = false)
     private OffsetDateTime registeredAt;
 
     @Column(name = "updated_at")

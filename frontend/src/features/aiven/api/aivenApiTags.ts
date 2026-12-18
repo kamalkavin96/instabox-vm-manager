@@ -1,29 +1,21 @@
 export const AIVEN_API_TAGS = {
+  ACCOUNT: 'AivenAccount',
 
-    ACCOUNT: "AivenAccount",
+  ORGANIZATION: 'AivenOrganization',
 
-    ORGANIZATION: "AivenOrganization",
+  PROJECT: 'AivenProject',
 
-    PROJECT: "AivenProject",
-
-    SERVICE: "AivenService",
-
+  SERVICE: 'AivenService',
 } as const;
 
-
-export const AIVEN_API_TAG_TYPES = Object.values(
-    AIVEN_API_TAGS,
-);
-
+export const AIVEN_API_TAG_TYPES = Object.values(AIVEN_API_TAGS);
 
 export const AIVEN_HIERARCHY_TAGS = [
+  AIVEN_API_TAGS.ACCOUNT,
 
-    AIVEN_API_TAGS.ACCOUNT,
+  AIVEN_API_TAGS.ORGANIZATION,
 
-    AIVEN_API_TAGS.ORGANIZATION,
+  AIVEN_API_TAGS.PROJECT,
 
-    AIVEN_API_TAGS.PROJECT,
-
-    AIVEN_API_TAGS.SERVICE,
-
+  AIVEN_API_TAGS.SERVICE,
 ];

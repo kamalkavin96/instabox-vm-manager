@@ -17,8 +17,5 @@ public record OracleVolumeUpdateRequest(
         Long vpusPerGB,
 
         Map<String, String> freeformTags,
-
         Map<String, Map<String, Object>> definedTags
-
-) {
-}
+    ) {}

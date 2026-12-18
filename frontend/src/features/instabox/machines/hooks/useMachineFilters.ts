@@ -1,209 +1,129 @@
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { Machine } from "../types/machine.types";
+import type { Machine } from '../types/machine.types';
 
-import {
-    DEFAULT_MACHINE_FILTERS,
-} from "../types/machineFilter.types";
+import { DEFAULT_MACHINE_FILTERS } from '../types/machineFilter.types';
 
 import type {
-    MachineFilters,
-    MachineFilterKey,
-    MachineActiveFilter,
-} from "../types/machineFilter.types";
+  MachineFilters,
+  MachineFilterKey,
+  MachineActiveFilter,
+} from '../types/machineFilter.types';
 
 import {
-    applyMachineFilters,
-    buildMachineFilterDefinitions,
-    formatMachineFilterLabel,
-} from "../utils/machineFilter.utils";
+  applyMachineFilters,
+  buildMachineFilterDefinitions,
+  formatMachineFilterLabel,
+} from '../utils/machineFilter.utils';
 
+export function useMachineFilters(machines: Machine[]) {
+  const [search, setSearch] = useState('');
 
-export function useMachineFilters(
-    machines: Machine[]
-) {
+  const [filters, setFilters] = useState<MachineFilters>(
+    DEFAULT_MACHINE_FILTERS
+  );
 
-    const [search, setSearch] = useState("");
+  const [now, setNow] = useState(Date.now);
 
-    const [filters, setFilters] =
-        useState<MachineFilters>(
-            DEFAULT_MACHINE_FILTERS
-        );
+  // Refresh time-dependent cooldown filters.
 
-    const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 15000);
 
-    // Refresh time-dependent cooldown filters.
+    return () => window.clearInterval(timer);
+  }, []);
 
-    useEffect(() => {
+  const definitions = useMemo(() => {
+    return buildMachineFilterDefinitions(machines, now);
+  }, [machines, now]);
 
-        const timer = window.setInterval(() => {
-            setNow(Date.now());
-        }, 15000);
+  const filteredMachines = useMemo(() => {
+    return applyMachineFilters(machines, filters, search, now);
+  }, [machines, filters, search, now]);
 
-        return () => window.clearInterval(timer);
+  const toggleFilter = useCallback((key: MachineFilterKey, value: string) => {
+    setFilters((previous) => {
+      const selected = previous[key];
 
-    }, []);
+      return {
+        ...previous,
 
+        [key]: selected.includes(value)
+          ? selected.filter((item) => item !== value)
+          : [...selected, value],
+      };
+    });
+  }, []);
 
-    const definitions = useMemo(() => {
+  const setFilter = useCallback((key: MachineFilterKey, values: string[]) => {
+    setFilters((previous) => ({
+      ...previous,
+      [key]: values,
+    }));
+  }, []);
 
-        return buildMachineFilterDefinitions(
-            machines,
-            now
-        );
+  const removeFilter = useCallback((key: MachineFilterKey, value: string) => {
+    setFilters((previous) => ({
+      ...previous,
 
-    }, [machines, now]);
+      [key]: previous[key].filter((item) => item !== value),
+    }));
+  }, []);
 
+  const clearFilter = useCallback((key: MachineFilterKey) => {
+    setFilters((previous) => ({
+      ...previous,
+      [key]: [],
+    }));
+  }, []);
 
-    const filteredMachines = useMemo(() => {
+  const clearSearch = useCallback(() => {
+    setSearch('');
+  }, []);
 
-        return applyMachineFilters(
-            machines,
-            filters,
-            search,
-            now
-        );
+  const clearAllFilters = useCallback(() => {
+    setSearch('');
 
-    }, [machines, filters, search, now]);
+    setFilters(DEFAULT_MACHINE_FILTERS);
+  }, []);
 
+  const activeFilters = useMemo<MachineActiveFilter[]>(() => {
+    return definitions.flatMap((definition) =>
+      filters[definition.key].map((value) => ({
+        key: definition.key,
 
-    const toggleFilter = useCallback((
-        key: MachineFilterKey,
-        value: string
-    ) => {
+        category: definition.label,
 
-        setFilters((previous) => {
+        value,
 
-            const selected = previous[key];
+        label: formatMachineFilterLabel(definition.key, value),
+      }))
+    );
+  }, [definitions, filters]);
 
-            return {
-                ...previous,
+  const activeFilterCount = activeFilters.length;
 
-                [key]: selected.includes(value)
-                    ? selected.filter(
-                        (item) => item !== value
-                    )
-                    : [...selected, value],
-            };
-        });
+  return {
+    search,
+    setSearch,
+    clearSearch,
 
-    }, []);
+    filters,
+    definitions,
 
+    filteredMachines,
 
-    const setFilter = useCallback((
-        key: MachineFilterKey,
-        values: string[]
-    ) => {
+    activeFilters,
+    activeFilterCount,
 
-        setFilters((previous) => ({
-            ...previous,
-            [key]: values,
-        }));
+    hasActiveFilters: activeFilterCount > 0 || search.trim().length > 0,
 
-    }, []);
-
-
-    const removeFilter = useCallback((
-        key: MachineFilterKey,
-        value: string
-    ) => {
-
-        setFilters((previous) => ({
-            ...previous,
-
-            [key]: previous[key].filter(
-                (item) => item !== value
-            ),
-        }));
-
-    }, []);
-
-
-    const clearFilter = useCallback((
-        key: MachineFilterKey
-    ) => {
-
-        setFilters((previous) => ({
-            ...previous,
-            [key]: [],
-        }));
-
-    }, []);
-
-
-    const clearSearch = useCallback(() => {
-
-        setSearch("");
-
-    }, []);
-
-
-    const clearAllFilters = useCallback(() => {
-
-        setSearch("");
-
-        setFilters(DEFAULT_MACHINE_FILTERS);
-
-    }, []);
-
-
-    const activeFilters = useMemo<
-        MachineActiveFilter[]
-    >(() => {
-
-        return definitions.flatMap((definition) =>
-
-            filters[definition.key].map((value) => ({
-
-                key: definition.key,
-
-                category: definition.label,
-
-                value,
-
-                label: formatMachineFilterLabel(
-                    definition.key,
-                    value
-                ),
-
-            }))
-
-        );
-
-    }, [definitions, filters]);
-
-
-    const activeFilterCount =
-        activeFilters.length;
-
-
-    return {
-
-        search,
-        setSearch,
-        clearSearch,
-
-        filters,
-        definitions,
-
-        filteredMachines,
-
-        activeFilters,
-        activeFilterCount,
-
-        hasActiveFilters:
-            activeFilterCount > 0 ||
-            search.trim().length > 0,
-
-        toggleFilter,
-        setFilter,
-        removeFilter,
-        clearFilter,
-        clearAllFilters,
-    };
+    toggleFilter,
+    setFilter,
+    removeFilter,
+    clearFilter,
+    clearAllFilters,
+  };
 }

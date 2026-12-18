@@ -1,70 +1,47 @@
-import {
-    useEffect,
-    useState,
-    type ReactNode,
-} from "react";
+import { useEffect, useState, type ReactNode } from 'react';
 
-import {
-    ThemeContext,
-    type Theme,
-} from "@/contexts/ThemeContext";
+import { ThemeContext, type Theme } from '@/contexts/ThemeContext';
 
 interface ThemeProviderProps {
-    children: ReactNode;
+  children: ReactNode;
 }
 
-export default function ThemeProvider({
-    children,
-}: ThemeProviderProps) {
+export default function ThemeProvider({ children }: ThemeProviderProps) {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const saved = localStorage.getItem('app-theme');
 
-    const [theme, setTheme] = useState<Theme>(() => {
-        const saved = localStorage.getItem("app-theme");
+    return saved === 'light' || saved === 'dark' || saved === 'system'
+      ? saved
+      : 'system';
+  });
 
-        return saved === "light" ||
-            saved === "dark" ||
-            saved === "system"
-            ? saved
-            : "system";
-    });
+  useEffect(() => {
+    const root = document.documentElement;
 
-    useEffect(() => {
-        const root = document.documentElement;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
 
-        const media = window.matchMedia(
-            "(prefers-color-scheme: dark)"
-        );
+    const applyTheme = () => {
+      const activeTheme =
+        theme === 'system' ? (media.matches ? 'dark' : 'light') : theme;
 
-        const applyTheme = () => {
-            const activeTheme =
-                theme === "system"
-                    ? media.matches
-                        ? "dark"
-                        : "light"
-                    : theme;
+      root.classList.remove('light', 'dark');
+      root.classList.add(activeTheme);
+    };
 
-            root.classList.remove("light", "dark");
-            root.classList.add(activeTheme);
-        };
+    applyTheme();
 
-        applyTheme();
+    localStorage.setItem('app-theme', theme);
 
-        localStorage.setItem("app-theme", theme);
+    media.addEventListener('change', applyTheme);
 
-        media.addEventListener("change", applyTheme);
+    return () => {
+      media.removeEventListener('change', applyTheme);
+    };
+  }, [theme]);
 
-        return () => {
-            media.removeEventListener(
-                "change",
-                applyTheme
-            );
-        };
-    }, [theme]);
-
-    return (
-        <ThemeContext.Provider
-            value={{ theme, setTheme }}
-        >
-            {children}
-        </ThemeContext.Provider>
-    );
+  return (
+    <ThemeContext.Provider value={{ theme, setTheme }}>
+      {children}
+    </ThemeContext.Provider>
+  );
 }

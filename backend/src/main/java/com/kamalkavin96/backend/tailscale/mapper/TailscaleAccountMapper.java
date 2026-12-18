@@ -4,13 +4,9 @@ import com.kamalkavin96.backend.tailscale.dto.response.TailscaleAccountResponse;
 import com.kamalkavin96.backend.tailscale.entity.TailscaleAccountEntity;
 
 public final class TailscaleAccountMapper {
+    private TailscaleAccountMapper() {}
 
-    private TailscaleAccountMapper() {
-    }
-
-    public static TailscaleAccountResponse toResponse(
-            TailscaleAccountEntity entity) {
-
+    public static TailscaleAccountResponse toResponse(TailscaleAccountEntity entity) {
         return new TailscaleAccountResponse(
                 entity.getId(),
                 entity.getAccountName(),
@@ -22,7 +18,6 @@ public final class TailscaleAccountMapper {
                 entity.getTokenExpiresAt(),
                 entity.getSyncedAt(),
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
-        );
+                entity.getUpdatedAt());
     }
 }

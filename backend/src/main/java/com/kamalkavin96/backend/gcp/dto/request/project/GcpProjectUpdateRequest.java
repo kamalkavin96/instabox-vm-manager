@@ -6,12 +6,11 @@ import java.util.Map;
 
 public record GcpProjectUpdateRequest(
 
-    @Size(min = 4, max = 30)
-    String displayName,
+        @Size(min = 4, max = 30)
+        String displayName,
 
-    @Size(max = 64)
-    Map<String, String> labels,
+        @Size(max = 64)
+        Map<String, String> labels,
 
-    String etag
-
-) {}
+        String etag
+    ) {}

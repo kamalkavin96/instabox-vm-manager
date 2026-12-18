@@ -1,32 +1,19 @@
-import AtlasBreadcrumb
-    from "../../common/components/AtlasBreadcrumb";
+import AtlasBreadcrumb from '../../common/components/AtlasBreadcrumb';
 
-import AtlasOrganizationsWorkspace
-    from "../components/AtlasOrganizationsWorkspace";
-
+import AtlasOrganizationsWorkspace from '../components/AtlasOrganizationsWorkspace';
 
 export default function AtlasOrganizationsPage() {
+  return (
+    <div className="space-y-6">
+      <AtlasBreadcrumb
+        items={[
+          {
+            label: 'Organizations',
+          },
+        ]}
+      />
 
-    return (
-
-        <div className="space-y-6">
-
-            <AtlasBreadcrumb
-
-                items={[
-
-                    {
-                        label: "Organizations",
-                    },
-
-                ]}
-
-            />
-
-            <AtlasOrganizationsWorkspace />
-
-        </div>
-
-    );
-
+      <AtlasOrganizationsWorkspace />
+    </div>
+  );
 }

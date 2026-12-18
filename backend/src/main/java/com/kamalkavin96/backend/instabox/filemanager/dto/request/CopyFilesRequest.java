@@ -1,12 +1,12 @@
 package com.kamalkavin96.backend.instabox.filemanager.dto.request;
 
-import java.util.List;
+import com.kamalkavin96.backend.instabox.filemanager.enums.FileConflictPolicy;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
-import com.kamalkavin96.backend.instabox.filemanager.enums.FileConflictPolicy;
+import java.util.List;
 
 public record CopyFilesRequest(
 
@@ -19,14 +19,10 @@ public record CopyFilesRequest(
         String destination,
 
         FileConflictPolicy conflictPolicy
-
-) {
-
-    public CopyFilesRequest {
-
-        if (conflictPolicy == null) {
-
-            conflictPolicy = FileConflictPolicy.FAIL;
+    ) {
+        public CopyFilesRequest {
+            if (conflictPolicy == null) {
+                conflictPolicy = FileConflictPolicy.FAIL;
+            }
         }
-    }
 }

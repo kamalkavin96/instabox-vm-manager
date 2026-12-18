@@ -1,29 +1,25 @@
-import { useState } from "react";
+import { useState } from 'react';
 
-import { Pencil } from "lucide-react";
+import { Pencil } from 'lucide-react';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
-import RenameBucketDialog from "./RenameBucketDialog";
+import RenameBucketDialog from './RenameBucketDialog';
 
-import type {
-    HuggingFaceBucket,
-} from "../types/bucket.types";
+import type { HuggingFaceBucket } from '../types/bucket.types';
 
 // --------------------------------------------------
 // Types
 // --------------------------------------------------
 
 interface RenameBucketButtonProps {
+  bucket: HuggingFaceBucket;
 
-    bucket: HuggingFaceBucket;
+  disabled?: boolean;
 
-    disabled?: boolean;
+  iconOnly?: boolean;
 
-    iconOnly?: boolean;
-
-    onSuccess?: (bucket: HuggingFaceBucket) => void;
-
+  onSuccess?: (bucket: HuggingFaceBucket) => void;
 }
 
 // --------------------------------------------------
@@ -31,58 +27,44 @@ interface RenameBucketButtonProps {
 // --------------------------------------------------
 
 export default function RenameBucketButton({
+  bucket,
 
-    bucket,
+  disabled = false,
 
-    disabled = false,
+  iconOnly = false,
 
-    iconOnly = false,
-
-    onSuccess,
-
+  onSuccess,
 }: RenameBucketButtonProps) {
+  const [open, setOpen] = useState(false);
 
-    const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size={iconOnly ? 'icon' : 'sm'}
+        disabled={disabled}
+        title="Rename bucket"
+        aria-label="Rename bucket"
+        onClick={(event) => {
+          event.stopPropagation();
 
-    return (
+          setOpen(true);
+        }}
+      >
+        <Pencil className="size-4" />
 
-        <>
+        {!iconOnly && 'Rename'}
+      </Button>
 
-            <Button
-                type="button"
-                variant="outline"
-                size={iconOnly ? "icon" : "sm"}
-                disabled={disabled}
-                title="Rename bucket"
-                aria-label="Rename bucket"
-                onClick={event => {
-
-                    event.stopPropagation();
-
-                    setOpen(true);
-
-                }}
-            >
-
-                <Pencil className="size-4" />
-
-                {!iconOnly && "Rename"}
-
-            </Button>
-
-            {open && (
-
-                <RenameBucketDialog
-                    open={open}
-                    onOpenChange={setOpen}
-                    bucket={bucket}
-                    onSuccess={onSuccess}
-                />
-
-            )}
-
-        </>
-
-    );
-
+      {open && (
+        <RenameBucketDialog
+          open={open}
+          onOpenChange={setOpen}
+          bucket={bucket}
+          onSuccess={onSuccess}
+        />
+      )}
+    </>
+  );
 }

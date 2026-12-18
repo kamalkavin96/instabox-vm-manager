@@ -14,6 +14,4 @@ public record SshBulkCommandRequest(
         @Valid
         @NotNull
         SshCommandRequest request
-
-) {
-}
+    ) {}

@@ -1,25 +1,23 @@
-import AtlasClustersWorkspace
-    from "../../clusters/components/AtlasClustersWorkspace";
+import AtlasClustersWorkspace from '../../clusters/components/AtlasClustersWorkspace';
 
 interface AtlasProjectClustersTabProps {
-    accountId: string;
-    organizationId: string;
-    projectId: string;
+  accountId: string;
+  organizationId: string;
+  projectId: string;
 }
 
 export default function AtlasProjectClustersTab({
-    accountId,
-    organizationId,
-    projectId,
+  accountId,
+  organizationId,
+  projectId,
 }: AtlasProjectClustersTabProps) {
-
-    return (
-        <AtlasClustersWorkspace
-            accountId={accountId}
-            organizationId={organizationId}
-            projectId={projectId}
-            embedded
-            showStats={false}
-        />
-    );
+  return (
+    <AtlasClustersWorkspace
+      accountId={accountId}
+      organizationId={organizationId}
+      projectId={projectId}
+      embedded
+      showStats={false}
+    />
+  );
 }

@@ -1,152 +1,123 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode } from 'react';
 
 import {
-    Cpu,
-    MemoryStick,
-    HardDrive,
-    Database,
-    Server,
-    Activity,
-    Clock,
-    Code2,
-    CheckCircle2,
-    XCircle,
-    ChevronDown,
-    ChevronRight,
-    Layers,
-    type LucideIcon,
-} from "lucide-react";
+  Cpu,
+  MemoryStick,
+  HardDrive,
+  Database,
+  Server,
+  Activity,
+  Clock,
+  Code2,
+  CheckCircle2,
+  XCircle,
+  ChevronDown,
+  ChevronRight,
+  Layers,
+  type LucideIcon,
+} from 'lucide-react';
 
-import type { Machine } from "../types/machine.types";
+import type { Machine } from '../types/machine.types';
 
-import {
-    formatMemory,
-    formatDateTime,
-} from "../utils/machine.utils";
+import { formatMemory, formatDateTime } from '../utils/machine.utils';
 
-import { Button } from "@/components/ui/button";
-import AppCopyButton from "@/components/common/AppCopyButton";
+import { Button } from '@/components/ui/button';
+import AppCopyButton from '@/components/common/AppCopyButton';
 
-import MachineStatusBadge from "./MachineStatusBadge";
-import { Panel } from "./tabs/WorkspaceShared";
+import MachineStatusBadge from './MachineStatusBadge';
+import { Panel } from './tabs/WorkspaceShared';
 
 // ###################################################
 // Types
 // ###################################################
 
 interface MachineOverviewProps {
-    machine: Machine;
+  machine: Machine;
 }
 
 interface DetailItemProps {
-    label: string;
-    value?: ReactNode;
+  label: string;
+  value?: ReactNode;
 }
 
 interface CopyValueProps {
-    value?: string | null;
-    label: string;
+  value?: string | null;
+  label: string;
 }
 
 interface BooleanStatusProps {
-    value?: boolean | null;
+  value?: boolean | null;
 }
 
 interface SpecificationCardProps {
-    title: string;
-    value: ReactNode;
-    icon: LucideIcon;
-    iconClassName: string;
+  title: string;
+  value: ReactNode;
+  icon: LucideIcon;
+  iconClassName: string;
 }
 
 // ###################################################
 // Detail Item
 // ###################################################
 
-function DetailItem({
-    label,
-    value,
-}: Readonly<DetailItemProps>) {
+function DetailItem({ label, value }: Readonly<DetailItemProps>) {
+  return (
+    <div
+      className="border-border/60 grid
+        grid-cols-[minmax(100px,1fr)_minmax(0,1.4fr)] items-center gap-2
+        border-b py-1.5 last:border-b-0"
+    >
+      <dt className="text-muted-foreground text-xs">{label}</dt>
 
-    return (
-        <div className="
-            grid grid-cols-[minmax(100px,1fr)_minmax(0,1.4fr)]
-            items-center gap-2
-            border-b border-border/60
-            py-1.5 last:border-b-0
-        ">
-
-            <dt className="text-xs text-muted-foreground">
-                {label}
-            </dt>
-
-            <dd className="
-                min-w-0 break-words text-xs font-medium
-            ">
-                {value ?? "-"}
-            </dd>
-
-        </div>
-    );
+      <dd className="min-w-0 text-xs font-medium break-words">
+        {value ?? '-'}
+      </dd>
+    </div>
+  );
 }
 
 // ###################################################
 // Copyable Value
 // ###################################################
 
-function CopyValue({
-    value,
-    label,
-}: Readonly<CopyValueProps>) {
+function CopyValue({ value, label }: Readonly<CopyValueProps>) {
+  if (!value) return <span>-</span>;
 
-    if (!value) return <span>-</span>;
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="min-w-0 font-mono text-xs break-all">{value}</span>
 
-    return (
-        <div className="flex min-w-0 items-center gap-1">
-
-            <span className="min-w-0 break-all font-mono text-xs">
-                {value}
-            </span>
-
-            <div className="shrink-0">
-                <AppCopyButton
-                    value={value}
-                    label={label}
-                />
-            </div>
-
-        </div>
-    );
+      <div className="shrink-0">
+        <AppCopyButton value={value} label={label} />
+      </div>
+    </div>
+  );
 }
 
 // ###################################################
 // Boolean Status
 // ###################################################
 
-function BooleanStatus({
-    value,
-}: Readonly<BooleanStatusProps>) {
+function BooleanStatus({ value }: Readonly<BooleanStatusProps>) {
+  if (value == null) {
+    return <span className="text-muted-foreground">-</span>;
+  }
 
-    if (value == null) {
-        return <span className="text-muted-foreground">-</span>;
-    }
+  const Icon = value ? CheckCircle2 : XCircle;
 
-    const Icon = value ? CheckCircle2 : XCircle;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+        value
+          ? 'text-emerald-600 dark:text-emerald-400'
+          : 'text-muted-foreground'
+        } `}
+    >
+      <Icon className="size-3.5" />
 
-    return (
-        <span className={`
-            inline-flex items-center gap-1.5 text-xs font-medium
-            ${value
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-muted-foreground"}
-        `}>
-
-            <Icon className="size-3.5" />
-
-            {value ? "Yes" : "No"}
-
-        </span>
-    );
+      {value ? 'Yes' : 'No'}
+    </span>
+  );
 }
 
 // ###################################################
@@ -154,45 +125,32 @@ function BooleanStatus({
 // ###################################################
 
 function SpecificationCard({
-    title,
-    value,
-    icon: Icon,
-    iconClassName,
+  title,
+  value,
+  icon: Icon,
+  iconClassName,
 }: Readonly<SpecificationCardProps>) {
+  return (
+    <div
+      className="border-border bg-card flex min-w-0 items-center gap-2.5
+        rounded-md border p-3"
+    >
+      <div
+        className={`flex size-9 shrink-0 items-center justify-center rounded-md
+          ${iconClassName} `}
+      >
+        <Icon className="size-4" />
+      </div>
 
-    return (
-        <div className="
-            flex min-w-0 items-center gap-2.5
-            rounded-md border border-border bg-card p-3
-        ">
+      <div className="min-w-0">
+        <p className="text-muted-foreground text-xs">{title}</p>
 
-            <div className={`
-                flex size-9 shrink-0 items-center
-                justify-center rounded-md
-                ${iconClassName}
-            `}>
-
-                <Icon className="size-4" />
-
-            </div>
-
-            <div className="min-w-0">
-
-                <p className="text-xs text-muted-foreground">
-                    {title}
-                </p>
-
-                <p className="
-                    mt-0.5 text-lg font-semibold
-                    tracking-tight tabular-nums
-                ">
-                    {value}
-                </p>
-
-            </div>
-
-        </div>
-    );
+        <p className="mt-0.5 text-lg font-semibold tracking-tight tabular-nums">
+          {value}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 // ###################################################
@@ -200,478 +158,350 @@ function SpecificationCard({
 // ###################################################
 
 export default function MachineOverview({
-    machine,
+  machine,
 }: Readonly<MachineOverviewProps>) {
+  const [metadataOpen, setMetadataOpen] = useState(false);
 
-    const [metadataOpen, setMetadataOpen] = useState(false);
+  const metadata = JSON.stringify(machine.metadata ?? {}, null, 2);
 
-    const metadata = JSON.stringify(
-        machine.metadata ?? {},
-        null,
-        2
-    );
-
-    const specifications = [
-        {
-            title: "CPU",
-            value: machine.vcpus != null
-                ? `${machine.vcpus} vCPU`
-                : "-",
-            icon: Cpu,
-            iconClassName: `
+  const specifications = [
+    {
+      title: 'CPU',
+      value: machine.vcpus != null ? `${machine.vcpus} vCPU` : '-',
+      icon: Cpu,
+      iconClassName: `
                 bg-blue-50 text-blue-600
                 dark:bg-blue-950/50 dark:text-blue-400
             `,
-        },
-        {
-            title: "Memory",
-            value: formatMemory(machine.memMiB),
-            icon: MemoryStick,
-            iconClassName: `
+    },
+    {
+      title: 'Memory',
+      value: formatMemory(machine.memMiB),
+      icon: MemoryStick,
+      iconClassName: `
                 bg-violet-50 text-violet-600
                 dark:bg-violet-950/50 dark:text-violet-400
             `,
-        },
-        {
-            title: "Root Disk",
-            value: machine.rootDiskGiB != null
-                ? `${machine.rootDiskGiB} GiB`
-                : "-",
-            icon: HardDrive,
-            iconClassName: `
+    },
+    {
+      title: 'Root Disk',
+      value: machine.rootDiskGiB != null ? `${machine.rootDiskGiB} GiB` : '-',
+      icon: HardDrive,
+      iconClassName: `
                 bg-amber-50 text-amber-600
                 dark:bg-amber-950/50 dark:text-amber-400
             `,
-        },
-        {
-            title: "Persistent Disk",
-            value: machine.persistentDiskGiB != null
-                ? `${machine.persistentDiskGiB} GiB`
-                : "-",
-            icon: Database,
-            iconClassName: `
+    },
+    {
+      title: 'Persistent Disk',
+      value:
+        machine.persistentDiskGiB != null
+          ? `${machine.persistentDiskGiB} GiB`
+          : '-',
+      icon: Database,
+      iconClassName: `
                 bg-emerald-50 text-emerald-600
                 dark:bg-emerald-950/50 dark:text-emerald-400
             `,
-        },
-    ];
+    },
+  ];
 
-    return (
-        <div className="space-y-3">
+  return (
+    <div className="space-y-3">
+      {/* Resource Specifications */}
 
-            {/* Resource Specifications */}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {specifications.map((item) => (
+          <SpecificationCard key={item.title} {...item} />
+        ))}
+      </div>
 
-            <div className="
-                grid grid-cols-2 gap-3 xl:grid-cols-4
-            ">
+      {/* Independent Columns */}
 
-                {specifications.map((item) => (
-                    <SpecificationCard
-                        key={item.title}
-                        {...item}
-                    />
-                ))}
-
-            </div>
-
-            {/* Independent Columns */}
-
-            <div className="
-                grid items-start gap-3 lg:grid-cols-2
-            ">
-
-                {/* ########################################
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        {/* ########################################
                     Left Column
                 ######################################## */}
 
-                <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-3">
+          {/* Machine Information */}
 
-                    {/* Machine Information */}
+          <Panel
+            title="Machine Information"
+            actions={<Server className="text-muted-foreground size-4" />}
+          >
+            <dl>
+              <DetailItem label="Database ID" value={machine.id} />
 
-                    <Panel
-                        title="Machine Information"
-                        actions={
-                            <Server className="size-4 text-muted-foreground" />
-                        }
-                    >
+              <DetailItem
+                label="Machine ID"
+                value={
+                  <CopyValue value={machine.machineId} label="Machine ID" />
+                }
+              />
 
-                        <dl>
+              <DetailItem label="Machine Name" value={machine.name} />
 
-                            <DetailItem
-                                label="Database ID"
-                                value={machine.id}
-                            />
+              <DetailItem
+                label="Organization ID"
+                value={
+                  <CopyValue
+                    value={machine.organizationId}
+                    label="Organization ID"
+                  />
+                }
+              />
 
-                            <DetailItem
-                                label="Machine ID"
-                                value={
-                                    <CopyValue
-                                        value={machine.machineId}
-                                        label="Machine ID"
-                                    />
-                                }
-                            />
+              <DetailItem label="Guest User" value={machine.guestUser} />
 
-                            <DetailItem
-                                label="Machine Name"
-                                value={machine.name}
-                            />
+              <DetailItem label="Revision" value={machine.revision} />
 
-                            <DetailItem
-                                label="Organization ID"
-                                value={
-                                    <CopyValue
-                                        value={machine.organizationId}
-                                        label="Organization ID"
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="Operation ID"
+                value={
+                  <CopyValue value={machine.operationId} label="Operation ID" />
+                }
+              />
+            </dl>
+          </Panel>
 
-                            <DetailItem
-                                label="Guest User"
-                                value={machine.guestUser}
-                            />
+          {/* Template Information */}
 
-                            <DetailItem
-                                label="Revision"
-                                value={machine.revision}
-                            />
+          <Panel
+            title="Template Information"
+            actions={<Layers className="text-muted-foreground size-4" />}
+          >
+            <dl>
+              <DetailItem
+                label="Template ID"
+                value={
+                  <CopyValue value={machine.templateId} label="Template ID" />
+                }
+              />
 
-                            <DetailItem
-                                label="Operation ID"
-                                value={
-                                    <CopyValue
-                                        value={machine.operationId}
-                                        label="Operation ID"
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="Template Version"
+                value={machine.templateVersion}
+              />
 
-                        </dl>
+              <DetailItem
+                label="Template Digest"
+                value={
+                  <CopyValue
+                    value={machine.templateDigest}
+                    label="Template Digest"
+                  />
+                }
+              />
+            </dl>
+          </Panel>
 
-                    </Panel>
+          {/* Storage Information */}
 
-                    {/* Template Information */}
+          <Panel
+            title="Storage Information"
+            actions={<Database className="text-muted-foreground size-4" />}
+          >
+            <dl>
+              <DetailItem
+                label="Storage Size"
+                value={
+                  machine.storageSizeGiB != null
+                    ? `${machine.storageSizeGiB} GiB`
+                    : '-'
+                }
+              />
 
-                    <Panel
-                        title="Template Information"
-                        actions={
-                            <Layers className="size-4 text-muted-foreground" />
-                        }
-                    >
+              <DetailItem
+                label="Mount Path"
+                value={
+                  <CopyValue
+                    value={machine.storageMountPath}
+                    label="Mount Path"
+                  />
+                }
+              />
 
-                        <dl>
+              <DetailItem
+                label="Persistent Storage"
+                value={<BooleanStatus value={machine.storagePersistent} />}
+              />
 
-                            <DetailItem
-                                label="Template ID"
-                                value={
-                                    <CopyValue
-                                        value={machine.templateId}
-                                        label="Template ID"
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="Storage Synced"
+                value={<BooleanStatus value={machine.storageSynced} />}
+              />
+            </dl>
+          </Panel>
+        </div>
 
-                            <DetailItem
-                                label="Template Version"
-                                value={machine.templateVersion}
-                            />
-
-                            <DetailItem
-                                label="Template Digest"
-                                value={
-                                    <CopyValue
-                                        value={machine.templateDigest}
-                                        label="Template Digest"
-                                    />
-                                }
-                            />
-
-                        </dl>
-
-                    </Panel>
-
-                    {/* Storage Information */}
-
-                    <Panel
-                        title="Storage Information"
-                        actions={
-                            <Database className="size-4 text-muted-foreground" />
-                        }
-                    >
-
-                        <dl>
-
-                            <DetailItem
-                                label="Storage Size"
-                                value={
-                                    machine.storageSizeGiB != null
-                                        ? `${machine.storageSizeGiB} GiB`
-                                        : "-"
-                                }
-                            />
-
-                            <DetailItem
-                                label="Mount Path"
-                                value={
-                                    <CopyValue
-                                        value={machine.storageMountPath}
-                                        label="Mount Path"
-                                    />
-                                }
-                            />
-
-                            <DetailItem
-                                label="Persistent Storage"
-                                value={
-                                    <BooleanStatus
-                                        value={machine.storagePersistent}
-                                    />
-                                }
-                            />
-
-                            <DetailItem
-                                label="Storage Synced"
-                                value={
-                                    <BooleanStatus
-                                        value={machine.storageSynced}
-                                    />
-                                }
-                            />
-
-                        </dl>
-
-                    </Panel>
-
-                </div>
-
-                {/* ########################################
+        {/* ########################################
                     Right Column
                 ######################################## */}
 
-                <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-3">
+          {/* Runtime Information */}
 
-                    {/* Runtime Information */}
+          <Panel
+            title="Runtime Information"
+            actions={<Activity className="text-muted-foreground size-4" />}
+          >
+            <dl>
+              <DetailItem
+                label="Current State"
+                value={<MachineStatusBadge state={machine.state} />}
+              />
 
-                    <Panel
-                        title="Runtime Information"
-                        actions={
-                            <Activity className="size-4 text-muted-foreground" />
-                        }
-                    >
+              <DetailItem
+                label="Desired State"
+                value={<MachineStatusBadge state={machine.desiredState} />}
+              />
 
-                        <dl>
+              <DetailItem
+                label="Runtime Ready"
+                value={<BooleanStatus value={machine.runtimeReady} />}
+              />
 
-                            <DetailItem
-                                label="Current State"
-                                value={
-                                    <MachineStatusBadge
-                                        state={machine.state}
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="Processes Preserved"
+                value={<BooleanStatus value={machine.processesPreserved} />}
+              />
 
-                            <DetailItem
-                                label="Desired State"
-                                value={
-                                    <MachineStatusBadge
-                                        state={machine.desiredState}
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="Vault Enabled"
+                value={<BooleanStatus value={machine.vault} />}
+              />
 
-                            <DetailItem
-                                label="Runtime Ready"
-                                value={
-                                    <BooleanStatus
-                                        value={machine.runtimeReady}
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="Free Plan"
+                value={<BooleanStatus value={machine.free} />}
+              />
 
-                            <DetailItem
-                                label="Processes Preserved"
-                                value={
-                                    <BooleanStatus
-                                        value={machine.processesPreserved}
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="OOM Kills"
+                value={
+                  <span
+                    className={
+                      (machine.oomKills ?? 0) > 0
+                        ? 'text-destructive font-semibold'
+                        : ''
+                    }
+                  >
+                    {machine.oomKills ?? '-'}
+                  </span>
+                }
+              />
 
-                            <DetailItem
-                                label="Vault Enabled"
-                                value={
-                                    <BooleanStatus
-                                        value={machine.vault}
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="Snapshot Sequence"
+                value={machine.snapshotSeq}
+              />
 
-                            <DetailItem
-                                label="Free Plan"
-                                value={
-                                    <BooleanStatus
-                                        value={machine.free}
-                                    />
-                                }
-                            />
+              <DetailItem
+                label="Auto Suspend"
+                value={
+                  machine.autoSuspendAfterSeconds != null
+                    ? `${machine.autoSuspendAfterSeconds} seconds`
+                    : '-'
+                }
+              />
 
-                            <DetailItem
-                                label="OOM Kills"
-                                value={
-                                    <span className={
-                                        (machine.oomKills ?? 0) > 0
-                                            ? "font-semibold text-destructive"
-                                            : ""
-                                    }>
-                                        {machine.oomKills ?? "-"}
-                                    </span>
-                                }
-                            />
+              <DetailItem
+                label="Maximum Run Time"
+                value={
+                  machine.maxRunMinutes != null
+                    ? `${machine.maxRunMinutes} minutes`
+                    : '-'
+                }
+              />
+            </dl>
+          </Panel>
 
-                            <DetailItem
-                                label="Snapshot Sequence"
-                                value={machine.snapshotSeq}
-                            />
+          {/* Timestamps */}
 
-                            <DetailItem
-                                label="Auto Suspend"
-                                value={
-                                    machine.autoSuspendAfterSeconds != null
-                                        ? `${machine.autoSuspendAfterSeconds} seconds`
-                                        : "-"
-                                }
-                            />
+          <Panel
+            title="Timestamps"
+            actions={<Clock className="text-muted-foreground size-4" />}
+          >
+            <dl>
+              <DetailItem
+                label="Created At"
+                value={formatDateTime(machine.machineCreatedAt)}
+              />
 
-                            <DetailItem
-                                label="Maximum Run Time"
-                                value={
-                                    machine.maxRunMinutes != null
-                                        ? `${machine.maxRunMinutes} minutes`
-                                        : "-"
-                                }
-                            />
+              <DetailItem
+                label="Updated At"
+                value={formatDateTime(machine.machineUpdatedAt)}
+              />
 
-                        </dl>
+              <DetailItem
+                label="Run Started At"
+                value={formatDateTime(machine.runStartedAt)}
+              />
 
-                    </Panel>
+              <DetailItem
+                label="Ready At"
+                value={formatDateTime(machine.readyAt)}
+              />
 
-                    {/* Timestamps */}
+              <DetailItem
+                label="Cooldown Until"
+                value={formatDateTime(machine.cooldownUntil)}
+              />
 
-                    <Panel
-                        title="Timestamps"
-                        actions={
-                            <Clock className="size-4 text-muted-foreground" />
-                        }
-                    >
-
-                        <dl>
-
-                            <DetailItem
-                                label="Created At"
-                                value={formatDateTime(machine.machineCreatedAt)}
-                            />
-
-                            <DetailItem
-                                label="Updated At"
-                                value={formatDateTime(machine.machineUpdatedAt)}
-                            />
-
-                            <DetailItem
-                                label="Run Started At"
-                                value={formatDateTime(machine.runStartedAt)}
-                            />
-
-                            <DetailItem
-                                label="Ready At"
-                                value={formatDateTime(machine.readyAt)}
-                            />
-
-                            <DetailItem
-                                label="Cooldown Until"
-                                value={formatDateTime(machine.cooldownUntil)}
-                            />
-
-                            <DetailItem
-                                label="Last Synced"
-                                value={formatDateTime(machine.syncedAt)}
-                            />
-
-                        </dl>
-
-                    </Panel>
-
-                </div>
-
-            </div>
-
-            {/* Metadata */}
-
-            <section className="
-                min-w-0 overflow-hidden rounded-md
-                border border-border bg-card
-            ">
-
-                <div className="
-                    flex items-center justify-between
-                    gap-2 px-3 py-1.5
-                ">
-
-                    <Button
-                        variant="ghost"
-                        className="
-                            h-8 min-w-0 flex-1 justify-start
-                            gap-2 px-1 hover:bg-transparent
-                        "
-                        aria-expanded={metadataOpen}
-                        onClick={() =>
-                            setMetadataOpen((previous) => !previous)
-                        }
-                    >
-
-                        {metadataOpen ? (
-                            <ChevronDown className="size-4 text-muted-foreground" />
-                        ) : (
-                            <ChevronRight className="size-4 text-muted-foreground" />
-                        )}
-
-                        <Code2 className="size-4 text-muted-foreground" />
-
-                        <span className="text-sm font-semibold">
-                            Metadata
-                        </span>
-
-                        <span className="
-                            rounded border border-border bg-muted
-                            px-1.5 py-0.5 text-[10px]
-                            text-muted-foreground
-                        ">
-                            JSON
-                        </span>
-
-                    </Button>
-
-                    <AppCopyButton
-                        value={metadata}
-                        label="Machine Metadata"
-                    />
-
-                </div>
-
-                {metadataOpen && (
-
-                    <pre className="
-                        max-h-80 overflow-auto border-t
-                        border-border bg-muted/30
-                        p-3 font-mono text-xs leading-relaxed
-                    ">
-                        {metadata}
-                    </pre>
-
-                )}
-
-            </section>
-
+              <DetailItem
+                label="Last Synced"
+                value={formatDateTime(machine.syncedAt)}
+              />
+            </dl>
+          </Panel>
         </div>
-    );
+      </div>
+
+      {/* Metadata */}
+
+      <section
+        className="border-border bg-card min-w-0 overflow-hidden rounded-md
+          border"
+      >
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5">
+          <Button
+            variant="ghost"
+            className="h-8 min-w-0 flex-1 justify-start gap-2 px-1
+              hover:bg-transparent"
+            aria-expanded={metadataOpen}
+            onClick={() => setMetadataOpen((previous) => !previous)}
+          >
+            {metadataOpen ? (
+              <ChevronDown className="text-muted-foreground size-4" />
+            ) : (
+              <ChevronRight className="text-muted-foreground size-4" />
+            )}
+
+            <Code2 className="text-muted-foreground size-4" />
+
+            <span className="text-sm font-semibold">Metadata</span>
+
+            <span
+              className="border-border bg-muted text-muted-foreground rounded
+                border px-1.5 py-0.5 text-[10px]"
+            >
+              JSON
+            </span>
+          </Button>
+
+          <AppCopyButton value={metadata} label="Machine Metadata" />
+        </div>
+
+        {metadataOpen && (
+          <pre
+            className="border-border bg-muted/30 max-h-80 overflow-auto border-t
+              p-3 font-mono text-xs leading-relaxed"
+          >
+            {metadata}
+          </pre>
+        )}
+      </section>
+    </div>
+  );
 }

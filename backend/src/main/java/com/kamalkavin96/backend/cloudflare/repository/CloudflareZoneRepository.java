@@ -1,57 +1,32 @@
 package com.kamalkavin96.backend.cloudflare.repository;
 
-import java.util.List;
-import java.util.Optional;
+import com.kamalkavin96.backend.cloudflare.entity.CloudflareZoneEntity;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import com.kamalkavin96.backend.cloudflare.entity.CloudflareZoneEntity;
+import java.util.List;
+import java.util.Optional;
 
 @Repository
-public interface CloudflareZoneRepository
-        extends JpaRepository<CloudflareZoneEntity, Long> {
-
+public interface CloudflareZoneRepository extends JpaRepository<CloudflareZoneEntity, Long> {
     List<CloudflareZoneEntity> findAllByOrderByNameAsc();
 
-    List<CloudflareZoneEntity> findByAccountId(
-            String accountId
-    );
+    List<CloudflareZoneEntity> findByAccountId(String accountId);
 
-    List<CloudflareZoneEntity> findByAccountIdOrderByNameAsc(
-            String accountId
-    );
+    List<CloudflareZoneEntity> findByAccountIdOrderByNameAsc(String accountId);
 
-    Optional<CloudflareZoneEntity> findByAccountIdAndZoneId(
-            String accountId,
-            String zoneId
-    );
+    Optional<CloudflareZoneEntity> findByAccountIdAndZoneId(String accountId, String zoneId);
 
-    Optional<CloudflareZoneEntity> findByAccountIdAndName(
-            String accountId,
-            String name
-    );
+    Optional<CloudflareZoneEntity> findByAccountIdAndName(String accountId, String name);
 
-    List<CloudflareZoneEntity> findByAccountIdAndStatus(
-            String accountId,
-            String status
-    );
+    List<CloudflareZoneEntity> findByAccountIdAndStatus(String accountId, String status);
 
-    boolean existsByAccountIdAndZoneId(
-            String accountId,
-            String zoneId
-    );
+    boolean existsByAccountIdAndZoneId(String accountId, String zoneId);
 
-    long countByAccountId(
-            String accountId
-    );
+    long countByAccountId(String accountId);
 
-    long deleteByAccountId(
-            String accountId
-    );
+    long deleteByAccountId(String accountId);
 
-    long deleteByAccountIdAndZoneId(
-            String accountId,
-            String zoneId
-    );
+    long deleteByAccountIdAndZoneId(String accountId, String zoneId);
 }

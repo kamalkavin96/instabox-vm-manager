@@ -12,6 +12,4 @@ public record CreateFolderRequest(
         @NotBlank(message = "Folder name is required")
         @Size(max = 255)
         String name
-
-) {
-}
+    ) {}

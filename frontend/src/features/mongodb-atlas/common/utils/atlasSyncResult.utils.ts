@@ -1,324 +1,272 @@
 import type {
-    AtlasResourceSyncResult,
-    AtlasAccountSyncResult,
-    AtlasOrganizationSyncResult,
-    AtlasProjectSyncResult,
-    AtlasClusterSyncResult,
-} from "../types/atlas.sync.types";
+  AtlasResourceSyncResult,
+  AtlasAccountSyncResult,
+  AtlasOrganizationSyncResult,
+  AtlasProjectSyncResult,
+  AtlasClusterSyncResult,
+} from '../types/atlas.sync.types';
 
 import type {
-    AtlasSyncLevel,
-    AtlasSyncPayload,
-    AtlasSyncOutcome,
-    AtlasSyncReport,
-    AtlasSyncResourceRow,
-    AtlasSyncOperation,
-    AtlasSyncEvent,
-} from "../types/atlasSyncResult.types";
+  AtlasSyncLevel,
+  AtlasSyncPayload,
+  AtlasSyncOutcome,
+  AtlasSyncReport,
+  AtlasSyncResourceRow,
+  AtlasSyncOperation,
+  AtlasSyncEvent,
+} from '../types/atlasSyncResult.types';
 
 export function emptySyncCounts(): AtlasResourceSyncResult {
-
-    return {
-        created: 0,
-        updated: 0,
-        unavailable: 0,
-        failed: 0,
-    };
+  return {
+    created: 0,
+    updated: 0,
+    unavailable: 0,
+    failed: 0,
+  };
 }
 
 export function mergeSyncCounts(
-    ...results: AtlasResourceSyncResult[]
+  ...results: AtlasResourceSyncResult[]
 ): AtlasResourceSyncResult {
+  return results.reduce(
+    (total, result) => ({
+      created: total.created + result.created,
 
-    return results.reduce(
-        (total, result) => ({
+      updated: total.updated + result.updated,
 
-            created: total.created + result.created,
+      unavailable: total.unavailable + result.unavailable,
 
-            updated: total.updated + result.updated,
-
-            unavailable:
-                total.unavailable + result.unavailable,
-
-            failed: total.failed + result.failed,
-
-        }),
-        emptySyncCounts(),
-    );
+      failed: total.failed + result.failed,
+    }),
+    emptySyncCounts()
+  );
 }
 
 export function getSyncOutcome(
-    counts: AtlasResourceSyncResult,
-    failedAccounts = 0,
-    partialAccounts = 0,
-    successfulAccounts = 0,
+  counts: AtlasResourceSyncResult,
+  failedAccounts = 0,
+  partialAccounts = 0,
+  successfulAccounts = 0
 ): AtlasSyncOutcome {
+  const successfulResources = counts.created + counts.updated;
 
-    const successfulResources =
-        counts.created + counts.updated;
+  const hasProblems =
+    counts.failed > 0 ||
+    counts.unavailable > 0 ||
+    failedAccounts > 0 ||
+    partialAccounts > 0;
 
-    const hasProblems =
-        counts.failed > 0
-        || counts.unavailable > 0
-        || failedAccounts > 0
-        || partialAccounts > 0;
-
-    if (hasProblems) {
-
-        if (
-            successfulResources > 0
-            || successfulAccounts > 0
-            || partialAccounts > 0
-            || counts.unavailable > 0
-        ) {
-            return "PARTIAL_SUCCESS";
-        }
-
-        return "FAILED";
+  if (hasProblems) {
+    if (
+      successfulResources > 0 ||
+      successfulAccounts > 0 ||
+      partialAccounts > 0 ||
+      counts.unavailable > 0
+    ) {
+      return 'PARTIAL_SUCCESS';
     }
 
-    if (successfulResources === 0) {
-        return "NO_CHANGES";
-    }
+    return 'FAILED';
+  }
 
-    return "SUCCESS";
+  if (successfulResources === 0) {
+    return 'NO_CHANGES';
+  }
+
+  return 'SUCCESS';
 }
 
-function accountOutcome(
-    account: AtlasAccountSyncResult,
-): AtlasSyncOutcome {
+function accountOutcome(account: AtlasAccountSyncResult): AtlasSyncOutcome {
+  if (account.syncStatus === 'FAILED') {
+    return 'FAILED';
+  }
 
-    if (account.syncStatus === "FAILED") {
-        return "FAILED";
-    }
+  if (account.syncStatus === 'PARTIAL_SUCCESS') {
+    return 'PARTIAL_SUCCESS';
+  }
 
-    if (account.syncStatus === "PARTIAL_SUCCESS") {
-        return "PARTIAL_SUCCESS";
-    }
+  if (account.error) {
+    return 'FAILED';
+  }
 
-    if (account.error) {
-        return "FAILED";
-    }
-
-    return getSyncOutcome(
-        mergeSyncCounts(
-            account.organizations,
-            account.projects,
-            account.clusters,
-        ),
-    );
+  return getSyncOutcome(
+    mergeSyncCounts(account.organizations, account.projects, account.clusters)
+  );
 }
 
 export function buildAtlasSyncReport(
-    operation: AtlasSyncOperation,
-    payload: AtlasSyncPayload,
+  operation: AtlasSyncOperation,
+  payload: AtlasSyncPayload
 ): AtlasSyncReport {
+  const rows: AtlasSyncResourceRow[] = [];
 
-    const rows: AtlasSyncResourceRow[] = [];
+  const accounts: AtlasSyncReport['accounts'] = [];
 
-    const accounts: AtlasSyncReport["accounts"] = [];
+  let failedAccounts = 0;
 
-    let failedAccounts = 0;
+  let partialAccounts = 0;
 
-    let partialAccounts = 0;
+  let successfulAccounts = 0;
 
-    let successfulAccounts = 0;
+  const addRow = (resource: string, counts: AtlasResourceSyncResult) => {
+    rows.push({
+      resource,
+      ...counts,
+    });
+  };
 
-    const addRow = (
-        resource: string,
-        counts: AtlasResourceSyncResult,
-    ) => {
+  switch (operation.level) {
+    case 'ACCOUNT': {
+      const results = Array.isArray(payload)
+        ? payload
+        : [payload as AtlasAccountSyncResult];
 
-        rows.push({
-            resource,
-            ...counts,
+      const organizations = [];
+
+      const projects = [];
+
+      const clusters = [];
+
+      for (const account of results) {
+        organizations.push(account.organizations);
+
+        projects.push(account.projects);
+
+        clusters.push(account.clusters);
+
+        const outcome = accountOutcome(account);
+
+        if (outcome === 'FAILED') {
+          failedAccounts++;
+        } else if (outcome === 'PARTIAL_SUCCESS') {
+          partialAccounts++;
+        } else {
+          successfulAccounts++;
+        }
+
+        accounts.push({
+          accountId: account.accountId,
+
+          accountName: account.accountName,
+
+          outcome,
+
+          ...mergeSyncCounts(
+            account.organizations,
+            account.projects,
+            account.clusters
+          ),
         });
+      }
 
-    };
+      addRow('Organizations', mergeSyncCounts(...organizations));
 
-    switch (operation.level) {
+      addRow('Projects', mergeSyncCounts(...projects));
 
-        case "ACCOUNT": {
+      addRow('Clusters', mergeSyncCounts(...clusters));
 
-            const results = Array.isArray(payload)
-                ? payload
-                : [payload as AtlasAccountSyncResult];
-
-            const organizations = [];
-
-            const projects = [];
-
-            const clusters = [];
-
-            for (const account of results) {
-
-                organizations.push(account.organizations);
-
-                projects.push(account.projects);
-
-                clusters.push(account.clusters);
-
-                const outcome = accountOutcome(account);
-
-                if (outcome === "FAILED") {
-                    failedAccounts++;
-                } else if (outcome === "PARTIAL_SUCCESS") {
-                    partialAccounts++;
-                } else {
-                    successfulAccounts++;
-                }
-
-                accounts.push({
-
-                    accountId: account.accountId,
-
-                    accountName: account.accountName,
-
-                    outcome,
-
-                    ...mergeSyncCounts(
-                        account.organizations,
-                        account.projects,
-                        account.clusters,
-                    ),
-
-                });
-            }
-
-            addRow(
-                "Organizations",
-                mergeSyncCounts(...organizations),
-            );
-
-            addRow(
-                "Projects",
-                mergeSyncCounts(...projects),
-            );
-
-            addRow(
-                "Clusters",
-                mergeSyncCounts(...clusters),
-            );
-
-            break;
-        }
-
-        case "ORGANIZATION": {
-
-            const result =
-                payload as AtlasOrganizationSyncResult;
-
-            addRow("Organizations", result.organizations);
-
-            addRow("Projects", result.projects);
-
-            addRow("Clusters", result.clusters);
-
-            break;
-        }
-
-        case "PROJECT": {
-
-            const result =
-                payload as AtlasProjectSyncResult;
-
-            addRow("Projects", result.projects);
-
-            addRow("Clusters", result.clusters);
-
-            break;
-        }
-
-        case "CLUSTER": {
-
-            const result =
-                payload as AtlasClusterSyncResult;
-
-            addRow("Clusters", result);
-
-            break;
-        }
+      break;
     }
 
-    const totals = mergeSyncCounts(...rows);
+    case 'ORGANIZATION': {
+      const result = payload as AtlasOrganizationSyncResult;
 
-    let outcome = getSyncOutcome(
-        totals,
-        failedAccounts,
-        partialAccounts,
-        successfulAccounts,
-    );
+      addRow('Organizations', result.organizations);
 
-    // Preserve an authoritative account-level failure.
-    if (
-        operation.level === "ACCOUNT"
-        && accounts.length > 0
-        && failedAccounts === accounts.length
-    ) {
-        outcome = "FAILED";
+      addRow('Projects', result.projects);
+
+      addRow('Clusters', result.clusters);
+
+      break;
     }
 
-    return {
+    case 'PROJECT': {
+      const result = payload as AtlasProjectSyncResult;
 
-        title: operation.title,
+      addRow('Projects', result.projects);
 
-        level: operation.level,
+      addRow('Clusters', result.clusters);
 
-        outcome,
+      break;
+    }
 
-        rows,
+    case 'CLUSTER': {
+      const result = payload as AtlasClusterSyncResult;
 
-        accounts,
+      addRow('Clusters', result);
 
-        totals,
+      break;
+    }
+  }
 
-        failedAccounts,
+  const totals = mergeSyncCounts(...rows);
 
-        partialAccounts,
+  let outcome = getSyncOutcome(
+    totals,
+    failedAccounts,
+    partialAccounts,
+    successfulAccounts
+  );
 
-        durationMs: Math.max(
-            0,
-            Date.now() - operation.startedAt,
-        ),
+  // Preserve an authoritative account-level failure.
+  if (
+    operation.level === 'ACCOUNT' &&
+    accounts.length > 0 &&
+    failedAccounts === accounts.length
+  ) {
+    outcome = 'FAILED';
+  }
 
-        completedAt: new Date().toISOString(),
+  return {
+    title: operation.title,
 
-    };
+    level: operation.level,
+
+    outcome,
+
+    rows,
+
+    accounts,
+
+    totals,
+
+    failedAccounts,
+
+    partialAccounts,
+
+    durationMs: Math.max(0, Date.now() - operation.startedAt),
+
+    completedAt: new Date().toISOString(),
+  };
 }
 
 export function buildFailedSyncReport(
-    operation: AtlasSyncOperation,
+  operation: AtlasSyncOperation
 ): AtlasSyncReport {
+  return {
+    title: operation.title,
 
-    return {
+    level: operation.level,
 
-        title: operation.title,
+    outcome: 'FAILED',
 
-        level: operation.level,
+    rows: [],
 
-        outcome: "FAILED",
+    accounts: [],
 
-        rows: [],
+    totals: emptySyncCounts(),
 
-        accounts: [],
+    failedAccounts: 0,
 
-        totals: emptySyncCounts(),
+    partialAccounts: 0,
 
-        failedAccounts: 0,
+    durationMs: Math.max(0, Date.now() - operation.startedAt),
 
-        partialAccounts: 0,
+    completedAt: new Date().toISOString(),
 
-        durationMs: Math.max(
-            0,
-            Date.now() - operation.startedAt,
-        ),
-
-        completedAt: new Date().toISOString(),
-
-        error:
-            "Unable to complete synchronization. Refresh the resources and verify the account configuration.",
-
-    };
+    error:
+      'Unable to complete synchronization. Refresh the resources and verify the account configuration.',
+  };
 }
 
 // ============================================================
@@ -329,26 +277,18 @@ type Listener = (event: AtlasSyncEvent) => void;
 
 const listeners = new Set<Listener>();
 
-export function subscribeAtlasSyncEvents(
-    listener: Listener,
-): () => void {
+export function subscribeAtlasSyncEvents(listener: Listener): () => void {
+  listeners.add(listener);
 
-    listeners.add(listener);
-
-    return () => {
-
-        listeners.delete(listener);
-
-    };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 function publish(event: AtlasSyncEvent) {
-
-    for (const listener of listeners) {
-
-        listener(event);
-
-    }
+  for (const listener of listeners) {
+    listener(event);
+  }
 }
 
 // ============================================================
@@ -356,55 +296,43 @@ function publish(event: AtlasSyncEvent) {
 // ============================================================
 
 export async function trackAtlasSynchronization(
-    level: AtlasSyncLevel,
-    title: string,
-    requestId: string,
-    queryFulfilled: PromiseLike<{
-        data: AtlasSyncPayload;
-    }>,
+  level: AtlasSyncLevel,
+  title: string,
+  requestId: string,
+  queryFulfilled: PromiseLike<{
+    data: AtlasSyncPayload;
+  }>
 ): Promise<void> {
+  const operation: AtlasSyncOperation = {
+    id: requestId,
 
-    const operation: AtlasSyncOperation = {
+    level,
 
-        id: requestId,
+    title,
 
-        level,
+    startedAt: Date.now(),
+  };
 
-        title,
+  publish({
+    type: 'START',
+    operation,
+  });
 
-        startedAt: Date.now(),
+  let report: AtlasSyncReport;
 
-    };
+  try {
+    const { data } = await queryFulfilled;
 
-    publish({
-        type: "START",
-        operation,
-    });
+    report = buildAtlasSyncReport(operation, data);
+  } catch {
+    report = buildFailedSyncReport(operation);
+  }
 
-    let report: AtlasSyncReport;
+  publish({
+    type: 'COMPLETE',
 
-    try {
+    operationId: operation.id,
 
-        const { data } = await queryFulfilled;
-
-        report = buildAtlasSyncReport(
-            operation,
-            data,
-        );
-
-    } catch {
-
-        report = buildFailedSyncReport(operation);
-
-    }
-
-    publish({
-
-        type: "COMPLETE",
-
-        operationId: operation.id,
-
-        report,
-
-    });
+    report,
+  });
 }

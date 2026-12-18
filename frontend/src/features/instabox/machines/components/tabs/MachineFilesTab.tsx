@@ -1,24 +1,20 @@
-import FileManagerExplorer from
-    "@/features/instabox/filemanager/components/FileManagerExplorer";
+import FileManagerExplorer from '@/features/instabox/filemanager/components/FileManagerExplorer';
 
-import { useParams } from "react-router";
+import { useParams } from 'react-router';
 
 export default function MachineFilesTab() {
+  const { machineId } = useParams();
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <FileManagerExplorer
+        key={machineId}
 
-    const { machineId } = useParams();
-    return (
-        <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        machineId={machineId}
 
-            <FileManagerExplorer
-                key={machineId}
+        showMachineSelector={false}
 
-                machineId={machineId}
-
-                showMachineSelector={false}
-
-                embedded
-            />
-
-        </div>
-    );
+        embedded
+      />
+    </div>
+  );
 }

@@ -15,9 +15,7 @@ import java.util.concurrent.*;
 
 @Component
 @RequiredArgsConstructor
-public class PersistentCommandExecutor
-        implements SshCommandExecutor {
-
+public class PersistentCommandExecutor implements SshCommandExecutor {
     private final SshTaskExecutor executor;
 
     @Override
@@ -25,102 +23,50 @@ public class PersistentCommandExecutor
             SshSession transport,
             String command,
             int timeoutMs,
-            int maxOutputBytes) throws IOException {
-
+            int maxOutputBytes
+    )
+            throws IOException {
         var shell = transport.persistentShell();
-
         var deadline = new SshDeadline(timeoutMs);
-
         boolean acquired = false;
-
         long generation = -1;
-
         Future<CommandExecution> future = null;
-
         try {
-
-            acquired = shell.acquire(
-                    deadline.remainingMillis()
-            );
-
+            acquired = shell.acquire(deadline.remainingMillis());
             if (!acquired) {
-
-                throw new VmBusyException(
-                        "Persistent shell is busy"
-                );
+                throw new VmBusyException("Persistent shell is busy");
             }
-
             generation = shell.generation();
-
             final long expectedGeneration = generation;
-
             var protocol = ShellCommandProtocol.create(command);
-
-            future = executor.submit(() -> {
-
-                var channel = shell.getOrOpen(
-                        expectedGeneration
-                );
-
-                channel.output().write(
-                        protocol.payload()
-                                .getBytes(StandardCharsets.UTF_8)
-                );
-
-                channel.output().flush();
-
-                return ShellOutputReader.read(
-                        channel.input(),
-                        protocol.marker(),
-                        maxOutputBytes
-                );
-            });
-
-            return future.get(
-                    deadline.remainingNanos(),
-                    TimeUnit.NANOSECONDS
-            );
-
+            future =
+                    executor.submit(() -> {
+                        var channel = shell.getOrOpen(expectedGeneration);
+                        channel.output().write(protocol.payload().getBytes(StandardCharsets.UTF_8));
+                        channel.output().flush();
+                        return ShellOutputReader.read(channel.input(), protocol.marker(), maxOutputBytes);
+                    });
+            return future.get(deadline.remainingNanos(), TimeUnit.NANOSECONDS);
         } catch (TimeoutException exception) {
-
             if (generation >= 0) {
                 shell.reset(generation);
             }
-
-            return CommandExecution.timeout(
-                    "Command timed out; persistent shell reset"
-            );
-
+            return CommandExecution.timeout("Command timed out; persistent shell reset");
         } catch (InterruptedException exception) {
-
             if (generation >= 0) {
                 shell.reset(generation);
             }
-
             Thread.currentThread().interrupt();
-
-            throw new IOException(
-                    "Persistent execution interrupted",
-                    exception
-            );
-
+            throw new IOException("Persistent execution interrupted", exception);
         } catch (ExecutionException exception) {
-
             if (generation >= 0) {
                 shell.reset(generation);
             }
-
-            throw new IOException(
-                    "Persistent execution failed",
-                    exception.getCause()
-            );
-
+            throw new IOException("Persistent execution failed", exception.getCause());
         } finally {
-
             if (future != null && !future.isDone()) {
                 future.cancel(true);
             }
-
             if (acquired) {
                 shell.release();
             }

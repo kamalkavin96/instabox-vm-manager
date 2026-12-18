@@ -1,12 +1,5 @@
 package com.kamalkavin96.backend.huggingface.entity;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -20,30 +13,23 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+
 @Entity
 @Table(
-        name = "huggingface_buckets",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_hf_account_bucket",
-                        columnNames = {
-                                "account_id",
-                                "bucket_id"
-                        }
-                )
-        },
-        indexes = {
-                @Index(
-                        name = "idx_hf_bucket_account",
-                        columnList = "account_id"
-                )
-        }
+    name = "huggingface_buckets",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_hf_account_bucket", columnNames = {"account_id", "bucket_id"}) },
+    indexes = {@Index(name = "idx_hf_bucket_account", columnList = "account_id")}
 )
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class HuggingFaceBucketEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -79,17 +65,11 @@ public class HuggingFaceBucketEntity {
     private String repoType;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "cdn_regions",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "cdn_regions", columnDefinition = "jsonb")
     private List<Map<String, String>> cdnRegions;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "bucket_details",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "bucket_details", columnDefinition = "jsonb")
     private Map<String, Object> bucketDetails;
 
     @Column(name = "bucket_created_at")

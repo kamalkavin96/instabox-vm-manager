@@ -1,120 +1,83 @@
-import {
-    useEffect,
-    useState,
-} from "react";
+import { useEffect, useState } from 'react';
 
-import {
-    subscribeAtlasSyncEvents,
-} from "../utils/atlasSyncResult.utils";
+import { subscribeAtlasSyncEvents } from '../utils/atlasSyncResult.utils';
 
 import type {
-    AtlasSyncOperation,
-    AtlasSyncReport,
-} from "../types/atlasSyncResult.types";
+  AtlasSyncOperation,
+  AtlasSyncReport,
+} from '../types/atlasSyncResult.types';
 
 interface SyncEntry {
+  id: string;
 
-    id: string;
+  operation: AtlasSyncOperation;
 
-    operation: AtlasSyncOperation;
-
-    report: AtlasSyncReport | null;
+  report: AtlasSyncReport | null;
 }
 
 export function useAtlasSyncResult() {
+  const [entries, setEntries] = useState<SyncEntry[]>([]);
 
-    const [entries, setEntries] =
-        useState<SyncEntry[]>([]);
+  useEffect(() => {
+    return subscribeAtlasSyncEvents((event) => {
+      if (event.type === 'START') {
+        setEntries((previous) => {
+          if (previous.some((entry) => entry.id === event.operation.id)) {
+            return previous;
+          }
 
-    useEffect(() => {
+          return [
+            ...previous,
 
-        return subscribeAtlasSyncEvents(event => {
-
-            if (event.type === "START") {
-
-                setEntries(previous => {
-
-                    if (
-                        previous.some(
-                            entry =>
-                                entry.id === event.operation.id,
-                        )
-                    ) {
-                        return previous;
-                    }
-
-                    return [
-
-                        ...previous,
-
-                        {
-                            id: event.operation.id,
-                            operation: event.operation,
-                            report: null,
-                        },
-
-                    ];
-                });
-
-                return;
-            }
-
-            setEntries(previous =>
-
-                previous.map(entry =>
-
-                    entry.id === event.operationId
-
-                        ? {
-                            ...entry,
-                            report: event.report,
-                        }
-
-                        : entry,
-
-                ),
-
-            );
-
+            {
+              id: event.operation.id,
+              operation: event.operation,
+              report: null,
+            },
+          ];
         });
 
-    }, []);
+        return;
+      }
 
-    const activeEntry = entries[0] ?? null;
+      setEntries((previous) =>
+        previous.map((entry) =>
+          entry.id === event.operationId
+            ? {
+                ...entry,
+                report: event.report,
+              }
+            : entry
+        )
+      );
+    });
+  }, []);
 
-    const closeResult = () => {
+  const activeEntry = entries[0] ?? null;
 
-        setEntries(previous => {
+  const closeResult = () => {
+    setEntries((previous) => {
+      const first = previous[0];
 
-            const first = previous[0];
+      if (!first?.report) {
+        return previous;
+      }
 
-            if (!first?.report) {
-                return previous;
-            }
+      return previous.slice(1);
+    });
+  };
 
-            return previous.slice(1);
+  return {
+    operation: activeEntry?.operation ?? null,
 
-        });
-    };
+    report: activeEntry?.report ?? null,
 
-    return {
+    open: activeEntry !== null,
 
-        operation: activeEntry?.operation ?? null,
+    isRunning: activeEntry !== null && activeEntry.report === null,
 
-        report: activeEntry?.report ?? null,
+    pendingResults: Math.max(0, entries.length - 1),
 
-        open: activeEntry !== null,
-
-        isRunning:
-            activeEntry !== null
-            && activeEntry.report === null,
-
-        pendingResults: Math.max(
-            0,
-            entries.length - 1,
-        ),
-
-        closeResult,
-
-    };
+    closeResult,
+  };
 }

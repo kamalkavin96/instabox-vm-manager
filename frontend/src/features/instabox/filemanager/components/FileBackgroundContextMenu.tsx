@@ -1,114 +1,107 @@
-import type {
-    ReactNode,
-} from "react";
+import type { ReactNode } from 'react';
 
 import {
-    FilePlus,
-    FolderPlus,
-    Upload,
-    ClipboardPaste,
-    Copy,
-    RefreshCw,
-    ArrowUp,
-    ArrowDown,
-    Home,
-    List,
-    LayoutGrid,
-    ArrowUpDown,
-    Eye,
-    Folder,
-    PanelLeft,
-    PanelRight,
-    CheckSquare,
-    Square,
-    FolderOpen,
-} from "lucide-react";
+  FilePlus,
+  FolderPlus,
+  Upload,
+  ClipboardPaste,
+  Copy,
+  RefreshCw,
+  ArrowUp,
+  ArrowDown,
+  Home,
+  List,
+  LayoutGrid,
+  ArrowUpDown,
+  Eye,
+  Folder,
+  PanelLeft,
+  PanelRight,
+  CheckSquare,
+  Square,
+  FolderOpen,
+} from 'lucide-react';
 
 import {
-    ContextMenu,
-    ContextMenuTrigger,
-    ContextMenuContent,
-    ContextMenuItem,
-    ContextMenuSeparator,
-    ContextMenuLabel,
-    ContextMenuShortcut,
-    ContextMenuSub,
-    ContextMenuSubTrigger,
-    ContextMenuSubContent,
-    ContextMenuCheckboxItem,
-    ContextMenuRadioGroup,
-    ContextMenuRadioItem,
-} from "@/components/ui/context-menu";
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuLabel,
+  ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuSubContent,
+  ContextMenuCheckboxItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+} from '@/components/ui/context-menu';
 
 import type {
-    FileManagerPreferences,
-    FileSortField,
-    FileViewMode,
-} from "../types/fileManager.types";
+  FileManagerPreferences,
+  FileSortField,
+  FileViewMode,
+} from '../types/fileManager.types';
 
 // ============================================================
 // INTERFACES
 // ============================================================
 
 interface FileBackgroundContextMenuProps {
+  children: ReactNode;
 
-    children: ReactNode;
+  currentPath: string;
 
-    currentPath: string;
+  preferences: FileManagerPreferences;
 
-    preferences: FileManagerPreferences;
+  disabled?: boolean;
 
-    disabled?: boolean;
+  canPaste: boolean;
 
-    canPaste: boolean;
+  clipboardCount: number;
 
-    clipboardCount: number;
+  canGoUp: boolean;
 
-    canGoUp: boolean;
+  hasEntries: boolean;
 
-    hasEntries: boolean;
+  hasSelection: boolean;
 
-    hasSelection: boolean;
+  refreshing?: boolean;
 
-    refreshing?: boolean;
+  onCreateFile: () => void;
 
-    onCreateFile: () => void;
+  onCreateFolder: () => void;
 
-    onCreateFolder: () => void;
+  onUpload: () => void;
 
-    onUpload: () => void;
+  onPaste: () => void;
 
-    onPaste: () => void;
+  onCopyCurrentPath: () => void;
 
-    onCopyCurrentPath: () => void;
+  onRefresh: () => void;
 
-    onRefresh: () => void;
+  onGoUp: () => void;
 
-    onGoUp: () => void;
+  onGoHome: () => void;
 
-    onGoHome: () => void;
+  onSelectAll: () => void;
 
-    onSelectAll: () => void;
+  onClearSelection: () => void;
 
-    onClearSelection: () => void;
+  onViewModeChange: (mode: FileViewMode) => void;
 
-    onViewModeChange: (
-        mode: FileViewMode
-    ) => void;
+  onSortFieldChange: (field: FileSortField) => void;
 
-    onSortFieldChange: (
-        field: FileSortField
-    ) => void;
+  onToggleSortDirection: () => void;
 
-    onToggleSortDirection: () => void;
+  onToggleHiddenFiles: () => void;
 
-    onToggleHiddenFiles: () => void;
+  onToggleFoldersFirst: () => void;
 
-    onToggleFoldersFirst: () => void;
+  onToggleSidebar: () => void;
 
-    onToggleSidebar: () => void;
-
-    onToggleDetailsPanel: () => void;
+  onToggleDetailsPanel: () => void;
 }
 
 // ============================================================
@@ -116,37 +109,34 @@ interface FileBackgroundContextMenuProps {
 // ============================================================
 
 const SORT_OPTIONS: {
+  value: FileSortField;
 
-    value: FileSortField;
-
-    label: string;
-
+  label: string;
 }[] = [
+  {
+    value: 'name',
+    label: 'Name',
+  },
 
-    {
-        value: "name",
-        label: "Name",
-    },
+  {
+    value: 'size',
+    label: 'Size',
+  },
 
-    {
-        value: "size",
-        label: "Size",
-    },
+  {
+    value: 'modifiedAt',
+    label: 'Date modified',
+  },
 
-    {
-        value: "modifiedAt",
-        label: "Date modified",
-    },
+  {
+    value: 'type',
+    label: 'Type',
+  },
 
-    {
-        value: "type",
-        label: "Type",
-    },
-
-    {
-        value: "permissions",
-        label: "Permissions",
-    },
+  {
+    value: 'permissions',
+    label: 'Permissions',
+  },
 ];
 
 // ============================================================
@@ -154,526 +144,307 @@ const SORT_OPTIONS: {
 // ============================================================
 
 export default function FileBackgroundContextMenu({
+  children,
 
-    children,
+  currentPath,
 
-    currentPath,
+  preferences,
 
-    preferences,
+  disabled = false,
 
-    disabled = false,
+  canPaste,
 
-    canPaste,
+  clipboardCount,
 
-    clipboardCount,
+  canGoUp,
 
-    canGoUp,
+  hasEntries,
 
-    hasEntries,
+  hasSelection,
 
-    hasSelection,
+  refreshing = false,
 
-    refreshing = false,
+  onCreateFile,
 
-    onCreateFile,
+  onCreateFolder,
 
-    onCreateFolder,
+  onUpload,
 
-    onUpload,
+  onPaste,
 
-    onPaste,
+  onCopyCurrentPath,
 
-    onCopyCurrentPath,
+  onRefresh,
 
-    onRefresh,
+  onGoUp,
 
-    onGoUp,
+  onGoHome,
 
-    onGoHome,
+  onSelectAll,
 
-    onSelectAll,
+  onClearSelection,
 
-    onClearSelection,
+  onViewModeChange,
 
-    onViewModeChange,
+  onSortFieldChange,
 
-    onSortFieldChange,
+  onToggleSortDirection,
 
-    onToggleSortDirection,
+  onToggleHiddenFiles,
 
-    onToggleHiddenFiles,
+  onToggleFoldersFirst,
 
-    onToggleFoldersFirst,
+  onToggleSidebar,
 
-    onToggleSidebar,
-
-    onToggleDetailsPanel,
-
+  onToggleDetailsPanel,
 }: FileBackgroundContextMenuProps) {
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild disabled={disabled}>
+        {children}
+      </ContextMenuTrigger>
 
-    return (
-
-        <ContextMenu>
-
-            <ContextMenuTrigger
-                asChild
-                disabled={disabled}
-            >
-
-                {children}
-
-            </ContextMenuTrigger>
-
-            <ContextMenuContent
-                className="w-64"
-            >
-
-                {/* =========================================
+      <ContextMenuContent className="w-64">
+        {/* =========================================
                     CURRENT DIRECTORY
                 ========================================= */}
 
-                <ContextMenuLabel
-                    className="font-normal"
-                >
+        <ContextMenuLabel className="font-normal">
+          <div className="flex items-center gap-2">
+            <FolderOpen className="text-muted-foreground size-4 shrink-0" />
 
-                    <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-medium">Current directory</p>
 
-                        <FolderOpen className="
-                            size-4 shrink-0
-                            text-muted-foreground
-                        " />
+              <p
+                title={currentPath}
+                className="text-muted-foreground truncate font-mono text-[10px]"
+              >
+                {currentPath}
+              </p>
+            </div>
+          </div>
+        </ContextMenuLabel>
 
-                        <div className="min-w-0">
+        <ContextMenuSeparator />
 
-                            <p className="text-xs font-medium">
-
-                                Current directory
-
-                            </p>
-
-                            <p
-                                title={currentPath}
-                                className="
-                                    truncate font-mono
-                                    text-[10px]
-                                    text-muted-foreground
-                                "
-                            >
-
-                                {currentPath}
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </ContextMenuLabel>
-
-                <ContextMenuSeparator />
-
-                {/* =========================================
+        {/* =========================================
                     CREATE OPERATIONS
                 ========================================= */}
 
-                <ContextMenuSub>
+        <ContextMenuSub>
+          <ContextMenuSubTrigger>
+            <FilePlus className="mr-2 size-4" />
+            New
+          </ContextMenuSubTrigger>
 
-                    <ContextMenuSubTrigger>
+          <ContextMenuSubContent className="w-52">
+            <ContextMenuItem disabled={disabled} onSelect={onCreateFile}>
+              <FilePlus className="mr-2 size-4" />
+              File
+            </ContextMenuItem>
 
-                        <FilePlus className="mr-2 size-4" />
+            <ContextMenuItem disabled={disabled} onSelect={onCreateFolder}>
+              <FolderPlus className="mr-2 size-4" />
+              Folder
+              <ContextMenuShortcut>Ctrl+Shift+N</ContextMenuShortcut>
+            </ContextMenuItem>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
 
-                        New
-
-                    </ContextMenuSubTrigger>
-
-                    <ContextMenuSubContent className="w-52">
-
-                        <ContextMenuItem
-                            disabled={disabled}
-                            onSelect={onCreateFile}
-                        >
-
-                            <FilePlus className="mr-2 size-4" />
-
-                            File
-
-                        </ContextMenuItem>
-
-                        <ContextMenuItem
-                            disabled={disabled}
-                            onSelect={onCreateFolder}
-                        >
-
-                            <FolderPlus className="mr-2 size-4" />
-
-                            Folder
-
-                            <ContextMenuShortcut>
-
-                                Ctrl+Shift+N
-
-                            </ContextMenuShortcut>
-
-                        </ContextMenuItem>
-
-                    </ContextMenuSubContent>
-
-                </ContextMenuSub>
-
-                {/* =========================================
+        {/* =========================================
                     UPLOAD
                 ========================================= */}
 
-                <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={onUpload}
-                >
+        <ContextMenuItem disabled={disabled} onSelect={onUpload}>
+          <Upload className="mr-2 size-4" />
+          Upload files
+        </ContextMenuItem>
 
-                    <Upload className="mr-2 size-4" />
+        <ContextMenuSeparator />
 
-                    Upload files
-
-                </ContextMenuItem>
-
-                <ContextMenuSeparator />
-
-                {/* =========================================
+        {/* =========================================
                     CLIPBOARD
                 ========================================= */}
 
-                <ContextMenuItem
-                    disabled={disabled || !canPaste}
-                    onSelect={onPaste}
-                >
+        <ContextMenuItem disabled={disabled || !canPaste} onSelect={onPaste}>
+          <ClipboardPaste className="mr-2 size-4" />
 
-                    <ClipboardPaste className="mr-2 size-4" />
+          {clipboardCount > 0 ? `Paste (${clipboardCount})` : 'Paste'}
 
-                    {clipboardCount > 0
+          <ContextMenuShortcut>Ctrl+V</ContextMenuShortcut>
+        </ContextMenuItem>
 
-                        ? `Paste (${clipboardCount})`
+        <ContextMenuItem onSelect={onCopyCurrentPath}>
+          <Copy className="mr-2 size-4" />
+          Copy current path
+        </ContextMenuItem>
 
-                        : "Paste"}
+        <ContextMenuSeparator />
 
-                    <ContextMenuShortcut>
-
-                        Ctrl+V
-
-                    </ContextMenuShortcut>
-
-                </ContextMenuItem>
-
-                <ContextMenuItem
-                    onSelect={onCopyCurrentPath}
-                >
-
-                    <Copy className="mr-2 size-4" />
-
-                    Copy current path
-
-                </ContextMenuItem>
-
-                <ContextMenuSeparator />
-
-                {/* =========================================
+        {/* =========================================
                     SELECTION
                 ========================================= */}
 
-                <ContextMenuItem
-                    disabled={disabled || !hasEntries}
-                    onSelect={onSelectAll}
-                >
+        <ContextMenuItem
+          disabled={disabled || !hasEntries}
+          onSelect={onSelectAll}
+        >
+          <CheckSquare className="mr-2 size-4" />
+          Select all
+          <ContextMenuShortcut>Ctrl+A</ContextMenuShortcut>
+        </ContextMenuItem>
 
-                    <CheckSquare className="mr-2 size-4" />
+        <ContextMenuItem disabled={!hasSelection} onSelect={onClearSelection}>
+          <Square className="mr-2 size-4" />
+          Clear selection
+          <ContextMenuShortcut>Esc</ContextMenuShortcut>
+        </ContextMenuItem>
 
-                    Select all
+        <ContextMenuSeparator />
 
-                    <ContextMenuShortcut>
-
-                        Ctrl+A
-
-                    </ContextMenuShortcut>
-
-                </ContextMenuItem>
-
-                <ContextMenuItem
-                    disabled={!hasSelection}
-                    onSelect={onClearSelection}
-                >
-
-                    <Square className="mr-2 size-4" />
-
-                    Clear selection
-
-                    <ContextMenuShortcut>
-
-                        Esc
-
-                    </ContextMenuShortcut>
-
-                </ContextMenuItem>
-
-                <ContextMenuSeparator />
-
-                {/* =========================================
+        {/* =========================================
                     NAVIGATION
                 ========================================= */}
 
-                <ContextMenuItem
-                    disabled={refreshing}
-                    onSelect={onRefresh}
-                >
+        <ContextMenuItem disabled={refreshing} onSelect={onRefresh}>
+          <RefreshCw className="mr-2 size-4" />
+          Refresh
+          <ContextMenuShortcut>F5</ContextMenuShortcut>
+        </ContextMenuItem>
 
-                    <RefreshCw className="mr-2 size-4" />
+        <ContextMenuItem disabled={disabled || !canGoUp} onSelect={onGoUp}>
+          <ArrowUp className="mr-2 size-4" />
+          Parent directory
+          <ContextMenuShortcut>Alt+↑</ContextMenuShortcut>
+        </ContextMenuItem>
 
-                    Refresh
+        <ContextMenuItem disabled={disabled} onSelect={onGoHome}>
+          <Home className="mr-2 size-4" />
+          Home directory
+        </ContextMenuItem>
 
-                    <ContextMenuShortcut>
+        <ContextMenuSeparator />
 
-                        F5
-
-                    </ContextMenuShortcut>
-
-                </ContextMenuItem>
-
-                <ContextMenuItem
-                    disabled={disabled || !canGoUp}
-                    onSelect={onGoUp}
-                >
-
-                    <ArrowUp className="mr-2 size-4" />
-
-                    Parent directory
-
-                    <ContextMenuShortcut>
-
-                        Alt+↑
-
-                    </ContextMenuShortcut>
-
-                </ContextMenuItem>
-
-                <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={onGoHome}
-                >
-
-                    <Home className="mr-2 size-4" />
-
-                    Home directory
-
-                </ContextMenuItem>
-
-                <ContextMenuSeparator />
-
-                {/* =========================================
+        {/* =========================================
                     SORTING
                 ========================================= */}
 
-                <ContextMenuSub>
+        <ContextMenuSub>
+          <ContextMenuSubTrigger>
+            <ArrowUpDown className="mr-2 size-4" />
+            Sort by
+          </ContextMenuSubTrigger>
 
-                    <ContextMenuSubTrigger>
+          <ContextMenuSubContent className="w-52">
+            <ContextMenuRadioGroup
+              value={preferences.sortField}
+              onValueChange={(value) =>
+                onSortFieldChange(value as FileSortField)
+              }
+            >
+              {SORT_OPTIONS.map((option) => (
+                <ContextMenuRadioItem key={option.value} value={option.value}>
+                  {option.label}
+                </ContextMenuRadioItem>
+              ))}
+            </ContextMenuRadioGroup>
 
-                        <ArrowUpDown className="mr-2 size-4" />
+            <ContextMenuSeparator />
 
-                        Sort by
+            <ContextMenuRadioGroup
+              value={preferences.sortDirection}
 
-                    </ContextMenuSubTrigger>
+              onValueChange={(value) => {
+                if (value !== preferences.sortDirection) {
+                  onToggleSortDirection();
+                }
+              }}
+            >
+              <ContextMenuRadioItem value="asc">
+                <ArrowUp className="mr-2 size-4" />
+                Ascending
+              </ContextMenuRadioItem>
 
-                    <ContextMenuSubContent className="w-52">
+              <ContextMenuRadioItem value="desc">
+                <ArrowDown className="mr-2 size-4" />
+                Descending
+              </ContextMenuRadioItem>
+            </ContextMenuRadioGroup>
 
-                        <ContextMenuRadioGroup
-                            value={preferences.sortField}
-                            onValueChange={(value) =>
+            <ContextMenuSeparator />
 
-                                onSortFieldChange(
-                                    value as FileSortField
-                                )
-                            }
-                        >
+            <ContextMenuCheckboxItem
+              checked={preferences.foldersFirst}
+              onCheckedChange={onToggleFoldersFirst}
+            >
+              <Folder className="mr-2 size-4" />
+              Folders first
+            </ContextMenuCheckboxItem>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
 
-                            {SORT_OPTIONS.map((option) => (
-
-                                <ContextMenuRadioItem
-                                    key={option.value}
-                                    value={option.value}
-                                >
-
-                                    {option.label}
-
-                                </ContextMenuRadioItem>
-
-                            ))}
-
-                        </ContextMenuRadioGroup>
-
-                        <ContextMenuSeparator />
-
-                        <ContextMenuRadioGroup
-
-                            value={
-                                preferences.sortDirection
-                            }
-
-                            onValueChange={(value) => {
-
-                                if (
-                                    value !==
-                                    preferences.sortDirection
-                                ) {
-
-                                    onToggleSortDirection();
-                                }
-                            }}
-                        >
-
-                            <ContextMenuRadioItem value="asc">
-
-                                <ArrowUp className="mr-2 size-4" />
-
-                                Ascending
-
-                            </ContextMenuRadioItem>
-
-                            <ContextMenuRadioItem value="desc">
-
-                                <ArrowDown className="mr-2 size-4" />
-
-                                Descending
-
-                            </ContextMenuRadioItem>
-
-                        </ContextMenuRadioGroup>
-
-                        <ContextMenuSeparator />
-
-                        <ContextMenuCheckboxItem
-                            checked={preferences.foldersFirst}
-                            onCheckedChange={
-                                onToggleFoldersFirst
-                            }
-                        >
-
-                            <Folder className="mr-2 size-4" />
-
-                            Folders first
-
-                        </ContextMenuCheckboxItem>
-
-                    </ContextMenuSubContent>
-
-                </ContextMenuSub>
-
-                {/* =========================================
+        {/* =========================================
                     VIEW SETTINGS
                 ========================================= */}
 
-                <ContextMenuSub>
+        <ContextMenuSub>
+          <ContextMenuSubTrigger>
+            {preferences.viewMode === 'list' ? (
+              <List className="mr-2 size-4" />
+            ) : (
+              <LayoutGrid className="mr-2 size-4" />
+            )}
+            View
+          </ContextMenuSubTrigger>
 
-                    <ContextMenuSubTrigger>
+          <ContextMenuSubContent className="w-52">
+            <ContextMenuRadioGroup
+              value={preferences.viewMode}
 
-                        {preferences.viewMode === "list" ? (
+              onValueChange={(value) => onViewModeChange(value as FileViewMode)}
+            >
+              <ContextMenuRadioItem value="list">
+                <List className="mr-2 size-4" />
+                List view
+              </ContextMenuRadioItem>
 
-                            <List className="mr-2 size-4" />
+              <ContextMenuRadioItem value="grid">
+                <LayoutGrid className="mr-2 size-4" />
+                Grid view
+              </ContextMenuRadioItem>
+            </ContextMenuRadioGroup>
 
-                        ) : (
+            <ContextMenuSeparator />
 
-                            <LayoutGrid className="mr-2 size-4" />
+            <ContextMenuCheckboxItem
+              checked={preferences.showHiddenFiles}
+              onCheckedChange={onToggleHiddenFiles}
+            >
+              <Eye className="mr-2 size-4" />
+              Hidden files
+            </ContextMenuCheckboxItem>
 
-                        )}
+            <ContextMenuSeparator />
 
-                        View
+            <ContextMenuCheckboxItem
+              checked={preferences.showSidebar}
+              onCheckedChange={onToggleSidebar}
+            >
+              <PanelLeft className="mr-2 size-4" />
+              Navigation pane
+            </ContextMenuCheckboxItem>
 
-                    </ContextMenuSubTrigger>
-
-                    <ContextMenuSubContent className="w-52">
-
-                        <ContextMenuRadioGroup
-
-                            value={
-                                preferences.viewMode
-                            }
-
-                            onValueChange={(value) =>
-
-                                onViewModeChange(
-                                    value as FileViewMode
-                                )
-                            }
-                        >
-
-                            <ContextMenuRadioItem value="list">
-
-                                <List className="mr-2 size-4" />
-
-                                List view
-
-                            </ContextMenuRadioItem>
-
-                            <ContextMenuRadioItem value="grid">
-
-                                <LayoutGrid className="mr-2 size-4" />
-
-                                Grid view
-
-                            </ContextMenuRadioItem>
-
-                        </ContextMenuRadioGroup>
-
-                        <ContextMenuSeparator />
-
-                        <ContextMenuCheckboxItem
-                            checked={
-                                preferences.showHiddenFiles
-                            }
-                            onCheckedChange={
-                                onToggleHiddenFiles
-                            }
-                        >
-
-                            <Eye className="mr-2 size-4" />
-
-                            Hidden files
-
-                        </ContextMenuCheckboxItem>
-
-                        <ContextMenuSeparator />
-
-                        <ContextMenuCheckboxItem
-                            checked={
-                                preferences.showSidebar
-                            }
-                            onCheckedChange={
-                                onToggleSidebar
-                            }
-                        >
-
-                            <PanelLeft className="mr-2 size-4" />
-
-                            Navigation pane
-
-                        </ContextMenuCheckboxItem>
-
-                        <ContextMenuCheckboxItem
-                            checked={
-                                preferences.showDetailsPanel
-                            }
-                            onCheckedChange={
-                                onToggleDetailsPanel
-                            }
-                        >
-
-                            <PanelRight className="mr-2 size-4" />
-
-                            Details pane
-
-                        </ContextMenuCheckboxItem>
-
-                    </ContextMenuSubContent>
-
-                </ContextMenuSub>
-
-            </ContextMenuContent>
-
-        </ContextMenu>
-    );
+            <ContextMenuCheckboxItem
+              checked={preferences.showDetailsPanel}
+              onCheckedChange={onToggleDetailsPanel}
+            >
+              <PanelRight className="mr-2 size-4" />
+              Details pane
+            </ContextMenuCheckboxItem>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
 }

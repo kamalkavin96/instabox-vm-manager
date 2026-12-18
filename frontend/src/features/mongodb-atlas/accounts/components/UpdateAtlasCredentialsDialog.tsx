@@ -1,276 +1,199 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from 'react';
+
+import { KeyRound, Loader2, ShieldAlert } from 'lucide-react';
 
 import {
-    KeyRound,
-    Loader2,
-    ShieldAlert,
-} from "lucide-react";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
 
-import { Button } from "@/components/ui/button";
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
-import {
-    Alert,
-    AlertTitle,
-    AlertDescription,
-} from "@/components/ui/alert";
+import AtlasAccountCredentialsForm from './AtlasAccountCredentialsForm';
 
-import AtlasAccountCredentialsForm from "./AtlasAccountCredentialsForm";
-
-import { useAtlasAccountForm } from "../hooks/useAtlasAccountForm";
+import { useAtlasAccountForm } from '../hooks/useAtlasAccountForm';
 
 import type {
-    AtlasAccountResponse,
-    AtlasUpdateCredentialsRequest,
-} from "../types/atlasAccount.types";
+  AtlasAccountResponse,
+  AtlasUpdateCredentialsRequest,
+} from '../types/atlasAccount.types';
 
 interface UpdateAtlasCredentialsDialogProps {
-    open: boolean;
-    account: AtlasAccountResponse;
-    isSaving?: boolean;
-    error?: string | null;
-    onOpenChange: (open: boolean) => void;
-    onSave: (
-        request: AtlasUpdateCredentialsRequest,
-    ) => Promise<boolean>;
+  open: boolean;
+  account: AtlasAccountResponse;
+  isSaving?: boolean;
+  error?: string | null;
+  onOpenChange: (open: boolean) => void;
+  onSave: (request: AtlasUpdateCredentialsRequest) => Promise<boolean>;
 }
 
 export default function UpdateAtlasCredentialsDialog({
-    open,
-    account,
-    isSaving = false,
-    error,
-    onOpenChange,
-    onSave,
+  open,
+  account,
+  isSaving = false,
+  error,
+  onOpenChange,
+  onSave,
 }: UpdateAtlasCredentialsDialogProps) {
+  const form = useAtlasAccountForm();
 
-    const form = useAtlasAccountForm();
+  const submittingRef = useRef(false);
 
-    const submittingRef = useRef(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
-    const [validationError, setValidationError] =
-        useState<string | null>(null);
+  useEffect(() => {
+    if (open) {
+      form.reset();
 
-    useEffect(() => {
+      form.setAuthType(account.authType);
 
-        if (open) {
+      form.setField('accountName', account.accountName);
 
-            form.reset();
+      setValidationError(null);
+    }
+  }, [open, account.id, account.authType]);
 
-            form.setAuthType(account.authType);
+  const handleClose = () => {
+    if (isSaving || submittingRef.current) {
+      return;
+    }
 
-            form.setField(
-                "accountName",
-                account.accountName,
-            );
+    form.clearCredentials();
+    form.reset();
 
-            setValidationError(null);
+    setValidationError(null);
 
-        }
+    onOpenChange(false);
+  };
 
-    }, [open, account.id, account.authType]);
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
 
-    const handleClose = () => {
+    if (isSaving || submittingRef.current) {
+      return;
+    }
 
-        if (isSaving || submittingRef.current) {
-            return;
-        }
+    setValidationError(null);
 
-        form.clearCredentials();
+    const values = form.values;
+
+    let request: AtlasUpdateCredentialsRequest;
+
+    if (values.authType === 'API_KEY') {
+      if (!values.publicKey.trim() || !values.privateKey.trim()) {
+        setValidationError('Public key and private key are required.');
+
+        return;
+      }
+
+      request = {
+        authType: 'API_KEY',
+        publicKey: values.publicKey.trim(),
+        privateKey: values.privateKey.trim(),
+      };
+    } else {
+      if (!values.clientId.trim() || !values.clientSecret.trim()) {
+        setValidationError('Client ID and client secret are required.');
+
+        return;
+      }
+
+      request = {
+        authType: 'SERVICE_ACCOUNT',
+        clientId: values.clientId.trim(),
+        clientSecret: values.clientSecret.trim(),
+      };
+    }
+
+    submittingRef.current = true;
+
+    try {
+      const success = await onSave(request);
+
+      form.clearCredentials();
+
+      if (success) {
         form.reset();
-
-        setValidationError(null);
-
         onOpenChange(false);
-    };
+      }
+    } finally {
+      submittingRef.current = false;
+    }
+  };
 
-    const handleSubmit = async (
-        event: React.FormEvent<HTMLFormElement>,
-    ) => {
-
-        event.preventDefault();
-
-        if (isSaving || submittingRef.current) {
-            return;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          handleClose();
         }
+      }}
+    >
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Update Authentication Credentials</DialogTitle>
 
-        setValidationError(null);
+          <DialogDescription>
+            Replace the credentials used to access MongoDB Atlas Administration
+            APIs.
+          </DialogDescription>
+        </DialogHeader>
 
-        const values = form.values;
+        <form className="space-y-5" onSubmit={handleSubmit}>
+          <Alert className="border-yellow-500/30 bg-yellow-500/5">
+            <ShieldAlert className="size-4" />
 
-        let request: AtlasUpdateCredentialsRequest;
+            <AlertTitle>Full credential replacement</AlertTitle>
 
-        if (values.authType === "API_KEY") {
+            <AlertDescription>
+              Existing credentials cannot be retrieved from this dialog. Enter
+              the complete new credential pair.
+            </AlertDescription>
+          </Alert>
 
-            if (
-                !values.publicKey.trim()
-                || !values.privateKey.trim()
-            ) {
+          <AtlasAccountCredentialsForm
+            values={form.values}
+            errors={form.errors}
+            disabled={isSaving}
+            onAuthTypeChange={form.setAuthType}
+            onFieldChange={form.setField}
+          />
 
-                setValidationError(
-                    "Public key and private key are required.",
-                );
+          {(validationError || error) && (
+            <Alert variant="destructive">
+              <AlertDescription>{validationError || error}</AlertDescription>
+            </Alert>
+          )}
 
-                return;
-            }
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSaving}
+              onClick={handleClose}
+            >
+              Cancel
+            </Button>
 
-            request = {
-                authType: "API_KEY",
-                publicKey: values.publicKey.trim(),
-                privateKey: values.privateKey.trim(),
-            };
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? (
+                <Loader2 className="mr-2 size-4 animate-spin" />
+              ) : (
+                <KeyRound className="mr-2 size-4" />
+              )}
 
-        } else {
-
-            if (
-                !values.clientId.trim()
-                || !values.clientSecret.trim()
-            ) {
-
-                setValidationError(
-                    "Client ID and client secret are required.",
-                );
-
-                return;
-            }
-
-            request = {
-                authType: "SERVICE_ACCOUNT",
-                clientId: values.clientId.trim(),
-                clientSecret: values.clientSecret.trim(),
-            };
-        }
-
-        submittingRef.current = true;
-
-        try {
-
-            const success = await onSave(request);
-
-            form.clearCredentials();
-
-            if (success) {
-
-                form.reset();
-                onOpenChange(false);
-
-            }
-
-        } finally {
-
-            submittingRef.current = false;
-
-        }
-    };
-
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={nextOpen => {
-                if (!nextOpen) {
-                    handleClose();
-                }
-            }}
-        >
-
-            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-
-                <DialogHeader>
-
-                    <DialogTitle>
-                        Update Authentication Credentials
-                    </DialogTitle>
-
-                    <DialogDescription>
-                        Replace the credentials used to access
-                        MongoDB Atlas Administration APIs.
-                    </DialogDescription>
-
-                </DialogHeader>
-
-                <form
-                    className="space-y-5"
-                    onSubmit={handleSubmit}
-                >
-
-                    <Alert className="border-yellow-500/30 bg-yellow-500/5">
-
-                        <ShieldAlert className="size-4" />
-
-                        <AlertTitle>
-                            Full credential replacement
-                        </AlertTitle>
-
-                        <AlertDescription>
-
-                            Existing credentials cannot be retrieved
-                            from this dialog. Enter the complete new
-                            credential pair.
-
-                        </AlertDescription>
-
-                    </Alert>
-
-                    <AtlasAccountCredentialsForm
-                        values={form.values}
-                        errors={form.errors}
-                        disabled={isSaving}
-                        onAuthTypeChange={form.setAuthType}
-                        onFieldChange={form.setField}
-                    />
-
-                    {(validationError || error) && (
-                        <Alert variant="destructive">
-
-                            <AlertDescription>
-                                {validationError || error}
-                            </AlertDescription>
-
-                        </Alert>
-                    )}
-
-                    <DialogFooter>
-
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={isSaving}
-                            onClick={handleClose}
-                        >
-                            Cancel
-                        </Button>
-
-                        <Button
-                            type="submit"
-                            disabled={isSaving}
-                        >
-
-                            {isSaving ? (
-                                <Loader2 className="mr-2 size-4 animate-spin" />
-                            ) : (
-                                <KeyRound className="mr-2 size-4" />
-                            )}
-
-                            {isSaving
-                                ? "Updating..."
-                                : "Update Credentials"}
-
-                        </Button>
-
-                    </DialogFooter>
-
-                </form>
-
-            </DialogContent>
-
-        </Dialog>
-    );
+              {isSaving ? 'Updating...' : 'Update Credentials'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }

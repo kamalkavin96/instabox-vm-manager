@@ -1,40 +1,32 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 export const organizationNameSchema = z
-    .string()
-    .trim()
-    .min(1, "Organization name is required.");
+  .string()
+  .trim()
+  .min(1, 'Organization name is required.');
 
-export const apiKeySchema = z
-    .string()
-    .trim()
-    .min(1, "API key is required.");
+export const apiKeySchema = z.string().trim().min(1, 'API key is required.');
 
 export const createOrganizationSchema = z.object({
+  organizationName: organizationNameSchema,
 
-    organizationName: organizationNameSchema,
-
-    apiKey: apiKeySchema,
-
+  apiKey: apiKeySchema,
 });
 
 export const renameOrganizationSchema = z.object({
-
-    organizationName: organizationNameSchema,
-
+  organizationName: organizationNameSchema,
 });
 
 export const syncOrganizationSchema = z.object({
-
-    apiKey: apiKeySchema,
-
+  apiKey: apiKeySchema,
 });
 
-export type CreateOrganizationFormValues =
-    z.infer<typeof createOrganizationSchema>;
+export type CreateOrganizationFormValues = z.infer<
+  typeof createOrganizationSchema
+>;
 
-export type RenameOrganizationFormValues =
-    z.infer<typeof renameOrganizationSchema>;
+export type RenameOrganizationFormValues = z.infer<
+  typeof renameOrganizationSchema
+>;
 
-export type SyncOrganizationFormValues =
-    z.infer<typeof syncOrganizationSchema>;
+export type SyncOrganizationFormValues = z.infer<typeof syncOrganizationSchema>;

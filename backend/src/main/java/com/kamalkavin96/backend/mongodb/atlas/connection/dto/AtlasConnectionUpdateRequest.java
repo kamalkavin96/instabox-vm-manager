@@ -1,46 +1,53 @@
 package com.kamalkavin96.backend.mongodb.atlas.connection.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.kamalkavin96.backend.mongodb.atlas.connection.enums.AtlasConnectionType;
 import com.kamalkavin96.backend.mongodb.atlas.connection.enums.AtlasDatabaseAuthType;
-
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.validation.constraints.*;
 
 public record AtlasConnectionUpdateRequest(
 
-        @Size(max = 150) String connectionName,
+        @Size(max = 150)
+        String connectionName,
 
-        @Size(max = 2000) String description,
+        @Size(max = 2000)
+        String description,
 
         AtlasConnectionType connectionType,
-
         AtlasDatabaseAuthType authType,
+        @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+        @Size(max = 8192)
+        String connectionString,
 
-        @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) @Size(max = 8192) String connectionString,
+        @Size(max = 255)
+        String username,
 
-        @Size(max = 255) String username,
+        @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+        @Size(max = 4096)
+        String password,
 
-        @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) @Size(max = 4096) String password,
+        @Size(max = 255)
+        String host,
 
-        @Size(max = 255) String host,
+        @Min(1)
+        @Max(65535)
+        Integer port,
 
-        @Min(1) @Max(65535) Integer port,
+        @Size(max = 255)
+        String databaseName,
 
-        @Size(max = 255) String databaseName,
+        @Size(max = 255)
+        String authDatabase,
 
-        @Size(max = 255) String authDatabase,
-
-        @Size(max = 255) String replicaSet,
+        @Size(max = 255)
+        String replicaSet,
 
         Boolean tlsEnabled,
-
         Boolean defaultConnection
-
-) {
-
-    @Override
-    public String toString() {
-        return "AtlasConnectionUpdateRequest[REDACTED]";
-    }
+    ) {
+        @Override
+        public String toString() {
+            return "AtlasConnectionUpdateRequest[REDACTED]";
+        }
 }

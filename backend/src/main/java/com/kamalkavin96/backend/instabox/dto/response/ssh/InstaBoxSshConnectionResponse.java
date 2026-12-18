@@ -3,6 +3,7 @@ package com.kamalkavin96.backend.instabox.dto.response.ssh;
 import java.time.Instant;
 
 public record InstaBoxSshConnectionResponse(
+
         Long id,
         String machineId,
         String host,
@@ -14,4 +15,4 @@ public record InstaBoxSshConnectionResponse(
         String lastConnectionStatus,
         Instant createdAt,
         Instant updatedAt
-) {}
+    ) {}

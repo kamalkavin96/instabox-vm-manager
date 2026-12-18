@@ -1,41 +1,28 @@
 package com.kamalkavin96.backend.cloudflare.dto.response.dns;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
-
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CloudflareDnsRecordResponseDto(
 
         String id,
-
         String name,
-
         String type,
-
         String content,
-
         Integer ttl,
-
         Boolean proxied,
-
         Boolean proxiable,
-
         Integer priority,
-
         String comment,
-
         List<String> tags,
-
         Map<String, Object> data,
-
         Map<String, Object> settings,
-
         Map<String, Object> meta,
-
         @JsonProperty("created_on")
         OffsetDateTime createdOn,
 
@@ -47,6 +34,4 @@ public record CloudflareDnsRecordResponseDto(
 
         @JsonProperty("tags_modified_on")
         OffsetDateTime tagsModifiedOn
-
-) {
-}
+    ) {}

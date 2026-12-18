@@ -3,250 +3,177 @@
 // ==================================================
 
 const dateTimeFormatter = new Intl.DateTimeFormat(
+  'en-IN',
 
-    "en-IN",
+  {
+    year: 'numeric',
 
-    {
-        year: "numeric",
+    month: 'short',
 
-        month: "short",
+    day: '2-digit',
 
-        day: "2-digit",
+    hour: '2-digit',
 
-        hour: "2-digit",
+    minute: '2-digit',
 
-        minute: "2-digit",
+    second: '2-digit',
 
-        second: "2-digit",
+    hour12: true,
 
-        hour12: true,
-
-        timeZone: "Asia/Kolkata",
-    },
-
+    timeZone: 'Asia/Kolkata',
+  }
 );
-
 
 // ==================================================
 // NUMBER FORMATTER
 // ==================================================
 
 const numberFormatter = new Intl.NumberFormat(
+  'en-IN',
 
-    "en-IN",
-
-    {
-        maximumFractionDigits: 2,
-    },
-
+  {
+    maximumFractionDigits: 2,
+  }
 );
-
 
 // ==================================================
 // FORMAT TIMESTAMP
 // ==================================================
 
-export function formatAtlasDateTime(
+export function formatAtlasDateTime(value?: string | null): string {
+  if (!value) {
+    return '—';
+  }
 
-    value?: string | null,
+  const date = new Date(value);
 
-): string {
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
 
-    if (!value) {
-        return "—";
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return "—";
-    }
-
-    return `${dateTimeFormatter.format(date)} IST`;
+  return `${dateTimeFormatter.format(date)} IST`;
 }
-
 
 // ==================================================
 // FORMAT NUMBER
 // ==================================================
 
-export function formatAtlasNumber(
+export function formatAtlasNumber(value?: number | null): string {
+  if (value == null || !Number.isFinite(value)) {
+    return '—';
+  }
 
-    value?: number | null,
-
-): string {
-
-    if (
-        value == null
-        || !Number.isFinite(value)
-    ) {
-
-        return "—";
-    }
-
-    return numberFormatter.format(value);
+  return numberFormatter.format(value);
 }
-
 
 // ==================================================
 // FORMAT STORAGE
 // ==================================================
 
-export function formatAtlasStorage(
+export function formatAtlasStorage(sizeGb?: number | null): string {
+  if (sizeGb == null || !Number.isFinite(sizeGb) || sizeGb < 0) {
+    return '—';
+  }
 
-    sizeGb?: number | null,
+  if (sizeGb >= 1000) {
+    return `${formatAtlasNumber(sizeGb / 1000)} TB`;
+  }
 
-): string {
-
-    if (
-        sizeGb == null
-        || !Number.isFinite(sizeGb)
-        || sizeGb < 0
-    ) {
-
-        return "—";
-    }
-
-    if (sizeGb >= 1000) {
-
-        return `${formatAtlasNumber(sizeGb / 1000)} TB`;
-    }
-
-    return `${formatAtlasNumber(sizeGb)} GB`;
+  return `${formatAtlasNumber(sizeGb)} GB`;
 }
-
 
 // ==================================================
 // FORMAT LATENCY
 // ==================================================
 
-export function formatAtlasLatency(
+export function formatAtlasLatency(milliseconds?: number | null): string {
+  if (
+    milliseconds == null ||
+    !Number.isFinite(milliseconds) ||
+    milliseconds < 0
+  ) {
+    return '—';
+  }
 
-    milliseconds?: number | null,
+  if (milliseconds < 1000) {
+    return `${formatAtlasNumber(milliseconds)} ms`;
+  }
 
-): string {
-
-    if (
-        milliseconds == null
-        || !Number.isFinite(milliseconds)
-        || milliseconds < 0
-    ) {
-
-        return "—";
-    }
-
-    if (milliseconds < 1000) {
-
-        return `${formatAtlasNumber(milliseconds)} ms`;
-    }
-
-    return `${formatAtlasNumber(milliseconds / 1000)} s`;
+  return `${formatAtlasNumber(milliseconds / 1000)} s`;
 }
-
 
 // ==================================================
 // FORMAT DURATION
 // ==================================================
 
-export function formatAtlasDuration(
+export function formatAtlasDuration(milliseconds?: number | null): string {
+  if (
+    milliseconds == null ||
+    !Number.isFinite(milliseconds) ||
+    milliseconds < 0
+  ) {
+    return '—';
+  }
 
-    milliseconds?: number | null,
+  if (milliseconds < 1000) {
+    return `${Math.round(milliseconds)} ms`;
+  }
 
-): string {
+  const totalSeconds = Math.floor(milliseconds / 1000);
 
-    if (
-        milliseconds == null
-        || !Number.isFinite(milliseconds)
-        || milliseconds < 0
-    ) {
+  const hours = Math.floor(totalSeconds / 3600);
 
-        return "—";
-    }
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
 
-    if (milliseconds < 1000) {
+  const seconds = totalSeconds % 60;
 
-        return `${Math.round(milliseconds)} ms`;
-    }
+  if (hours > 0) {
+    return `${hours}h ${minutes}m ${seconds}s`;
+  }
 
-    const totalSeconds =
-        Math.floor(milliseconds / 1000);
+  if (minutes > 0) {
+    return `${minutes}m ${seconds}s`;
+  }
 
-    const hours =
-        Math.floor(totalSeconds / 3600);
-
-    const minutes =
-        Math.floor((totalSeconds % 3600) / 60);
-
-    const seconds =
-        totalSeconds % 60;
-
-
-    if (hours > 0) {
-
-        return `${hours}h ${minutes}m ${seconds}s`;
-    }
-
-    if (minutes > 0) {
-
-        return `${minutes}m ${seconds}s`;
-    }
-
-    return `${formatAtlasNumber(milliseconds / 1000)}s`;
+  return `${formatAtlasNumber(milliseconds / 1000)}s`;
 }
-
 
 // ==================================================
 // FORMAT NULLABLE BOOLEAN
 // ==================================================
 
 export function formatAtlasBoolean(
+  value?: boolean | null,
 
-    value?: boolean | null,
+  trueLabel = 'Enabled',
 
-    trueLabel = "Enabled",
-
-    falseLabel = "Disabled",
-
+  falseLabel = 'Disabled'
 ): string {
+  if (value == null) {
+    return 'Unknown';
+  }
 
-    if (value == null) {
-        return "Unknown";
-    }
-
-    return value
-        ? trueLabel
-        : falseLabel;
+  return value ? trueLabel : falseLabel;
 }
-
 
 // ==================================================
 // FORMAT ENUM VALUE
 // ==================================================
 
-export function formatAtlasEnum(
+export function formatAtlasEnum(value?: string | null): string {
+  if (!value) {
+    return 'Unknown';
+  }
 
-    value?: string | null,
+  return value
 
-): string {
+    .toLowerCase()
 
-    if (!value) {
-        return "Unknown";
-    }
+    .split(/[_-]+/)
 
-    return value
+    .filter(Boolean)
 
-        .toLowerCase()
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
 
-        .split(/[_-]+/)
-
-        .filter(Boolean)
-
-        .map(word =>
-
-            word.charAt(0).toUpperCase()
-            + word.slice(1)
-
-        )
-
-        .join(" ");
+    .join(' ');
 }

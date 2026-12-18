@@ -1,297 +1,235 @@
-import {
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import { useEffect, useRef, useState } from 'react';
 
-import Editor, {
-    type OnMount,
-} from "@monaco-editor/react";
+import Editor, { type OnMount } from '@monaco-editor/react';
 
-import type {
-    editor,
-} from "monaco-editor";
+import type { editor } from 'monaco-editor';
 
-import {
-    Loader2,
-} from "lucide-react";
+import { Loader2 } from 'lucide-react';
 
 export interface FileEditorCursor {
-    line: number;
-    column: number;
-    selectionLength: number;
+  line: number;
+  column: number;
+  selectionLength: number;
 }
 
 interface FileEditorProps {
-    content: string;
-    language: string;
-    readOnly?: boolean;
-    wordWrap?: boolean;
-    minimap?: boolean;
-    fontSize?: number;
-    onChange: (content: string) => void;
-    onSave: () => void;
-    onCursorChange?: (cursor: FileEditorCursor) => void;
-    onEditorReady?: (
-        instance: editor.IStandaloneCodeEditor
-    ) => void;
+  content: string;
+  language: string;
+  readOnly?: boolean;
+  wordWrap?: boolean;
+  minimap?: boolean;
+  fontSize?: number;
+  onChange: (content: string) => void;
+  onSave: () => void;
+  onCursorChange?: (cursor: FileEditorCursor) => void;
+  onEditorReady?: (instance: editor.IStandaloneCodeEditor) => void;
 }
 
 function useEditorTheme() {
+  const getTheme = () =>
+    document.documentElement.classList.contains('dark') ? 'vs-dark' : 'vs';
 
-    const getTheme = () =>
-        document.documentElement.classList.contains("dark")
-            ? "vs-dark"
-            : "vs";
+  const [theme, setTheme] = useState(getTheme);
 
-    const [theme, setTheme] = useState(getTheme);
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setTheme(getTheme());
+    });
 
-    useEffect(() => {
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
 
-        const observer = new MutationObserver(() => {
-            setTheme(getTheme());
-        });
+    return () => observer.disconnect();
+  }, []);
 
-        observer.observe(
-            document.documentElement,
-            {
-                attributes: true,
-                attributeFilter: ["class"],
-            }
-        );
-
-        return () => observer.disconnect();
-
-    }, []);
-
-    return theme;
+  return theme;
 }
 
 export default function FileEditor({
-    content,
-    language,
-    readOnly = false,
-    wordWrap = true,
-    minimap = false,
-    fontSize = 13,
-    onChange,
+  content,
+  language,
+  readOnly = false,
+  wordWrap = true,
+  minimap = false,
+  fontSize = 13,
+  onChange,
+  onSave,
+  onCursorChange,
+  onEditorReady,
+}: FileEditorProps) {
+  const theme = useEditorTheme();
+
+  const callbacksRef = useRef({
     onSave,
     onCursorChange,
     onEditorReady,
-}: FileEditorProps) {
+  });
 
-    const theme = useEditorTheme();
+  const subscriptionsRef = useRef<Array<{ dispose: () => void }>>([]);
 
-    const callbacksRef = useRef({
-        onSave,
-        onCursorChange,
-        onEditorReady,
+  useEffect(() => {
+    callbacksRef.current = {
+      onSave,
+      onCursorChange,
+      onEditorReady,
+    };
+  }, [onSave, onCursorChange, onEditorReady]);
+
+  useEffect(() => {
+    return () => {
+      subscriptionsRef.current.forEach((subscription) =>
+        subscription.dispose()
+      );
+
+      subscriptionsRef.current = [];
+    };
+  }, []);
+
+  const handleMount: OnMount = (instance, monaco) => {
+    subscriptionsRef.current.forEach((subscription) => subscription.dispose());
+
+    subscriptionsRef.current = [];
+
+    // Ctrl / Cmd + S
+
+    instance.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+      callbacksRef.current.onSave();
     });
 
-    const subscriptionsRef = useRef<
-        Array<{ dispose: () => void }>
-    >([]);
+    // Cursor and selection tracking.
 
-    useEffect(() => {
+    const cursorSubscription = instance.onDidChangeCursorSelection((event) => {
+      const model = instance.getModel();
 
-        callbacksRef.current = {
-            onSave,
-            onCursorChange,
-            onEditorReady,
-        };
+      const selectionLength =
+        model?.getValueLengthInRange(event.selection) ?? 0;
 
-    }, [
-        onSave,
-        onCursorChange,
-        onEditorReady,
-    ]);
+      callbacksRef.current.onCursorChange?.({
+        line: event.selection.positionLineNumber,
 
-    useEffect(() => {
+        column: event.selection.positionColumn,
 
-        return () => {
+        selectionLength,
+      });
+    });
 
-            subscriptionsRef.current.forEach(
-                (subscription) => subscription.dispose()
-            );
+    subscriptionsRef.current.push(cursorSubscription);
 
-            subscriptionsRef.current = [];
-        };
+    callbacksRef.current.onEditorReady?.(instance);
 
-    }, []);
+    instance.focus();
+  };
 
-    const handleMount: OnMount = (
-        instance,
-        monaco
-    ) => {
+  return (
+    <div
+      data-file-shortcuts="ignore"
+      className="min-h-0 min-w-0 flex-1 overflow-hidden"
+    >
+      <Editor
+        height="100%"
 
-        subscriptionsRef.current.forEach(
-            (subscription) => subscription.dispose()
-        );
+        value={content}
 
-        subscriptionsRef.current = [];
+        language={language}
 
-        // Ctrl / Cmd + S
+        theme={theme}
 
-        instance.addCommand(
-            monaco.KeyMod.CtrlCmd |
-            monaco.KeyCode.KeyS,
-            () => {
-                callbacksRef.current.onSave();
-            }
-        );
+        onMount={handleMount}
 
-        // Cursor and selection tracking.
+        onChange={(value) => onChange(value ?? '')}
 
-        const cursorSubscription =
-            instance.onDidChangeCursorSelection(
-                (event) => {
+        loading={
+          <div
+            className="text-muted-foreground flex h-full items-center
+              justify-center gap-2 text-sm"
+          >
+            <Loader2 className="size-5 animate-spin" />
+            Loading editor...
+          </div>
+        }
 
-                    const model = instance.getModel();
+        options={{
+          readOnly,
 
-                    const selectionLength =
-                        model?.getValueLengthInRange(
-                            event.selection
-                        ) ?? 0;
+          automaticLayout: true,
 
-                    callbacksRef.current.onCursorChange?.({
-                        line:
-                            event.selection.positionLineNumber,
+          fontSize,
 
-                        column:
-                            event.selection.positionColumn,
+          fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",
 
-                        selectionLength,
-                    });
-                }
-            );
+          fontLigatures: true,
 
-        subscriptionsRef.current.push(
-            cursorSubscription
-        );
+          lineNumbers: 'on',
 
-        callbacksRef.current.onEditorReady?.(
-            instance
-        );
+          lineNumbersMinChars: 4,
 
-        instance.focus();
-    };
+          glyphMargin: false,
 
-    return (
-        <div
-            data-file-shortcuts="ignore"
-            className="min-h-0 min-w-0 flex-1 overflow-hidden"
-        >
+          folding: true,
 
-            <Editor
-                height="100%"
+          foldingHighlight: true,
 
-                value={content}
+          minimap: {
+            enabled: minimap,
+          },
 
-                language={language}
+          wordWrap: wordWrap ? 'on' : 'off',
 
-                theme={theme}
+          scrollBeyondLastLine: false,
 
-                onMount={handleMount}
+          smoothScrolling: true,
 
-                onChange={(value) =>
-                    onChange(value ?? "")
-                }
+          cursorBlinking: 'smooth',
 
-                loading={
+          cursorSmoothCaretAnimation: 'on',
 
-                    <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+          renderLineHighlight: 'line',
 
-                        <Loader2 className="size-5 animate-spin" />
+          renderWhitespace: 'selection',
 
-                        Loading editor...
+          bracketPairColorization: {
+            enabled: true,
+          },
 
-                    </div>
-                }
+          matchBrackets: 'always',
 
-                options={{
+          autoClosingBrackets: 'languageDefined',
 
-                    readOnly,
+          autoClosingQuotes: 'languageDefined',
 
-                    automaticLayout: true,
+          formatOnPaste: false,
 
-                    fontSize,
+          formatOnType: false,
 
-                    fontFamily:
-                        "'JetBrains Mono', 'Fira Code', Consolas, monospace",
+          tabSize: 4,
 
-                    fontLigatures: true,
+          insertSpaces: true,
 
-                    lineNumbers: "on",
+          detectIndentation: true,
 
-                    lineNumbersMinChars: 4,
+          contextmenu: true,
 
-                    glyphMargin: false,
+          quickSuggestions: !readOnly,
 
-                    folding: true,
+          suggestOnTriggerCharacters: !readOnly,
 
-                    foldingHighlight: true,
+          mouseWheelZoom: true,
 
-                    minimap: {
-                        enabled: minimap,
-                    },
+          overviewRulerBorder: false,
 
-                    wordWrap:
-                        wordWrap ? "on" : "off",
+          padding: {
+            top: 12,
+            bottom: 12,
+          },
 
-                    scrollBeyondLastLine: false,
-
-                    smoothScrolling: true,
-
-                    cursorBlinking: "smooth",
-
-                    cursorSmoothCaretAnimation: "on",
-
-                    renderLineHighlight: "line",
-
-                    renderWhitespace: "selection",
-
-                    bracketPairColorization: {
-                        enabled: true,
-                    },
-
-                    matchBrackets: "always",
-
-                    autoClosingBrackets: "languageDefined",
-
-                    autoClosingQuotes: "languageDefined",
-
-                    formatOnPaste: false,
-
-                    formatOnType: false,
-
-                    tabSize: 4,
-
-                    insertSpaces: true,
-
-                    detectIndentation: true,
-
-                    contextmenu: true,
-
-                    quickSuggestions: !readOnly,
-
-                    suggestOnTriggerCharacters: !readOnly,
-
-                    mouseWheelZoom: true,
-
-                    overviewRulerBorder: false,
-
-                    padding: {
-                        top: 12,
-                        bottom: 12,
-                    },
-
-                    scrollbar: {
-                        verticalScrollbarSize: 10,
-                        horizontalScrollbarSize: 10,
-                    },
-                }}
-            />
-
-        </div>
-    );
+          scrollbar: {
+            verticalScrollbarSize: 10,
+            horizontalScrollbarSize: 10,
+          },
+        }}
+      />
+    </div>
+  );
 }

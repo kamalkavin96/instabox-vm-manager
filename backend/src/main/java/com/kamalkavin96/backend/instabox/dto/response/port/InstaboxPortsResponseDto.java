@@ -3,6 +3,7 @@ package com.kamalkavin96.backend.instabox.dto.response.port;
 import java.time.Instant;
 
 public record InstaboxPortsResponseDto(
+
         String portId,
         String portName,
         Integer portNumber,
@@ -11,6 +12,5 @@ public record InstaboxPortsResponseDto(
         String url,
         String protocol,
         Instant createdAt,
-        String access) {
-
-}
+        String access
+    ) {}

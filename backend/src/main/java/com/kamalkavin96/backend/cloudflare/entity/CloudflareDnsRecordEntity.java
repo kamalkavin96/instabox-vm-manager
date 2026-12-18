@@ -1,57 +1,28 @@
 package com.kamalkavin96.backend.cloudflare.entity;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import jakarta.persistence.*;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+
 @Entity
 @Table(
-        name = "cloudflare_dns_records",
-
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_cf_dns_record",
-                        columnNames = {
-                                "account_id",
-                                "zone_id",
-                                "record_id"
-                        }
-                )
-        },
-
-        indexes = {
-                @Index(
-                        name = "idx_cf_dns_account",
-                        columnList = "account_id"
-                ),
-                @Index(
-                        name = "idx_cf_dns_zone",
-                        columnList = "zone_id"
-                ),
-                @Index(
-                        name = "idx_cf_dns_type",
-                        columnList = "type"
-                ),
-                @Index(
-                        name = "idx_cf_dns_name",
-                        columnList = "name"
-                )
-        }
+    name = "cloudflare_dns_records",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_cf_dns_record", columnNames = {"account_id", "zone_id", "record_id"}) },
+    indexes = { @Index(name = "idx_cf_dns_account", columnList = "account_id"), @Index(name = "idx_cf_dns_zone", columnList = "zone_id"), @Index(name = "idx_cf_dns_type", columnList = "type"), @Index(name = "idx_cf_dns_name", columnList = "name") }
 )
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class CloudflareDnsRecordEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

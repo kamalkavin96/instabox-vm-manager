@@ -1,193 +1,135 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
-import { AlertTriangle, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { AlertTriangle, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 import {
-    useDeleteCloudflareZoneMutation,
-} from "../api/cloudflareZoneApi";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
-import {
-    getErrorMessage,
-} from "../utils/zone.utils";
+import { useDeleteCloudflareZoneMutation } from '../api/cloudflareZoneApi';
 
-import type {
-    CloudflareZone,
-} from "../types/zone.types";
+import { getErrorMessage } from '../utils/zone.utils';
+
+import type { CloudflareZone } from '../types/zone.types';
 
 interface DeleteZoneModalProps {
+  zone: CloudflareZone;
 
-    zone: CloudflareZone;
+  open: boolean;
 
-    open: boolean;
+  onOpenChange: (open: boolean) => void;
 
-    onOpenChange: (open: boolean) => void;
-
-    onDeleted?: () => void;
+  onDeleted?: () => void;
 }
 
 export function DeleteZoneModal({
-    zone,
-    open,
-    onOpenChange,
-    onDeleted,
+  zone,
+  open,
+  onOpenChange,
+  onDeleted,
 }: DeleteZoneModalProps) {
+  const [confirmation, setConfirmation] = useState('');
 
-    const [confirmation, setConfirmation] =
-        useState("");
+  const [deleteZone, { isLoading }] = useDeleteCloudflareZoneMutation();
 
-    const [
-        deleteZone,
-        { isLoading },
-    ] = useDeleteCloudflareZoneMutation();
+  useEffect(() => {
+    if (open) setConfirmation('');
+  }, [open]);
 
-    useEffect(() => {
+  const handleDelete = async () => {
+    if (confirmation !== zone.name) return;
 
-        if (open) setConfirmation("");
+    try {
+      await deleteZone({
+        accountId: zone.accountId,
 
-    }, [open]);
+        zoneId: zone.zoneId,
+      }).unwrap();
 
-    const handleDelete = async () => {
+      toast.success('Zone deleted successfully');
 
-        if (confirmation !== zone.name) return;
+      onOpenChange(false);
 
-        try {
+      onDeleted?.();
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Unable to delete zone'));
+    }
+  };
 
-            await deleteZone({
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) onOpenChange(value);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <AlertTriangle className="text-destructive size-5" />
+            Delete Cloudflare Zone
+          </DialogTitle>
 
-                accountId: zone.accountId,
+          <DialogDescription>
+            Permanently remove {zone.name} from Cloudflare.
+          </DialogDescription>
+        </DialogHeader>
 
-                zoneId: zone.zoneId,
+        <div className="space-y-4">
+          <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4">
+            <p className="font-medium">{zone.name}</p>
 
-            }).unwrap();
+            <p className="text-muted-foreground mt-1 text-xs break-all">
+              {zone.zoneId}
+            </p>
 
-            toast.success("Zone deleted successfully");
+            <p className="text-destructive mt-3 text-sm">
+              Deleting this zone may disrupt DNS resolution, websites, email
+              delivery and tunnel hostnames. Back up DNS records before
+              proceeding.
+            </p>
+          </div>
 
-            onOpenChange(false);
+          <p className="text-sm">
+            Type <strong>{zone.name}</strong> to confirm.
+          </p>
 
-            onDeleted?.();
+          <Input
+            value={confirmation}
+            placeholder={zone.name}
+            disabled={isLoading}
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+        </div>
 
-        } catch (error) {
+        <DialogFooter>
+          <Button
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
 
-            toast.error(
-                getErrorMessage(
-                    error,
-                    "Unable to delete zone"
-                )
-            );
-        }
-    };
-
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!isLoading) onOpenChange(value);
-            }}
-        >
-
-            <DialogContent>
-
-                <DialogHeader>
-
-                    <DialogTitle className="flex items-center gap-2">
-
-                        <AlertTriangle className="size-5 text-destructive" />
-
-                        Delete Cloudflare Zone
-
-                    </DialogTitle>
-
-                    <DialogDescription>
-
-                        Permanently remove {zone.name} from Cloudflare.
-
-                    </DialogDescription>
-
-                </DialogHeader>
-
-                <div className="space-y-4">
-
-                    <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4">
-
-                        <p className="font-medium">
-                            {zone.name}
-                        </p>
-
-                        <p className="mt-1 break-all text-xs text-muted-foreground">
-                            {zone.zoneId}
-                        </p>
-
-                        <p className="mt-3 text-sm text-destructive">
-
-                            Deleting this zone may disrupt DNS resolution,
-                            websites, email delivery and tunnel hostnames.
-                            Back up DNS records before proceeding.
-
-                        </p>
-
-                    </div>
-
-                    <p className="text-sm">
-
-                        Type <strong>{zone.name}</strong> to confirm.
-
-                    </p>
-
-                    <Input
-                        value={confirmation}
-                        placeholder={zone.name}
-                        disabled={isLoading}
-                        onChange={(event) =>
-                            setConfirmation(event.target.value)
-                        }
-                    />
-
-                </div>
-
-                <DialogFooter>
-
-                    <Button
-                        variant="outline"
-                        disabled={isLoading}
-                        onClick={() => onOpenChange(false)}
-                    >
-                        Cancel
-                    </Button>
-
-                    <Button
-                        variant="destructive"
-                        disabled={
-                            isLoading ||
-                            confirmation !== zone.name
-                        }
-                        onClick={handleDelete}
-                    >
-
-                        {isLoading && (
-                            <Loader2 className="size-4 animate-spin" />
-                        )}
-
-                        Delete Zone
-
-                    </Button>
-
-                </DialogFooter>
-
-            </DialogContent>
-
-        </Dialog>
-    );
+          <Button
+            variant="destructive"
+            disabled={isLoading || confirmation !== zone.name}
+            onClick={handleDelete}
+          >
+            {isLoading && <Loader2 className="size-4 animate-spin" />}
+            Delete Zone
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

@@ -10,6 +10,7 @@ import jakarta.persistence.Lob;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,14 +18,14 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 @Entity
-@Table(name = "instabox_ssh_configs", indexes = {
-        @Index(name = "idx_ib_ssh_machine_id", columnList = "machine_id", unique = true)
-})
-@Data 
-@AllArgsConstructor 
-@NoArgsConstructor 
+@Table(
+    name = "instabox_ssh_configs",
+    indexes = {@Index(name = "idx_ib_ssh_machine_id", columnList = "machine_id", unique = true)}
+)
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class InstaBoxSshConfigEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

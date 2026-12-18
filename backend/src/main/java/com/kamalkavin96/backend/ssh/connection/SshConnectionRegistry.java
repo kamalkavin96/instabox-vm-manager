@@ -12,7 +12,6 @@ import java.util.*;
 @Component
 @RequiredArgsConstructor
 public class SshConnectionRegistry {
-
     private final SshManagerProperties properties;
     private final Map<String, ManagedSshConnection> connections = new LinkedHashMap<>();
     private boolean accepting = true;
@@ -22,30 +21,24 @@ public class SshConnectionRegistry {
     }
 
     public synchronized List<ManagedSshConnection> registerAll(List<SshConnectionConfig> configs) {
-
         ensureAccepting();
         if (configs.size() > properties.getMaxConnections() - connections.size()) {
             throw new IllegalStateException("Maximum registered connections exceeded");
         }
-
         Set<String> identifiers = new HashSet<>();
         for (SshConnectionConfig config : configs) {
             if (!identifiers.add(config.vmId()) || connections.containsKey(config.vmId())) {
                 throw new IllegalArgumentException("Duplicate connection: " + config.vmId());
             }
         }
-
         List<ManagedSshConnection> registered = configs.stream().map(this::createConnection).toList();
         registered.forEach(connection -> connections.put(connection.config().vmId(), connection));
         return registered;
     }
 
     private ManagedSshConnection createConnection(SshConnectionConfig config) {
-
         return new ManagedSshConnection(
-                config,
-                properties.getEventHistoryLimit(),
-                properties.getMaxConcurrentCommandsPerVm());
+                config, properties.getEventHistoryLimit(), properties.getMaxConcurrentCommandsPerVm());
     }
 
     public synchronized ManagedSshConnection require(String vmId) {

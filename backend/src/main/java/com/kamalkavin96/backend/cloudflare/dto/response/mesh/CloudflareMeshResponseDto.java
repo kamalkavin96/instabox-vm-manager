@@ -9,14 +9,11 @@ import java.time.OffsetDateTime;
 public record CloudflareMeshResponseDto(
 
         String id,
-
         @JsonProperty("account_tag")
         String accountTag,
 
         String name,
-
         String status,
-
         @JsonProperty("tun_type")
         String tunnelType,
 
@@ -31,6 +28,4 @@ public record CloudflareMeshResponseDto(
 
         @JsonProperty("conns_inactive_at")
         OffsetDateTime connectionsInactiveAt
-
-) {
-}
+    ) {}

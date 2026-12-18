@@ -1,97 +1,87 @@
 export interface CdnRegion {
-    provider: string;
-    region: string;
+  provider: string;
+  region: string;
 }
 
 export interface HuggingFaceBucket {
-    id: number;
-    accountId: string;
-    internalId: string | null;
+  id: number;
+  accountId: string;
+  internalId: string | null;
 
-    bucketId: string;
-    bucketName: string;
+  bucketId: string;
+  bucketName: string;
 
-    owner: string;
-    author: string | null;
+  owner: string;
+  author: string | null;
 
-    privateBucket: boolean | null;
+  privateBucket: boolean | null;
 
-    size: number | null;
-    totalFiles: number | null;
+  size: number | null;
+  totalFiles: number | null;
 
-    repoType: string | null;
+  repoType: string | null;
 
-    cdnRegions: CdnRegion[] | null;
+  cdnRegions: CdnRegion[] | null;
 
-    bucketUrl: string;
-    bucketUri: string;
+  bucketUrl: string;
+  bucketUri: string;
 
-    bucketCreatedAt: string | null;
-    bucketUpdatedAt: string | null;
-    syncedAt: string | null;
+  bucketCreatedAt: string | null;
+  bucketUpdatedAt: string | null;
+  syncedAt: string | null;
 }
 
 export interface HuggingFaceBucketIdentifier {
-    accountId: string;
-    owner: string;
-    bucketName: string;
+  accountId: string;
+  owner: string;
+  bucketName: string;
 }
 
 export interface HuggingFaceBucketFile {
-    type: string;
-    path: string;
+  type: string;
+  path: string;
 
-    size: number | null;
-    xetHash: string | null;
+  size: number | null;
+  xetHash: string | null;
 
-    contentType: string | null;
+  contentType: string | null;
 
-    uploadedAt: string | null;
+  uploadedAt: string | null;
 
-    mtime: number | null;
-    mtimeNanos: number | null;
-    mode: number | null;
+  mtime: number | null;
+  mtimeNanos: number | null;
+  mode: number | null;
 }
 
-export interface HuggingFaceBucketFilesRequest
-    extends HuggingFaceBucketIdentifier {
-
-    prefix?: string;
-    recursive?: boolean;
+export interface HuggingFaceBucketFilesRequest extends HuggingFaceBucketIdentifier {
+  prefix?: string;
+  recursive?: boolean;
 }
 
 export type BucketMetadata = Record<string, unknown>;
 
-
 export interface HuggingFaceCreateBucketRequest {
+  accountId: string;
 
-    accountId: string;
+  bucketName: string;
 
-    bucketName: string;
+  private: boolean;
 
-    private: boolean;
+  region?: string;
 
-    region?: string;
-
-    cdn?: HuggingFaceBucketCdnRegion[];
-
+  cdn?: HuggingFaceBucketCdnRegion[];
 }
 
-export type HuggingFaceCdnProvider = "gcp" | "aws";
+export type HuggingFaceCdnProvider = 'gcp' | 'aws';
 
-export type HuggingFaceCdnRegionCode = "us" | "eu";
+export type HuggingFaceCdnRegionCode = 'us' | 'eu';
 
 export interface HuggingFaceBucketCdnRegion {
+  provider: HuggingFaceCdnProvider;
 
-    provider: HuggingFaceCdnProvider;
-
-    region: HuggingFaceCdnRegionCode;
-
+  region: HuggingFaceCdnRegionCode;
 }
 
-export interface HuggingFaceRenameBucketRequest
-    extends HuggingFaceBucketIdentifier {
-
-    newBucketName: string;
-
+export interface HuggingFaceRenameBucketRequest extends HuggingFaceBucketIdentifier {
+  newBucketName: string;
 }

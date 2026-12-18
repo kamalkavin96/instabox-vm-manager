@@ -5,25 +5,15 @@ import java.util.List;
 public record TailscaleSyncResponse(
 
         String status,
-
         int totalAccounts,
-
         int successfulAccounts,
-
         int failedAccounts,
-
         List<SyncFailure> failures
-
-) {
-
-    public record SyncFailure(
-
-            Long accountId,
-
-            String accountName,
-
-            String message
-
     ) {
-    }
+        public record SyncFailure(
+
+                Long accountId,
+                String accountName,
+                String message
+            ) {}
 }

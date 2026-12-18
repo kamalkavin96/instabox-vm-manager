@@ -1,109 +1,95 @@
-import { useState } from "react";
+import { useState } from 'react';
 
-import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-
-import {
-    ArrowLeft,
-    Cloud,
-    Pencil,
-    Trash2,
-    ShieldCheck,
-    Globe2,
-    Building2,
-    Server,
-    Database,
-    HardDrive,
-    Network,
-    Zap,
-    KeyRound,
-    Loader2,
-} from "lucide-react";
+import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 
 import {
-    useNavigate,
-    useParams,
-} from "react-router-dom";
+  ArrowLeft,
+  Cloud,
+  Pencil,
+  Trash2,
+  ShieldCheck,
+  Globe2,
+  Building2,
+  Server,
+  Database,
+  HardDrive,
+  Network,
+  Zap,
+  KeyRound,
+  Loader2,
+} from 'lucide-react';
 
-import { useDispatch } from "react-redux";
-import { toast } from "sonner";
+import { useNavigate, useParams } from 'react-router-dom';
 
-import AppPageHeader from "@/components/common/AppPageHeader";
-import AppResourceCard from "@/components/common/AppResourceCard";
+import { useDispatch } from 'react-redux';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import AppPageHeader from '@/components/common/AppPageHeader';
+import AppResourceCard from '@/components/common/AppResourceCard';
 
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
-import {
-    Tabs,
-    TabsContent,
-    TabsList,
-    TabsTrigger,
-} from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-import {
-    awsAccountApi,
-    useGetAwsAccountQuery,
-    useGetAwsAccountIdentityQuery,
-    useGetAwsAccountRegionsQuery,
-    useVerifyAwsAccountMutation,
-    useDeleteAwsAccountMutation,
-} from "../api/awsAccountApi";
-
-import AwsAccountFormModal from "../components/AwsAccountFormModal";
-import SyncAwsAccountsButton from "../components/SyncAwsAccountsButton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import {
-    useGetAwsDynamoDbTablesByAccountQuery,
-    SyncAwsDynamoDbButton,
-} from "../../dynamodb";
+  awsAccountApi,
+  useGetAwsAccountQuery,
+  useGetAwsAccountIdentityQuery,
+  useGetAwsAccountRegionsQuery,
+  useVerifyAwsAccountMutation,
+  useDeleteAwsAccountMutation,
+} from '../api/awsAccountApi';
+
+import AwsAccountFormModal from '../components/AwsAccountFormModal';
+import SyncAwsAccountsButton from '../components/SyncAwsAccountsButton';
+
+import {
+  useGetAwsDynamoDbTablesByAccountQuery,
+  SyncAwsDynamoDbButton,
+} from '../../dynamodb';
 
 // ======================================================
 // RESOURCE CONFIGURATION
 // ======================================================
 
 interface AwsResourceConfig {
+  title: string;
 
-    title: string;
+  description: string;
 
-    description: string;
+  icon: LucideIcon;
 
-    icon: LucideIcon;
+  color:
+    | 'blue'
+    | 'violet'
+    | 'green'
+    | 'amber'
+    | 'red'
+    | 'cyan'
+    | 'orange'
+    | 'neutral';
 
-    color:
-    | "blue"
-    | "violet"
-    | "green"
-    | "amber"
-    | "red"
-    | "cyan"
-    | "orange"
-    | "neutral";
+  enabled?: boolean;
 
-    enabled?: boolean;
+  count?: number;
 
-    count?: number;
+  countLabel?: string;
 
-    countLabel?: string;
+  loading?: boolean;
 
-    loading?: boolean;
+  fetching?: boolean;
 
-    fetching?: boolean;
+  error?: boolean;
 
-    error?: boolean;
+  actions?: ReactNode;
 
-    actions?: ReactNode;
+  onClick?: () => void;
 
-    onClick?: () => void;
-
-    onRetry?: () => void;
+  onRetry?: () => void;
 }
 
 // ======================================================
@@ -111,1144 +97,802 @@ interface AwsResourceConfig {
 // ======================================================
 
 export default function AwsAccountDetailsPage() {
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  const dispatch = useDispatch();
 
-    const dispatch = useDispatch();
+  const { accountId } = useParams<{
+    accountId: string;
+  }>();
 
-    const { accountId } = useParams<{
-        accountId: string;
-    }>();
+  const id = Number(accountId);
 
-    const id = Number(accountId);
+  const valid = Number.isSafeInteger(id) && id > 0;
 
-    const valid =
-        Number.isSafeInteger(id) && id > 0;
+  // ==================================================
+  // STATE
+  // ==================================================
 
-    // ==================================================
-    // STATE
-    // ==================================================
+  const [editOpen, setEditOpen] = useState(false);
 
-    const [editOpen, setEditOpen] = useState(false);
+  const [tab, setTab] = useState('overview');
 
-    const [tab, setTab] = useState("overview");
+  // ==================================================
+  // ACCOUNT QUERY
+  // ==================================================
 
-    // ==================================================
-    // ACCOUNT QUERY
-    // ==================================================
+  const {
+    currentData: account,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetAwsAccountQuery(id, {
+    skip: !valid,
+  });
 
-    const {
-        currentData: account,
-        isLoading,
-        isFetching,
-        isError,
-        refetch,
-    } = useGetAwsAccountQuery(id, {
-        skip: !valid,
-    });
+  // ==================================================
+  // DYNAMODB QUERY
+  // ==================================================
 
-    // ==================================================
-    // DYNAMODB QUERY
-    // ==================================================
+  const {
+    currentData: dynamoDbTables = [],
+    isLoading: dynamoDbLoading,
+    isFetching: dynamoDbFetching,
+    isError: dynamoDbError,
+    refetch: refetchDynamoDb,
+  } = useGetAwsDynamoDbTablesByAccountQuery(id, {
+    skip: !valid || !account,
+  });
 
-    const {
-        currentData: dynamoDbTables = [],
-        isLoading: dynamoDbLoading,
-        isFetching: dynamoDbFetching,
-        isError: dynamoDbError,
-        refetch: refetchDynamoDb,
-    } = useGetAwsDynamoDbTablesByAccountQuery(id, {
-        skip: !valid || !account,
-    });
+  // ==================================================
+  // LIVE IDENTITY QUERY
+  // ==================================================
 
-    // ==================================================
-    // LIVE IDENTITY QUERY
-    // ==================================================
+  const identityQuery = useGetAwsAccountIdentityQuery(id, {
+    skip: !valid || !account || tab !== 'identity',
+  });
 
-    const identityQuery =
-        useGetAwsAccountIdentityQuery(id, {
-            skip:
-                !valid ||
-                !account ||
-                tab !== "identity",
-        });
+  // ==================================================
+  // REGIONS QUERY
+  // ==================================================
 
-    // ==================================================
-    // REGIONS QUERY
-    // ==================================================
+  const regionsQuery = useGetAwsAccountRegionsQuery(id, {
+    skip: !valid || !account || tab !== 'regions',
+  });
 
-    const regionsQuery =
-        useGetAwsAccountRegionsQuery(id, {
-            skip:
-                !valid ||
-                !account ||
-                tab !== "regions",
-        });
+  // ==================================================
+  // MUTATIONS
+  // ==================================================
 
-    // ==================================================
-    // MUTATIONS
-    // ==================================================
+  const [verify, verifyState] = useVerifyAwsAccountMutation();
 
-    const [verify, verifyState] =
-        useVerifyAwsAccountMutation();
+  const [remove, removeState] = useDeleteAwsAccountMutation();
 
-    const [remove, removeState] =
-        useDeleteAwsAccountMutation();
+  // ==================================================
+  // INVALID ACCOUNT
+  // ==================================================
 
-    // ==================================================
-    // INVALID ACCOUNT
-    // ==================================================
+  if (!valid) {
+    return (
+      <div
+        className="flex min-h-[300px] flex-col items-center justify-center
+          gap-4"
+      >
+        <Cloud className="text-muted-foreground size-10" />
 
-    if (!valid) {
+        <p className="text-muted-foreground text-sm">Invalid AWS account ID.</p>
 
-        return (
+        <Button variant="outline" onClick={() => navigate('/aws/accounts')}>
+          Back to Accounts
+        </Button>
+      </div>
+    );
+  }
 
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-4">
+  // ==================================================
+  // LOADING
+  // ==================================================
 
-                <Cloud className="size-10 text-muted-foreground" />
+  if (isLoading || (!account && isFetching)) {
+    return (
+      <div
+        className="flex min-h-[300px] flex-col items-center justify-center
+          gap-3"
+      >
+        <Loader2 className="text-primary size-7 animate-spin" />
 
-                <p className="text-sm text-muted-foreground">
-                    Invalid AWS account ID.
-                </p>
+        <p className="text-muted-foreground text-sm">Loading AWS account...</p>
+      </div>
+    );
+  }
 
-                <Button
-                    variant="outline"
-                    onClick={() => navigate("/aws/accounts")}
-                >
-                    Back to Accounts
-                </Button>
+  // ==================================================
+  // ERROR
+  // ==================================================
 
-            </div>
+  if (isError || !account) {
+    return (
+      <div
+        className="flex min-h-[300px] flex-col items-center justify-center
+          gap-4"
+      >
+        <Cloud className="text-muted-foreground size-10" />
 
-        );
+        <p className="text-destructive text-sm">Unable to load AWS account.</p>
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => navigate('/aws/accounts')}>
+            Back
+          </Button>
+
+          <Button onClick={() => void refetch()}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================================================
+  // ACCOUNT STATUS
+  // ==================================================
+
+  const expired = Boolean(
+    account.credentialExpiresAt &&
+    new Date(account.credentialExpiresAt).getTime() <= Date.now()
+  );
+
+  const verified = account.credentialsVerified && !expired;
+
+  const busy = verifyState.isLoading || removeState.isLoading;
+
+  // ==================================================
+  // VERIFY ACCOUNT
+  // ==================================================
+
+  const verifyAccount = async () => {
+    try {
+      await verify(id).unwrap();
+
+      toast.success('AWS credentials verified');
+    } catch {
+      toast.error('AWS credential verification failed');
     }
+  };
 
-    // ==================================================
-    // LOADING
-    // ==================================================
+  // ==================================================
+  // DELETE ACCOUNT
+  // ==================================================
 
-    if (isLoading || (!account && isFetching)) {
-
-        return (
-
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-3">
-
-                <Loader2 className="size-7 animate-spin text-primary" />
-
-                <p className="text-sm text-muted-foreground">
-                    Loading AWS account...
-                </p>
-
-            </div>
-
-        );
-    }
-
-    // ==================================================
-    // ERROR
-    // ==================================================
-
-    if (isError || !account) {
-
-        return (
-
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-4">
-
-                <Cloud className="size-10 text-muted-foreground" />
-
-                <p className="text-sm text-destructive">
-                    Unable to load AWS account.
-                </p>
-
-                <div className="flex flex-wrap gap-2">
-
-                    <Button
-                        variant="outline"
-                        onClick={() => navigate("/aws/accounts")}
-                    >
-                        Back
-                    </Button>
-
-                    <Button
-                        onClick={() => void refetch()}
-                    >
-                        Retry
-                    </Button>
-
-                </div>
-
-            </div>
-
-        );
-    }
-
-    // ==================================================
-    // ACCOUNT STATUS
-    // ==================================================
-
-    const expired = Boolean(
-        account.credentialExpiresAt &&
-        new Date(
-            account.credentialExpiresAt
-        ).getTime() <= Date.now()
+  const deleteAccount = async () => {
+    const confirmed = window.confirm(
+      `Remove ${account.accountName} from Cloud Manager? ` +
+        'No resources will be deleted from AWS.'
     );
 
-    const verified =
-        account.credentialsVerified && !expired;
+    if (!confirmed) return;
 
-    const busy =
-        verifyState.isLoading ||
-        removeState.isLoading;
+    try {
+      await remove(id).unwrap();
 
-    // ==================================================
-    // VERIFY ACCOUNT
-    // ==================================================
+      toast.success('AWS account removed successfully');
 
-    const verifyAccount = async () => {
+      navigate('/aws/accounts');
+    } catch {
+      toast.error('Unable to remove AWS account');
+    }
+  };
 
-        try {
+  // ==================================================
+  // ACCOUNT INFORMATION
+  // ==================================================
 
-            await verify(id).unwrap();
+  const fields = [
+    ['Account Name', account.accountName],
 
-            toast.success(
-                "AWS credentials verified"
-            );
+    ['AWS Account Number', account.accountNumber],
 
-        } catch {
+    ['Principal ARN', account.principalArn],
 
-            toast.error(
-                "AWS credential verification failed"
-            );
-        }
-    };
+    ['Principal ID', account.principalId],
 
-    // ==================================================
-    // DELETE ACCOUNT
-    // ==================================================
+    ['Authentication', account.authenticationType],
 
-    const deleteAccount = async () => {
+    ['Default Region', account.defaultRegion],
 
-        const confirmed = window.confirm(
-            `Remove ${account.accountName} from Cloud Manager? ` +
-            "No resources will be deleted from AWS."
-        );
+    ['Role ARN', account.roleArn],
 
-        if (!confirmed) return;
+    ['Credential Expiration', account.credentialExpiresAt],
 
-        try {
+    ['Verified At', account.verifiedAt],
 
-            await remove(id).unwrap();
+    ['Last Synchronized', account.syncedAt],
 
-            toast.success(
-                "AWS account removed successfully"
-            );
+    ['Registered At', account.createdAt],
+  ] as const;
 
-            navigate("/aws/accounts");
+  // ==================================================
+  // AWS RESOURCES
+  // ==================================================
 
-        } catch {
+  const resources: AwsResourceConfig[] = [
+    // Organizations
 
-            toast.error(
-                "Unable to remove AWS account"
-            );
-        }
-    };
+    {
+      title: 'Organizations',
+      description: 'AWS organizations and member accounts',
+      icon: Building2,
+      color: 'blue',
+      enabled: false,
+    },
 
-    // ==================================================
-    // ACCOUNT INFORMATION
-    // ==================================================
+    // IAM
 
-    const fields = [
+    {
+      title: 'IAM',
+      description: 'Users, roles and policies',
+      icon: KeyRound,
+      color: 'green',
+      enabled: false,
+    },
 
-        ["Account Name", account.accountName],
+    // EC2
 
-        ["AWS Account Number", account.accountNumber],
+    {
+      title: 'EC2 Instances',
+      description: 'Virtual machine instances',
+      icon: Server,
+      color: 'orange',
+      enabled: false,
+    },
 
-        ["Principal ARN", account.principalArn],
+    // DynamoDB
 
-        ["Principal ID", account.principalId],
+    {
+      title: 'DynamoDB',
+      description: 'Managed NoSQL database tables',
+      icon: Database,
+      color: 'violet',
 
-        ["Authentication", account.authenticationType],
+      enabled: true,
 
-        ["Default Region", account.defaultRegion],
+      count: dynamoDbTables.length,
 
-        ["Role ARN", account.roleArn],
+      countLabel: 'Total Tables',
 
-        ["Credential Expiration", account.credentialExpiresAt],
+      loading: dynamoDbLoading,
 
-        ["Verified At", account.verifiedAt],
+      fetching: dynamoDbFetching,
 
-        ["Last Synchronized", account.syncedAt],
+      error: dynamoDbError,
 
-        ["Registered At", account.createdAt],
+      actions: <SyncAwsDynamoDbButton accountId={id} />,
 
-    ] as const;
+      onClick: () => navigate(`/aws/dynamodb?accountId=${id}`),
 
-    // ==================================================
-    // AWS RESOURCES
-    // ==================================================
-
-    const resources: AwsResourceConfig[] = [
-
-        // Organizations
-
-        {
-            title: "Organizations",
-            description: "AWS organizations and member accounts",
-            icon: Building2,
-            color: "blue",
-            enabled: false,
-        },
-
-        // IAM
-
-        {
-            title: "IAM",
-            description: "Users, roles and policies",
-            icon: KeyRound,
-            color: "green",
-            enabled: false,
-        },
-
-        // EC2
-
-        {
-            title: "EC2 Instances",
-            description: "Virtual machine instances",
-            icon: Server,
-            color: "orange",
-            enabled: false,
-        },
-
-        // DynamoDB
-
-        {
-            title: "DynamoDB",
-            description: "Managed NoSQL database tables",
-            icon: Database,
-            color: "violet",
-
-            enabled: true,
-
-            count: dynamoDbTables.length,
-
-            countLabel: "Total Tables",
-
-            loading: dynamoDbLoading,
-
-            fetching: dynamoDbFetching,
-
-            error: dynamoDbError,
-
-            actions: (
-
-                <SyncAwsDynamoDbButton
-                    accountId={id}
-                />
-
-            ),
-
-            onClick: () =>
-                navigate(
-                    `/aws/dynamodb?accountId=${id}`
-                ),
-
-            onRetry: () =>
-                void refetchDynamoDb(),
-        },
-
-        // VPC
-
-        {
-            title: "VPC Networks",
-            description: "Virtual private cloud networks",
-            icon: Network,
-            color: "cyan",
-            enabled: false,
-        },
-
-        // EBS
-
-        {
-            title: "EBS Storage",
-            description: "Block volumes and snapshots",
-            icon: HardDrive,
-            color: "violet",
-            enabled: false,
-        },
-
-        // S3
-
-        {
-            title: "S3 Buckets",
-            description: "Object storage buckets",
-            icon: Database,
-            color: "green",
-            enabled: false,
-        },
-
-        // Lambda
-
-        {
-            title: "Lambda Functions",
-            description: "Serverless functions",
-            icon: Zap,
-            color: "orange",
-            enabled: false,
-        },
-
-        // RDS
-
-        {
-            title: "RDS Databases",
-            description: "Managed relational databases",
-            icon: Database,
-            color: "blue",
-            enabled: false,
-        },
-
-    ];
-
-    // ==================================================
-    // PAGE UI
-    // ==================================================
-
-    return (
-
-        <div className="min-w-0 space-y-6">
-
-            {/* =========================================
+      onRetry: () => void refetchDynamoDb(),
+    },
+
+    // VPC
+
+    {
+      title: 'VPC Networks',
+      description: 'Virtual private cloud networks',
+      icon: Network,
+      color: 'cyan',
+      enabled: false,
+    },
+
+    // EBS
+
+    {
+      title: 'EBS Storage',
+      description: 'Block volumes and snapshots',
+      icon: HardDrive,
+      color: 'violet',
+      enabled: false,
+    },
+
+    // S3
+
+    {
+      title: 'S3 Buckets',
+      description: 'Object storage buckets',
+      icon: Database,
+      color: 'green',
+      enabled: false,
+    },
+
+    // Lambda
+
+    {
+      title: 'Lambda Functions',
+      description: 'Serverless functions',
+      icon: Zap,
+      color: 'orange',
+      enabled: false,
+    },
+
+    // RDS
+
+    {
+      title: 'RDS Databases',
+      description: 'Managed relational databases',
+      icon: Database,
+      color: 'blue',
+      enabled: false,
+    },
+  ];
+
+  // ==================================================
+  // PAGE UI
+  // ==================================================
+
+  return (
+    <div className="min-w-0 space-y-6">
+      {/* =========================================
                 PAGE HEADER
             ========================================== */}
 
-            <AppPageHeader
+      <AppPageHeader
+        title={account.accountName}
 
-                title={account.accountName}
+        subtitle={`AWS Account · ${account.accountNumber}`}
 
-                subtitle={`AWS Account · ${account.accountNumber}`}
+        icon={<Cloud className="size-5" />}
 
-                icon={<Cloud className="size-5" />}
+        actions={
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {/* Back */}
 
-                actions={
+            <Button
+              variant="outline"
+              onClick={() => navigate('/aws/accounts')}
+              className="gap-2"
+            >
+              <ArrowLeft className="size-4" />
+              Back
+            </Button>
 
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {/* Verify */}
 
-                        {/* Back */}
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={verifyAccount}
+              className="gap-2"
+            >
+              {verifyState.isLoading ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <ShieldCheck className="size-4" />
+              )}
 
-                        <Button
-                            variant="outline"
-                            onClick={() =>
-                                navigate("/aws/accounts")
-                            }
-                            className="gap-2"
-                        >
+              {verifyState.isLoading ? 'Verifying...' : 'Verify'}
+            </Button>
 
-                            <ArrowLeft className="size-4" />
+            {/* Synchronize */}
 
-                            Back
+            <SyncAwsAccountsButton accountId={id} disabled={busy} />
 
-                        </Button>
+            {/* Edit */}
 
-                        {/* Verify */}
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setEditOpen(true)}
+              className="gap-2"
+            >
+              <Pencil className="size-4" />
+              Edit
+            </Button>
 
-                        <Button
-                            variant="outline"
-                            disabled={busy}
-                            onClick={verifyAccount}
-                            className="gap-2"
-                        >
+            {/* Remove */}
 
-                            {verifyState.isLoading ? (
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={deleteAccount}
+              className="gap-2"
+            >
+              {removeState.isLoading ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Trash2 className="size-4" />
+              )}
 
-                                <Loader2 className="size-4 animate-spin" />
+              {removeState.isLoading ? 'Removing...' : 'Remove'}
+            </Button>
+          </div>
+        }
+      />
 
-                            ) : (
-
-                                <ShieldCheck className="size-4" />
-
-                            )}
-
-                            {verifyState.isLoading
-                                ? "Verifying..."
-                                : "Verify"}
-
-                        </Button>
-
-                        {/* Synchronize */}
-
-                        <SyncAwsAccountsButton
-                            accountId={id}
-                            disabled={busy}
-                        />
-
-                        {/* Edit */}
-
-                        <Button
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => setEditOpen(true)}
-                            className="gap-2"
-                        >
-
-                            <Pencil className="size-4" />
-
-                            Edit
-
-                        </Button>
-
-                        {/* Remove */}
-
-                        <Button
-                            variant="destructive"
-                            disabled={busy}
-                            onClick={deleteAccount}
-                            className="gap-2"
-                        >
-
-                            {removeState.isLoading ? (
-
-                                <Loader2 className="size-4 animate-spin" />
-
-                            ) : (
-
-                                <Trash2 className="size-4" />
-
-                            )}
-
-                            {removeState.isLoading
-                                ? "Removing..."
-                                : "Remove"}
-
-                        </Button>
-
-                    </div>
-
-                }
-
-            />
-
-            {/* =========================================
+      {/* =========================================
                 TABS
             ========================================== */}
 
-            <Tabs
-                value={tab}
-                onValueChange={setTab}
-                className="min-w-0 space-y-4"
-            >
+      <Tabs value={tab} onValueChange={setTab} className="min-w-0 space-y-4">
+        <TabsList className="h-auto max-w-full flex-wrap">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
 
-                <TabsList className="h-auto max-w-full flex-wrap">
+          <TabsTrigger value="resources">Resources</TabsTrigger>
 
-                    <TabsTrigger value="overview">
-                        Overview
-                    </TabsTrigger>
+          <TabsTrigger value="regions">Regions</TabsTrigger>
 
-                    <TabsTrigger value="resources">
-                        Resources
-                    </TabsTrigger>
+          <TabsTrigger value="identity">Live Identity</TabsTrigger>
+        </TabsList>
 
-                    <TabsTrigger value="regions">
-                        Regions
-                    </TabsTrigger>
-
-                    <TabsTrigger value="identity">
-                        Live Identity
-                    </TabsTrigger>
-
-                </TabsList>
-
-                {/* =====================================
+        {/* =====================================
                     OVERVIEW TAB
                 ====================================== */}
 
-                <TabsContent
-                    value="overview"
-                    className="min-w-0"
+        <TabsContent value="overview" className="min-w-0">
+          <Card className="min-w-0 rounded-xl">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base">Account Information</CardTitle>
+
+                <Badge
+                  variant="outline"
+                  className={
+                    expired
+                      ? 'border-red-500/20 bg-red-500/10 text-red-600'
+                      : verified
+                        ? `border-emerald-500/20 bg-emerald-500/10
+                          text-emerald-600`
+                        : 'border-amber-500/20 bg-amber-500/10 text-amber-600'
+                  }
                 >
+                  {expired ? 'Expired' : verified ? 'Verified' : 'Unverified'}
+                </Badge>
+              </div>
+            </CardHeader>
 
-                    <Card className="min-w-0 rounded-xl">
+            <CardContent>
+              <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+                {fields.map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="bg-muted/20 min-w-0 space-y-1 rounded-lg border
+                      p-3"
+                  >
+                    <p className="text-muted-foreground text-xs">{label}</p>
 
-                        <CardHeader>
+                    <p className="text-sm font-medium break-all">
+                      {value || '—'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-
-                                <CardTitle className="text-base">
-                                    Account Information
-                                </CardTitle>
-
-                                <Badge
-                                    variant="outline"
-                                    className={
-                                        expired
-                                            ? "border-red-500/20 bg-red-500/10 text-red-600"
-                                            : verified
-                                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600"
-                                                : "border-amber-500/20 bg-amber-500/10 text-amber-600"
-                                    }
-                                >
-
-                                    {expired
-                                        ? "Expired"
-                                        : verified
-                                            ? "Verified"
-                                            : "Unverified"}
-
-                                </Badge>
-
-                            </div>
-
-                        </CardHeader>
-
-                        <CardContent>
-
-                            <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
-
-                                {fields.map(([label, value]) => (
-
-                                    <div
-                                        key={label}
-                                        className="
-                                            min-w-0 space-y-1
-                                            rounded-lg border
-                                            bg-muted/20 p-3
-                                        "
-                                    >
-
-                                        <p className="text-xs text-muted-foreground">
-                                            {label}
-                                        </p>
-
-                                        <p className="break-all text-sm font-medium">
-                                            {value || "—"}
-                                        </p>
-
-                                    </div>
-
-                                ))}
-
-                            </div>
-
-                        </CardContent>
-
-                    </Card>
-
-                </TabsContent>
-
-                {/* =====================================
+        {/* =====================================
                     RESOURCES TAB
                 ====================================== */}
 
-                <TabsContent
-                    value="resources"
-                    className="min-w-0 space-y-4"
+        <TabsContent value="resources" className="min-w-0 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">AWS Resources</h2>
+
+              <p className="text-muted-foreground mt-1 text-xs">
+                Manage and synchronize resources associated with this AWS
+                account.
+              </p>
+            </div>
+
+            <Badge variant="secondary">
+              {resources.filter((resource) => resource.enabled).length}{' '}
+              Available Services
+            </Badge>
+          </div>
+
+          <div
+            className="grid min-w-0 auto-rows-fr grid-cols-1 items-stretch gap-4
+              md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+          >
+            {resources.map((resource) => {
+              const Icon = resource.icon;
+
+              return (
+                <AppResourceCard
+                  key={resource.title}
+
+                  title={resource.title}
+
+                  description={resource.description}
+
+                  icon={<Icon className="size-5" />}
+
+                  color={resource.color}
+
+                  count={resource.count}
+
+                  countLabel={resource.countLabel ?? 'Resource Inventory'}
+
+                  loading={resource.loading}
+
+                  fetching={resource.fetching}
+
+                  error={resource.error}
+
+                  disabled={!resource.enabled}
+
+                  actions={resource.actions}
+
+                  onClick={resource.onClick}
+
+                  onRetry={resource.onRetry}
                 >
+                  {!resource.enabled && (
+                    <Badge variant="secondary">Coming Soon</Badge>
+                  )}
+                </AppResourceCard>
+              );
+            })}
+          </div>
+        </TabsContent>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-
-                        <div>
-
-                            <h2 className="text-base font-semibold">
-                                AWS Resources
-                            </h2>
-
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                Manage and synchronize resources
-                                associated with this AWS account.
-                            </p>
-
-                        </div>
-
-                        <Badge variant="secondary">
-
-                            {
-                                resources.filter(
-                                    resource => resource.enabled
-                                ).length
-                            }
-
-                            {" "}Available Services
-
-                        </Badge>
-
-                    </div>
-
-                    <div
-                        className="
-                            grid min-w-0 auto-rows-fr
-                            grid-cols-1 items-stretch gap-4
-                            md:grid-cols-2
-                            xl:grid-cols-3
-                            2xl:grid-cols-4
-                        "
-                    >
-
-                        {resources.map(resource => {
-
-                            const Icon = resource.icon;
-
-                            return (
-
-                                <AppResourceCard
-
-                                    key={resource.title}
-
-                                    title={resource.title}
-
-                                    description={resource.description}
-
-                                    icon={
-                                        <Icon className="size-5" />
-                                    }
-
-                                    color={resource.color}
-
-                                    count={resource.count}
-
-                                    countLabel={
-                                        resource.countLabel ??
-                                        "Resource Inventory"
-                                    }
-
-                                    loading={resource.loading}
-
-                                    fetching={resource.fetching}
-
-                                    error={resource.error}
-
-                                    disabled={!resource.enabled}
-
-                                    actions={resource.actions}
-
-                                    onClick={resource.onClick}
-
-                                    onRetry={resource.onRetry}
-
-                                >
-
-                                    {!resource.enabled && (
-
-                                        <Badge variant="secondary">
-                                            Coming Soon
-                                        </Badge>
-
-                                    )}
-
-                                </AppResourceCard>
-
-                            );
-
-                        })}
-
-                    </div>
-
-                </TabsContent>
-
-                {/* =====================================
+        {/* =====================================
                     REGIONS TAB
                 ====================================== */}
 
-                <TabsContent
-                    value="regions"
-                    className="min-w-0 space-y-4"
+        <TabsContent value="regions" className="min-w-0 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">AWS Regions</h2>
+
+              <p className="text-muted-foreground mt-1 text-xs">
+                Available regions and account opt-in status.
+              </p>
+            </div>
+
+            <Button
+              variant="outline"
+              disabled={regionsQuery.isFetching}
+              onClick={() => void regionsQuery.refetch()}
+              className="gap-2"
+            >
+              {regionsQuery.isFetching && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              Refresh Regions
+            </Button>
+          </div>
+
+          {/* Loading */}
+
+          {regionsQuery.isFetching && !regionsQuery.currentData && (
+            <div className="flex justify-center py-12">
+              <Loader2 className="text-primary size-6 animate-spin" />
+            </div>
+          )}
+
+          {/* Error */}
+
+          {regionsQuery.isError && (
+            <Card className="border-destructive/20">
+              <CardContent className="space-y-3 p-5">
+                <p className="text-destructive text-sm">
+                  Unable to discover regions. Check ec2:DescribeRegions
+                  permission.
+                </p>
+
+                <Button
+                  variant="outline"
+                  onClick={() => void regionsQuery.refetch()}
                 >
+                  Retry
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Empty State */}
 
-                        <div>
+          {!regionsQuery.isFetching &&
+            !regionsQuery.isError &&
+            regionsQuery.currentData?.length === 0 && (
+              <div className="rounded-lg border border-dashed p-8 text-center">
+                <Globe2 className="text-muted-foreground mx-auto mb-3 size-8" />
 
-                            <h2 className="text-base font-semibold">
-                                AWS Regions
-                            </h2>
+                <p className="text-muted-foreground text-sm">
+                  No AWS regions found.
+                </p>
+              </div>
+            )}
 
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                Available regions and account opt-in status.
-                            </p>
+          {/* Region Cards */}
 
-                        </div>
-
-                        <Button
-                            variant="outline"
-                            disabled={regionsQuery.isFetching}
-                            onClick={() =>
-                                void regionsQuery.refetch()
-                            }
-                            className="gap-2"
-                        >
-
-                            {regionsQuery.isFetching && (
-
-                                <Loader2 className="size-4 animate-spin" />
-
-                            )}
-
-                            Refresh Regions
-
-                        </Button>
-
+          <div
+            className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2
+              xl:grid-cols-3"
+          >
+            {regionsQuery.currentData?.map((region) => (
+              <Card
+                key={region.regionName}
+                className="hover:border-primary/30 min-w-0 gap-0 rounded-xl py-0
+                  transition-colors"
+              >
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div
+                      className="flex size-9 shrink-0 items-center
+                        justify-center rounded-lg border border-blue-500/20
+                        bg-blue-500/10"
+                    >
+                      <Globe2 className="size-5 text-blue-500" />
                     </div>
 
-                    {/* Loading */}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold break-all">
+                        {region.regionName}
+                      </p>
 
-                    {regionsQuery.isFetching &&
-                        !regionsQuery.currentData && (
-
-                            <div className="flex justify-center py-12">
-
-                                <Loader2 className="size-6 animate-spin text-primary" />
-
-                            </div>
-
-                        )}
-
-                    {/* Error */}
-
-                    {regionsQuery.isError && (
-
-                        <Card className="border-destructive/20">
-
-                            <CardContent className="space-y-3 p-5">
-
-                                <p className="text-sm text-destructive">
-
-                                    Unable to discover regions.
-                                    Check ec2:DescribeRegions permission.
-
-                                </p>
-
-                                <Button
-                                    variant="outline"
-                                    onClick={() =>
-                                        void regionsQuery.refetch()
-                                    }
-                                >
-
-                                    Retry
-
-                                </Button>
-
-                            </CardContent>
-
-                        </Card>
-
-                    )}
-
-                    {/* Empty State */}
-
-                    {!regionsQuery.isFetching &&
-                        !regionsQuery.isError &&
-                        regionsQuery.currentData?.length === 0 && (
-
-                            <div className="rounded-lg border border-dashed p-8 text-center">
-
-                                <Globe2 className="mx-auto mb-3 size-8 text-muted-foreground" />
-
-                                <p className="text-sm text-muted-foreground">
-                                    No AWS regions found.
-                                </p>
-
-                            </div>
-
-                        )}
-
-                    {/* Region Cards */}
-
-                    <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-
-                        {regionsQuery.currentData?.map(region => (
-
-                            <Card
-                                key={region.regionName}
-                                className="
-                                    min-w-0 gap-0 rounded-xl py-0
-                                    transition-colors
-                                    hover:border-primary/30
-                                "
-                            >
-
-                                <CardContent className="space-y-3 p-4">
-
-                                    <div className="flex min-w-0 items-center gap-3">
-
-                                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-blue-500/20 bg-blue-500/10">
-
-                                            <Globe2 className="size-5 text-blue-500" />
-
-                                        </div>
-
-                                        <div className="min-w-0 flex-1">
-
-                                            <p className="break-all text-sm font-semibold">
-
-                                                {region.regionName}
-
-                                            </p>
-
-                                            {region.regionName ===
-                                                account.defaultRegion && (
-
-                                                    <p className="text-[11px] text-muted-foreground">
-                                                        Default Region
-                                                    </p>
-
-                                                )}
-
-                                        </div>
-
-                                    </div>
-
-                                    <Badge
-                                        variant="outline"
-                                        className={
-                                            region.optInStatus === "not-opted-in"
-                                                ? "border-amber-500/20 bg-amber-500/10 text-amber-600"
-                                                : "border-emerald-500/20 bg-emerald-500/10 text-emerald-600"
-                                        }
-                                    >
-
-                                        {region.optInStatus || "Unknown"}
-
-                                    </Badge>
-
-                                    <div className="min-w-0 rounded-md border bg-muted/20 p-2">
-
-                                        <p className="text-[11px] text-muted-foreground">
-                                            Endpoint
-                                        </p>
-
-                                        <p className="mt-1 break-all font-mono text-xs">
-
-                                            {region.endpoint || "—"}
-
-                                        </p>
-
-                                    </div>
-
-                                </CardContent>
-
-                            </Card>
-
-                        ))}
-
+                      {region.regionName === account.defaultRegion && (
+                        <p className="text-muted-foreground text-[11px]">
+                          Default Region
+                        </p>
+                      )}
                     </div>
+                  </div>
 
-                </TabsContent>
+                  <Badge
+                    variant="outline"
+                    className={
+                      region.optInStatus === 'not-opted-in'
+                        ? 'border-amber-500/20 bg-amber-500/10 text-amber-600'
+                        : `border-emerald-500/20 bg-emerald-500/10
+                          text-emerald-600`
+                    }
+                  >
+                    {region.optInStatus || 'Unknown'}
+                  </Badge>
 
-                {/* =====================================
+                  <div className="bg-muted/20 min-w-0 rounded-md border p-2">
+                    <p className="text-muted-foreground text-[11px]">
+                      Endpoint
+                    </p>
+
+                    <p className="mt-1 font-mono text-xs break-all">
+                      {region.endpoint || '—'}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* =====================================
                     LIVE IDENTITY TAB
                 ====================================== */}
 
-                <TabsContent
-                    value="identity"
-                    className="min-w-0"
+        <TabsContent value="identity" className="min-w-0">
+          <Card className="min-w-0 rounded-xl">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base">
+                    Live AWS STS Identity
+                  </CardTitle>
+
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    Identity returned by AWS Security Token Service.
+                  </p>
+                </div>
+
+                <Button
+                  variant="outline"
+                  disabled={identityQuery.isFetching}
+                  onClick={() => void identityQuery.refetch()}
+                  className="gap-2"
                 >
-
-                    <Card className="min-w-0 rounded-xl">
-
-                        <CardHeader>
-
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-
-                                <div>
-
-                                    <CardTitle className="text-base">
-
-                                        Live AWS STS Identity
-
-                                    </CardTitle>
-
-                                    <p className="mt-1 text-xs text-muted-foreground">
-
-                                        Identity returned by AWS
-                                        Security Token Service.
-
-                                    </p>
-
-                                </div>
-
-                                <Button
-                                    variant="outline"
-                                    disabled={identityQuery.isFetching}
-                                    onClick={() =>
-                                        void identityQuery.refetch()
-                                    }
-                                    className="gap-2"
-                                >
-
-                                    {identityQuery.isFetching && (
-
-                                        <Loader2 className="size-4 animate-spin" />
-
-                                    )}
-
-                                    Refresh Identity
-
-                                </Button>
-
-                            </div>
-
-                        </CardHeader>
-
-                        <CardContent className="min-w-0 space-y-4">
-
-                            {identityQuery.isFetching &&
-                                !identityQuery.currentData && (
-
-                                    <div className="flex justify-center py-10">
-
-                                        <Loader2 className="size-6 animate-spin text-primary" />
-
-                                    </div>
-
-                                )}
-
-                            {identityQuery.isError && (
-
-                                <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4">
-
-                                    <p className="text-sm text-destructive">
-
-                                        Unable to retrieve AWS identity.
-                                        Verify your account credentials.
-
-                                    </p>
-
-                                </div>
-
-                            )}
-
-                            {identityQuery.currentData && (
-
-                                <>
-
-                                    <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
-
-                                        <div className="min-w-0 space-y-1 rounded-lg border bg-muted/20 p-3">
-
-                                            <p className="text-xs text-muted-foreground">
-
-                                                AWS Account Number
-
-                                            </p>
-
-                                            <p className="break-all font-mono text-sm font-medium">
-
-                                                {
-                                                    identityQuery.currentData
-                                                        .accountNumber
-                                                }
-
-                                            </p>
-
-                                        </div>
-
-                                        <div className="min-w-0 space-y-1 rounded-lg border bg-muted/20 p-3">
-
-                                            <p className="text-xs text-muted-foreground">
-
-                                                Principal ID
-
-                                            </p>
-
-                                            <p className="break-all font-mono text-sm font-medium">
-
-                                                {
-                                                    identityQuery.currentData
-                                                        .userId
-                                                }
-
-                                            </p>
-
-                                        </div>
-
-                                        <div className="min-w-0 space-y-1 rounded-lg border bg-muted/20 p-3 md:col-span-2">
-
-                                            <p className="text-xs text-muted-foreground">
-
-                                                Principal ARN
-
-                                            </p>
-
-                                            <p className="break-all font-mono text-sm font-medium">
-
-                                                {
-                                                    identityQuery.currentData
-                                                        .arn
-                                                }
-
-                                            </p>
-
-                                        </div>
-
-                                    </div>
-
-                                    <div className="min-w-0 space-y-2">
-
-                                        <h3 className="text-sm font-semibold">
-
-                                            Raw API Response
-
-                                        </h3>
-
-                                        <pre
-                                            className="
-                                                max-h-[500px]
-                                                min-w-0 max-w-full
-                                                overflow-auto
-                                                rounded-lg border
-                                                bg-muted/30 p-4
-                                                text-xs
-                                            "
-                                        >
-
-                                            {JSON.stringify(
-                                                identityQuery.currentData,
-                                                null,
-                                                2
-                                            )}
-
-                                        </pre>
-
-                                    </div>
-
-                                </>
-
-                            )}
-
-                        </CardContent>
-
-                    </Card>
-
-                </TabsContent>
-
-            </Tabs>
-
-            {/* =========================================
+                  {identityQuery.isFetching && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
+                  Refresh Identity
+                </Button>
+              </div>
+            </CardHeader>
+
+            <CardContent className="min-w-0 space-y-4">
+              {identityQuery.isFetching && !identityQuery.currentData && (
+                <div className="flex justify-center py-10">
+                  <Loader2 className="text-primary size-6 animate-spin" />
+                </div>
+              )}
+
+              {identityQuery.isError && (
+                <div
+                  className="border-destructive/20 bg-destructive/5 rounded-lg
+                    border p-4"
+                >
+                  <p className="text-destructive text-sm">
+                    Unable to retrieve AWS identity. Verify your account
+                    credentials.
+                  </p>
+                </div>
+              )}
+
+              {identityQuery.currentData && (
+                <>
+                  <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+                    <div
+                      className="bg-muted/20 min-w-0 space-y-1 rounded-lg border
+                        p-3"
+                    >
+                      <p className="text-muted-foreground text-xs">
+                        AWS Account Number
+                      </p>
+
+                      <p className="font-mono text-sm font-medium break-all">
+                        {identityQuery.currentData.accountNumber}
+                      </p>
+                    </div>
+
+                    <div
+                      className="bg-muted/20 min-w-0 space-y-1 rounded-lg border
+                        p-3"
+                    >
+                      <p className="text-muted-foreground text-xs">
+                        Principal ID
+                      </p>
+
+                      <p className="font-mono text-sm font-medium break-all">
+                        {identityQuery.currentData.userId}
+                      </p>
+                    </div>
+
+                    <div
+                      className="bg-muted/20 min-w-0 space-y-1 rounded-lg border
+                        p-3 md:col-span-2"
+                    >
+                      <p className="text-muted-foreground text-xs">
+                        Principal ARN
+                      </p>
+
+                      <p className="font-mono text-sm font-medium break-all">
+                        {identityQuery.currentData.arn}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 space-y-2">
+                    <h3 className="text-sm font-semibold">Raw API Response</h3>
+
+                    <pre
+                      className="bg-muted/30 max-h-[500px] max-w-full min-w-0
+                        overflow-auto rounded-lg border p-4 text-xs"
+                    >
+                      {JSON.stringify(identityQuery.currentData, null, 2)}
+                    </pre>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* =========================================
                 EDIT ACCOUNT MODAL
             ========================================== */}
 
-            <AwsAccountFormModal
+      <AwsAccountFormModal
+        open={editOpen}
 
-                open={editOpen}
+        account={account}
 
-                account={account}
+        onClose={() => setEditOpen(false)}
 
-                onClose={() =>
-                    setEditOpen(false)
-                }
+        onSuccess={() => {
+          dispatch(awsAccountApi.util.invalidateTags(['AwsAccount']));
 
-                onSuccess={() => {
-
-                    dispatch(
-                        awsAccountApi.util.invalidateTags([
-                            "AwsAccount",
-                        ])
-                    );
-
-                    setEditOpen(false);
-                }}
-
-            />
-
-        </div>
-
-    );
+          setEditOpen(false);
+        }}
+      />
+    </div>
+  );
 }

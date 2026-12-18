@@ -1,37 +1,34 @@
 package com.kamalkavin96.backend.instabox.client;
 
-import java.util.Map;
-import java.util.UUID;
+import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto;
-
 import tools.jackson.databind.JsonNode;
+
+import java.util.Map;
+import java.util.UUID;
 
 @Component
 public class InstaboxMachinesApiClient {
-
     private final RestClient instaboxRestClient;
 
     public InstaboxMachinesApiClient(
-            @Qualifier("instaboxRestClient") RestClient instaboxRestClient) {
-
+            @Qualifier("instaboxRestClient")
+            RestClient instaboxRestClient
+    ) {
         this.instaboxRestClient = instaboxRestClient;
     }
 
     // ###################################################
     // Retrieve Machine
     // ###################################################
-
-    public JsonNode getMachine(
-            String machineId,
-            String apiToken) {
-
-        return instaboxRestClient.get()
+    public JsonNode getMachine(String machineId, String apiToken) {
+        return instaboxRestClient
+                .get()
                 .uri("/machines/{id}", machineId)
                 .header("Authorization", "Bearer " + apiToken)
                 .retrieve()
@@ -41,14 +38,13 @@ public class InstaboxMachinesApiClient {
     // ###################################################
     // Retrieve Organization Machines
     // ###################################################
-
     public InstaboxMachinesListResponseDto getOrganizationMachines(String apiKey) {
         return getOrganizationMachines(apiKey, null);
     }
 
     public InstaboxMachinesListResponseDto getOrganizationMachines(String apiKey, String cursor) {
-
-        return instaboxRestClient.get()
+        return instaboxRestClient
+                .get()
                 .uri(builder -> {
                     builder.path("/machines");
                     if (cursor != null && !cursor.isBlank()) {
@@ -64,13 +60,9 @@ public class InstaboxMachinesApiClient {
     // ###################################################
     // Rename Machine
     // ###################################################
-
-    public JsonNode renameMachine(
-            String machineId,
-            String machineName,
-            String apiKey) {
-
-        return instaboxRestClient.patch()
+    public JsonNode renameMachine(String machineId, String machineName, String apiKey) {
+        return instaboxRestClient
+                .patch()
                 .uri("/machines/{id}", machineId)
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Idempotency-Key", UUID.randomUUID().toString())

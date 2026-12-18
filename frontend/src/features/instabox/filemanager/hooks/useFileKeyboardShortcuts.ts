@@ -1,42 +1,37 @@
-import {
-    useEffect,
-    useRef,
-    type RefObject,
-} from "react";
+import { useEffect, useRef, type RefObject } from 'react';
 
 interface FileKeyboardOptions {
+  containerRef: RefObject<HTMLElement | null>;
 
-    containerRef: RefObject<HTMLElement | null>;
+  enabled?: boolean;
 
-    enabled?: boolean;
+  onCopy?: () => void;
 
-    onCopy?: () => void;
+  onCut?: () => void;
 
-    onCut?: () => void;
+  onPaste?: () => void;
 
-    onPaste?: () => void;
+  onDelete?: () => void;
 
-    onDelete?: () => void;
+  onRename?: () => void;
 
-    onRename?: () => void;
+  onSelectAll?: () => void;
 
-    onSelectAll?: () => void;
+  onClearSelection?: () => void;
 
-    onClearSelection?: () => void;
+  onRefresh?: () => void;
 
-    onRefresh?: () => void;
+  onOpen?: () => void;
 
-    onOpen?: () => void;
+  onGoBack?: () => void;
 
-    onGoBack?: () => void;
+  onGoForward?: () => void;
 
-    onGoForward?: () => void;
+  onGoUp?: () => void;
 
-    onGoUp?: () => void;
+  onSearch?: () => void;
 
-    onSearch?: () => void;
-
-    onNewFolder?: () => void;
+  onNewFolder?: () => void;
 }
 
 // ============================================================
@@ -44,308 +39,243 @@ interface FileKeyboardOptions {
 // ============================================================
 
 const INTERACTIVE_SELECTOR = [
+  'input',
 
-    "input",
+  'textarea',
 
-    "textarea",
+  'select',
 
-    "select",
+  'button',
 
-    "button",
+  'a[href]',
 
-    "a[href]",
+  "[contenteditable]:not([contenteditable='false'])",
 
-    "[contenteditable]:not([contenteditable='false'])",
+  "[role='textbox']",
 
-    "[role='textbox']",
+  "[role='dialog']",
 
-    "[role='dialog']",
+  "[role='alertdialog']",
 
-    "[role='alertdialog']",
+  "[role='menu']",
 
-    "[role='menu']",
+  "[role='menuitem']",
 
-    "[role='menuitem']",
+  "[role='menuitemcheckbox']",
 
-    "[role='menuitemcheckbox']",
+  "[role='menuitemradio']",
 
-    "[role='menuitemradio']",
+  "[role='checkbox']",
 
-    "[role='checkbox']",
+  "[role='combobox']",
 
-    "[role='combobox']",
+  "[role='listbox']",
 
-    "[role='listbox']",
+  "[role='option']",
 
-    "[role='option']",
+  "[role='switch']",
 
-    "[role='switch']",
+  "[role='slider']",
 
-    "[role='slider']",
+  '.monaco-editor',
 
-    ".monaco-editor",
-
-    "[data-file-shortcuts='ignore']",
-
-].join(",");
+  "[data-file-shortcuts='ignore']",
+].join(',');
 
 // ============================================================
 // KEYBOARD SHORTCUTS HOOK
 // ============================================================
 
-export function useFileKeyboardShortcuts(
-    options: FileKeyboardOptions
-) {
+export function useFileKeyboardShortcuts(options: FileKeyboardOptions) {
+  const { containerRef, enabled = true } = options;
 
-    const {
-        containerRef,
-        enabled = true,
-    } = options;
+  const optionsRef = useRef(options);
 
-    const optionsRef = useRef(options);
+  // Keep the latest callbacks without re-registering
+  // the keyboard event listener on every render.
 
-    // Keep the latest callbacks without re-registering
-    // the keyboard event listener on every render.
+  useEffect(() => {
+    optionsRef.current = options;
+  }, [options]);
 
-    useEffect(() => {
+  useEffect(() => {
+    if (!enabled) return;
 
-        optionsRef.current = options;
+    const container = containerRef.current;
 
-    }, [options]);
+    if (!container) return;
 
-    useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const currentOptions = optionsRef.current;
 
-        if (!enabled) return;
+      // ================================================
+      // EVENT VALIDATION
+      // ================================================
 
-        const container = containerRef.current;
+      if (
+        currentOptions.enabled === false ||
+        event.defaultPrevented ||
+        event.isComposing
+      ) {
+        return;
+      }
 
-        if (!container) return;
+      const target = event.target;
 
-        const handleKeyDown = (
-            event: KeyboardEvent
-        ) => {
+      if (!(target instanceof Element)) {
+        return;
+      }
 
-            const currentOptions = optionsRef.current;
+      // Ignore events originating outside the workspace.
 
-            // ================================================
-            // EVENT VALIDATION
-            // ================================================
+      if (!container.contains(target)) {
+        return;
+      }
 
-            if (
-                currentOptions.enabled === false ||
-                event.defaultPrevented ||
-                event.isComposing
-            ) {
+      // Prevent interference with interactive components.
 
-                return;
-            }
+      if (target.closest(INTERACTIVE_SELECTOR)) {
+        return;
+      }
 
-            const target = event.target;
+      // Prevent shortcuts while a modal dialog is open.
 
-            if (!(target instanceof Element)) {
+      if (
+        document.querySelector(
+          "[role='dialog'][aria-modal='true'], " +
+            "[role='alertdialog'][aria-modal='true']"
+        )
+      ) {
+        return;
+      }
 
-                return;
-            }
+      // ================================================
+      // KEY INFORMATION
+      // ================================================
 
-            // Ignore events originating outside the workspace.
+      const modifier = event.ctrlKey || event.metaKey;
 
-            if (!container.contains(target)) {
+      const key = event.key.toLowerCase();
 
-                return;
-            }
+      let handler: (() => void) | undefined;
 
-            // Prevent interference with interactive components.
+      // ================================================
+      // CTRL / CMD SHORTCUTS
+      // ================================================
 
-            if (target.closest(INTERACTIVE_SELECTOR)) {
+      if (modifier && !event.altKey) {
+        if (event.shiftKey) {
+          switch (key) {
+            case 'n':
+              handler = currentOptions.onNewFolder;
+              break;
+          }
+        } else {
+          switch (key) {
+            case 'a':
+              handler = currentOptions.onSelectAll;
+              break;
 
-                return;
-            }
+            case 'c':
+              handler = currentOptions.onCopy;
+              break;
 
-            // Prevent shortcuts while a modal dialog is open.
+            case 'x':
+              handler = currentOptions.onCut;
+              break;
 
-            if (
-                document.querySelector(
-                    "[role='dialog'][aria-modal='true'], " +
-                    "[role='alertdialog'][aria-modal='true']"
-                )
-            ) {
-
-                return;
-            }
-
-            // ================================================
-            // KEY INFORMATION
-            // ================================================
-
-            const modifier =
-                event.ctrlKey || event.metaKey;
-
-            const key = event.key.toLowerCase();
-
-            let handler: (() => void) | undefined;
-
-            // ================================================
-            // CTRL / CMD SHORTCUTS
-            // ================================================
-
-            if (modifier && !event.altKey) {
-
-                if (event.shiftKey) {
-
-                    switch (key) {
-
-                        case "n":
-                            handler =
-                                currentOptions.onNewFolder;
-                            break;
-                    }
-
-                } else {
-
-                    switch (key) {
-
-                        case "a":
-                            handler =
-                                currentOptions.onSelectAll;
-                            break;
-
-                        case "c":
-                            handler =
-                                currentOptions.onCopy;
-                            break;
-
-                        case "x":
-                            handler =
-                                currentOptions.onCut;
-                            break;
-
-                        case "v":
-                            handler =
-                                currentOptions.onPaste;
-                            break;
-
-                        case "f":
-                            handler =
-                                currentOptions.onSearch;
-                            break;
-
-                        case "r":
-                            handler =
-                                currentOptions.onRefresh;
-                            break;
-                    }
-                }
-
-            // ================================================
-            // ALT SHORTCUTS
-            // ================================================
-
-            } else if (
-                event.altKey &&
-                !modifier &&
-                !event.shiftKey
-            ) {
-
-                switch (key) {
-
-                    case "arrowleft":
-                        handler =
-                            currentOptions.onGoBack;
-                        break;
-
-                    case "arrowright":
-                        handler =
-                            currentOptions.onGoForward;
-                        break;
-
-                    case "arrowup":
-                        handler =
-                            currentOptions.onGoUp;
-                        break;
-                }
-
-            // ================================================
-            // STANDARD SHORTCUTS
-            // ================================================
-
-            } else if (
-                !modifier &&
-                !event.altKey &&
-                !event.shiftKey
-            ) {
-
-                switch (key) {
-
-                    case "delete":
-                        handler =
-                            currentOptions.onDelete;
-                        break;
-
-                    case "f2":
-                        handler =
-                            currentOptions.onRename;
-                        break;
-
-                    case "f5":
-                        handler =
-                            currentOptions.onRefresh;
-                        break;
-
-                    case "escape":
-                        handler =
-                            currentOptions.onClearSelection;
-                        break;
-
-                    case "enter":
-                        handler =
-                            currentOptions.onOpen;
-                        break;
-                }
-            }
-
-            // ================================================
-            // EXECUTE SHORTCUT
-            // ================================================
-
-            if (!handler) {
-
-                return;
-            }
-
-            event.preventDefault();
-
-            event.stopPropagation();
-
-            // Prevent repeated operations when a key is held.
-
-            if (event.repeat) {
-
-                return;
-            }
-
-            handler();
-        };
+            case 'v':
+              handler = currentOptions.onPaste;
+              break;
+
+            case 'f':
+              handler = currentOptions.onSearch;
+              break;
+
+            case 'r':
+              handler = currentOptions.onRefresh;
+              break;
+          }
+        }
 
         // ================================================
-        // REGISTER LISTENER
+        // ALT SHORTCUTS
         // ================================================
+      } else if (event.altKey && !modifier && !event.shiftKey) {
+        switch (key) {
+          case 'arrowleft':
+            handler = currentOptions.onGoBack;
+            break;
 
-        container.addEventListener(
-            "keydown",
-            handleKeyDown
-        );
+          case 'arrowright':
+            handler = currentOptions.onGoForward;
+            break;
+
+          case 'arrowup':
+            handler = currentOptions.onGoUp;
+            break;
+        }
 
         // ================================================
-        // CLEANUP
+        // STANDARD SHORTCUTS
         // ================================================
+      } else if (!modifier && !event.altKey && !event.shiftKey) {
+        switch (key) {
+          case 'delete':
+            handler = currentOptions.onDelete;
+            break;
 
-        return () => {
+          case 'f2':
+            handler = currentOptions.onRename;
+            break;
 
-            container.removeEventListener(
-                "keydown",
-                handleKeyDown
-            );
-        };
+          case 'f5':
+            handler = currentOptions.onRefresh;
+            break;
 
-    }, [containerRef, enabled]);
+          case 'escape':
+            handler = currentOptions.onClearSelection;
+            break;
+
+          case 'enter':
+            handler = currentOptions.onOpen;
+            break;
+        }
+      }
+
+      // ================================================
+      // EXECUTE SHORTCUT
+      // ================================================
+
+      if (!handler) {
+        return;
+      }
+
+      event.preventDefault();
+
+      event.stopPropagation();
+
+      // Prevent repeated operations when a key is held.
+
+      if (event.repeat) {
+        return;
+      }
+
+      handler();
+    };
+
+    // ================================================
+    // REGISTER LISTENER
+    // ================================================
+
+    container.addEventListener('keydown', handleKeyDown);
+
+    // ================================================
+    // CLEANUP
+    // ================================================
+
+    return () => {
+      container.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [containerRef, enabled]);
 }

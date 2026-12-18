@@ -1,27 +1,19 @@
 package com.kamalkavin96.backend.aiven.repository;
 
+import com.kamalkavin96.backend.aiven.entity.AivenAccountOrganizationEntity;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+public interface AivenAccountOrganizationRepository extends JpaRepository<AivenAccountOrganizationEntity, UUID> {
+    Optional<AivenAccountOrganizationEntity> findByUserIdAndOrganizationId(String userId, String organizationId);
 
-import com.kamalkavin96.backend.aiven.entity.AivenAccountOrganizationEntity;
+    List<AivenAccountOrganizationEntity> findAllByUserId(String userId);
 
-public interface AivenAccountOrganizationRepository
-        extends JpaRepository<AivenAccountOrganizationEntity, UUID> {
-
-    Optional<AivenAccountOrganizationEntity>
-            findByUserIdAndOrganizationId(
-                    String userId,
-                    String organizationId
-            );
-
-    List<AivenAccountOrganizationEntity>
-            findAllByUserId(String userId);
-
-    List<AivenAccountOrganizationEntity>
-            findAllByOrganizationId(String organizationId);
+    List<AivenAccountOrganizationEntity> findAllByOrganizationId(String organizationId);
 
     boolean existsByOrganizationId(String organizationId);
 
@@ -29,8 +21,5 @@ public interface AivenAccountOrganizationRepository
 
     long deleteByOrganizationId(String organizationId);
 
-    long deleteByUserIdAndOrganizationId(
-            String userId,
-            String organizationId
-    );
+    long deleteByUserIdAndOrganizationId(String userId, String organizationId);
 }

@@ -1,32 +1,20 @@
 package com.kamalkavin96.backend.tailscale.repository;
 
-import java.util.List;
-import java.util.Optional;
+import com.kamalkavin96.backend.tailscale.entity.TailscaleAuthKeyEntity;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.kamalkavin96.backend.tailscale.entity.TailscaleAuthKeyEntity;
+import java.util.List;
+import java.util.Optional;
 
-public interface TailscaleAuthKeyRepository
-        extends JpaRepository<TailscaleAuthKeyEntity, Long> {
+public interface TailscaleAuthKeyRepository extends JpaRepository<TailscaleAuthKeyEntity, Long> {
+    List<TailscaleAuthKeyEntity> findAllByOrderByKeyCreatedAtDesc();
 
-    List<TailscaleAuthKeyEntity>
-        findAllByOrderByKeyCreatedAtDesc();
+    List<TailscaleAuthKeyEntity> findByAccountIdOrderByKeyCreatedAtDesc(Long accountId);
 
-    List<TailscaleAuthKeyEntity>
-        findByAccountIdOrderByKeyCreatedAtDesc(Long accountId);
+    Optional<TailscaleAuthKeyEntity> findByAccountIdAndKeyId(Long accountId, String keyId);
 
-    Optional<TailscaleAuthKeyEntity>
-        findByAccountIdAndKeyId(
-            Long accountId,
-            String keyId
-        );
-
-    List<TailscaleAuthKeyEntity>
-        findByAccountIdAndStatus(
-            Long accountId,
-            String status
-        );
+    List<TailscaleAuthKeyEntity> findByAccountIdAndStatus(Long accountId, String status);
 
     long countByAccountId(Long accountId);
 

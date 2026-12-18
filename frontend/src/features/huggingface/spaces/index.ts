@@ -1,5 +1,5 @@
-export { huggingFaceSpaceRoutes } from "./space.routes";
+export { huggingFaceSpaceRoutes } from './space.routes';
 
-export * from "./types/space.types";
+export * from './types/space.types';
 
-export * from "./api/huggingFaceSpaceApi";
+export * from './api/huggingFaceSpaceApi';

@@ -15,19 +15,15 @@ public record OracleHeatWaveCreateRequest(
         String displayName,
 
         String description,
-
         @NotBlank
         String availabilityDomain,
 
         String faultDomain,
-
         @NotBlank
         String shapeName,
 
         String configurationId,
-
         String mysqlVersion,
-
         @NotBlank
         String subnetId,
 
@@ -43,19 +39,16 @@ public record OracleHeatWaveCreateRequest(
         Integer dataStorageSizeInGBs,
 
         String hostnameLabel,
-
         Boolean highlyAvailable,
-
         Boolean backupEnabled
-
-) {
-
-    @Override
-    public String toString() {
-
-        return "OracleHeatWaveCreateRequest[" +
-                "displayName=" + displayName +
-                ", region=" + region +
-                ", adminPassword=[REDACTED]]";
-    }
+    ) {
+        @Override
+        public String toString() {
+            return "OracleHeatWaveCreateRequest["
+                    + "displayName="
+                    + displayName
+                    + ", region="
+                    + region
+                    + ", adminPassword=[REDACTED]]";
+        }
 }

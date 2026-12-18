@@ -1,166 +1,130 @@
-import { useState } from "react";
+import { useState } from 'react';
+
+import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
+
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 import {
-    AlertTriangle,
-    Loader2,
-    Trash2,
-} from "lucide-react";
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
-import { toast } from "sonner";
+import { useDeleteCloudflareWorkerMutation } from '../api/cloudflareWorkerApi';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import type { CloudflareWorker } from '../types/worker.types';
 
-import {
-    AlertDialog,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-
-import {
-    useDeleteCloudflareWorkerMutation,
-} from "../api/cloudflareWorkerApi";
-
-import type {
-    CloudflareWorker,
-} from "../types/worker.types";
-
-import {
-    getWorkerIdentifier,
-    getErrorMessage,
-} from "../utils/worker.utils";
+import { getWorkerIdentifier, getErrorMessage } from '../utils/worker.utils';
 
 interface DeleteWorkerModalProps {
-    worker: CloudflareWorker;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onDeleted?: () => void;
+  worker: CloudflareWorker;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDeleted?: () => void;
 }
 
 export function DeleteWorkerModal({
-    worker,
-    open,
-    onOpenChange,
-    onDeleted,
+  worker,
+  open,
+  onOpenChange,
+  onDeleted,
 }: DeleteWorkerModalProps) {
+  const [confirmation, setConfirmation] = useState('');
 
-    const [confirmation, setConfirmation] = useState("");
+  const [deleteWorker, { isLoading }] = useDeleteCloudflareWorkerMutation();
 
-    const [deleteWorker, { isLoading }] =
-        useDeleteCloudflareWorkerMutation();
+  const confirmed = confirmation === worker.name;
 
-    const confirmed = confirmation === worker.name;
+  const close = () => {
+    setConfirmation('');
+    onOpenChange(false);
+  };
 
-    const close = () => {
-        setConfirmation("");
-        onOpenChange(false);
-    };
+  const handleDelete = async () => {
+    if (!confirmed || isLoading) return;
 
-    const handleDelete = async () => {
+    try {
+      await deleteWorker(getWorkerIdentifier(worker)).unwrap();
 
-        if (!confirmed || isLoading) return;
+      toast.success('Worker deleted successfully');
 
-        try {
-            await deleteWorker(
-                getWorkerIdentifier(worker)
-            ).unwrap();
+      close();
+      onDeleted?.();
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Failed to delete Worker'));
+    }
+  };
 
-            toast.success("Worker deleted successfully");
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!value && !isLoading) close();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2">
+            <AlertTriangle className="text-destructive size-5" />
+            Delete Worker
+          </AlertDialogTitle>
 
-            close();
-            onDeleted?.();
+          <AlertDialogDescription>
+            Permanently delete {worker.name}?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        } catch (error) {
-            toast.error(
-                getErrorMessage(error, "Failed to delete Worker")
-            );
-        }
-    };
+        <div className="space-y-4">
+          <div
+            className="border-destructive/30 bg-destructive/5 rounded-lg border
+              p-4 text-sm"
+          >
+            This deletes the actual Cloudflare Worker, not just its local
+            database record. Existing deployments and dependent applications may
+            be affected.
+          </div>
 
-    return (
-        <AlertDialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!value && !isLoading) close();
-            }}
-        >
-            <AlertDialogContent>
+          <div className="space-y-2">
+            <Label htmlFor="delete-worker-confirmation">
+              Type "{worker.name}" to confirm
+            </Label>
 
-                <AlertDialogHeader>
+            <Input
+              id="delete-worker-confirmation"
+              value={confirmation}
+              disabled={isLoading}
+              autoComplete="off"
+              onChange={(event) => setConfirmation(event.target.value)}
+            />
+          </div>
+        </div>
 
-                    <AlertDialogTitle className="flex items-center gap-2">
-                        <AlertTriangle className="size-5 text-destructive" />
-                        Delete Worker
-                    </AlertDialogTitle>
+        <AlertDialogFooter>
+          <Button variant="outline" disabled={isLoading} onClick={close}>
+            Cancel
+          </Button>
 
-                    <AlertDialogDescription>
-                        Permanently delete {worker.name}?
-                    </AlertDialogDescription>
-
-                </AlertDialogHeader>
-
-                <div className="space-y-4">
-
-                    <div className="rounded-lg border border-destructive/30
-                                    bg-destructive/5 p-4 text-sm">
-
-                        This deletes the actual Cloudflare Worker,
-                        not just its local database record.
-                        Existing deployments and dependent
-                        applications may be affected.
-
-                    </div>
-
-                    <div className="space-y-2">
-
-                        <Label htmlFor="delete-worker-confirmation">
-                            Type "{worker.name}" to confirm
-                        </Label>
-
-                        <Input
-                            id="delete-worker-confirmation"
-                            value={confirmation}
-                            disabled={isLoading}
-                            autoComplete="off"
-                            onChange={(event) =>
-                                setConfirmation(event.target.value)
-                            }
-                        />
-
-                    </div>
-
-                </div>
-
-                <AlertDialogFooter>
-
-                    <Button
-                        variant="outline"
-                        disabled={isLoading}
-                        onClick={close}
-                    >
-                        Cancel
-                    </Button>
-
-                    <Button
-                        variant="destructive"
-                        disabled={!confirmed || isLoading}
-                        onClick={handleDelete}
-                    >
-                        {isLoading
-                            ? <Loader2 className="size-4 animate-spin" />
-                            : <Trash2 className="size-4" />
-                        }
-
-                        Delete Worker
-                    </Button>
-
-                </AlertDialogFooter>
-
-            </AlertDialogContent>
-        </AlertDialog>
-    );
+          <Button
+            variant="destructive"
+            disabled={!confirmed || isLoading}
+            onClick={handleDelete}
+          >
+            {isLoading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Trash2 className="size-4" />
+            )}
+            Delete Worker
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }

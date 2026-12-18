@@ -1,51 +1,46 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode } from 'react';
 
-import { useNavigate } from "react-router-dom";
-
-import {
-    Trash2,
-    Settings,
-    AlertTriangle,
-    Loader2,
-    Pencil,
-    Check,
-    Server,
-} from "lucide-react";
-
-import { toast } from "sonner";
-
-import { Button } from "@/components/ui/button";
-
-import AppCopyButton from "@/components/common/AppCopyButton";
-
-import type { Machine } from "../../types/machine.types";
+import { useNavigate } from 'react-router-dom';
 
 import {
-    useDeleteWorkspaceMachineMutation,
-    useRenameWorkspaceMachineMutation,
-} from "../../services/machineWorkspaceApi";
+  Trash2,
+  Settings,
+  AlertTriangle,
+  Loader2,
+  Pencil,
+  Check,
+  Server,
+} from 'lucide-react';
+
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+
+import AppCopyButton from '@/components/common/AppCopyButton';
+
+import type { Machine } from '../../types/machine.types';
 
 import {
-    Panel,
-    Modal,
-    Field,
-    inputClass,
-} from "./WorkspaceShared";
+  useDeleteWorkspaceMachineMutation,
+  useRenameWorkspaceMachineMutation,
+} from '../../services/machineWorkspaceApi';
 
-import MachineConnectionCard from "./MachineConnectionCard";
+import { Panel, Modal, Field, inputClass } from './WorkspaceShared';
+
+import MachineConnectionCard from './MachineConnectionCard';
 
 // ###################################################
 // Types
 // ###################################################
 
 interface Props {
-    machine: Machine;
+  machine: Machine;
 }
 
 interface SettingRowProps {
-    label: string;
-    description?: string;
-    children: ReactNode;
+  label: string;
+  description?: string;
+  children: ReactNode;
 }
 
 // ###################################################
@@ -53,44 +48,29 @@ interface SettingRowProps {
 // ###################################################
 
 function SettingRow({
-    label,
-    description,
-    children,
+  label,
+  description,
+  children,
 }: Readonly<SettingRowProps>) {
+  return (
+    <div
+      className="border-border/60 grid min-w-0 gap-2 border-b py-3
+        last:border-b-0 sm:grid-cols-[minmax(140px,1fr)_minmax(0,2fr)]
+        sm:items-center sm:gap-4"
+    >
+      <div className="min-w-0">
+        <dt className="text-sm font-medium">{label}</dt>
 
-    return (
-        <div className="
-            grid min-w-0 gap-2
-            border-b border-border/60
-            py-3 last:border-b-0
-            sm:grid-cols-[minmax(140px,1fr)_minmax(0,2fr)]
-            sm:items-center sm:gap-4
-        ">
+        {description && (
+          <dd className="text-muted-foreground mt-0.5 text-xs">
+            {description}
+          </dd>
+        )}
+      </div>
 
-            <div className="min-w-0">
-
-                <dt className="text-sm font-medium">
-                    {label}
-                </dt>
-
-                {description && (
-
-                    <dd className="
-                        mt-0.5 text-xs text-muted-foreground
-                    ">
-                        {description}
-                    </dd>
-
-                )}
-
-            </div>
-
-            <dd className="min-w-0">
-                {children}
-            </dd>
-
-        </div>
-    );
+      <dd className="min-w-0">{children}</dd>
+    </div>
+  );
 }
 
 // ###################################################
@@ -98,58 +78,42 @@ function SettingRow({
 // ###################################################
 
 interface ReadOnlyValueProps {
-    value?: string | number | null;
-    label: string;
-    copyable?: boolean;
-    monospace?: boolean;
+  value?: string | number | null;
+  label: string;
+  copyable?: boolean;
+  monospace?: boolean;
 }
 
 function ReadOnlyValue({
-    value,
-    label,
-    copyable = false,
-    monospace = false,
+  value,
+  label,
+  copyable = false,
+  monospace = false,
 }: Readonly<ReadOnlyValueProps>) {
+  const hasValue = value != null && String(value).length > 0;
 
-    const hasValue =
-        value != null && String(value).length > 0;
+  const displayValue = hasValue ? String(value) : '-';
 
-    const displayValue =
-        hasValue ? String(value) : "-";
+  return (
+    <div
+      className="border-border/60 bg-muted/30 flex min-h-9 min-w-0 items-center
+        justify-between gap-2 rounded-md border px-3 py-1"
+    >
+      <span
+        className={`min-w-0 text-sm break-all
+          ${monospace ? 'font-mono text-xs' : 'font-medium'}
+          ${hasValue ? '' : 'text-muted-foreground'} `}
+      >
+        {displayValue}
+      </span>
 
-    return (
-        <div className="
-            flex min-h-9 min-w-0 items-center
-            justify-between gap-2 rounded-md
-            border border-border/60
-            bg-muted/30 px-3 py-1
-        ">
-
-            <span className={`
-                min-w-0 break-all text-sm
-                ${monospace ? "font-mono text-xs" : "font-medium"}
-                ${hasValue ? "" : "text-muted-foreground"}
-            `}>
-
-                {displayValue}
-
-            </span>
-
-            {copyable && hasValue && (
-
-                <div className="shrink-0">
-
-                    <AppCopyButton
-                        value={displayValue}
-                        label={label}
-                    />
-
-                </div>
-
-            )}
-
+      {copyable && hasValue && (
+        <div className="shrink-0">
+          <AppCopyButton value={displayValue} label={label} />
         </div>
-    );
+      )}
+    </div>
+  );
 }
 
 // ###################################################
@@ -157,664 +121,491 @@ function ReadOnlyValue({
 // ###################################################
 
 interface EditableValueProps {
-    value?: string | null;
-    label: string;
-    disabled?: boolean;
-    loading?: boolean;
-    onEdit: () => void;
+  value?: string | null;
+  label: string;
+  disabled?: boolean;
+  loading?: boolean;
+  onEdit: () => void;
 }
 
 function EditableValue({
-    value,
-    label,
-    disabled = false,
-    loading = false,
-    onEdit,
+  value,
+  label,
+  disabled = false,
+  loading = false,
+  onEdit,
 }: Readonly<EditableValueProps>) {
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      disabled={disabled || loading}
+      aria-label={`Edit ${label}`}
+      aria-busy={loading}
+      title={`Edit ${label}`}
+      className="group border-border bg-background hover:border-primary/50
+        hover:bg-primary/5 focus-visible:ring-ring/30 flex min-h-9 w-full
+        min-w-0 cursor-pointer items-center justify-between gap-3 rounded-md
+        border px-3 py-2 text-left transition-colors focus-visible:ring-2
+        focus-visible:outline-none disabled:cursor-not-allowed
+        disabled:opacity-50"
+    >
+      <span className="min-w-0 flex-1 text-sm font-medium break-all">
+        {value || 'Unnamed Machine'}
+      </span>
 
-    return (
-        <button
-            type="button"
-            onClick={onEdit}
-            disabled={disabled || loading}
-            aria-label={`Edit ${label}`}
-            aria-busy={loading}
-            title={`Edit ${label}`}
-            className="
-                group flex min-h-9 w-full min-w-0
-                items-center justify-between gap-3
-                rounded-md border border-border
-                bg-background px-3 py-2
-                text-left transition-colors
-                hover:border-primary/50
-                hover:bg-primary/5
-                focus-visible:outline-none
-                focus-visible:ring-2
-                focus-visible:ring-ring/30
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-                cursor-pointer
-            "
-        >
+      <span
+        className="text-muted-foreground group-hover:text-primary flex shrink-0
+          items-center gap-1.5 transition-colors"
+      >
+        {loading ? (
+          <Loader2 className="size-3.5 animate-spin" />
+        ) : (
+          <Pencil className="size-3.5" />
+        )}
 
-            <span className="
-                min-w-0 flex-1 break-all
-                text-sm font-medium
-            ">
-                {value || "Unnamed Machine"}
-            </span>
-
-            <span className="
-                flex shrink-0 items-center gap-1.5
-                text-muted-foreground
-                transition-colors
-                group-hover:text-primary
-            ">
-
-                {loading ? (
-
-                    <Loader2 className="size-3.5 animate-spin" />
-
-                ) : (
-
-                    <Pencil className="size-3.5" />
-
-                )}
-
-                <span className="text-xs font-medium">
-                    {loading ? "Saving..." : "Edit"}
-                </span>
-
-            </span>
-
-        </button>
-    );
+        <span className="text-xs font-medium">
+          {loading ? 'Saving...' : 'Edit'}
+        </span>
+      </span>
+    </button>
+  );
 }
 
 // ###################################################
 // Machine Settings Tab
 // ###################################################
 
-export default function MachineSettingsTab({
-    machine,
-}: Readonly<Props>) {
+export default function MachineSettingsTab({ machine }: Readonly<Props>) {
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  // ###################################################
+  // State
+  // ###################################################
 
-    // ###################################################
-    // State
-    // ###################################################
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
-    const [deleteOpen, setDeleteOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
 
-    const [renameOpen, setRenameOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
 
-    const [confirmation, setConfirmation] = useState("");
+  const [machineName, setMachineName] = useState('');
 
-    const [machineName, setMachineName] = useState("");
+  // ###################################################
+  // Mutations
+  // ###################################################
 
-    // ###################################################
-    // Mutations
-    // ###################################################
+  const [deleteMachine, { isLoading: isDeleting }] =
+    useDeleteWorkspaceMachineMutation();
 
-    const [deleteMachine, { isLoading: isDeleting }] =
-        useDeleteWorkspaceMachineMutation();
+  const [renameMachine, { isLoading: isRenaming }] =
+    useRenameWorkspaceMachineMutation();
 
-    const [renameMachine, { isLoading: isRenaming }] =
-        useRenameWorkspaceMachineMutation();
+  const isBusy = isDeleting || isRenaming;
 
-    const isBusy = isDeleting || isRenaming;
+  // ###################################################
+  // Validation
+  // ###################################################
 
-    // ###################################################
-    // Validation
-    // ###################################################
+  const canDelete =
+    Boolean(machine.machineId) && confirmation === machine.machineId && !isBusy;
 
-    const canDelete =
-        Boolean(machine.machineId) &&
-        confirmation === machine.machineId &&
-        !isBusy;
+  const canRename =
+    Boolean(machine.machineId) &&
+    machineName.trim().length > 0 &&
+    machineName.trim() !== (machine.name ?? '') &&
+    !isBusy;
 
-    const canRename =
-        Boolean(machine.machineId) &&
-        machineName.trim().length > 0 &&
-        machineName.trim() !== (machine.name ?? "") &&
-        !isBusy;
+  // ###################################################
+  // Rename Machine
+  // ###################################################
 
-    // ###################################################
-    // Rename Machine
-    // ###################################################
+  const handleOpenRename = () => {
+    if (isBusy) return;
 
-    const handleOpenRename = () => {
+    setMachineName(machine.name ?? '');
 
-        if (isBusy) return;
+    setRenameOpen(true);
+  };
 
-        setMachineName(machine.name ?? "");
+  const handleCloseRename = () => {
+    if (isRenaming) return;
 
-        setRenameOpen(true);
-    };
+    setRenameOpen(false);
+  };
 
-    const handleCloseRename = () => {
+  const handleRename = async () => {
+    if (!canRename) return;
 
-        if (isRenaming) return;
+    try {
+      await renameMachine({
+        id: machine.machineId,
+        name: machineName.trim(),
+      }).unwrap();
 
-        setRenameOpen(false);
-    };
+      setRenameOpen(false);
 
-    const handleRename = async () => {
+      toast.success('Machine renamed successfully');
+    } catch {
+      toast.error('Failed to rename machine');
+    }
+  };
 
-        if (!canRename) return;
+  // ###################################################
+  // Delete Machine
+  // ###################################################
 
-        try {
+  const handleOpenDelete = () => {
+    if (isBusy) return;
 
-            await renameMachine({
-                id: machine.machineId,
-                name: machineName.trim(),
-            }).unwrap();
+    setConfirmation('');
 
-            setRenameOpen(false);
+    setDeleteOpen(true);
+  };
 
-            toast.success("Machine renamed successfully");
+  const handleCloseDelete = () => {
+    if (isDeleting) return;
 
-        } catch {
+    setDeleteOpen(false);
+  };
 
-            toast.error("Failed to rename machine");
-        }
-    };
+  const handleDelete = async () => {
+    if (!canDelete) return;
 
-    // ###################################################
-    // Delete Machine
-    // ###################################################
+    try {
+      await deleteMachine(machine.machineId).unwrap();
 
-    const handleOpenDelete = () => {
+      setDeleteOpen(false);
 
-        if (isBusy) return;
+      toast.success('Machine deleted successfully');
 
-        setConfirmation("");
+      navigate('/instabox/machines', {
+        replace: true,
+      });
+    } catch {
+      toast.error('Failed to delete machine');
+    }
+  };
 
-        setDeleteOpen(true);
-    };
+  // ###################################################
+  // View
+  // ###################################################
 
-    const handleCloseDelete = () => {
-
-        if (isDeleting) return;
-
-        setDeleteOpen(false);
-    };
-
-    const handleDelete = async () => {
-
-        if (!canDelete) return;
-
-        try {
-
-            await deleteMachine(machine.machineId).unwrap();
-
-            setDeleteOpen(false);
-
-            toast.success("Machine deleted successfully");
-
-            navigate("/instabox/machines", {
-                replace: true,
-            });
-
-        } catch {
-
-            toast.error("Failed to delete machine");
-        }
-    };
-
-    // ###################################################
-    // View
-    // ###################################################
-
-    return (
-        <div className="min-w-0 space-y-4">
-
-            {/* ###################################################
+  return (
+    <div className="min-w-0 space-y-4">
+      {/* ###################################################
                 General Settings
             ################################################### */}
 
-            <Panel
-                title="General Settings"
-                actions={
-                    <Settings className="
-                        size-4 text-muted-foreground
-                    " />
-                }
-            >
+      <Panel
+        title="General Settings"
+        actions={<Settings className="text-muted-foreground size-4" />}
+      >
+        <dl className="min-w-0">
+          <SettingRow
+            label="Machine Name"
+            description="Display name of the machine."
+          >
+            <EditableValue
+              value={machine.name}
+              label="machine name"
+              disabled={isBusy}
+              loading={isRenaming}
+              onEdit={handleOpenRename}
+            />
+          </SettingRow>
 
-                <dl className="min-w-0">
+          <SettingRow
+            label="Internal ID"
+            description="Local database identifier."
+          >
+            <ReadOnlyValue
+              value={machine.id}
+              label="Internal ID"
+              copyable
+              monospace
+            />
+          </SettingRow>
 
-                    <SettingRow
-                        label="Machine Name"
-                        description="Display name of the machine."
-                    >
+          <SettingRow
+            label="Machine ID"
+            description="Unique Instabox machine identifier."
+          >
+            <ReadOnlyValue
+              value={machine.machineId}
+              label="Machine ID"
+              copyable
+              monospace
+            />
+          </SettingRow>
+        </dl>
+      </Panel>
 
-                        <EditableValue
-                            value={machine.name}
-                            label="machine name"
-                            disabled={isBusy}
-                            loading={isRenaming}
-                            onEdit={handleOpenRename}
-                        />
-
-                    </SettingRow>
-
-                    <SettingRow
-                        label="Internal ID"
-                        description="Local database identifier."
-                    >
-
-                        <ReadOnlyValue
-                            value={machine.id}
-                            label="Internal ID"
-                            copyable
-                            monospace
-                        />
-
-                    </SettingRow>
-
-                    <SettingRow
-                        label="Machine ID"
-                        description="Unique Instabox machine identifier."
-                    >
-
-                        <ReadOnlyValue
-                            value={machine.machineId}
-                            label="Machine ID"
-                            copyable
-                            monospace
-                        />
-
-                    </SettingRow>
-
-                </dl>
-
-            </Panel>
-
-            {/* ###################################################
+      {/* ###################################################
                 Connection Settings
             ################################################### */}
 
-            <section className="min-w-0 space-y-3">
+      <section className="min-w-0 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold">Connection Settings</h2>
 
-                <div>
+          <p className="text-muted-foreground mt-0.5 text-xs">
+            Manage SSH and SFTP access to this machine.
+          </p>
+        </div>
 
-                    <h2 className="text-sm font-semibold">
-                        Connection Settings
-                    </h2>
+        <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
+          <MachineConnectionCard
+            machineId={machine.machineId}
+            machineName={machine.name}
+            kind="ssh"
+          />
 
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                        Manage SSH and SFTP access to this machine.
-                    </p>
+          <MachineConnectionCard
+            machineId={machine.machineId}
+            machineName={machine.name}
+            kind="sftp"
+          />
+        </div>
+      </section>
 
-                </div>
-
-                <div className="
-                    grid min-w-0 items-start
-                    gap-3 lg:grid-cols-2
-                ">
-
-                    <MachineConnectionCard
-                        machineId={machine.machineId}
-                        machineName={machine.name}
-                        kind="ssh"
-                    />
-
-                    <MachineConnectionCard
-                        machineId={machine.machineId}
-                        machineName={machine.name}
-                        kind="sftp"
-                    />
-
-                </div>
-
-            </section>
-
-            {/* ###################################################
+      {/* ###################################################
                 Danger Zone
             ################################################### */}
 
-            <section className="
-                min-w-0 overflow-hidden rounded-md
-                border border-destructive/30 bg-card
-            ">
+      <section
+        className="border-destructive/30 bg-card min-w-0 overflow-hidden
+          rounded-md border"
+      >
+        <header
+          className="border-destructive/20 bg-destructive/5 flex items-center
+            gap-2 border-b px-4 py-2.5"
+        >
+          <AlertTriangle className="text-destructive size-4" />
 
-                <header className="
-                    flex items-center gap-2
-                    border-b border-destructive/20
-                    bg-destructive/5 px-4 py-2.5
-                ">
+          <h2 className="text-destructive text-sm font-semibold">
+            Danger Zone
+          </h2>
+        </header>
 
-                    <AlertTriangle className="
-                        size-4 text-destructive
-                    " />
+        <div
+          className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center
+            sm:justify-between"
+        >
+          <div className="min-w-0">
+            <h3 className="text-sm font-medium">Delete Machine</h3>
 
-                    <h2 className="
-                        text-sm font-semibold text-destructive
-                    ">
-                        Danger Zone
-                    </h2>
+            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+              Remove this machine from Cloud Manager and revoke its managed
+              connection tokens.
+            </p>
+          </div>
 
-                </header>
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            className="shrink-0 self-start sm:self-auto"
+            disabled={isBusy}
+            onClick={handleOpenDelete}
+          >
+            <Trash2 className="size-3.5" />
+            Delete Machine
+          </Button>
+        </div>
+      </section>
 
-                <div className="
-                    flex flex-col gap-3 p-4
-                    sm:flex-row sm:items-center
-                    sm:justify-between
-                ">
-
-                    <div className="min-w-0">
-
-                        <h3 className="text-sm font-medium">
-                            Delete Machine
-                        </h3>
-
-                        <p className="
-                            mt-1 text-xs leading-relaxed
-                            text-muted-foreground
-                        ">
-                            Remove this machine from Cloud Manager
-                            and revoke its managed connection tokens.
-                        </p>
-
-                    </div>
-
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="destructive"
-                        className="shrink-0 self-start sm:self-auto"
-                        disabled={isBusy}
-                        onClick={handleOpenDelete}
-                    >
-
-                        <Trash2 className="size-3.5" />
-
-                        Delete Machine
-
-                    </Button>
-
-                </div>
-
-            </section>
-
-            {/* ###################################################
+      {/* ###################################################
                 Rename Machine Modal
             ################################################### */}
 
-            <Modal
-                title="Rename Machine"
-                open={renameOpen}
-                onClose={handleCloseRename}
+      <Modal
+        title="Rename Machine"
+        open={renameOpen}
+        onClose={handleCloseRename}
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+
+            void handleRename();
+          }}
+        >
+          {/* Machine Summary */}
+
+          <div
+            className="border-border bg-muted/30 flex min-w-0 items-center gap-3
+              rounded-md border p-3"
+          >
+            <div
+              className="bg-primary/10 text-primary flex size-9 shrink-0
+                items-center justify-center rounded-md"
             >
+              <Server className="size-4" />
+            </div>
 
-                <form
-                    className="space-y-4"
-                    onSubmit={(event) => {
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium break-all">
+                {machine.name || 'Unnamed Machine'}
+              </p>
 
-                        event.preventDefault();
+              <p
+                className="text-muted-foreground mt-0.5 font-mono text-xs
+                  break-all"
+              >
+                {machine.machineId}
+              </p>
+            </div>
+          </div>
 
-                        void handleRename();
-                    }}
-                >
+          {/* New Machine Name */}
 
-                    {/* Machine Summary */}
+          <Field label="New Machine Name">
+            <input
+              type="text"
+              className={inputClass}
+              placeholder="Enter machine name"
+              value={machineName}
+              disabled={isRenaming}
+              autoFocus
+              required
+              onChange={(event) => setMachineName(event.target.value)}
+            />
+          </Field>
 
-                    <div className="
-                        flex min-w-0 items-center gap-3
-                        rounded-md border border-border
-                        bg-muted/30 p-3
-                    ">
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            Renaming does not change the machine ID or existing connection
+            configurations.
+          </p>
 
-                        <div className="
-                            flex size-9 shrink-0 items-center
-                            justify-center rounded-md
-                            bg-primary/10 text-primary
-                        ">
+          {/* Actions */}
 
-                            <Server className="size-4" />
+          <div className="border-border flex justify-end gap-2 border-t pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isRenaming}
+              onClick={handleCloseRename}
+            >
+              Cancel
+            </Button>
 
-                        </div>
+            <Button type="submit" size="sm" disabled={!canRename}>
+              {isRenaming ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Check className="size-3.5" />
+              )}
 
-                        <div className="min-w-0 flex-1">
+              {isRenaming ? 'Renaming...' : 'Save Changes'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
-                            <p className="
-                                break-all text-sm font-medium
-                            ">
-                                {machine.name || "Unnamed Machine"}
-                            </p>
-
-                            <p className="
-                                mt-0.5 break-all font-mono
-                                text-xs text-muted-foreground
-                            ">
-                                {machine.machineId}
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    {/* New Machine Name */}
-
-                    <Field label="New Machine Name">
-
-                        <input
-                            type="text"
-                            className={inputClass}
-                            placeholder="Enter machine name"
-                            value={machineName}
-                            disabled={isRenaming}
-                            autoFocus
-                            required
-                            onChange={(event) =>
-                                setMachineName(event.target.value)
-                            }
-                        />
-
-                    </Field>
-
-                    <p className="
-                        text-xs leading-relaxed
-                        text-muted-foreground
-                    ">
-                        Renaming does not change the machine ID
-                        or existing connection configurations.
-                    </p>
-
-                    {/* Actions */}
-
-                    <div className="
-                        flex justify-end gap-2
-                        border-t border-border pt-3
-                    ">
-
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={isRenaming}
-                            onClick={handleCloseRename}
-                        >
-                            Cancel
-                        </Button>
-
-                        <Button
-                            type="submit"
-                            size="sm"
-                            disabled={!canRename}
-                        >
-
-                            {isRenaming ? (
-
-                                <Loader2 className="
-                                    size-3.5 animate-spin
-                                " />
-
-                            ) : (
-
-                                <Check className="size-3.5" />
-
-                            )}
-
-                            {isRenaming
-                                ? "Renaming..."
-                                : "Save Changes"}
-
-                        </Button>
-
-                    </div>
-
-                </form>
-
-            </Modal>
-
-            {/* ###################################################
+      {/* ###################################################
                 Delete Machine Modal
             ################################################### */}
 
-            <Modal
-                title="Delete Machine"
-                open={deleteOpen}
-                onClose={handleCloseDelete}
+      <Modal
+        title="Delete Machine"
+        open={deleteOpen}
+        onClose={handleCloseDelete}
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+
+            void handleDelete();
+          }}
+        >
+          {/* Warning */}
+
+          <div
+            className="border-destructive/20 bg-destructive/5 flex items-start
+              gap-3 rounded-md border p-3"
+          >
+            <AlertTriangle className="text-destructive size-5 shrink-0" />
+
+            <div className="min-w-0">
+              <p className="text-destructive text-sm font-semibold">
+                Confirm permanent deletion
+              </p>
+
+              <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                You are removing{' '}
+                <span className="text-foreground font-semibold">
+                  {machine.name || machine.machineId}
+                </span>{' '}
+                from Cloud Manager. Its managed connection tokens will be
+                revoked.
+              </p>
+            </div>
+          </div>
+
+          {/* Machine ID */}
+
+          <div className="space-y-1.5">
+            <p className="text-muted-foreground text-xs">
+              Copy the machine ID below to confirm.
+            </p>
+
+            <ReadOnlyValue
+              value={machine.machineId}
+              label="Machine ID"
+              copyable
+              monospace
+            />
+          </div>
+
+          {/* Confirmation Input */}
+
+          <Field label="Confirm Machine ID">
+            <input
+              type="text"
+              className={inputClass}
+              placeholder="Enter machine ID"
+              value={confirmation}
+              disabled={isDeleting}
+              autoComplete="off"
+              required
+              onChange={(event) => setConfirmation(event.target.value)}
+            />
+          </Field>
+
+          {/* Actions */}
+
+          <div className="border-border flex justify-end gap-2 border-t pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isDeleting}
+              onClick={handleCloseDelete}
             >
+              Cancel
+            </Button>
 
-                <form
-                    className="space-y-4"
-                    onSubmit={(event) => {
+            <Button
+              type="submit"
+              variant="destructive"
+              size="sm"
+              disabled={!canDelete}
+            >
+              {isDeleting ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="size-3.5" />
+              )}
 
-                        event.preventDefault();
-
-                        void handleDelete();
-                    }}
-                >
-
-                    {/* Warning */}
-
-                    <div className="
-                        flex items-start gap-3 rounded-md
-                        border border-destructive/20
-                        bg-destructive/5 p-3
-                    ">
-
-                        <AlertTriangle className="
-                            size-5 shrink-0 text-destructive
-                        " />
-
-                        <div className="min-w-0">
-
-                            <p className="
-                                text-sm font-semibold
-                                text-destructive
-                            ">
-                                Confirm permanent deletion
-                            </p>
-
-                            <p className="
-                                mt-1 text-xs leading-relaxed
-                                text-muted-foreground
-                            ">
-                                You are removing
-                                {" "}
-                                <span className="
-                                    font-semibold text-foreground
-                                ">
-                                    {machine.name || machine.machineId}
-                                </span>
-                                {" "}
-                                from Cloud Manager. Its managed
-                                connection tokens will be revoked.
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    {/* Machine ID */}
-
-                    <div className="space-y-1.5">
-
-                        <p className="text-xs text-muted-foreground">
-                            Copy the machine ID below to confirm.
-                        </p>
-
-                        <ReadOnlyValue
-                            value={machine.machineId}
-                            label="Machine ID"
-                            copyable
-                            monospace
-                        />
-
-                    </div>
-
-                    {/* Confirmation Input */}
-
-                    <Field label="Confirm Machine ID">
-
-                        <input
-                            type="text"
-                            className={inputClass}
-                            placeholder="Enter machine ID"
-                            value={confirmation}
-                            disabled={isDeleting}
-                            autoComplete="off"
-                            required
-                            onChange={(event) =>
-                                setConfirmation(event.target.value)
-                            }
-                        />
-
-                    </Field>
-
-                    {/* Actions */}
-
-                    <div className="
-                        flex justify-end gap-2
-                        border-t border-border pt-3
-                    ">
-
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={isDeleting}
-                            onClick={handleCloseDelete}
-                        >
-                            Cancel
-                        </Button>
-
-                        <Button
-                            type="submit"
-                            variant="destructive"
-                            size="sm"
-                            disabled={!canDelete}
-                        >
-
-                            {isDeleting ? (
-
-                                <Loader2 className="
-                                    size-3.5 animate-spin
-                                " />
-
-                            ) : (
-
-                                <Trash2 className="size-3.5" />
-
-                            )}
-
-                            {isDeleting
-                                ? "Deleting..."
-                                : "Confirm Deletion"}
-
-                        </Button>
-
-                    </div>
-
-                </form>
-
-            </Modal>
-
-        </div>
-    );
+              {isDeleting ? 'Deleting...' : 'Confirm Deletion'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
 }

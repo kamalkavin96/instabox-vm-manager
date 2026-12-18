@@ -1,11 +1,14 @@
 package com.kamalkavin96.backend.ssh.dto.response;
 
 import com.kamalkavin96.backend.ssh.enums.SshConnectionStatus;
+
 import lombok.Builder;
+
 import java.time.Instant;
 
 @Builder
 public record SshConnectionStatusDto(
+
         String vmId,
         String vmName,
         String host,
@@ -23,5 +26,4 @@ public record SshConnectionStatusDto(
         Instant connectedAt,
         Instant lastDisconnectedAt,
         Instant nextRetryAt
-) {
-}
+    ) {}

@@ -1,89 +1,73 @@
-import type {
-    AtlasAccountStatus,
-    AtlasSyncStatus,
-} from "./atlas.enums";
+import type { AtlasAccountStatus, AtlasSyncStatus } from './atlas.enums';
 
-import type {
-    AtlasUUID,
-    AtlasTimestamp,
-} from "./atlas.common.types";
-
+import type { AtlasUUID, AtlasTimestamp } from './atlas.common.types';
 
 // ==================================================
 // RESOURCE SYNC RESULT
 // ==================================================
 
 export interface AtlasResourceSyncResult {
+  created: number;
 
-    created: number;
+  updated: number;
 
-    updated: number;
+  unavailable: number;
 
-    unavailable: number;
-
-    failed: number;
+  failed: number;
 }
-
 
 // ==================================================
 // CLUSTER SYNC RESULT
 // ==================================================
 
-export type AtlasClusterSyncResult =
-    AtlasResourceSyncResult;
-
+export type AtlasClusterSyncResult = AtlasResourceSyncResult;
 
 // ==================================================
 // PROJECT SYNC RESULT
 // ==================================================
 
 export interface AtlasProjectSyncResult {
+  projects: AtlasResourceSyncResult;
 
-    projects: AtlasResourceSyncResult;
-
-    clusters: AtlasResourceSyncResult;
+  clusters: AtlasResourceSyncResult;
 }
-
 
 // ==================================================
 // ORGANIZATION SYNC RESULT
 // ==================================================
 
 export interface AtlasOrganizationSyncResult {
+  organizations: AtlasResourceSyncResult;
 
-    organizations: AtlasResourceSyncResult;
+  projects: AtlasResourceSyncResult;
 
-    projects: AtlasResourceSyncResult;
-
-    clusters: AtlasResourceSyncResult;
+  clusters: AtlasResourceSyncResult;
 }
-
 
 // ==================================================
 // ACCOUNT SYNC RESULT
 // ==================================================
 
 export interface AtlasAccountSyncResult {
+  accountId: AtlasUUID;
 
-    accountId: AtlasUUID;
+  accountName: string;
 
-    accountName: string;
+  accountStatus: AtlasAccountStatus;
 
-    accountStatus: AtlasAccountStatus;
+  syncStatus: AtlasSyncStatus;
 
-    syncStatus: AtlasSyncStatus;
+  organizations: AtlasResourceSyncResult;
 
-    organizations: AtlasResourceSyncResult;
+  projects: AtlasResourceSyncResult;
 
-    projects: AtlasResourceSyncResult;
+  clusters: AtlasResourceSyncResult;
 
-    clusters: AtlasResourceSyncResult;
+  error: string | null;
 
-    error: string | null;
+  startedAt: AtlasTimestamp;
 
-    startedAt: AtlasTimestamp;
+  completedAt: AtlasTimestamp;
 
-    completedAt: AtlasTimestamp;
-
-    durationMs: number;
+  durationMs: number;
 }

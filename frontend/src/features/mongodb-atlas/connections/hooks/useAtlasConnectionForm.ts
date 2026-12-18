@@ -1,119 +1,101 @@
-import { useState } from "react";
+import { useState } from 'react';
 
 import {
-    createConnectionFormValues,
-    validateConnectionForm,
-    destinationChanged,
-} from "../utils/atlasConnectionValidation.utils";
+  createConnectionFormValues,
+  validateConnectionForm,
+  destinationChanged,
+} from '../utils/atlasConnectionValidation.utils';
 
 import type {
-    ConnectionFormValues,
-    ConnectionFormErrors,
-} from "../utils/atlasConnectionValidation.utils";
+  ConnectionFormValues,
+  ConnectionFormErrors,
+} from '../utils/atlasConnectionValidation.utils';
 
-import type {
-    AtlasConnectionResponse,
-} from "../types/atlasConnection.types";
+import type { AtlasConnectionResponse } from '../types/atlasConnection.types';
 
 export function useAtlasConnectionForm(
-    existing?: AtlasConnectionResponse,
-    hasDiscoveredSrv = false,
+  existing?: AtlasConnectionResponse,
+  hasDiscoveredSrv = false
 ) {
+  const [values, setValues] = useState<ConnectionFormValues>(() =>
+    createConnectionFormValues(existing)
+  );
 
-    const [values, setValues] =
-        useState<ConnectionFormValues>(
-            () => createConnectionFormValues(existing),
-        );
+  const [errors, setErrors] = useState<ConnectionFormErrors>({});
 
-    const [errors, setErrors] =
-        useState<ConnectionFormErrors>({});
+  function setField<K extends keyof ConnectionFormValues>(
+    field: K,
+    value: ConnectionFormValues[K]
+  ) {
+    setValues((previous) => {
+      const next = {
+        ...previous,
+        [field]: value,
+      };
 
-    function setField<K extends keyof ConnectionFormValues>(
-        field: K,
-        value: ConnectionFormValues[K],
-    ) {
+      if (field === 'connectionType') {
+        next.connectionString = '';
+        next.host = '';
+        next.password = '';
+        next.port = '27017';
 
-        setValues(previous => {
+        if (value === 'HOST_PORT' && next.authType === 'URI_EMBEDDED') {
+          next.authType = 'USERNAME_PASSWORD';
+        }
+      }
 
-            const next = {
-                ...previous,
-                [field]: value,
-            };
+      if (field === 'authType') {
+        next.password = '';
+        next.connectionString = '';
 
-            if (field === "connectionType") {
+        if (value !== 'USERNAME_PASSWORD') {
+          next.username = '';
+          next.authDatabase = '';
+        }
+      }
 
-                next.connectionString = "";
-                next.host = "";
-                next.password = "";
-                next.port = "27017";
+      return next;
+    });
 
-                if (
-                    value === "HOST_PORT"
-                    && next.authType === "URI_EMBEDDED"
-                ) {
-                    next.authType = "USERNAME_PASSWORD";
-                }
-            }
+    setErrors((previous) => {
+      const next = { ...previous };
 
-            if (field === "authType") {
+      delete next[field];
 
-                next.password = "";
-                next.connectionString = "";
+      return next;
+    });
+  }
 
-                if (value !== "USERNAME_PASSWORD") {
+  const validate = () => {
+    const nextErrors = validateConnectionForm(
+      values,
+      existing,
+      hasDiscoveredSrv
+    );
 
-                    next.username = "";
-                    next.authDatabase = "";
+    setErrors(nextErrors);
 
-                }
-            }
+    return Object.keys(nextErrors).length === 0;
+  };
 
-            return next;
-        });
+  const clearSecrets = () => {
+    setValues((previous) => ({
+      ...previous,
+      password: '',
+      connectionString: '',
+    }));
+  };
 
-        setErrors(previous => {
-
-            const next = { ...previous };
-
-            delete next[field];
-
-            return next;
-        });
-    }
-
-    const validate = () => {
-
-        const nextErrors = validateConnectionForm(
-            values,
-            existing,
-            hasDiscoveredSrv,
-        );
-
-        setErrors(nextErrors);
-
-        return Object.keys(nextErrors).length === 0;
-    };
-
-    const clearSecrets = () => {
-
-        setValues(previous => ({
-            ...previous,
-            password: "",
-            connectionString: "",
-        }));
-
-    };
-
-    return {
-        values,
-        errors,
-        setField,
-        validate,
-        clearSecrets,
-        requiresNewCredentials:
-            destinationChanged(values, existing),
-    };
+  return {
+    values,
+    errors,
+    setField,
+    validate,
+    clearSecrets,
+    requiresNewCredentials: destinationChanged(values, existing),
+  };
 }
 
-export type AtlasConnectionFormState =
-    ReturnType<typeof useAtlasConnectionForm>;
+export type AtlasConnectionFormState = ReturnType<
+  typeof useAtlasConnectionForm
+>;

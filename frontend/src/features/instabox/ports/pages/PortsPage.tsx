@@ -1,5 +1,5 @@
-import PortExplorer from "../components/PortExplorer";
+import PortExplorer from '../components/PortExplorer';
 
 export default function PortsPage() {
-    return <PortExplorer />;
+  return <PortExplorer />;
 }

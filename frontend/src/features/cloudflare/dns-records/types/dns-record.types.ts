@@ -1,180 +1,151 @@
 export const DNS_RECORD_TYPES = [
-    "A",
-    "AAAA",
-    "CNAME",
-    "MX",
-    "TXT",
-    "NS",
-    "PTR",
-    "SRV",
-    "CAA",
-    "HTTPS",
-    "SVCB",
-    "TLSA",
+  'A',
+  'AAAA',
+  'CNAME',
+  'MX',
+  'TXT',
+  'NS',
+  'PTR',
+  'SRV',
+  'CAA',
+  'HTTPS',
+  'SVCB',
+  'TLSA',
 ] as const;
 
-export type DnsRecordType =
-    typeof DNS_RECORD_TYPES[number];
+export type DnsRecordType = (typeof DNS_RECORD_TYPES)[number];
 
 export interface CloudflareDnsRecord {
+  id: number;
 
-    id: number;
+  accountId: string;
 
-    accountId: string;
+  zoneId: string;
+  zoneName: string | null;
 
-    zoneId: string;
-    zoneName: string | null;
+  recordId: string;
 
-    recordId: string;
+  name: string;
+  type: string;
 
-    name: string;
-    type: string;
+  content: string | null;
 
-    content: string | null;
+  ttl: number | null;
 
-    ttl: number | null;
+  proxied: boolean | null;
+  proxiable: boolean | null;
 
-    proxied: boolean | null;
-    proxiable: boolean | null;
+  priority: number | null;
 
-    priority: number | null;
+  comment: string | null;
 
-    comment: string | null;
+  tags: string[] | null;
 
-    tags: string[] | null;
+  data: Record<string, unknown> | null;
 
-    data: Record<string, unknown> | null;
+  settings: Record<string, unknown> | null;
 
-    settings: Record<string, unknown> | null;
+  recordCreatedAt: string | null;
 
-    recordCreatedAt: string | null;
+  recordUpdatedAt: string | null;
 
-    recordUpdatedAt: string | null;
-
-    syncedAt: string | null;
+  syncedAt: string | null;
 }
 
 export interface DnsZoneIdentifier {
+  accountId: string;
 
-    accountId: string;
-
-    zoneId: string;
+  zoneId: string;
 }
 
-export interface DnsRecordIdentifier
-    extends DnsZoneIdentifier {
-
-    recordId: string;
+export interface DnsRecordIdentifier extends DnsZoneIdentifier {
+  recordId: string;
 }
 
 export interface DnsRecordRequest {
+  type?: string;
 
-    type?: string;
+  name?: string;
 
-    name?: string;
+  content?: string;
 
-    content?: string;
+  ttl?: number;
 
-    ttl?: number;
+  proxied?: boolean;
 
-    proxied?: boolean;
+  priority?: number;
 
-    priority?: number;
+  comment?: string;
 
-    comment?: string;
+  tags?: string[];
 
-    tags?: string[];
+  data?: Record<string, unknown>;
 
-    data?: Record<string, unknown>;
-
-    settings?: Record<string, unknown>;
+  settings?: Record<string, unknown>;
 }
 
-export interface CreateDnsRecordParams
-    extends DnsZoneIdentifier {
-
-    body: DnsRecordRequest;
+export interface CreateDnsRecordParams extends DnsZoneIdentifier {
+  body: DnsRecordRequest;
 }
 
-export interface UpdateDnsRecordParams
-    extends DnsRecordIdentifier {
-
-    body: DnsRecordRequest;
+export interface UpdateDnsRecordParams extends DnsRecordIdentifier {
+  body: DnsRecordRequest;
 }
 
-export interface DnsRecordTypeParams
-    extends DnsZoneIdentifier {
-
-    type: string;
+export interface DnsRecordTypeParams extends DnsZoneIdentifier {
+  type: string;
 }
 
-export interface SyncDnsRecordsParams
-    extends DnsZoneIdentifier {
-
-    removeMissing?: boolean;
+export interface SyncDnsRecordsParams extends DnsZoneIdentifier {
+  removeMissing?: boolean;
 }
 
-export interface UpdateDnsProxyParams
-    extends DnsRecordIdentifier {
-
-    proxied: boolean;
+export interface UpdateDnsProxyParams extends DnsRecordIdentifier {
+  proxied: boolean;
 }
 
 export interface CreateTunnelDnsRequest {
+  hostname: string;
 
-    hostname: string;
+  tunnelId: string;
 
-    tunnelId: string;
-
-    comment?: string;
+  comment?: string;
 }
 
-export interface CreateTunnelDnsParams
-    extends DnsZoneIdentifier {
-
-    body: CreateTunnelDnsRequest;
+export interface CreateTunnelDnsParams extends DnsZoneIdentifier {
+  body: CreateTunnelDnsRequest;
 }
 
 export interface DnsBatchRequest {
+  deletes?: {
+    id: string;
+  }[];
 
-    deletes?: {
-        id: string;
-    }[];
+  patches?: (DnsRecordRequest & { id: string })[];
 
-    patches?: (
-        DnsRecordRequest & { id: string }
-    )[];
+  puts?: (DnsRecordRequest & { id: string })[];
 
-    puts?: (
-        DnsRecordRequest & { id: string }
-    )[];
-
-    posts?: DnsRecordRequest[];
+  posts?: DnsRecordRequest[];
 }
 
-export interface DnsBatchParams
-    extends DnsZoneIdentifier {
-
-    body: DnsBatchRequest;
+export interface DnsBatchParams extends DnsZoneIdentifier {
+  body: DnsBatchRequest;
 }
 
-export type DnsRecordRawDetails =
-    Record<string, unknown>;
+export type DnsRecordRawDetails = Record<string, unknown>;
 
-export type DnsProxyFilter =
-    "all" | "proxied" | "dns-only";
+export type DnsProxyFilter = 'all' | 'proxied' | 'dns-only';
 
 export interface DnsFieldDefinition {
+  name: string;
 
-    name: string;
+  label: string;
 
-    label: string;
+  type: 'text' | 'number';
 
-    type: "text" | "number";
+  placeholder?: string;
 
-    placeholder?: string;
+  min?: number;
 
-    min?: number;
-
-    max?: number;
+  max?: number;
 }

@@ -1,67 +1,51 @@
-import { useId } from "react";
+import { useId } from 'react';
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
-import {
-    ATLAS_DELETE_CONFIRMATION,
-} from "../utils/atlasDelete.utils";
+import { ATLAS_DELETE_CONFIRMATION } from '../utils/atlasDelete.utils';
 
 interface Props {
+  value: string;
 
-    value: string;
+  disabled?: boolean;
 
-    disabled?: boolean;
-
-    onChange: (value: string) => void;
+  onChange: (value: string) => void;
 }
 
 export default function AtlasDeleteConfirmation({
-    value,
-    disabled = false,
-    onChange,
+  value,
+  disabled = false,
+  onChange,
 }: Props) {
+  const inputId = useId();
 
-    const inputId = useId();
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={inputId}>
+        Type{' '}
+        <span className="text-destructive font-mono font-bold">
+          {ATLAS_DELETE_CONFIRMATION}
+        </span>{' '}
+        to confirm
+      </Label>
 
-    return (
-        <div className="space-y-2">
+      <Input
+        id={inputId}
+        value={value}
+        disabled={disabled}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        placeholder={ATLAS_DELETE_CONFIRMATION}
+        className="font-mono"
+        onChange={(event) => onChange(event.target.value)}
+      />
 
-            <Label htmlFor={inputId}>
-
-                Type{" "}
-
-                <span className="font-mono font-bold text-destructive">
-
-                    {ATLAS_DELETE_CONFIRMATION}
-
-                </span>
-
-                {" "}to confirm
-
-            </Label>
-
-            <Input
-                id={inputId}
-                value={value}
-                disabled={disabled}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                placeholder={ATLAS_DELETE_CONFIRMATION}
-                className="font-mono"
-                onChange={event =>
-                    onChange(event.target.value)
-                }
-            />
-
-            <p className="text-xs text-muted-foreground">
-
-                Confirmation is case-sensitive.
-
-            </p>
-
-        </div>
-    );
+      <p className="text-muted-foreground text-xs">
+        Confirmation is case-sensitive.
+      </p>
+    </div>
+  );
 }

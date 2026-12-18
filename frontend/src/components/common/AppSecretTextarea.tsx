@@ -1,238 +1,166 @@
-import { useState } from "react";
+import { useState } from 'react';
 
-import {
-    Eye,
-    EyeOff,
-    Upload,
-    Trash2,
-    ShieldCheck,
-} from "lucide-react";
+import { Eye, EyeOff, Upload, Trash2, ShieldCheck } from 'lucide-react';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
+  id: string;
 
-    id: string;
+  value: string;
 
-    value: string;
+  disabled?: boolean;
 
-    disabled?: boolean;
+  maxLength?: number;
 
-    maxLength?: number;
+  placeholder?: string;
 
-    placeholder?: string;
+  accept?: string;
 
-    accept?: string;
-
-    onChange: (value: string) => void;
+  onChange: (value: string) => void;
 }
 
 export function AppSecretTextarea({
+  id,
 
-    id,
+  value,
 
-    value,
+  disabled = false,
 
-    disabled = false,
+  maxLength = 65536,
 
-    maxLength = 65536,
+  placeholder = 'Paste or upload secret content',
 
-    placeholder = "Paste or upload secret content",
+  accept = '.pem,.key,.txt',
 
-    accept = ".pem,.key,.txt",
-
-    onChange,
-
+  onChange,
 }: Props) {
+  const [visible, setVisible] = useState(false);
 
-    const [visible, setVisible] =
-        useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-    const [error, setError] =
-        useState<string | null>(null);
+  async function handleFile(file: File | undefined) {
+    if (!file || disabled) {
+      return;
+    }
 
-    async function handleFile(
-        file: File | undefined,
-    ) {
+    setError(null);
 
-        if (!file || disabled) {
+    if (file.size > maxLength * 4) {
+      setError('File exceeds the allowed size.');
 
-            return;
-        }
+      return;
+    }
 
-        setError(null);
+    try {
+      const content = await file.text();
 
-        if (file.size > maxLength * 4) {
+      if (content.length > maxLength) {
+        setError('Secret exceeds the allowed length.');
 
-            setError("File exceeds the allowed size.");
+        return;
+      }
 
-            return;
-        }
+      onChange(content);
 
-        try {
+      setVisible(false);
+    } catch {
+      setError('Unable to read the selected file.');
+    }
+  }
 
-            const content = await file.text();
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => setVisible((previous) => !previous)}
+        >
+          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
 
-            if (content.length > maxLength) {
+          {visible ? 'Hide' : 'Edit / Reveal'}
+        </Button>
 
-                setError("Secret exceeds the allowed length.");
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => document.getElementById(`${id}-file`)?.click()}
+        >
+          <Upload className="size-4" />
+          Upload
+        </Button>
 
-                return;
-            }
-
-            onChange(content);
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={disabled || !value}
+          onClick={() => {
+            onChange('');
 
             setVisible(false);
 
-        } catch {
+            setError(null);
+          }}
+        >
+          <Trash2 className="size-4" />
+          Clear
+        </Button>
 
-            setError("Unable to read the selected file.");
-        }
-    }
+        <input
+          id={`${id}-file`}
+          type="file"
+          accept={accept}
+          className="hidden"
+          disabled={disabled}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
 
-    return (
-        <div className="space-y-2">
+            event.target.value = '';
 
-            <div className="flex flex-wrap gap-2">
+            void handleFile(file);
+          }}
+        />
+      </div>
 
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={disabled}
-                    onClick={() =>
-                        setVisible((previous) => !previous)
-                    }
-                >
+      {visible && !disabled ? (
+        <Textarea
+          id={id}
+          value={value}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          spellCheck={false}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          className="min-h-36 font-mono text-xs"
+          onChange={(event) => onChange(event.target.value)}
+        />
+      ) : (
+        <div
+          className="bg-muted/20 flex min-h-24 items-center justify-center gap-2
+            rounded-md border p-4"
+        >
+          <ShieldCheck className="text-muted-foreground size-5" />
 
-                    {visible ? (
-
-                        <EyeOff className="size-4" />
-
-                    ) : (
-
-                        <Eye className="size-4" />
-
-                    )}
-
-                    {visible ? "Hide" : "Edit / Reveal"}
-
-                </Button>
-
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={disabled}
-                    onClick={() =>
-
-                        document
-                            .getElementById(`${id}-file`)
-                            ?.click()
-                    }
-                >
-
-                    <Upload className="size-4" />
-
-                    Upload
-
-                </Button>
-
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={disabled || !value}
-                    onClick={() => {
-
-                        onChange("");
-
-                        setVisible(false);
-
-                        setError(null);
-                    }}
-                >
-
-                    <Trash2 className="size-4" />
-
-                    Clear
-
-                </Button>
-
-                <input
-                    id={`${id}-file`}
-                    type="file"
-                    accept={accept}
-                    className="hidden"
-                    disabled={disabled}
-                    onChange={(event) => {
-
-                        const file =
-                            event.target.files?.[0];
-
-                        event.target.value = "";
-
-                        void handleFile(file);
-                    }}
-                />
-
-            </div>
-
-            {visible && !disabled ? (
-
-                <Textarea
-                    id={id}
-                    value={value}
-                    maxLength={maxLength}
-                    placeholder={placeholder}
-                    spellCheck={false}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    className="min-h-36 font-mono text-xs"
-                    onChange={(event) =>
-                        onChange(event.target.value)
-                    }
-                />
-
-            ) : (
-
-                <div className="flex min-h-24 items-center justify-center gap-2 rounded-md border bg-muted/20 p-4">
-
-                    <ShieldCheck className="size-5 text-muted-foreground" />
-
-                    <span className="text-sm text-muted-foreground">
-
-                        {value
-
-                            ? "Secret loaded — hidden"
-
-                            : "No secret loaded"}
-
-                    </span>
-
-                </div>
-
-            )}
-
-            {error && (
-
-                <p className="text-xs text-destructive">
-
-                    {error}
-
-                </p>
-
-            )}
-
-            <p className="text-xs text-muted-foreground">
-
-                Secret content is not persisted to browser storage.
-
-            </p>
-
+          <span className="text-muted-foreground text-sm">
+            {value ? 'Secret loaded — hidden' : 'No secret loaded'}
+          </span>
         </div>
-    );
+      )}
+
+      {error && <p className="text-destructive text-xs">{error}</p>}
+
+      <p className="text-muted-foreground text-xs">
+        Secret content is not persisted to browser storage.
+      </p>
+    </div>
+  );
 }

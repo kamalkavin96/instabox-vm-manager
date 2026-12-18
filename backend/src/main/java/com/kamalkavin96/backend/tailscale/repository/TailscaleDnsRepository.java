@@ -1,25 +1,18 @@
 package com.kamalkavin96.backend.tailscale.repository;
 
-import java.util.List;
-import java.util.Optional;
+import com.kamalkavin96.backend.tailscale.entity.TailscaleDnsEntity;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.kamalkavin96.backend.tailscale.entity.TailscaleDnsEntity;
+import java.util.List;
+import java.util.Optional;
 
-public interface TailscaleDnsRepository
-        extends JpaRepository<TailscaleDnsEntity, Long> {
-
-    Optional<TailscaleDnsEntity> findByAccountId(
-        Long accountId
-    );
+public interface TailscaleDnsRepository extends JpaRepository<TailscaleDnsEntity, Long> {
+    Optional<TailscaleDnsEntity> findByAccountId(Long accountId);
 
     List<TailscaleDnsEntity> findAllByOrderByTailnetAsc();
 
-    List<TailscaleDnsEntity>
-        findByMagicDnsEnabledOrderByTailnetAsc(
-            Boolean magicDnsEnabled
-        );
+    List<TailscaleDnsEntity> findByMagicDnsEnabledOrderByTailnetAsc(Boolean magicDnsEnabled);
 
     boolean existsByAccountId(Long accountId);
 

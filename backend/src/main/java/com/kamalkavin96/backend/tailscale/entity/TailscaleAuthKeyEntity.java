@@ -1,35 +1,25 @@
 package com.kamalkavin96.backend.tailscale.entity;
 
-import java.time.OffsetDateTime;
-import java.util.List;
+import jakarta.persistence.*;
+
+import lombok.Getter;
+import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import java.time.OffsetDateTime;
+import java.util.List;
 
 @Getter
 @Setter
 @Entity
 @Table(
     name = "tailscale_auth_keys",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_tailscale_account_auth_key",
-            columnNames = {"account_id", "key_id"}
-        )
-    },
-    indexes = {
-        @Index(
-            name = "idx_tailscale_auth_key_account",
-            columnList = "account_id"
-        )
-    }
+    uniqueConstraints = { @UniqueConstraint( name = "uk_tailscale_account_auth_key", columnNames = {"account_id", "key_id"}) },
+    indexes = {@Index(name = "idx_tailscale_auth_key_account", columnList = "account_id")}
 )
 public class TailscaleAuthKeyEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

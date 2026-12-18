@@ -1,37 +1,35 @@
 package com.kamalkavin96.backend.tailscale.repository;
 
-import java.util.List;
-import java.util.Optional;
+import com.kamalkavin96.backend.tailscale.entity.TailscaleAccountEntity;
+
+import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.kamalkavin96.backend.tailscale.entity.TailscaleAccountEntity;
+import java.util.List;
+import java.util.Optional;
 
-import jakarta.persistence.LockModeType;
+public interface TailscaleAccountRepository extends JpaRepository<TailscaleAccountEntity, Long> {
+    Optional<TailscaleAccountEntity> findByTailnet(String tailnet);
 
-public interface TailscaleAccountRepository
-                extends JpaRepository<TailscaleAccountEntity, Long> {
+    boolean existsByTailnet(String tailnet);
 
-        Optional<TailscaleAccountEntity> findByTailnet(
-                        String tailnet);
+    List<TailscaleAccountEntity> findAllByOrderByAccountNameAsc();
 
-        boolean existsByTailnet(
-                        String tailnet);
+    List<TailscaleAccountEntity> findByCredentialsVerifiedOrderByAccountNameAsc(boolean credentialsVerified);
 
-        List<TailscaleAccountEntity> findAllByOrderByAccountNameAsc();
-
-        List<TailscaleAccountEntity> findByCredentialsVerifiedOrderByAccountNameAsc(
-                        boolean credentialsVerified);
-
-        @Lock(LockModeType.PESSIMISTIC_WRITE)
-        @Query("""
-                        SELECT account
-                        FROM TailscaleAccountEntity account
-                        WHERE account.id = :accountId
-                        """)
-        Optional<TailscaleAccountEntity> findByIdForUpdate(
-                        @Param("accountId") Long accountId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+            """
+            SELECT account
+            FROM TailscaleAccountEntity account
+            WHERE account.id = :accountId
+            """)
+    Optional<TailscaleAccountEntity> findByIdForUpdate(
+            @Param("accountId")
+            Long accountId
+    );
 }

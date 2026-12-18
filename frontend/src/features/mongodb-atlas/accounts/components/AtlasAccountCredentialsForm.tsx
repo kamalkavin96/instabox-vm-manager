@@ -1,620 +1,385 @@
-import {
-    useId,
-    useState,
-} from "react";
+import { useId, useState } from 'react';
+
+import { KeyRound, ShieldCheck, Eye, EyeOff, Info } from 'lucide-react';
+
+import { Input } from '@/components/ui/input';
+
+import { Label } from '@/components/ui/label';
+
+import { Button } from '@/components/ui/button';
 
 import {
-    KeyRound,
-    ShieldCheck,
-    Eye,
-    EyeOff,
-    Info,
-} from "lucide-react";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
-import {
-    Input,
-} from "@/components/ui/input";
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
-import {
-    Label,
-} from "@/components/ui/label";
-
-import {
-    Button,
-} from "@/components/ui/button";
-
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-
-import {
-    Alert,
-    AlertDescription,
-} from "@/components/ui/alert";
+import type { AtlasAuthType } from '../../common/types/atlas.enums';
 
 import type {
-    AtlasAuthType,
-} from "../../common/types/atlas.enums";
-
-import type {
-
-    AtlasAccountFormValues,
-
-    AtlasAccountFormErrors,
-
-} from "../utils/atlasAccountValidation.utils";
-
+  AtlasAccountFormValues,
+  AtlasAccountFormErrors,
+} from '../utils/atlasAccountValidation.utils';
 
 // ==================================================
 // SECRET INPUT
 // ==================================================
 
 interface SecretInputProps {
+  id: string;
 
-    id: string;
+  value: string;
 
-    value: string;
+  placeholder?: string;
 
-    placeholder?: string;
+  disabled?: boolean;
 
-    disabled?: boolean;
+  error?: string;
 
-    error?: string;
-
-    onChange: (value: string) => void;
-
+  onChange: (value: string) => void;
 }
-
 
 function SecretInput({
+  id,
 
-    id,
+  value,
 
-    value,
+  placeholder,
 
-    placeholder,
+  disabled,
 
-    disabled,
+  error,
 
-    error,
-
-    onChange,
-
+  onChange,
 }: SecretInputProps) {
+  const [visible, setVisible] = useState(false);
 
-    const [visible, setVisible] = useState(false);
+  return (
+    <div className="space-y-1.5">
+      <div className="relative">
+        <Input
+          id={id}
 
-    return (
+          type={visible ? 'text' : 'password'}
 
-        <div className="space-y-1.5">
+          value={value}
 
-            <div className="relative">
+          placeholder={placeholder}
 
-                <Input
+          disabled={disabled}
 
-                    id={id}
+          autoComplete="off"
 
-                    type={visible ? "text" : "password"}
+          spellCheck={false}
 
-                    value={value}
+          autoCapitalize="none"
 
-                    placeholder={placeholder}
+          aria-invalid={Boolean(error)}
 
-                    disabled={disabled}
+          aria-describedby={error ? `${id}-error` : undefined}
 
-                    autoComplete="off"
+          className="pr-10 font-mono"
 
-                    spellCheck={false}
+          onChange={(event) => onChange(event.target.value)}
+        />
 
-                    autoCapitalize="none"
+        <Button
+          type="button"
 
-                    aria-invalid={Boolean(error)}
+          variant="ghost"
 
-                    aria-describedby={
-                        error ? `${id}-error` : undefined
-                    }
+          size="icon"
 
-                    className="pr-10 font-mono"
+          disabled={disabled}
 
-                    onChange={event =>
-                        onChange(event.target.value)
-                    }
+          className="absolute top-0 right-0 h-full w-10"
 
-                />
+          aria-label={visible ? 'Hide credential' : 'Show credential'}
 
-                <Button
+          aria-pressed={visible}
 
-                    type="button"
+          onClick={() => setVisible((previous) => !previous)}
+        >
+          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        </Button>
+      </div>
 
-                    variant="ghost"
+      {error && (
+        <p
+          id={`${id}-error`}
 
-                    size="icon"
-
-                    disabled={disabled}
-
-                    className="absolute right-0 top-0 h-full w-10"
-
-                    aria-label={
-                        visible
-                            ? "Hide credential"
-                            : "Show credential"
-                    }
-
-                    aria-pressed={visible}
-
-                    onClick={() =>
-                        setVisible(previous => !previous)
-                    }
-
-                >
-
-                    {visible ? (
-
-                        <EyeOff className="size-4" />
-
-                    ) : (
-
-                        <Eye className="size-4" />
-
-                    )}
-
-                </Button>
-
-            </div>
-
-            {error && (
-
-                <p
-
-                    id={`${id}-error`}
-
-                    className="text-xs text-destructive"
-
-                >
-
-                    {error}
-
-                </p>
-
-            )}
-
-        </div>
-
-    );
-
+          className="text-destructive text-xs"
+        >
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
-
 
 // ==================================================
 // COMPONENT PROPS
 // ==================================================
 
-type CredentialField =
-
-    | "publicKey"
-
-    | "privateKey"
-
-    | "clientId"
-
-    | "clientSecret";
-
+type CredentialField = 'publicKey' | 'privateKey' | 'clientId' | 'clientSecret';
 
 interface AtlasAccountCredentialsFormProps {
+  values: AtlasAccountFormValues;
 
-    values: AtlasAccountFormValues;
+  errors: AtlasAccountFormErrors;
 
-    errors: AtlasAccountFormErrors;
+  disabled?: boolean;
 
-    disabled?: boolean;
+  onAuthTypeChange: (authType: AtlasAuthType) => void;
 
-    onAuthTypeChange: (authType: AtlasAuthType) => void;
+  onFieldChange: (
+    field: CredentialField,
 
-    onFieldChange: (
-
-        field: CredentialField,
-
-        value: string,
-
-    ) => void;
-
+    value: string
+  ) => void;
 }
-
 
 // ==================================================
 // CREDENTIALS FORM
 // ==================================================
 
 export default function AtlasAccountCredentialsForm({
+  values,
 
-    values,
+  errors,
 
-    errors,
+  disabled = false,
 
-    disabled = false,
+  onAuthTypeChange,
 
-    onAuthTypeChange,
-
-    onFieldChange,
-
+  onFieldChange,
 }: AtlasAccountCredentialsFormProps) {
+  const formId = useId();
 
-    const formId = useId();
+  const authTypeId = `${formId}-auth-type`;
 
-    const authTypeId = `${formId}-auth-type`;
+  const publicKeyId = `${formId}-public-key`;
 
-    const publicKeyId = `${formId}-public-key`;
+  const privateKeyId = `${formId}-private-key`;
 
-    const privateKeyId = `${formId}-private-key`;
+  const clientIdInputId = `${formId}-client-id`;
 
-    const clientIdInputId = `${formId}-client-id`;
+  const clientSecretId = `${formId}-client-secret`;
 
-    const clientSecretId = `${formId}-client-secret`;
+  return (
+    <div className="space-y-5">
+      {/* Authentication Type */}
 
+      <div className="space-y-2">
+        <Label htmlFor={authTypeId}>
+          Authentication Type
+          <span className="text-destructive ml-1">*</span>
+        </Label>
 
-    return (
+        <Select
+          value={values.authType}
 
-        <div className="space-y-5">
+          disabled={disabled}
 
-            {/* Authentication Type */}
+          onValueChange={(value) => {
+            if (value === 'API_KEY' || value === 'SERVICE_ACCOUNT') {
+              onAuthTypeChange(value);
+            }
+          }}
+        >
+          <SelectTrigger
+            id={authTypeId}
 
-            <div className="space-y-2">
+            className="w-full"
 
-                <Label htmlFor={authTypeId}>
+            aria-invalid={Boolean(errors.authType)}
+          >
+            <SelectValue placeholder="Select authentication type" />
+          </SelectTrigger>
 
-                    Authentication Type
+          <SelectContent>
+            <SelectItem value="API_KEY">
+              <div className="flex items-center gap-2">
+                <KeyRound className="size-4" />
+                API Key
+              </div>
+            </SelectItem>
 
-                    <span className="ml-1 text-destructive">
+            <SelectItem value="SERVICE_ACCOUNT">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-4" />
+                Service Account
+              </div>
+            </SelectItem>
+          </SelectContent>
+        </Select>
 
-                        *
+        {errors.authType && (
+          <p className="text-destructive text-xs">{errors.authType}</p>
+        )}
+      </div>
 
-                    </span>
+      {/* API Key Authentication */}
 
-                </Label>
+      {values.authType === 'API_KEY' && (
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor={publicKeyId}>
+              Public Key
+              <span className="text-destructive ml-1">*</span>
+            </Label>
 
-                <Select
+            <Input
+              id={publicKeyId}
 
-                    value={values.authType}
+              value={values.publicKey}
 
-                    disabled={disabled}
+              placeholder="Enter Atlas public key"
 
-                    onValueChange={value => {
+              disabled={disabled}
 
-                        if (
-                            value === "API_KEY"
-                            || value === "SERVICE_ACCOUNT"
-                        ) {
+              autoComplete="off"
 
-                            onAuthTypeChange(value);
+              spellCheck={false}
 
-                        }
+              autoCapitalize="none"
 
-                    }}
+              className="font-mono"
 
-                >
+              aria-invalid={Boolean(errors.publicKey)}
 
-                    <SelectTrigger
+              onChange={(event) =>
+                onFieldChange(
+                  'publicKey',
 
-                        id={authTypeId}
-
-                        className="w-full"
-
-                        aria-invalid={Boolean(errors.authType)}
-
-                    >
-
-                        <SelectValue
-                            placeholder="Select authentication type"
-                        />
-
-                    </SelectTrigger>
-
-                    <SelectContent>
-
-                        <SelectItem value="API_KEY">
-
-                            <div className="flex items-center gap-2">
-
-                                <KeyRound className="size-4" />
-
-                                API Key
-
-                            </div>
-
-                        </SelectItem>
-
-                        <SelectItem value="SERVICE_ACCOUNT">
-
-                            <div className="flex items-center gap-2">
-
-                                <ShieldCheck className="size-4" />
-
-                                Service Account
-
-                            </div>
-
-                        </SelectItem>
-
-                    </SelectContent>
-
-                </Select>
-
-                {errors.authType && (
-
-                    <p className="text-xs text-destructive">
-
-                        {errors.authType}
-
-                    </p>
-
-                )}
-
-            </div>
-
-
-            {/* API Key Authentication */}
-
-            {values.authType === "API_KEY" && (
-
-                <div className="space-y-4">
-
-                    <div className="space-y-2">
-
-                        <Label htmlFor={publicKeyId}>
-
-                            Public Key
-
-                            <span className="ml-1 text-destructive">
-
-                                *
-
-                            </span>
-
-                        </Label>
-
-                        <Input
-
-                            id={publicKeyId}
-
-                            value={values.publicKey}
-
-                            placeholder="Enter Atlas public key"
-
-                            disabled={disabled}
-
-                            autoComplete="off"
-
-                            spellCheck={false}
-
-                            autoCapitalize="none"
-
-                            className="font-mono"
-
-                            aria-invalid={
-                                Boolean(errors.publicKey)
-                            }
-
-                            onChange={event =>
-
-                                onFieldChange(
-
-                                    "publicKey",
-
-                                    event.target.value,
-
-                                )
-
-                            }
-
-                        />
-
-                        {errors.publicKey && (
-
-                            <p className="text-xs text-destructive">
-
-                                {errors.publicKey}
-
-                            </p>
-
-                        )}
-
-                    </div>
-
-
-                    <div className="space-y-2">
-
-                        <Label htmlFor={privateKeyId}>
-
-                            Private Key
-
-                            <span className="ml-1 text-destructive">
-
-                                *
-
-                            </span>
-
-                        </Label>
-
-                        <SecretInput
-
-                            id={privateKeyId}
-
-                            value={values.privateKey}
-
-                            placeholder="Enter Atlas private key"
-
-                            disabled={disabled}
-
-                            error={errors.privateKey}
-
-                            onChange={value =>
-
-                                onFieldChange(
-
-                                    "privateKey",
-
-                                    value,
-
-                                )
-
-                            }
-
-                        />
-
-                    </div>
-
-                </div>
-
+                  event.target.value
+                )
+              }
+            />
+
+            {errors.publicKey && (
+              <p className="text-destructive text-xs">{errors.publicKey}</p>
             )}
+          </div>
 
+          <div className="space-y-2">
+            <Label htmlFor={privateKeyId}>
+              Private Key
+              <span className="text-destructive ml-1">*</span>
+            </Label>
 
-            {/* Service Account Authentication */}
+            <SecretInput
+              id={privateKeyId}
 
-            {values.authType === "SERVICE_ACCOUNT" && (
+              value={values.privateKey}
 
-                <div className="space-y-4">
+              placeholder="Enter Atlas private key"
 
-                    <div className="space-y-2">
+              disabled={disabled}
 
-                        <Label htmlFor={clientIdInputId}>
+              error={errors.privateKey}
 
-                            Client ID
+              onChange={(value) =>
+                onFieldChange(
+                  'privateKey',
 
-                            <span className="ml-1 text-destructive">
-
-                                *
-
-                            </span>
-
-                        </Label>
-
-                        <Input
-
-                            id={clientIdInputId}
-
-                            value={values.clientId}
-
-                            placeholder="Enter service account client ID"
-
-                            disabled={disabled}
-
-                            autoComplete="off"
-
-                            spellCheck={false}
-
-                            autoCapitalize="none"
-
-                            className="font-mono"
-
-                            aria-invalid={
-                                Boolean(errors.clientId)
-                            }
-
-                            onChange={event =>
-
-                                onFieldChange(
-
-                                    "clientId",
-
-                                    event.target.value,
-
-                                )
-
-                            }
-
-                        />
-
-                        {errors.clientId && (
-
-                            <p className="text-xs text-destructive">
-
-                                {errors.clientId}
-
-                            </p>
-
-                        )}
-
-                    </div>
-
-
-                    <div className="space-y-2">
-
-                        <Label htmlFor={clientSecretId}>
-
-                            Client Secret
-
-                            <span className="ml-1 text-destructive">
-
-                                *
-
-                            </span>
-
-                        </Label>
-
-                        <SecretInput
-
-                            id={clientSecretId}
-
-                            value={values.clientSecret}
-
-                            placeholder="Enter service account client secret"
-
-                            disabled={disabled}
-
-                            error={errors.clientSecret}
-
-                            onChange={value =>
-
-                                onFieldChange(
-
-                                    "clientSecret",
-
-                                    value,
-
-                                )
-
-                            }
-
-                        />
-
-                    </div>
-
-                </div>
-
-            )}
-
-
-            {/* Authentication Information */}
-
-            <Alert>
-
-                <Info className="size-4" />
-
-                <AlertDescription className="text-xs">
-
-                    {values.authType === "API_KEY"
-
-                        ? "API Key authentication uses the Atlas public and private keys to access the Atlas Administration API."
-
-                        : "Service Account authentication uses OAuth client credentials to access the Atlas Administration API."
-
-                    }
-
-                    {" "}
-
-                    These credentials are different from MongoDB
-                    database usernames and passwords.
-
-                </AlertDescription>
-
-            </Alert>
-
+                  value
+                )
+              }
+            />
+          </div>
         </div>
+      )}
 
-    );
+      {/* Service Account Authentication */}
 
+      {values.authType === 'SERVICE_ACCOUNT' && (
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor={clientIdInputId}>
+              Client ID
+              <span className="text-destructive ml-1">*</span>
+            </Label>
+
+            <Input
+              id={clientIdInputId}
+
+              value={values.clientId}
+
+              placeholder="Enter service account client ID"
+
+              disabled={disabled}
+
+              autoComplete="off"
+
+              spellCheck={false}
+
+              autoCapitalize="none"
+
+              className="font-mono"
+
+              aria-invalid={Boolean(errors.clientId)}
+
+              onChange={(event) =>
+                onFieldChange(
+                  'clientId',
+
+                  event.target.value
+                )
+              }
+            />
+
+            {errors.clientId && (
+              <p className="text-destructive text-xs">{errors.clientId}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor={clientSecretId}>
+              Client Secret
+              <span className="text-destructive ml-1">*</span>
+            </Label>
+
+            <SecretInput
+              id={clientSecretId}
+
+              value={values.clientSecret}
+
+              placeholder="Enter service account client secret"
+
+              disabled={disabled}
+
+              error={errors.clientSecret}
+
+              onChange={(value) =>
+                onFieldChange(
+                  'clientSecret',
+
+                  value
+                )
+              }
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Authentication Information */}
+
+      <Alert>
+        <Info className="size-4" />
+
+        <AlertDescription className="text-xs">
+          {values.authType === 'API_KEY'
+            ? 'API Key authentication uses the Atlas public and private keys to access the Atlas Administration API.'
+            : 'Service Account authentication uses OAuth client credentials to access the Atlas Administration API.'}{' '}
+          These credentials are different from MongoDB database usernames and
+          passwords.
+        </AlertDescription>
+      </Alert>
+    </div>
+  );
 }

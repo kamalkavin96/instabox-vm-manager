@@ -7,26 +7,26 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import java.time.Instant;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @Entity
-@Table(name = "instabox_docker_container_ports", indexes = {
-        @Index(name = "idx_ib_dcp_machine_container", columnList = "machine_id, container_id"),
-        @Index(name = "idx_ib_dcp_public_port", columnList = "public_port"),
-        @Index(name = "idx_ib_dcp_private_port", columnList = "private_port")
-})
+@Table(
+    name = "instabox_docker_container_ports",
+    indexes = { @Index(name = "idx_ib_dcp_machine_container", columnList = "machine_id, container_id"), @Index(name = "idx_ib_dcp_public_port", columnList = "public_port"), @Index(name = "idx_ib_dcp_private_port", columnList = "private_port") }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class InstaBoxDockerContainerPortEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

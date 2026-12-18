@@ -12,6 +12,4 @@ public record OracleHeatWaveClusterRequest(
         @NotNull
         @Positive
         Integer clusterSize
-
-) {
-}
+    ) {}

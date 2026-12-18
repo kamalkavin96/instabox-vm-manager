@@ -21,16 +21,9 @@ public record OracleBucketCreateRequest(
         String storageTier,
 
         Boolean versioningEnabled,
-
         Boolean objectEventsEnabled,
-
         String kmsKeyId,
-
         Map<String, String> metadata,
-
         Map<String, String> freeformTags,
-
         Map<String, Map<String, Object>> definedTags
-
-) {
-}
+    ) {}

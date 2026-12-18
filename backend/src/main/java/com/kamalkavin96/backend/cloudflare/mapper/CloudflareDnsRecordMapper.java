@@ -1,33 +1,28 @@
 package com.kamalkavin96.backend.cloudflare.mapper;
 
+import com.kamalkavin96.backend.cloudflare.dto.response.dns.CloudflareDnsRecordResponse;
+import com.kamalkavin96.backend.cloudflare.dto.response.dns.CloudflareDnsRecordResponseDto;
+import com.kamalkavin96.backend.cloudflare.entity.CloudflareDnsRecordEntity;
+
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
-import com.kamalkavin96.backend.cloudflare.entity.CloudflareDnsRecordEntity;
-import com.kamalkavin96.backend.cloudflare.dto.response.dns.CloudflareDnsRecordResponse;
-import com.kamalkavin96.backend.cloudflare.dto.response.dns.CloudflareDnsRecordResponseDto;
-
 public final class CloudflareDnsRecordMapper {
-
-    private CloudflareDnsRecordMapper() {
-    }
+    private CloudflareDnsRecordMapper() {}
 
     public static CloudflareDnsRecordEntity toEntity(
             String accountId,
             String zoneId,
             String zoneName,
             CloudflareDnsRecordResponseDto record,
-            Map<String, Object> recordDetails) {
-
-        CloudflareDnsRecordEntity entity =
-                new CloudflareDnsRecordEntity();
-
+            Map<String, Object> recordDetails
+    ) {
+        CloudflareDnsRecordEntity entity = new CloudflareDnsRecordEntity();
         entity.setAccountId(accountId);
         entity.setZoneId(zoneId);
         entity.setZoneName(zoneName);
-
         entity.setRecordId(record.id());
         entity.setName(record.name());
         entity.setType(record.type());
@@ -41,26 +36,17 @@ public final class CloudflareDnsRecordMapper {
         entity.setData(record.data());
         entity.setSettings(record.settings());
         entity.setMetadata(record.meta());
-
         entity.setRecordDetails(recordDetails);
-
         entity.setRecordCreatedAt(record.createdOn());
         entity.setRecordUpdatedAt(record.modifiedOn());
         entity.setCommentModifiedAt(record.commentModifiedOn());
         entity.setTagsModifiedAt(record.tagsModifiedOn());
-
-        entity.setSyncedAt(
-                OffsetDateTime.now(ZoneOffset.UTC)
-        );
-
+        entity.setSyncedAt(OffsetDateTime.now(ZoneOffset.UTC));
         return entity;
     }
 
-    public static CloudflareDnsRecordResponse toResponse(
-            CloudflareDnsRecordEntity entity) {
-
+    public static CloudflareDnsRecordResponse toResponse(CloudflareDnsRecordEntity entity) {
         return new CloudflareDnsRecordResponse(
-
                 entity.getId(),
                 entity.getAccountId(),
                 entity.getZoneId(),
@@ -79,19 +65,13 @@ public final class CloudflareDnsRecordMapper {
                 entity.getSettings(),
                 entity.getRecordCreatedAt(),
                 entity.getRecordUpdatedAt(),
-                entity.getSyncedAt()
-        );
+                entity.getSyncedAt());
     }
 
-    public static List<CloudflareDnsRecordResponse> toResponseList(
-            List<CloudflareDnsRecordEntity> entities) {
-
+    public static List<CloudflareDnsRecordResponse> toResponseList(List<CloudflareDnsRecordEntity> entities) {
         if (entities == null || entities.isEmpty()) {
             return List.of();
         }
-
-        return entities.stream()
-                .map(CloudflareDnsRecordMapper::toResponse)
-                .toList();
+        return entities.stream().map(CloudflareDnsRecordMapper::toResponse).toList();
     }
 }

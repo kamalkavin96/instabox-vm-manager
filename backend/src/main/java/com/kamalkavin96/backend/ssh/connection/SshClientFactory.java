@@ -16,12 +16,10 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class SshClientFactory {
-
     private final SshAuthenticator authenticator;
     private final SshHostKeyVerifier hostKeyVerifier;
 
     public SSHClient createClient(SshConnectionConfig config, DisconnectListener listener) throws IOException {
-
         DefaultConfig sshConfig = new DefaultConfig();
         sshConfig.setKeepAliveProvider(KeepAliveProvider.KEEP_ALIVE);
         SSHClient client = new SSHClient(sshConfig);
@@ -29,18 +27,13 @@ public class SshClientFactory {
             if (listener != null) {
                 client.getTransport().setDisconnectListener(listener);
             }
-
             hostKeyVerifier.configure(client, config);
             client.setConnectTimeout(config.timeout().connectTimeoutMs());
             client.setTimeout(config.timeout().socketTimeoutMs());
             client.connect(config.host(), config.port());
             authenticator.authenticate(client, config);
-
-            client.getConnection()
-                    .getKeepAlive()
-                    .setKeepAliveInterval(config.timeout().keepAliveIntervalSeconds());
+            client.getConnection().getKeepAlive().setKeepAliveInterval(config.timeout().keepAliveIntervalSeconds());
             return client;
-
         } catch (IOException | RuntimeException exception) {
             try {
                 client.close();

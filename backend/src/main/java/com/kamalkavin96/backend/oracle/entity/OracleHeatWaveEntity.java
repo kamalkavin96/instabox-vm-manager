@@ -2,10 +2,10 @@ package com.kamalkavin96.backend.oracle.entity;
 
 import jakarta.persistence.*;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -19,33 +19,11 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(
-        name = "oracle_heatwave_db_systems",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_oracle_heatwave_tenancy_db",
-                        columnNames = {
-                                "tenancy_id",
-                                "db_system_id"
-                        }
-                )
-        },
-        indexes = {
-                @Index(
-                        name = "idx_heatwave_tenancy",
-                        columnList = "tenancy_id"
-                ),
-                @Index(
-                        name = "idx_heatwave_compartment",
-                        columnList = "compartment_id"
-                ),
-                @Index(
-                        name = "idx_heatwave_region",
-                        columnList = "region"
-                )
-        }
+    name = "oracle_heatwave_db_systems",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_oracle_heatwave_tenancy_db", columnNames = {"tenancy_id", "db_system_id"}) },
+    indexes = { @Index(name = "idx_heatwave_tenancy", columnList = "tenancy_id"), @Index(name = "idx_heatwave_compartment", columnList = "compartment_id"), @Index(name = "idx_heatwave_region", columnList = "region") }
 )
 public class OracleHeatWaveEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -68,35 +46,20 @@ public class OracleHeatWaveEntity {
     private String description;
 
     private String lifecycleState;
-
     private String lifecycleDetails;
-
     private String shapeName;
-
     private String mysqlVersion;
-
     private String availabilityDomain;
-
     private String faultDomain;
-
     private String configurationId;
-
     private String subnetId;
-
     private String hostnameLabel;
-
     private String ipAddress;
-
     private Integer port;
-
     private Integer portX;
-
     private Integer dataStorageSizeInGBs;
-
     private Boolean highlyAvailable;
-
     private Boolean heatWaveClusterAttached;
-
     private Boolean backupEnabled;
 
     @JdbcTypeCode(SqlTypes.JSON)
@@ -112,8 +75,6 @@ public class OracleHeatWaveEntity {
     private Map<String, Object> dbSystemDetails;
 
     private OffsetDateTime dbCreatedAt;
-
     private OffsetDateTime dbUpdatedAt;
-
     private OffsetDateTime syncedAt;
 }

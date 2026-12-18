@@ -1,216 +1,178 @@
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 import {
-    useUpdateOracleInstanceMutation,
-} from "../api/oracleInstanceApi";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+
+import { useUpdateOracleInstanceMutation } from '../api/oracleInstanceApi';
 
 import type {
-    OracleInstance,
-    InstanceUpdateRequest,
-} from "../types/instance.types";
+  OracleInstance,
+  InstanceUpdateRequest,
+} from '../types/instance.types';
 
-import {
-    getErrorMessage,
-} from "../../tenancies/utils/tenancy.utils";
+import { getErrorMessage } from '../../tenancies/utils/tenancy.utils';
 
 interface Props {
-    instance: OracleInstance;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
+  instance: OracleInstance;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 export default function EditInstanceModal({
-    instance,
-    open,
-    onOpenChange,
+  instance,
+  open,
+  onOpenChange,
 }: Props) {
+  const [name, setName] = useState('');
+  const [shape, setShape] = useState('');
+  const [ocpus, setOcpus] = useState('');
+  const [memory, setMemory] = useState('');
 
-    const [name, setName] = useState("");
-    const [shape, setShape] = useState("");
-    const [ocpus, setOcpus] = useState("");
-    const [memory, setMemory] = useState("");
+  const [update, { isLoading }] = useUpdateOracleInstanceMutation();
 
-    const [update, { isLoading }] =
-        useUpdateOracleInstanceMutation();
+  useEffect(() => {
+    if (!open) return;
 
-    useEffect(() => {
+    setName(instance.displayName);
+    setShape(instance.shape);
+    setOcpus(String(instance.ocpus ?? ''));
+    setMemory(String(instance.memoryInGBs ?? ''));
+  }, [open, instance]);
 
-        if (!open) return;
+  async function handleSave() {
+    const body: InstanceUpdateRequest = {};
 
-        setName(instance.displayName);
-        setShape(instance.shape);
-        setOcpus(String(instance.ocpus ?? ""));
-        setMemory(String(instance.memoryInGBs ?? ""));
-
-    }, [open, instance]);
-
-    async function handleSave() {
-
-        const body: InstanceUpdateRequest = {};
-
-        if (!name.trim() || !shape.trim()) {
-
-            toast.error("Name and shape are required");
-            return;
-        }
-
-        if (name.trim() !== instance.displayName) {
-
-            body.displayName = name.trim();
-        }
-
-        if (shape.trim() !== instance.shape) {
-
-            body.shape = shape.trim();
-        }
-
-        const resize =
-            Number(ocpus) !== instance.ocpus ||
-            Number(memory) !== instance.memoryInGBs;
-
-        if (resize) {
-
-            if (!Number.isFinite(Number(ocpus)) ||
-                !Number.isFinite(Number(memory)) ||
-                Number(ocpus) <= 0 ||
-                Number(memory) <= 0) {
-
-                toast.error("Invalid CPU or memory configuration");
-                return;
-            }
-
-            body.ocpus = Number(ocpus);
-            body.memoryInGBs = Number(memory);
-        }
-
-        if (Object.keys(body).length === 0) {
-
-            onOpenChange(false);
-            return;
-        }
-
-        if (resize || body.shape) {
-
-            if (!window.confirm(
-                "Changing compute hardware may reboot the instance and change charges. Continue?",
-            )) return;
-        }
-
-        try {
-
-            await update({
-                tenancyId: instance.tenancyId,
-                instanceId: instance.instanceId,
-                body,
-            }).unwrap();
-
-            toast.success("Instance updated");
-
-            onOpenChange(false);
-
-        } catch (error) {
-
-            toast.error(
-                getErrorMessage(error, "Update failed"),
-            );
-        }
+    if (!name.trim() || !shape.trim()) {
+      toast.error('Name and shape are required');
+      return;
     }
 
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!isLoading) onOpenChange(value);
-            }}
-        >
+    if (name.trim() !== instance.displayName) {
+      body.displayName = name.trim();
+    }
 
-            <DialogContent>
+    if (shape.trim() !== instance.shape) {
+      body.shape = shape.trim();
+    }
 
-                <DialogHeader>
+    const resize =
+      Number(ocpus) !== instance.ocpus ||
+      Number(memory) !== instance.memoryInGBs;
 
-                    <DialogTitle>Edit Compute Instance</DialogTitle>
+    if (resize) {
+      if (
+        !Number.isFinite(Number(ocpus)) ||
+        !Number.isFinite(Number(memory)) ||
+        Number(ocpus) <= 0 ||
+        Number(memory) <= 0
+      ) {
+        toast.error('Invalid CPU or memory configuration');
+        return;
+      }
 
-                    <DialogDescription>
-                        Hardware changes may restart your virtual machine.
-                        CPU and memory resizing requires a compatible shape.
-                    </DialogDescription>
+      body.ocpus = Number(ocpus);
+      body.memoryInGBs = Number(memory);
+    }
 
-                </DialogHeader>
+    if (Object.keys(body).length === 0) {
+      onOpenChange(false);
+      return;
+    }
 
-                <fieldset
-                    disabled={isLoading}
-                    className="space-y-4"
-                >
+    if (resize || body.shape) {
+      if (
+        !window.confirm(
+          'Changing compute hardware may reboot the instance and change charges. Continue?'
+        )
+      )
+        return;
+    }
 
-                    <Label>Instance Name</Label>
+    try {
+      await update({
+        tenancyId: instance.tenancyId,
+        instanceId: instance.instanceId,
+        body,
+      }).unwrap();
 
-                    <Input
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                    />
+      toast.success('Instance updated');
 
-                    <Label>Shape</Label>
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Update failed'));
+    }
+  }
 
-                    <Input
-                        value={shape}
-                        onChange={(e) => setShape(e.target.value)}
-                    />
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!isLoading) onOpenChange(value);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit Compute Instance</DialogTitle>
 
-                    <Label>OCPUs</Label>
+          <DialogDescription>
+            Hardware changes may restart your virtual machine. CPU and memory
+            resizing requires a compatible shape.
+          </DialogDescription>
+        </DialogHeader>
 
-                    <Input
-                        type="number"
-                        step="any"
-                        value={ocpus}
-                        onChange={(e) => setOcpus(e.target.value)}
-                    />
+        <fieldset disabled={isLoading} className="space-y-4">
+          <Label>Instance Name</Label>
 
-                    <Label>Memory (GB)</Label>
+          <Input value={name} onChange={(e) => setName(e.target.value)} />
 
-                    <Input
-                        type="number"
-                        step="any"
-                        value={memory}
-                        onChange={(e) => setMemory(e.target.value)}
-                    />
+          <Label>Shape</Label>
 
-                </fieldset>
+          <Input value={shape} onChange={(e) => setShape(e.target.value)} />
 
-                <DialogFooter>
+          <Label>OCPUs</Label>
 
-                    <Button
-                        variant="outline"
-                        disabled={isLoading}
-                        onClick={() => onOpenChange(false)}
-                    >
-                        Cancel
-                    </Button>
+          <Input
+            type="number"
+            step="any"
+            value={ocpus}
+            onChange={(e) => setOcpus(e.target.value)}
+          />
 
-                    <Button
-                        disabled={isLoading}
-                        onClick={() => void handleSave()}
-                    >
-                        {isLoading ? "Updating..." : "Save Changes"}
-                    </Button>
+          <Label>Memory (GB)</Label>
 
-                </DialogFooter>
+          <Input
+            type="number"
+            step="any"
+            value={memory}
+            onChange={(e) => setMemory(e.target.value)}
+          />
+        </fieldset>
 
-            </DialogContent>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
 
-        </Dialog>
-    );
+          <Button disabled={isLoading} onClick={() => void handleSave()}>
+            {isLoading ? 'Updating...' : 'Save Changes'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

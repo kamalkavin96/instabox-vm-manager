@@ -17,5 +17,4 @@ public record HuggingFaceAccountResponse(
         String tokenDisplayName,
         String tokenRole,
         OffsetDateTime syncedAt
-
-) {}
+    ) {}

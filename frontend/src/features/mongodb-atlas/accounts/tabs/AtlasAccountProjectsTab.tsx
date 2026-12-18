@@ -1,19 +1,13 @@
-import AtlasProjectsWorkspace
-    from "../../projects/components/AtlasProjectsWorkspace";
+import AtlasProjectsWorkspace from '../../projects/components/AtlasProjectsWorkspace';
 
 interface AtlasAccountProjectsTabProps {
-    accountId: string;
+  accountId: string;
 }
 
 export default function AtlasAccountProjectsTab({
-    accountId,
+  accountId,
 }: AtlasAccountProjectsTabProps) {
-
-    return (
-        <AtlasProjectsWorkspace
-            accountId={accountId}
-            embedded
-            showStats={false}
-        />
-    );
+  return (
+    <AtlasProjectsWorkspace accountId={accountId} embedded showStats={false} />
+  );
 }

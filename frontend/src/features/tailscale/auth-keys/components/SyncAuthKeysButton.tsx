@@ -1,107 +1,83 @@
-import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
+import { RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
 import {
-    useSyncAllTailscaleAuthKeysMutation,
-    useSyncTailscaleAccountAuthKeysMutation,
-} from "../api/tailscaleAuthKeyApi";
+  useSyncAllTailscaleAuthKeysMutation,
+  useSyncTailscaleAccountAuthKeysMutation,
+} from '../api/tailscaleAuthKeyApi';
 
 interface Props {
-    accountId?: number;
-    label?: string;
-    className?: string;
+  accountId?: number;
+  label?: string;
+  className?: string;
 }
 
 export default function SyncAuthKeysButton({
-    accountId,
-    label,
-    className,
+  accountId,
+  label,
+  className,
 }: Props) {
+  const [syncAll, globalState] = useSyncAllTailscaleAuthKeysMutation({
+    fixedCacheKey: 'tailscale-global-auth-key-sync',
+  });
 
-    const [syncAll, globalState] =
-        useSyncAllTailscaleAuthKeysMutation({
-            fixedCacheKey: "tailscale-global-auth-key-sync",
-        });
+  const [syncAccount, accountState] = useSyncTailscaleAccountAuthKeysMutation();
 
-    const [syncAccount, accountState] =
-        useSyncTailscaleAccountAuthKeysMutation();
+  const loading = globalState.isLoading || accountState.isLoading;
 
-    const loading =
-        globalState.isLoading ||
-        accountState.isLoading;
+  const handleSync = async () => {
+    try {
+      if (accountId !== undefined) {
+        const count = await syncAccount(accountId).unwrap();
 
-    const handleSync = async () => {
+        toast.success(`${count} auth keys synchronized`);
 
-        try {
+        return;
+      }
 
-            if (accountId !== undefined) {
+      const result = await syncAll().unwrap();
 
-                const count =
-                    await syncAccount(accountId).unwrap();
+      switch (result.status) {
+        case 'SUCCESS':
+          toast.success(`${result.synchronizedKeys} auth keys synchronized`);
 
-                toast.success(`${count} auth keys synchronized`);
+          break;
 
-                return;
-            }
+        case 'PARTIAL_SUCCESS':
+          toast.warning(
+            `${result.synchronizedKeys} keys synchronized, ` +
+              `${result.failedAccounts} accounts failed`
+          );
 
-            const result = await syncAll().unwrap();
+          break;
 
-            switch (result.status) {
+        case 'EMPTY':
+          toast.info('No Tailscale accounts registered');
 
-                case "SUCCESS":
+          break;
 
-                    toast.success(
-                        `${result.synchronizedKeys} auth keys synchronized`
-                    );
+        case 'FAILED':
+          toast.error('Auth key synchronization failed');
 
-                    break;
+          break;
+      }
+    } catch {
+      toast.error('Unable to synchronize auth keys');
+    }
+  };
 
-                case "PARTIAL_SUCCESS":
+  return (
+    <Button
+      variant="outline"
+      className={className}
+      disabled={loading}
+      onClick={handleSync}
+    >
+      <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
 
-                    toast.warning(
-                        `${result.synchronizedKeys} keys synchronized, ` +
-                        `${result.failedAccounts} accounts failed`
-                    );
-
-                    break;
-
-                case "EMPTY":
-
-                    toast.info("No Tailscale accounts registered");
-
-                    break;
-
-                case "FAILED":
-
-                    toast.error("Auth key synchronization failed");
-
-                    break;
-            }
-
-        } catch {
-
-            toast.error("Unable to synchronize auth keys");
-        }
-    };
-
-    return (
-        <Button
-            variant="outline"
-            className={className}
-            disabled={loading}
-            onClick={handleSync}
-        >
-            <RefreshCw
-                className={`size-4 ${loading ? "animate-spin" : ""}`}
-            />
-
-            {label ?? (
-                accountId === undefined
-                    ? "Sync All"
-                    : "Sync Keys"
-            )}
-        </Button>
-    );
+      {label ?? (accountId === undefined ? 'Sync All' : 'Sync Keys')}
+    </Button>
+  );
 }

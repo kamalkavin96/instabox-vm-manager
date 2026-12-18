@@ -1,204 +1,169 @@
-import { useState } from "react";
+import { useState } from 'react';
+
+import { Files, Loader2 } from 'lucide-react';
+
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 import {
-    Files,
-    Loader2,
-} from "lucide-react";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
-import { toast } from "sonner";
+import FileIcon from '../FileIcon';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import type { FileEntry } from '../../types/fileManager.types';
 
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
-
-import FileIcon from "../FileIcon";
-
-import type {
-    FileEntry,
-} from "../../types/fileManager.types";
+import { useDuplicateFileMutation } from '../../services/fileManagerApi';
 
 import {
-    useDuplicateFileMutation,
-} from "../../services/fileManagerApi";
-
-import {
-    getDuplicateName,
-    validateFileName,
-    getFileManagerError,
-} from "../../utils/fileManager.utils";
+  getDuplicateName,
+  validateFileName,
+  getFileManagerError,
+} from '../../utils/fileManager.utils';
 
 interface FileDuplicateDialogProps {
-    open: boolean;
-    machineId: string;
-    entry: FileEntry;
-    existingNames: string[];
-    onClose: () => void;
+  open: boolean;
+  machineId: string;
+  entry: FileEntry;
+  existingNames: string[];
+  onClose: () => void;
 }
 
 export default function FileDuplicateDialog({
-    open,
-    machineId,
-    entry,
-    existingNames,
-    onClose,
+  open,
+  machineId,
+  entry,
+  existingNames,
+  onClose,
 }: FileDuplicateDialogProps) {
+  const [name, setName] = useState(() =>
+    getDuplicateName(entry, existingNames)
+  );
 
-    const [name, setName] = useState(
-        () => getDuplicateName(entry, existingNames)
-    );
+  const [error, setError] = useState<string | null>(null);
 
-    const [error, setError] =
-        useState<string | null>(null);
+  const [duplicateFile, { isLoading }] = useDuplicateFileMutation();
 
-    const [duplicateFile, { isLoading }] =
-        useDuplicateFileMutation();
+  const handleSubmit = async () => {
+    if (isLoading) return;
 
-    const handleSubmit = async () => {
+    const validationError = validateFileName(name);
 
-        if (isLoading) return;
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
 
-        const validationError = validateFileName(name);
+    if (existingNames.includes(name)) {
+      setError('An item with this name already exists');
+      return;
+    }
 
-        if (validationError) {
-            setError(validationError);
-            return;
-        }
+    try {
+      await duplicateFile({
+        machineId,
+        path: entry.path,
+        newName: name,
+      }).unwrap();
 
-        if (existingNames.includes(name)) {
-            setError("An item with this name already exists");
-            return;
-        }
+      toast.success('Item duplicated successfully');
 
-        try {
+      onClose();
+    } catch (exception) {
+      setError(getFileManagerError(exception));
+    }
+  };
 
-            await duplicateFile({
-                machineId,
-                path: entry.path,
-                newName: name,
-            }).unwrap();
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!value && !isLoading) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Files className="text-primary size-5" />
+            Duplicate item
+          </DialogTitle>
 
-            toast.success("Item duplicated successfully");
+          <DialogDescription>
+            Create a copy in the same directory.
+          </DialogDescription>
+        </DialogHeader>
 
-            onClose();
-
-        } catch (exception) {
-
-            setError(getFileManagerError(exception));
-        }
-    };
-
-    return (
-        <Dialog
-            open={open}
-            onOpenChange={(value) => {
-                if (!value && !isLoading) onClose();
-            }}
+        <div
+          className="bg-muted/30 flex items-center gap-3 rounded-md border p-3"
         >
-            <DialogContent className="sm:max-w-md">
+          <FileIcon entry={entry} size="lg" />
 
-                <DialogHeader>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{entry.name}</p>
 
-                    <DialogTitle className="flex items-center gap-2">
-                        <Files className="size-5 text-primary" />
-                        Duplicate item
-                    </DialogTitle>
+            <p className="text-muted-foreground font-mono text-xs break-all">
+              {entry.path}
+            </p>
+          </div>
+        </div>
 
-                    <DialogDescription>
-                        Create a copy in the same directory.
-                    </DialogDescription>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="duplicate-name">Copy name</Label>
 
-                </DialogHeader>
+            <Input
+              id="duplicate-name"
+              autoFocus
+              value={name}
+              disabled={isLoading}
+              onChange={(event) => {
+                setName(event.target.value);
+                setError(null);
+              }}
+            />
 
-                <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-3">
+            {error && (
+              <p role="alert" className="text-destructive text-xs">
+                {error}
+              </p>
+            )}
+          </div>
 
-                    <FileIcon entry={entry} size="lg" />
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isLoading}
+              onClick={onClose}
+            >
+              Cancel
+            </Button>
 
-                    <div className="min-w-0">
-
-                        <p className="truncate text-sm font-medium">
-                            {entry.name}
-                        </p>
-
-                        <p className="break-all font-mono text-xs text-muted-foreground">
-                            {entry.path}
-                        </p>
-
-                    </div>
-
-                </div>
-
-                <form
-                    className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void handleSubmit();
-                    }}
-                >
-
-                    <div className="space-y-2">
-
-                        <Label htmlFor="duplicate-name">
-                            Copy name
-                        </Label>
-
-                        <Input
-                            id="duplicate-name"
-                            autoFocus
-                            value={name}
-                            disabled={isLoading}
-                            onChange={(event) => {
-                                setName(event.target.value);
-                                setError(null);
-                            }}
-                        />
-
-                        {error && (
-                            <p role="alert" className="text-xs text-destructive">
-                                {error}
-                            </p>
-                        )}
-
-                    </div>
-
-                    <DialogFooter>
-
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={isLoading}
-                            onClick={onClose}
-                        >
-                            Cancel
-                        </Button>
-
-                        <Button
-                            type="submit"
-                            disabled={isLoading || !name.trim()}
-                        >
-                            {isLoading ? (
-                                <Loader2 className="size-4 animate-spin" />
-                            ) : (
-                                <Files className="size-4" />
-                            )}
-
-                            Duplicate
-
-                        </Button>
-
-                    </DialogFooter>
-
-                </form>
-
-            </DialogContent>
-        </Dialog>
-    );
+            <Button type="submit" disabled={isLoading || !name.trim()}>
+              {isLoading ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Files className="size-4" />
+              )}
+              Duplicate
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }

@@ -1,12 +1,9 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 export const renamePortSchema = z.object({
-    name: z.string()
-        .trim()
-        .min(1, "Port name is required."),
+  name: z.string().trim().min(1, 'Port name is required.'),
 
-    rotateToken: z.boolean(),
+  rotateToken: z.boolean(),
 });
 
-export type RenamePortFormValues =
-    z.infer<typeof renamePortSchema>;
+export type RenamePortFormValues = z.infer<typeof renamePortSchema>;

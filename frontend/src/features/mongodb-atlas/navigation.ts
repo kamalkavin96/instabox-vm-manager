@@ -1,58 +1,49 @@
 import {
-    Database,
-    Building2,
-    FolderTree,
-    Server,
-    KeyRound,
-} from "lucide-react";
+  Database,
+  Building2,
+  FolderTree,
+  Server,
+  KeyRound,
+} from 'lucide-react';
 
-import type {
-    NavigationGroup,
-} from "@/components/layout/sidebar/sidebar.types";
+import type { NavigationGroup } from '@/components/layout/sidebar/sidebar.types';
 
-import {
-    ATLAS_ROUTES,
-} from "./common/constants/atlas.routes";
-
+import { ATLAS_ROUTES } from './common/constants/atlas.routes';
 
 export const mongodbAtlasNavigation: NavigationGroup = {
+  id: 'mongodb-atlas',
 
-    id: "mongodb-atlas",
+  title: 'MongoDB Atlas',
 
-    title: "MongoDB Atlas",
+  icon: Database,
 
-    icon: Database,
+  items: [
+    {
+      id: 'accounts',
+      title: 'Accounts',
+      path: ATLAS_ROUTES.ACCOUNTS,
+      icon: KeyRound,
+    },
 
-    items: [
+    {
+      id: 'organizations',
+      title: 'Organizations',
+      path: ATLAS_ROUTES.ORGANIZATIONS,
+      icon: Building2,
+    },
 
-        {
-            id: "accounts",
-            title: "Accounts",
-            path: ATLAS_ROUTES.ACCOUNTS,
-            icon: KeyRound,
-        },
+    {
+      id: 'projects',
+      title: 'Projects',
+      path: ATLAS_ROUTES.PROJECTS,
+      icon: FolderTree,
+    },
 
-        {
-            id: "organizations",
-            title: "Organizations",
-            path: ATLAS_ROUTES.ORGANIZATIONS,
-            icon: Building2,
-        },
-
-        {
-            id: "projects",
-            title: "Projects",
-            path: ATLAS_ROUTES.PROJECTS,
-            icon: FolderTree,
-        },
-
-        {
-            id: "clusters",
-            title: "Clusters",
-            path: ATLAS_ROUTES.CLUSTERS,
-            icon: Server,
-        },
-
-    ],
-
+    {
+      id: 'clusters',
+      title: 'Clusters',
+      path: ATLAS_ROUTES.CLUSTERS,
+      icon: Server,
+    },
+  ],
 };

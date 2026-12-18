@@ -9,13 +9,10 @@ import org.springframework.util.Assert;
 
 import com.kamalkavin96.backend.aiven.constant.AivenErrorCode;
 import com.kamalkavin96.backend.aiven.exception.AivenException;
-
 import com.kamalkavin96.backend.aiven.entity
         .AivenAccountOrganizationEntity;
-
 import com.kamalkavin96.backend.aiven.repository
         .AivenAccountOrganizationRepository;
-
 import com.kamalkavin96.backend.aiven.repository
         .AivenOrganizationRepository;
 
@@ -27,10 +24,8 @@ public class AivenOrganizationAccountResolver {
 
     private final AivenAccountOrganizationRepository
             accountOrganizationRepository;
-
     private final AivenOrganizationRepository
             organizationRepository;
-
     private final AivenAccountTokenService
             accountTokenService;
 

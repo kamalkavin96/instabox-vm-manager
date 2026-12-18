@@ -21,9 +21,7 @@ public record OracleTenancyCreateRequest(
         String userId,
 
         @NotBlank
-        @Pattern(
-                regexp = "^(?i:[0-9a-f]{2}:){15}[0-9a-fA-F]{2}$"
-        )
+        @Pattern(regexp = "^(?i:[0-9a-f]{2}:){15}[0-9a-fA-F]{2}$")
         String fingerprint,
 
         @NotBlank
@@ -36,24 +34,19 @@ public record OracleTenancyCreateRequest(
 
         @Size(max = 1024)
         String passphrase
-
-) {
-
-    @Override
-    public String toString() {
-
-        return "OracleTenancyCreateRequest["
-
-                + "accountName=" + accountName
-
-                + ", tenancyId=" + tenancyId
-
-                + ", userId=" + userId
-
-                + ", region=" + region
-
-                + ", privateKey=[REDACTED]"
-
-                + ", passphrase=[REDACTED]]";
-    }
+    ) {
+        @Override
+        public String toString() {
+            return "OracleTenancyCreateRequest["
+                    + "accountName="
+                    + accountName
+                    + ", tenancyId="
+                    + tenancyId
+                    + ", userId="
+                    + userId
+                    + ", region="
+                    + region
+                    + ", privateKey=[REDACTED]"
+                    + ", passphrase=[REDACTED]]";
+        }
 }

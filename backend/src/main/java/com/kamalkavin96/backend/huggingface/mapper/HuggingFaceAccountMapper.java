@@ -1,23 +1,17 @@
 package com.kamalkavin96.backend.huggingface.mapper;
 
-import java.time.OffsetDateTime;
-import java.util.List;
-
 import com.kamalkavin96.backend.huggingface.dto.response.account.HuggingFaceAccountResponse;
 import com.kamalkavin96.backend.huggingface.dto.response.account.HuggingFaceAccountResponseDto;
 import com.kamalkavin96.backend.huggingface.entity.HuggingFaceAccountEntity;
 
+import java.time.OffsetDateTime;
+import java.util.List;
+
 public final class HuggingFaceAccountMapper {
+    private HuggingFaceAccountMapper() {}
 
-    private HuggingFaceAccountMapper() {
-    }
-
-    public static HuggingFaceAccountEntity toEntity(
-            HuggingFaceAccountResponseDto account) {
-
-        HuggingFaceAccountEntity entity =
-                new HuggingFaceAccountEntity();
-
+    public static HuggingFaceAccountEntity toEntity(HuggingFaceAccountResponseDto account) {
+        HuggingFaceAccountEntity entity = new HuggingFaceAccountEntity();
         entity.setAccountId(account.id());
         entity.setType(account.type());
         entity.setName(account.name());
@@ -29,29 +23,20 @@ public final class HuggingFaceAccountMapper {
         entity.setPeriodEnd(account.periodEnd());
         entity.setIsPro(account.isPro());
         entity.setAvatarUrl(account.avatarUrl());
-
         if (account.auth() != null) {
-
             entity.setAuthType(account.auth().type());
-
             if (account.auth().accessToken() != null) {
-
                 var token = account.auth().accessToken();
-
                 entity.setTokenDisplayName(token.displayName());
                 entity.setTokenRole(token.role());
                 entity.setTokenCreatedAt(token.createdAt());
             }
         }
-
         entity.setSyncedAt(OffsetDateTime.now());
-
         return entity;
     }
 
-    public static HuggingFaceAccountResponse toResponse(
-            HuggingFaceAccountEntity entity) {
-
+    public static HuggingFaceAccountResponse toResponse(HuggingFaceAccountEntity entity) {
         return new HuggingFaceAccountResponse(
                 entity.getId(),
                 entity.getAccountId(),
@@ -65,19 +50,13 @@ public final class HuggingFaceAccountMapper {
                 entity.getBillingMode(),
                 entity.getTokenDisplayName(),
                 entity.getTokenRole(),
-                entity.getSyncedAt()
-        );
+                entity.getSyncedAt());
     }
 
-    public static List<HuggingFaceAccountResponse> toResponseList(
-            List<HuggingFaceAccountEntity> entities) {
-
+    public static List<HuggingFaceAccountResponse> toResponseList(List<HuggingFaceAccountEntity> entities) {
         if (entities == null || entities.isEmpty()) {
             return List.of();
         }
-
-        return entities.stream()
-                .map(HuggingFaceAccountMapper::toResponse)
-                .toList();
+        return entities.stream().map(HuggingFaceAccountMapper::toResponse).toList();
     }
 }

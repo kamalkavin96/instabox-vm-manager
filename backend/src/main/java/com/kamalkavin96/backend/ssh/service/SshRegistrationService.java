@@ -16,76 +16,40 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class SshRegistrationService {
-
     private final SshConnectionRegistry registry;
-
     private final SshConfigurationMapper configurationMapper;
-
     private final SshStatusMapper statusMapper;
-
     private final SshConnectionService connectionService;
 
-    public SshConnectionStatusDto register(
-            SshConnectionDto dto) {
-
+    public SshConnectionStatusDto register(SshConnectionDto dto) {
         var config = configurationMapper.toConfig(dto);
-
         var connection = registry.register(config);
-
         return statusMapper.toStatus(connection.snapshot());
     }
 
-    public SshConnectionStatusDto registerAndConnect(
-            SshConnectionDto dto) {
-
+    public SshConnectionStatusDto registerAndConnect(SshConnectionDto dto) {
         var config = configurationMapper.toConfig(dto);
-
         var connection = registry.register(config);
-
         if (config.enabled()) {
-
             connectionService.schedule(connection);
         }
-
         return statusMapper.toStatus(connection.snapshot());
     }
 
-    public List<SshConnectionStatusDto> registerAll(
-            List<SshConnectionDto> dtos) {
-
-        var configs = dtos.stream()
-
-                .map(configurationMapper::toConfig)
-
-                .toList();
-
+    public List<SshConnectionStatusDto> registerAll(List<SshConnectionDto> dtos) {
+        var configs = dtos.stream().map(configurationMapper::toConfig).toList();
         var connections = registry.registerAll(configs);
-
         connections.forEach(connection -> {
-
             if (connection.config().enabled()) {
-
                 connectionService.schedule(connection);
             }
         });
-
-        return connections.stream()
-
-                .map(connection ->
-                        statusMapper.toStatus(
-                                connection.snapshot()
-                        )
-                )
-
-                .toList();
+        return connections.stream().map(connection -> statusMapper.toStatus(connection.snapshot())).toList();
     }
 
     public void remove(String vmId) {
-
         var connection = registry.remove(vmId);
-
         var previous = connection.detach(true, true);
-
         SshResourceUtils.closeQuietly(previous);
     }
 }

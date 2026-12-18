@@ -1,10 +1,12 @@
 package com.kamalkavin96.backend.ssh.dto.response;
 
 import lombok.Builder;
+
 import java.time.Instant;
 
 @Builder
 public record SshCommandResult(
+
         String vmId,
         String vmName,
         String command,
@@ -16,5 +18,4 @@ public record SshCommandResult(
         boolean outputTruncated,
         long executionTimeMs,
         Instant executedAt
-) {
-}
+    ) {}

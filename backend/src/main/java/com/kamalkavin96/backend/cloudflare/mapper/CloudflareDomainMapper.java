@@ -1,8 +1,8 @@
 package com.kamalkavin96.backend.cloudflare.mapper;
 
-import com.kamalkavin96.backend.cloudflare.entity.CloudflareDomainEntity;
 import com.kamalkavin96.backend.cloudflare.dto.response.domain.CloudflareDomainResponse;
 import com.kamalkavin96.backend.cloudflare.dto.response.domain.CloudflareDomainResponseDto;
+import com.kamalkavin96.backend.cloudflare.entity.CloudflareDomainEntity;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -10,21 +10,14 @@ import java.util.List;
 import java.util.Map;
 
 public final class CloudflareDomainMapper {
-
-    private CloudflareDomainMapper() {
-    }
+    private CloudflareDomainMapper() {}
 
     public static CloudflareDomainEntity toEntity(
-
             String accountId,
             CloudflareDomainResponseDto dto,
             Map<String, Object> details
-
     ) {
-
-        CloudflareDomainEntity entity =
-                new CloudflareDomainEntity();
-
+        CloudflareDomainEntity entity = new CloudflareDomainEntity();
         entity.setAccountId(accountId);
         entity.setDomainName(dto.domainName());
         entity.setStatus(dto.status());
@@ -35,16 +28,11 @@ public final class CloudflareDomainMapper {
         entity.setDomainExpiresAt(dto.expiresAt());
         entity.setDomainDetails(details);
         entity.setSyncedAt(OffsetDateTime.now(ZoneOffset.UTC));
-
         return entity;
     }
 
-    public static CloudflareDomainResponse toResponse(
-            CloudflareDomainEntity entity
-    ) {
-
+    public static CloudflareDomainResponse toResponse(CloudflareDomainEntity entity) {
         return new CloudflareDomainResponse(
-
                 entity.getId(),
                 entity.getAccountId(),
                 entity.getDomainName(),
@@ -54,17 +42,10 @@ public final class CloudflareDomainMapper {
                 entity.getPrivacyMode(),
                 entity.getDomainCreatedAt(),
                 entity.getDomainExpiresAt(),
-                entity.getSyncedAt()
-
-        );
+                entity.getSyncedAt());
     }
 
-    public static List<CloudflareDomainResponse> toResponseList(
-            List<CloudflareDomainEntity> entities
-    ) {
-
-        return entities.stream()
-                .map(CloudflareDomainMapper::toResponse)
-                .toList();
+    public static List<CloudflareDomainResponse> toResponseList(List<CloudflareDomainEntity> entities) {
+        return entities.stream().map(CloudflareDomainMapper::toResponse).toList();
     }
 }

@@ -2,8 +2,10 @@ package com.kamalkavin96.backend.ssh.properties;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+
 import lombok.Getter;
 import lombok.Setter;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -12,9 +14,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "ssh")
 public class SshManagerProperties {
-
     private boolean enabled = true;
-
     private boolean allowInsecureHostKey = false;
 
     @Min(1)
@@ -44,7 +44,6 @@ public class SshManagerProperties {
     @Getter
     @Setter
     public static class Retry {
-
         private boolean enabled = true;
 
         @Min(1000)
@@ -54,7 +53,6 @@ public class SshManagerProperties {
     @Getter
     @Setter
     public static class Command {
-
         @Min(1000)
         private long queueTimeoutMs = 10000;
 
@@ -68,7 +66,6 @@ public class SshManagerProperties {
     @Getter
     @Setter
     public static class Shutdown {
-
         @Min(1000)
         private long timeoutMs = 10000;
     }

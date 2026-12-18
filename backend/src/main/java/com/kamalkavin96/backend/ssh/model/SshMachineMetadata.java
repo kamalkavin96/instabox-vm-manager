@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Set;
 
 public record SshMachineMetadata(
+
         String description,
         String provider,
         String organizationId,
@@ -14,21 +15,14 @@ public record SshMachineMetadata(
         String publicIp,
         Set<String> tags,
         Map<String, String> metadata
-) {
+    ) {
+        public SshMachineMetadata {
+            tags = tags == null ? Set.of() : Set.copyOf(tags);
+            metadata = metadata == null ? Map.of() : Map.copyOf(metadata);
+        }
 
-    public SshMachineMetadata {
-
-        tags = tags == null
-                ? Set.of()
-                : Set.copyOf(tags);
-
-        metadata = metadata == null
-                ? Map.of()
-                : Map.copyOf(metadata);
-    }
-
-    @Override
-    public String toString() {
-        return "SshMachineMetadata[REDACTED]";
-    }
+        @Override
+        public String toString() {
+            return "SshMachineMetadata[REDACTED]";
+        }
 }

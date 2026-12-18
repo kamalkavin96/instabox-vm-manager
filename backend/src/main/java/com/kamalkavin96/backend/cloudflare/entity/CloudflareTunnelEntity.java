@@ -1,45 +1,27 @@
 package com.kamalkavin96.backend.cloudflare.entity;
 
-import java.time.OffsetDateTime;
-import java.util.Map;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import jakarta.persistence.*;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.OffsetDateTime;
+import java.util.Map;
+
 @Entity
 @Table(
-        name = "cloudflare_tunnels",
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_cf_account_tunnel",
-                        columnNames = {
-                                "account_id",
-                                "tunnel_id"
-                        }
-                )
-        },
-        indexes = {
-                @Index(
-                        name = "idx_cf_tunnel_account",
-                        columnList = "account_id"
-                ),
-                @Index(
-                        name = "idx_cf_tunnel_status",
-                        columnList = "status"
-                )
-        }
+    name = "cloudflare_tunnels",
+    uniqueConstraints = { @UniqueConstraint( name = "uk_cf_account_tunnel", columnNames = {"account_id", "tunnel_id"}) },
+    indexes = { @Index(name = "idx_cf_tunnel_account", columnList = "account_id"), @Index(name = "idx_cf_tunnel_status", columnList = "status") }
 )
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class CloudflareTunnelEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -66,10 +48,7 @@ public class CloudflareTunnelEntity {
     private String tunnelType;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(
-            name = "tunnel_details",
-            columnDefinition = "jsonb"
-    )
+    @Column(name = "tunnel_details", columnDefinition = "jsonb")
     private Map<String, Object> tunnelDetails;
 
     @Column(name = "tunnel_created_at")

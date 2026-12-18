@@ -5,6 +5,7 @@ import com.kamalkavin96.backend.ssh.enums.SshConnectionStatus;
 import java.time.Instant;
 
 public record SshConnectionSnapshot(
+
         SshConnectionConfig config,
         SshConnectionStatus status,
         boolean connecting,
@@ -14,5 +15,5 @@ public record SshConnectionSnapshot(
         Instant lastErrorAt,
         Instant connectedAt,
         Instant lastDisconnectedAt,
-        Instant nextRetryAt) {
-}
+        Instant nextRetryAt
+    ) {}

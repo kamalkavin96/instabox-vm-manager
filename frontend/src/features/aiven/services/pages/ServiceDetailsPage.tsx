@@ -1,143 +1,105 @@
-import { useParams } from "react-router-dom";
+import { useParams } from 'react-router-dom';
 
-import { skipToken } from "@reduxjs/toolkit/query";
+import { skipToken } from '@reduxjs/toolkit/query';
 
-import {
-    useGetAivenServiceQuery,
-} from "../services/aivenServiceApi";
+import { useGetAivenServiceQuery } from '../services/aivenServiceApi';
 
-
-
-import ServiceDetailsHeader from "../components/ServiceDetailsHeader";
-import ServiceDetailsSkeleton from "../components/ServiceDetailsSkeleton";
-import ServiceDetailsError from "../components/ServiceDetailsError";
-import ServiceWorkspaceTabs from "../components/ServiceWorkspaceTabs";
-import { useServiceTab } from "../hook/useServiceTab";
-
+import ServiceDetailsHeader from '../components/ServiceDetailsHeader';
+import ServiceDetailsSkeleton from '../components/ServiceDetailsSkeleton';
+import ServiceDetailsError from '../components/ServiceDetailsError';
+import ServiceWorkspaceTabs from '../components/ServiceWorkspaceTabs';
+import { useServiceTab } from '../hook/useServiceTab';
 
 export default function ServiceDetailsPage() {
+  const { projectId, serviceName } = useParams<{
+    projectId: string;
+    serviceName: string;
+  }>();
 
-    const { projectId, serviceName } = useParams<{
-        projectId: string;
-        serviceName: string;
-    }>();
+  const validId = Boolean(projectId?.trim() && serviceName?.trim());
 
-    const validId = Boolean(
-        projectId?.trim() && serviceName?.trim(),
-    );
+  const {
+    currentData: service,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useGetAivenServiceQuery(
+    validId && projectId && serviceName
+      ? {
+          projectId,
+          serviceName,
+        }
+      : skipToken,
 
-    const {
-        currentData: service,
-        isLoading,
-        isFetching,
-        isError,
-        error,
-        refetch,
-    } = useGetAivenServiceQuery(
-
-        validId && projectId && serviceName
-            ? {
-                projectId,
-                serviceName,
-            }
-            : skipToken,
-
-        {
-            refetchOnFocus: true,
-            refetchOnReconnect: true,
-        },
-    );
-
-    const {
-        activeTab,
-        setActiveTab,
-    } = useServiceTab();
-
-
-    // Loading State
-
-    if (isLoading || (isFetching && !service)) {
-
-        return <ServiceDetailsSkeleton />;
+    {
+      refetchOnFocus: true,
+      refetchOnReconnect: true,
     }
+  );
 
+  const { activeTab, setActiveTab } = useServiceTab();
 
-    // Invalid ID or Service Not Found
+  // Loading State
 
-    if (!validId || !service) {
+  if (isLoading || (isFetching && !service)) {
+    return <ServiceDetailsSkeleton />;
+  }
 
-        return (
-            <ServiceDetailsError
+  // Invalid ID or Service Not Found
 
-                validId={validId}
-
-                fetching={isFetching}
-
-                error={error}
-
-                onRetry={() => {
-
-                    if (validId) {
-                        void refetch();
-                    }
-
-                }}
-
-            />
-        );
-    }
-
-
-    // Service Workspace
-
+  if (!validId || !service) {
     return (
-        <div className="
-            flex h-full min-h-0 min-w-0
-            flex-col overflow-hidden
-        ">
+      <ServiceDetailsError
+        validId={validId}
 
-            <ServiceDetailsHeader
+        fetching={isFetching}
 
-                key={service.id}
+        error={error}
 
-                service={service}
-
-                fetching={isFetching}
-
-                onRefresh={() => void refetch()}
-
-            />
-
-
-            {isError && (
-
-                <div
-                    role="alert"
-                    className="
-                        mb-2 shrink-0 rounded-md
-                        border border-destructive/20
-                        bg-destructive/5 px-3 py-2
-                        text-xs text-destructive
-                    "
-                >
-                    Refresh failed. Showing cached service details.
-                </div>
-
-            )}
-
-
-            <ServiceWorkspaceTabs
-
-                key={service.id}
-
-                service={service}
-
-                activeTab={activeTab}
-
-                onTabChange={setActiveTab}
-
-            />
-
-        </div>
+        onRetry={() => {
+          if (validId) {
+            void refetch();
+          }
+        }}
+      />
     );
+  }
+
+  // Service Workspace
+
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+      <ServiceDetailsHeader
+        key={service.id}
+
+        service={service}
+
+        fetching={isFetching}
+
+        onRefresh={() => void refetch()}
+      />
+
+      {isError && (
+        <div
+          role="alert"
+          className="border-destructive/20 bg-destructive/5 text-destructive
+            mb-2 shrink-0 rounded-md border px-3 py-2 text-xs"
+        >
+          Refresh failed. Showing cached service details.
+        </div>
+      )}
+
+      <ServiceWorkspaceTabs
+        key={service.id}
+
+        service={service}
+
+        activeTab={activeTab}
+
+        onTabChange={setActiveTab}
+      />
+    </div>
+  );
 }
