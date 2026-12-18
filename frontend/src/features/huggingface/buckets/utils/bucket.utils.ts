@@ -72,6 +72,6 @@ export const getFileName = (path: string): string => {
   return path.split('/').filter(Boolean).at(-1) ?? path;
 };
 
-export const isDirectory = (type: string): boolean => {
-  return ['directory', 'folder', 'dir', 'tree'].includes(type.toLowerCase());
+export const isDirectory = (type: string | null | undefined): boolean => {
+  return ['directory', 'folder', 'dir', 'tree'].includes((type ?? '').toLowerCase());
 };

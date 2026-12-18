@@ -1,4 +1,4 @@
-import type { FileManagerPreferences } from '../types/fileManager.types';
+import type { FileManagerPreferences, FileTransport } from '../types/fileManager.types';
 
 // ============================================================
 // API
@@ -6,8 +6,8 @@ import type { FileManagerPreferences } from '../types/fileManager.types';
 
 export const FILE_MANAGER_API_BASE = '/instabox/machines';
 
-export const fileManagerPath = (machineId: string) =>
-  `${FILE_MANAGER_API_BASE}/${encodeURIComponent(machineId)}/files`;
+export const fileManagerPath = (machineId: string, transport: FileTransport = 'api') =>
+  `${FILE_MANAGER_API_BASE}/${encodeURIComponent(machineId)}/${transport === 'api' ? 'files/api' : 'files'}`;
 
 // ============================================================
 // LIMITS

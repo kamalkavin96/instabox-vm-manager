@@ -1,6 +1,9 @@
 import { RepositoryFiles } from '../../repositories/pages/HuggingFaceRepositoryDetailsPage';
 import { CompactStats } from '../../shared/InventoryTable';
 import ResourceActions from '../../shared/ResourceActions';
+import WorkspaceTabs from '../../shared/WorkspaceTabs';
+import SpaceTerminalTab from '../components/SpaceTerminalTab';
+import { getSpaceAppUrl } from '../utils/spaceAppUrl';
 import { useState, type ReactNode } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
@@ -9,14 +12,14 @@ import { skipToken } from '@reduxjs/toolkit/query';
 
 import {
   Activity,
+  LayoutDashboard, FolderGit2, FileJson, Terminal as TerminalIcon,
   ArrowLeft,
+  ExternalLink,
   Box,
   Check,
-  Clock,
   Copy,
   Cpu,
   Database,
-  ExternalLink,
   Globe,
   Heart,
   Layers,
@@ -31,9 +34,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 
-import AppPageHeader from '@/components/common/AppPageHeader';
+import ResourceDetailHeader from '../../shared/ResourceDetailHeader';
 
 import SpaceStatusBadge from '../components/SpaceStatusBadge';
 
@@ -277,9 +280,7 @@ export default function HuggingFaceSpaceDetailsPage() {
   };
 
   const handleBack = () => {
-    navigate(
-      `/huggingface/spaces?accountId=${encodeURIComponent(accountId ?? '')}`
-    );
+    navigate('/huggingface/spaces');
   };
 
   const handleRefresh = () => {
@@ -299,8 +300,7 @@ export default function HuggingFaceSpaceDetailsPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-12 w-1/3" />
-        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-20 w-full rounded-lg" />
 
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           {[1, 2, 3, 4].map((item) => (
@@ -315,7 +315,7 @@ export default function HuggingFaceSpaceDetailsPage() {
 
   // Error state
 
-  if (isError || !space || !identifier) {
+  if (!space || !identifier) {
     return (
       <div className="space-y-4 rounded-xl border p-10 text-center">
         <h2 className="text-lg font-semibold">Space not found</h2>
@@ -331,6 +331,8 @@ export default function HuggingFaceSpaceDetailsPage() {
       </div>
     );
   }
+
+  const appUrl = getSpaceAppUrl(space.host, space.subdomain);
 
   // Resource cards
 
@@ -366,14 +368,29 @@ export default function HuggingFaceSpaceDetailsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-4">
       {/* Page Header */}
 
-      <AppPageHeader
+      <ResourceDetailHeader
         title={space.title || space.spaceName}
         subtitle={space.spaceId}
+        icon={space.emoji || <Box className="size-5" />}
+        description={space.description}
+        syncedAt={space.syncedAt}
+        badges={
+          <>
+            <SpaceStatusBadge stage={space.stage} />
+            <Badge variant="secondary" className="capitalize">
+              {space.sdk || 'Unknown SDK'}
+            </Badge>
+            <Badge variant="outline">
+              {space.privateSpace === true ? <Lock className="size-3" /> : <Globe className="size-3" />}
+              {space.visibility ?? (space.privateSpace == null ? 'Unknown' : space.privateSpace ? 'Private' : 'Public')}
+            </Badge>
+          </>
+        }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <Button variant="outline" onClick={handleBack}>
               <ArrowLeft className="size-4" />
               Spaces
@@ -390,15 +407,6 @@ export default function HuggingFaceSpaceDetailsPage() {
               Refresh
             </Button>
 
-            <ResourceActions
-              resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }}
-              privateValue={space.privateSpace}
-              sdk={space.sdk}
-              stage={space.stage}
-              disabled={isSyncing}
-              onDeleted={handleBack}
-              onRenamed={(name) => navigate(`/huggingface/spaces/${encodeURIComponent(identifier.accountId)}/${encodeURIComponent(identifier.owner)}/${encodeURIComponent(name)}`, { replace: true })}
-            />
             <Button disabled={isSyncing} onClick={handleSyncSpace}>
               {isSyncing ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -406,110 +414,24 @@ export default function HuggingFaceSpaceDetailsPage() {
                 <RefreshCw className="size-4" />
               )}
 
-              {isSyncing ? 'Synchronizing...' : 'Sync Space'}
+              {isSyncing ? 'Syncing...' : 'Sync'}
             </Button>
-          </div>
+            {appUrl && <Button variant="outline" asChild><a href={appUrl} target="_blank" rel="noreferrer" title={appUrl}><ExternalLink className="size-4" /> Open app</a></Button>}
+            <ResourceActions mode="detail" appUrl={appUrl}
+              resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }}
+              privateValue={space.privateSpace}
+              sdk={space.sdk}
+              stage={space.stage}
+              disabled={isSyncing || isFetching || isError}
+              onDeleted={handleBack}
+              onRenamed={(name) => navigate(`/huggingface/spaces/${encodeURIComponent(identifier.accountId)}/${encodeURIComponent(identifier.owner)}/${encodeURIComponent(name)}`, { replace: true })}
+            />
+
+          </>
         }
       />
 
-      {/* Sync Indicator */}
-
-      {isSyncing && (
-        <div
-          className="flex items-center gap-3 rounded-lg border
-            border-blue-500/20 bg-blue-500/5 p-4 text-sm"
-        >
-          <Loader2 className="size-4 animate-spin text-blue-500" />
-
-          <span>
-            Fetching the latest Space details and runtime information from
-            Hugging Face...
-          </span>
-        </div>
-      )}
-
-      {/* Space Profile */}
-
-      <div className="bg-card rounded-xl border p-6">
-        <div className="flex flex-col justify-between gap-5 lg:flex-row">
-          <div className="flex items-start gap-4">
-            <div
-              className="bg-muted flex size-20 shrink-0 items-center
-                justify-center rounded-2xl border text-4xl"
-            >
-              {space.emoji || <Box className="size-10" />}
-            </div>
-
-            <div className="min-w-0 space-y-2">
-              <h2 className="text-xl font-semibold">
-                {space.title || space.spaceName}
-              </h2>
-
-              <p className="text-muted-foreground text-sm">{space.spaceId}</p>
-
-              <div className="flex flex-wrap gap-2">
-                <SpaceStatusBadge stage={space.stage} />
-
-                <Badge variant="secondary" className="capitalize">
-                  {space.sdk || 'Unknown SDK'}
-                </Badge>
-
-                <Badge variant="outline">
-                  {space.privateSpace === true ? (
-                    <Lock className="mr-1 size-3" />
-                  ) : (
-                    <Globe className="mr-1 size-3" />
-                  )}
-
-                  {space.visibility ??
-                    (space.privateSpace == null
-                      ? 'Unknown'
-                      : space.privateSpace
-                        ? 'Private'
-                        : 'Public')}
-                </Badge>
-              </div>
-
-              {space.description && (
-                <p className="text-muted-foreground max-w-xl text-sm">
-                  {space.description}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-start gap-2">
-            <Button variant="outline" asChild>
-              <a
-                href={space.repositoryUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLink className="size-4" />
-                Repository
-              </a>
-            </Button>
-
-            {space.host && /^https?:\/\//i.test(space.host) && (
-              <Button asChild>
-                <a href={space.host} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="size-4" />
-                  Open App
-                </a>
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <div
-          className="text-muted-foreground mt-5 flex items-center gap-2 border-t
-            pt-4 text-xs"
-        >
-          <Clock className="size-4" />
-          Last synchronized: {formatDate(space.syncedAt)}
-        </div>
-      </div>
-
+      {isError && <p role="alert" className="text-sm text-destructive">Refresh failed; showing last loaded Space information.</p>}
       {/* Resource Cards */}
 
       <CompactStats items={resourceCards} />
@@ -519,18 +441,16 @@ export default function HuggingFaceSpaceDetailsPage() {
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="space-y-4"
+        className="w-full min-w-0 space-y-4"
       >
-        <TabsList className="h-auto flex-wrap">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-
-          <TabsTrigger value="runtime">Runtime</TabsTrigger>
-          <TabsTrigger value="files">Files & revisions</TabsTrigger>
-
-          <TabsTrigger value="space-json">Space JSON</TabsTrigger>
-
-          <TabsTrigger value="runtime-json">Runtime JSON</TabsTrigger>
-        </TabsList>
+        <WorkspaceTabs tabs={[
+          { value: 'overview', label: 'Overview', icon: LayoutDashboard },
+          { value: 'runtime', label: 'Runtime', icon: Activity },
+          { value: 'terminal', label: 'Terminal', icon: TerminalIcon },
+          { value: 'files', label: 'Files & revisions', icon: FolderGit2 },
+          { value: 'space-json', label: 'Space JSON', icon: FileJson },
+          { value: 'runtime-json', label: 'Runtime JSON', icon: FileJson },
+        ]} />
 
         {/* Overview Tab */}
 
@@ -563,7 +483,7 @@ export default function HuggingFaceSpaceDetailsPage() {
               value={formatBoolean(space.disabled)}
             />
 
-            <DetailItem label="Application Host" value={space.host} />
+            <DetailItem label="Application URL" value={appUrl ? <a className="text-primary break-all hover:underline" href={appUrl} target="_blank" rel="noreferrer">{appUrl}</a> : 'Not available; sync Space metadata'} />
 
             <DetailItem
               label="Repository URL"
@@ -704,6 +624,9 @@ export default function HuggingFaceSpaceDetailsPage() {
 
         {/* Complete Space Metadata */}
 
+        <TabsContent value="terminal" className="mt-0 min-w-0">
+          {activeTab === 'terminal' && <SpaceTerminalTab key={JSON.stringify([identifier.accountId, identifier.owner, identifier.spaceName])} accountId={identifier.accountId} owner={identifier.owner} spaceName={identifier.spaceName} appUrl={appUrl} />}
+        </TabsContent>
         <TabsContent value="files">
           {activeTab === 'files' && <RepositoryFiles key={space.spaceId} resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }} />}
         </TabsContent>

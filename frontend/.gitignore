@@ -26,3 +26,5 @@ dist-ssr
 .aiven-*
 filemanager-upgrade-*
 huggingface-upgrade-*
+huggingface-files-*
+huggingface-ui-backup-*

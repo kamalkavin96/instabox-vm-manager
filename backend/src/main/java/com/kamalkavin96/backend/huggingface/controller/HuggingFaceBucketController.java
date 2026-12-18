@@ -11,6 +11,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -135,6 +138,23 @@ public class HuggingFaceBucketController {
     ) {
         return ResponseEntity.ok(
                 huggingFaceBucketService.getBucketFiles(accountId, owner, bucketName, prefix, recursive));
+    }
+
+    @PostMapping("/account/{accountId}/{owner}/{bucketName}/files/link")
+    public ResponseEntity<Map<String, String>> getBucketFileLink(
+            @PathVariable String accountId, @PathVariable String owner, @PathVariable String bucketName,
+            @RequestParam String path, @RequestParam(defaultValue = "true") boolean download) {
+        String url = huggingFaceBucketService.getBucketFileLink(accountId, owner, bucketName, path, download);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("url", url));
+    }
+
+    @PostMapping(value = "/account/{accountId}/{owner}/{bucketName}/files/upload",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Void> uploadBucketFile(
+            @PathVariable String accountId, @PathVariable String owner, @PathVariable String bucketName,
+            @RequestParam String path, @RequestParam("file") MultipartFile file) {
+        huggingFaceBucketService.uploadBucketFile(accountId, owner, bucketName, path, file);
+        return ResponseEntity.noContent().build();
     }
 
     // --------------------------------------------------

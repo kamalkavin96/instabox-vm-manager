@@ -1,3 +1,4 @@
+import { useFileTransport } from '../../hooks/useFileTransport';
 import { useEffect, useState } from 'react';
 
 import {
@@ -52,6 +53,7 @@ export default function FilePreview({
   entry,
   className,
 }: FilePreviewProps) {
+  const transport = useFileTransport();
   // ========================================================
   // PREVIEW STATE
   // ========================================================
@@ -113,7 +115,7 @@ export default function FilePreview({
     }
 
     fileTransferService
-      .preview(machineId, entry.path, controller.signal)
+      .preview(machineId, entry.path, controller.signal, transport)
 
       .then((blob) => {
         if (disposed) return;
@@ -161,6 +163,7 @@ export default function FilePreview({
     };
   }, [
     machineId,
+    transport,
     entry.path,
     entry.extension,
     entry.type,

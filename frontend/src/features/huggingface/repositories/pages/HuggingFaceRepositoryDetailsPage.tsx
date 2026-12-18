@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, RefreshCw, Trash2, Loader2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, RefreshCw, Trash2, Loader2, LayoutDashboard, FolderGit2, FileJson, GitBranch, FilePlus, Box, Database } from 'lucide-react';
 import { toast } from 'sonner';
-import AppPageHeader from '@/components/common/AppPageHeader';
+import ResourceDetailHeader from '../../shared/ResourceDetailHeader';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import InventoryTable, { CompactStats, SearchField, Visibility, type Column } from '../../shared/InventoryTable';
 import ResourceActions, { reportReceipt } from '../../shared/ResourceActions';
+import WorkspaceTabs from '../../shared/WorkspaceTabs';
 import { detailsPath, hubLink, errorMessage, useGetHfRepositoryQuery, useGetHfRefsQuery, useGetHfFilesQuery, useRemoveHfFileMutation, useCreateHfBranchMutation, useDeleteHfBranchMutation, usePutHfTextFileMutation, type Resource, type HubFile } from '../../shared/hubManagementApi';
 import { formatBytes } from '../../buckets/utils/bucket.utils';
+import { useAvailablePanelHeight } from '../../shared/useAvailablePanelHeight';
 
 export function RepositoryFiles({ resource }: { resource: Resource }) {
+  const { ref: panelRef, height } = useAvailablePanelHeight(300);
   const refs = useGetHfRefsQuery(resource);
   const branches = refs.currentData?.branches ?? [];
   const tags = refs.currentData?.tags ?? [];
@@ -63,13 +67,13 @@ export function RepositoryFiles({ resource }: { resource: Resource }) {
     { title: 'Actions', className: 'text-right', render: f => f.type === 'file' ? <div className="flex justify-end gap-1"><Button variant="ghost" size="icon" title="View file in Hub" aria-label="View file in Hub" asChild><a href={hubLink(resource) + '/blob/' + encodeURIComponent(revision) + '/' + f.path.split('/').map(encodeURIComponent).join('/')} rel="noreferrer" target="_blank"><ExternalLink className="size-4" /></a></Button>
       <Button variant="ghost" size="icon" className="text-destructive" title="Delete file" aria-label={`Delete ${f.path}`} disabled={!writable || removing.isLoading} onClick={() => { setFile(f); setConfirm(''); }}><Trash2 className="size-4" /></Button></div> : null },
   ];
-  return <div className="space-y-3">
-    <div className="flex gap-2 flex-wrap"><Select value={revision} onValueChange={setSelected}><SelectTrigger className="w-52" aria-label="Revision"><SelectValue /></SelectTrigger><SelectContent>{options.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select><SearchField value={search} onChange={setSearch}/><Button variant="outline" onClick={() => { void refs.refetch(); void q.refetch(); }} disabled={q.isFetching || refs.isFetching}><RefreshCw className="size-4" /> Refresh files</Button>
+  return <div ref={panelRef} style={{ height: height ?? 'min(60dvh, 640px)' }} className="flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden">
+    <div className="flex shrink-0 gap-2 flex-wrap"><Select value={revision} onValueChange={setSelected}><SelectTrigger className="w-52" aria-label="Revision"><SelectValue /></SelectTrigger><SelectContent>{options.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select><SearchField value={search} onChange={setSearch}/><Button variant="outline" onClick={() => { void refs.refetch(); void q.refetch(); }} disabled={q.isFetching || refs.isFetching}><RefreshCw className="size-4" /> Refresh files</Button>
     <Button asChild variant="outline"><a href={hubLink(resource) + '/tree/' + encodeURIComponent(revision)} target="_blank" rel="noreferrer"><ExternalLink className="size-4" /> Upload / manage in Hub</a></Button></div>
-    <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" disabled={!writable || editing} onClick={() => openEdit('text')}>Create / replace text file</Button>
-      <Button size="sm" variant="outline" disabled={refs.isError || refs.isLoading || editing} onClick={() => openEdit('branch')}>Create branch</Button>
-      <Button size="sm" variant="outline" disabled={!writable || ['main','master'].includes(revision) || editing} onClick={() => openEdit('deleteBranch')}>Delete branch</Button>
+    <div className="flex shrink-0 flex-wrap gap-2">
+      <Button size="sm" variant="outline" disabled={!writable || editing} onClick={() => openEdit('text')}><FilePlus className="size-4"/> Create / replace text file</Button>
+      <Button size="sm" variant="outline" disabled={refs.isError || refs.isLoading || editing} onClick={() => openEdit('branch')}><GitBranch className="size-4"/> Create branch</Button>
+      <Button size="sm" variant="outline" disabled={!writable || ['main','master'].includes(revision) || editing} onClick={() => openEdit('deleteBranch')}><Trash2 className="size-4"/> Delete branch</Button>
     </div>
     <Dialog open={edit !== null} onOpenChange={v => { if (!v && !editing) setEdit(null); }}><DialogContent><DialogHeader>
       <DialogTitle>{edit === 'text' ? 'Commit text file' : edit === 'branch' ? 'Create branch' : 'Delete branch'}</DialogTitle>
@@ -81,7 +85,7 @@ export function RepositoryFiles({ resource }: { resource: Resource }) {
     </DialogContent></Dialog>
     {refs.isError && <p className="text-sm text-destructive">Could not load refs. File deletion is disabled until a branch can be verified.</p>}
     {!writable && !refs.isError && <p className="text-xs text-muted-foreground">Select a branch to enable file deletion. Tags are read-only.</p>}
-    <InventoryTable key={revision + search} rows={rows} columns={columns} rowKey={f => f.path} loading={q.isLoading} fetching={q.isFetching} error={q.isError} onRetry={() => void q.refetch()} />
+    <InventoryTable scrollable key={revision + search} rows={rows} columns={columns} rowKey={f => f.path} loading={q.isLoading} fetching={q.isFetching} error={q.isError} onRetry={() => void q.refetch()} />
     <Dialog open={!!file} onOpenChange={v => { if (!v && !removing.isLoading) setFile(null); }}><DialogContent><DialogHeader><DialogTitle>Delete repository file</DialogTitle><DialogDescription>Commit deletion of {file?.path} on {revision}. Type the complete file path.</DialogDescription></DialogHeader><Input aria-label="Confirm file path" value={confirm} onChange={e => setConfirm(e.target.value)}/><DialogFooter><Button variant="outline" disabled={removing.isLoading} onClick={() => setFile(null)}>Cancel</Button><Button variant="destructive" disabled={removing.isLoading || confirm !== file?.path} onClick={() => void deleteFile()}>{removing.isLoading && <Loader2 className="size-4 animate-spin" />} Delete file</Button></DialogFooter></DialogContent></Dialog>
   </div>;
 }
@@ -90,18 +94,45 @@ function RepositoryDetails({ resource }: { resource: Resource }) {
   const q = useGetHfRepositoryQuery(resource, { refetchOnMountOrArgChange: true });
   const repo = q.currentData;
   const [tab, setTab] = useState('overview');
-  const back = `/huggingface/${resource.kind}?accountId=${encodeURIComponent(resource.accountId)}`;
-  return <div className="space-y-4">
-    <AppPageHeader title={resource.name} subtitle={resource.owner + '/' + resource.name} actions={<div className="flex flex-wrap gap-2">
-      <Button asChild variant="outline"><Link to={back}><ArrowLeft className="size-4"/> Back</Link></Button>
-      <Button variant="outline" disabled={q.isFetching} onClick={() => void q.refetch()}><RefreshCw className={`size-4 ${q.isFetching ? 'animate-spin' : ''}`} /> Refresh</Button>
-      <Button asChild variant="outline"><a href={hubLink(resource)} target="_blank" rel="noreferrer"><ExternalLink className="size-4" /> Hub</a></Button>
-      {repo && !q.isError && <ResourceActions resource={resource} privateValue={repo.private} onDeleted={() => navigate(back)} onRenamed={name => navigate(detailsPath({ ...resource, name }), { replace: true })} />}
-    </div>} />
+  const [syncing, setSyncing] = useState(false);
+  const syncRepository = async () => {
+    if (syncing || q.isFetching) return;
+    setSyncing(true);
+    try {
+      await q.refetch().unwrap();
+      toast.success(`${resource.kind === 'models' ? 'Model' : 'Dataset'} synchronized`);
+    } catch (err) { toast.error(errorMessage(err)); }
+    finally { setSyncing(false); }
+  };
+  const back = `/huggingface/${resource.kind}`;
+  return <div className="w-full min-w-0 space-y-4">
+    <ResourceDetailHeader
+      title={resource.name}
+      subtitle={resource.owner + '/' + resource.name}
+      icon={resource.kind === 'models' ? <Box className="size-5" /> : <Database className="size-5" />}
+      badges={<>
+        <Badge variant="secondary">{resource.kind === 'models' ? 'Model' : 'Dataset'}</Badge>
+        {repo && <Badge variant="outline"><Visibility value={repo.private} /></Badge>}
+        {repo?.pipeline_tag && <Badge variant="outline" className="max-w-full whitespace-normal [overflow-wrap:anywhere]">{repo.pipeline_tag}</Badge>}
+        {(repo?.gated === true || repo?.gated === 'auto' || repo?.gated === 'manual') && <Badge variant="outline">Gated</Badge>}
+      </>}
+      syncedAt={repo ? q.fulfilledTimeStamp : null}
+      syncHint="Last successful live metadata retrieval from Hugging Face"
+      actions={<>
+        <Button asChild variant="outline"><Link to={back}><ArrowLeft className="size-4"/> {resource.kind === 'models' ? 'Models' : 'Datasets'}</Link></Button>
+        <Button variant="outline" disabled={q.isFetching || syncing} onClick={() => void q.refetch()}><RefreshCw className={`size-4 ${q.isFetching ? 'animate-spin' : ''}`} /> Refresh</Button>
+        <Button disabled={q.isFetching || syncing} onClick={() => void syncRepository()}><RefreshCw className={`size-4 ${syncing ? 'animate-spin' : ''}`} />{syncing ? 'Syncing…' : 'Sync'}</Button>
+        {repo && <ResourceActions mode="detail" disabled={syncing || q.isFetching || q.isError} resource={resource} privateValue={repo.private} onDeleted={() => navigate(back)} onRenamed={name => navigate(detailsPath({ ...resource, name }), { replace: true })} />}
+      </>}
+    />
     {q.isLoading && <p className="text-sm text-muted-foreground">Loading repository...</p>}
     {q.isError && <div role="alert" className="rounded border p-4 text-destructive text-sm">Could not retrieve repository. Check whether it exists and whether this account has access.</div>}
-    {repo && !q.isError && <><CompactStats items={[{ label: 'Visibility', value: <Visibility value={repo.private} /> }, { label: 'Downloads', value: repo.downloads?.toLocaleString() ?? '—' }, { label: 'Likes', value: repo.likes?.toLocaleString() ?? '—' }]} />
-      <Tabs value={tab} onValueChange={setTab}><TabsList><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="files">Files & revisions</TabsTrigger><TabsTrigger value="metadata">Metadata</TabsTrigger></TabsList>
+    {repo && !q.isError && <><CompactStats items={[{ label: 'Downloads', value: repo.downloads?.toLocaleString() ?? '—' }, { label: 'Likes', value: repo.likes?.toLocaleString() ?? '—' }]} />
+      <Tabs value={tab} onValueChange={setTab} className="w-full min-w-0 space-y-4"><WorkspaceTabs tabs={[
+        { value: 'overview', label: 'Overview', icon: LayoutDashboard },
+        { value: 'files', label: 'Files & revisions', icon: FolderGit2 },
+        { value: 'metadata', label: 'Metadata', icon: FileJson },
+      ]} />
         <TabsContent value="overview"><div className="border rounded-md p-4"><dl className="grid gap-3 sm:grid-cols-2 text-sm">{[['Repository', resource.owner+'/'+resource.name], ['Task', repo.pipeline_tag], ['Gated', String(repo.gated ?? 'Unknown')], ['Created', repo.createdAt], ['Last modified', repo.lastModified], ['Commit', repo.sha], ['Tags', repo.tags?.join(', ')]].map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-muted-foreground text-xs">{label}</dt><dd className="break-all">{value || '—'}</dd></div>)}</dl></div></TabsContent>
         <TabsContent value="files">{tab === 'files' && <RepositoryFiles resource={resource} />}</TabsContent>
         <TabsContent value="metadata"><pre className="overflow-auto rounded border bg-muted/30 p-4 text-xs max-h-[65vh]">{JSON.stringify(repo, null, 2)}</pre></TabsContent>

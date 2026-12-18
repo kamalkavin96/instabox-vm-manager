@@ -412,7 +412,7 @@ export function getFileManagerError(
       return 'File or directory not found';
 
     case 409:
-      return 'File conflict or SFTP configuration unavailable';
+      return 'File conflict or filesystem configuration unavailable';
 
     case 413:
       return 'File exceeds the allowed size';
@@ -424,7 +424,7 @@ export function getFileManagerError(
       return 'Too many file operations. Please retry.';
 
     case 503:
-      return 'SFTP connection unavailable';
+      return 'Remote filesystem unavailable';
 
     case 'FETCH_ERROR':
       return 'Unable to connect to the backend';

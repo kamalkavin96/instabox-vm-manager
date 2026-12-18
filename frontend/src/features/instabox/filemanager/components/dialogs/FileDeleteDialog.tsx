@@ -1,3 +1,4 @@
+import { useFileTransport } from '../../hooks/useFileTransport';
 import { useState } from 'react';
 
 import { Trash2, AlertTriangle, Loader2 } from 'lucide-react';
@@ -43,6 +44,7 @@ export default function FileDeleteDialog({
   onClose,
   onDeleted,
 }: FileDeleteDialogProps) {
+  const transport = useFileTransport();
   const [pendingEntries, setPendingEntries] = useState(entries);
 
   const [confirmed, setConfirmed] = useState(false);
@@ -65,6 +67,7 @@ export default function FileDeleteDialog({
     try {
       const result = await deleteFiles({
         machineId,
+        transport,
         paths: pendingEntries.map((entry) => entry.path),
         recursive: hasDirectories,
       }).unwrap();

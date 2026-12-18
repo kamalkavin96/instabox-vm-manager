@@ -80,6 +80,13 @@ export const huggingFaceSpaceApi = baseApi
 
       // Synchronize all account Spaces from source
 
+      syncHuggingFaceSpacesQuiet: builder.mutation<HuggingFaceSpace[], string>({
+        query: (accountId) => ({
+          url: `${accountPath(accountId)}/sync`,
+          method: 'POST',
+        }),
+      }),
+
       syncHuggingFaceSpaces: builder.mutation<HuggingFaceSpace[], string>({
         query: (accountId) => ({
           url: `${accountPath(accountId)}/sync`,
@@ -180,6 +187,7 @@ export const {
   useGetHuggingFaceSpacesByAccountQuery,
   useGetHuggingFaceSpaceQuery,
   useSyncHuggingFaceSpacesMutation,
+  useSyncHuggingFaceSpacesQuietMutation,
   useSyncHuggingFaceSpaceMutation,
   useGetHuggingFaceSpaceMetadataQuery,
   useGetHuggingFaceSpaceRuntimeQuery,

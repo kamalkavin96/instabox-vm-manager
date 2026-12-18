@@ -1,3 +1,4 @@
+import { useFileTransport } from '../../hooks/useFileTransport';
 import { useState } from 'react';
 
 import { Shield, Loader2, AlertTriangle } from 'lucide-react';
@@ -115,6 +116,7 @@ export default function FilePermissionsDialog({
   entries,
   onClose,
 }: FilePermissionsDialogProps) {
+  const transport = useFileTransport();
   const [mode, setMode] = useState(() => getInitialMode(entries));
 
   const [error, setError] = useState<string | null>(null);
@@ -153,6 +155,7 @@ export default function FilePermissionsDialog({
     try {
       const result = await changePermissions({
         machineId,
+        transport,
         paths: entries.map((entry) => entry.path),
         permissions: mode,
       }).unwrap();

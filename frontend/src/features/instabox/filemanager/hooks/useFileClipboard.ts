@@ -1,3 +1,4 @@
+import { useFileTransport } from './useFileTransport';
 import { useCallback } from 'react';
 
 import { useDispatch, useSelector } from 'react-redux';
@@ -29,6 +30,7 @@ interface FileManagerRootState {
 
 export function useFileClipboard(machineId: string) {
   const dispatch = useDispatch();
+  const transport = useFileTransport();
 
   const clipboard = useSelector(
     (state: FileManagerRootState) => state.fileManager.clipboard
@@ -55,6 +57,7 @@ export function useFileClipboard(machineId: string) {
       dispatch(
         setFileClipboard({
           machineId,
+          transport,
 
           operation,
 
@@ -66,7 +69,7 @@ export function useFileClipboard(machineId: string) {
         `${entries.length} item(s) ${operation === 'copy' ? 'copied' : 'cut'}`
       );
     },
-    [dispatch, machineId]
+    [dispatch, machineId, transport]
   );
 
   const copy = useCallback(
@@ -105,9 +108,14 @@ export function useFileClipboard(machineId: string) {
         return;
       }
 
+      if ((clipboard.transport ?? 'api') !== transport) {
+        toast.warning('Copy or cut the items again after switching file transport');
+        return;
+      }
       try {
         const request = {
           machineId,
+          transport,
 
           paths: clipboard.entries.map((entry) => entry.path),
 
@@ -166,7 +174,7 @@ export function useFileClipboard(machineId: string) {
         return undefined;
       }
     },
-    [clipboard, machineId, copyFiles, moveFiles, dispatch, clear]
+    [clipboard, machineId, transport, copyFiles, moveFiles, dispatch, clear]
   );
 
   // ========================================================
@@ -177,11 +185,12 @@ export function useFileClipboard(machineId: string) {
     (path: string) => {
       return (
         clipboard?.machineId === machineId &&
+        (clipboard.transport ?? 'api') === transport &&
         clipboard.operation === 'cut' &&
         clipboard.entries.some((entry) => entry.path === path)
       );
     },
-    [clipboard, machineId]
+    [clipboard, machineId, transport]
   );
 
   return {
@@ -198,7 +207,7 @@ export function useFileClipboard(machineId: string) {
     isCut,
 
     canPaste:
-      Boolean(clipboard?.entries.length) && clipboard?.machineId === machineId,
+      Boolean(clipboard?.entries.length) && clipboard?.machineId === machineId && (clipboard?.transport ?? 'api') === transport,
 
     clipboardCount: clipboard?.entries.length || 0,
 

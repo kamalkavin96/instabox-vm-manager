@@ -1,3 +1,4 @@
+import { useFileTransport } from './useFileTransport';
 import { useCallback, useMemo } from 'react';
 
 import { useDispatch, useSelector } from 'react-redux';
@@ -29,6 +30,7 @@ interface FileTransferRootState {
 
 export function useFileTransfers() {
   const dispatch = useDispatch();
+  const transport = useFileTransport();
 
   const transfers = useSelector(
     (state: FileTransferRootState) => state.fileManager.transfers
@@ -138,6 +140,7 @@ export function useFileTransfers() {
           id: crypto.randomUUID(),
 
           machineId,
+          transport,
 
           name: file.name,
 
@@ -169,7 +172,7 @@ export function useFileTransfers() {
 
       return accepted;
     },
-    [dispatch, enqueue]
+    [dispatch, enqueue, transport]
   );
 
   // ========================================================
@@ -195,6 +198,7 @@ export function useFileTransfers() {
           id: crypto.randomUUID(),
 
           machineId,
+          transport,
 
           name: entry.name,
 
@@ -224,7 +228,7 @@ export function useFileTransfers() {
 
       return accepted;
     },
-    [dispatch, enqueue]
+    [dispatch, enqueue, transport]
   );
 
   // ========================================================

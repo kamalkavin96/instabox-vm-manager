@@ -2,6 +2,8 @@
 // FILE TYPES
 // ============================================================
 
+export type FileTransport = 'api' | 'sftp';
+
 export type FileType = 'FILE' | 'DIRECTORY' | 'SYMBOLIC_LINK' | 'OTHER';
 
 export type FileViewMode = 'list' | 'grid';
@@ -48,10 +50,10 @@ export interface DirectoryResponse {
   directoryCount: number;
   fileCount: number;
   entries: FileEntry[];
+  truncated?: boolean;
 }
 
-export interface DirectoryRequest {
-  machineId: string;
+export interface DirectoryRequest extends MachineRequest {
   path?: string;
 }
 
@@ -80,6 +82,7 @@ export interface FileHomeResponse {
 
 export interface MachineRequest {
   machineId: string;
+  transport?: FileTransport;
 }
 
 export interface FilePathRequest extends MachineRequest {
@@ -211,6 +214,7 @@ export type FileTransferStatus =
 export type FileTransferDirection = 'upload' | 'download';
 
 export interface FileTransferTask {
+  transport?: FileTransport;
   id: string;
 
   machineId: string;
@@ -247,6 +251,7 @@ export interface FileTransferTask {
 // ============================================================
 
 export interface FileClipboard {
+  transport?: FileTransport;
   machineId: string;
   operation: FileClipboardOperation;
   entries: FileEntry[];

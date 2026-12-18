@@ -19,9 +19,10 @@ import type { HuggingFaceAccount } from '../types/account.types';
 interface Props {
   account: HuggingFaceAccount | null;
   onClose: () => void;
+  onRemoved?: () => void;
 }
 
-export default function DeleteAccountModal({ account, onClose }: Props) {
+export default function DeleteAccountModal({ account, onClose, onRemoved }: Props) {
   const [deleteAccount, { isLoading }] = useDeleteHuggingFaceAccountMutation();
 
   const handleDelete = async () => {
@@ -33,6 +34,7 @@ export default function DeleteAccountModal({ account, onClose }: Props) {
       toast.success('Account removed successfully');
 
       onClose();
+      onRemoved?.();
     } catch {
       toast.error('Failed to remove account');
     }

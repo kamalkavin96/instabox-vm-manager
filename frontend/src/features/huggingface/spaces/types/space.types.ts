@@ -28,6 +28,7 @@ export interface HuggingFaceSpace {
   requestedReplicas: number | null;
 
   host: string | null;
+  subdomain?: string | null;
   repositoryUrl: string;
 
   likes: number | null;

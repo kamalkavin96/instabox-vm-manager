@@ -103,7 +103,7 @@ class FileTransferQueue {
   // ========================================================
 
   private async execute(job: TransferJob): Promise<void> {
-    const { id, machineId, path, direction } = job.task;
+    const { id, machineId, transport, path, direction } = job.task;
 
     const controller = new AbortController();
 
@@ -179,6 +179,7 @@ class FileTransferQueue {
 
         const response = await fileTransferService.upload({
           machineId,
+          transport,
 
           path,
 
@@ -201,6 +202,7 @@ class FileTransferQueue {
       } else {
         const blob = await fileTransferService.download({
           machineId,
+          transport,
 
           path,
 

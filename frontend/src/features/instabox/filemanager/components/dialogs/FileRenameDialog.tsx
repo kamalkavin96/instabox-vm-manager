@@ -1,3 +1,4 @@
+import { useFileTransport } from '../../hooks/useFileTransport';
 import { useEffect, useRef, useState } from 'react';
 
 import { Pencil, Loader2 } from 'lucide-react';
@@ -43,6 +44,7 @@ export default function FileRenameDialog({
   existingNames,
   onClose,
 }: FileRenameDialogProps) {
+  const transport = useFileTransport();
   const [name, setName] = useState(entry.name);
 
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +94,7 @@ export default function FileRenameDialog({
     try {
       await renameFile({
         machineId,
+        transport,
         path: entry.path,
         newName: name,
       }).unwrap();

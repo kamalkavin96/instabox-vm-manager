@@ -1,238 +1,83 @@
-import { useNavigate, useParams } from 'react-router-dom';
-
-import { ArrowLeft, BadgeCheck, Loader2, RefreshCw } from 'lucide-react';
-
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Loader2, RefreshCw, UserRound, Brain, Database, Boxes, HardDrive, ExternalLink, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { errorMessage } from '../../shared/hubManagementApi';
+import { skipToken } from '@reduxjs/toolkit/query';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import ResourceDetailHeader from '../../shared/ResourceDetailHeader';
+import AppCopyButton from '@/components/common/AppCopyButton';
+import { useGetHuggingFaceAccountQuery, useSyncHuggingFaceAccountMutation } from '../api/huggingFaceAccountApi';
+import { PlanBadge, AccessBadge, VerificationBadge, BillingBadge } from '../components/AccountBadges';
+import DeleteAccountModal from '../components/DeleteAccountModal';
+import WorkspaceTabs, { type WorkspaceTab } from '../../shared/WorkspaceTabs';
+import HuggingFaceSpacesPage from '../../spaces/pages/HuggingFaceSpacesPage';
+import HuggingFaceBucketsPage from '../../buckets/pages/HuggingFaceBucketsPage';
+import HuggingFaceRepositoriesPage from '../../repositories/pages/HuggingFaceRepositoriesPage';
 
-import AppPageHeader from '@/components/common/AppPageHeader';
-
-import { useGetHuggingFaceAccountQuery } from '../api/huggingFaceAccountApi';
-
-import { Boxes } from 'lucide-react';
-
-import SyncSpacesButton from '@/features/huggingface/spaces/components/SyncSpacesButton';
-
-import { Database } from 'lucide-react';
-
-import SyncBucketsButton from '@/features/huggingface/buckets/components/SyncBucketsButton';
-
+const tabs: WorkspaceTab[] = [
+  { value: 'overview', label: 'Overview', icon: UserRound },
+  { value: 'models', label: 'Models', icon: Brain },
+  { value: 'datasets', label: 'Datasets', icon: Database },
+  { value: 'spaces', label: 'Spaces', icon: Boxes },
+  { value: 'buckets', label: 'Buckets', icon: HardDrive },
+];
 export default function HuggingFaceAccountDetailsPage() {
   const { accountId } = useParams<{ accountId: string }>();
-
   const navigate = useNavigate();
-
-  const {
-    data: account,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useGetHuggingFaceAccountQuery(accountId ?? '', {
-    skip: !accountId,
-  });
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <Loader2 className="text-muted-foreground size-8 animate-spin" />
-      </div>
-    );
-  }
-
-  if (isError || !account) {
-    return (
-      <div className="space-y-4 rounded-xl border p-8 text-center">
-        <h2 className="font-semibold">Unable to load account</h2>
-
-        <Button
-          variant="outline"
-          onClick={() => navigate('/huggingface/accounts')}
-        >
-          <ArrowLeft className="size-4" />
-          Back to Accounts
-        </Button>
-      </div>
-    );
-  }
-
+  const [params, setParams] = useSearchParams();
+  const tab = tabs.some(t => t.value === params.get('tab')) ? params.get('tab')! : 'overview';
+  const changeTab = (value: string) => {
+    if (!tabs.some(t => t.value === value)) return;
+    const next = new URLSearchParams(params);
+    if (value === 'overview') next.delete('tab'); else next.set('tab', value);
+    setParams(next, { replace: true });
+  };
+  const [remove, setRemove] = useState(false);
+  const q = useGetHuggingFaceAccountQuery(accountId ?? skipToken);
+  const account = q.currentData;
+  const [sync, syncing] = useSyncHuggingFaceAccountMutation();
+  const syncAccount = async () => {
+    if (!accountId || syncing.isLoading || q.isFetching) return;
+    try { await sync(accountId).unwrap(); toast.success('Account synchronized'); }
+    catch (e) { toast.error(errorMessage(e)); }
+  };
+  if (q.isLoading || (q.isFetching && !account)) return <div className="flex min-h-64 items-center justify-center"><Loader2 className="size-6 animate-spin text-muted-foreground"/></div>;
+  if (!account) return <div className="rounded-lg border p-6 text-center space-y-3"><p>Unable to load account.</p><Button variant="outline" onClick={() => navigate('/huggingface/accounts')}><ArrowLeft className="size-4"/> Accounts</Button></div>;
   const details = [
-    {
-      label: 'Account ID',
-      value: account.accountId,
-    },
-    {
-      label: 'Username',
-      value: account.name,
-    },
-    {
-      label: 'Full Name',
-      value: account.fullname,
-    },
-    {
-      label: 'Email',
-      value: account.email,
-    },
-    {
-      label: 'Email Verified',
-      value:
-        account.emailVerified == null
-          ? 'Unknown'
-          : account.emailVerified
-            ? 'Yes'
-            : 'No',
-    },
-    {
-      label: 'Subscription',
-      value: account.isPro == null ? 'Unknown' : account.isPro ? 'PRO' : 'FREE',
-    },
-    {
-      label: 'Billing Mode',
-      value: account.billingMode,
-    },
-    {
-      label: 'Payment Enabled',
-      value: account.canPay == null ? 'Unknown' : account.canPay ? 'Yes' : 'No',
-    },
-    {
-      label: 'Token Name',
-      value: account.tokenDisplayName,
-    },
-    {
-      label: 'Token Permission',
-      value: account.tokenRole,
-    },
-    {
-      label: 'Last Synced',
-      value: account.syncedAt
-        ? new Date(account.syncedAt).toLocaleString()
-        : 'Never',
-    },
+    { label: 'Account ID', value: account.accountId, copy: true },
+    { label: 'Username', value: account.name, copy: true },
+    { label: 'Full name', value: account.fullname },
+    { label: 'Email', value: account.email, copy: true },
+    { label: 'Email verification', value: <VerificationBadge account={account}/> },
+    { label: 'Subscription', value: <PlanBadge account={account}/> },
+    { label: 'Billing mode', value: account.billingMode },
+    { label: 'Payment enabled', value: account.canPay == null ? 'Unknown' : account.canPay ? 'Yes' : 'No' },
+    { label: 'Token name', value: account.tokenDisplayName },
+    { label: 'Token permission', value: <AccessBadge account={account}/> },
+    { label: 'Last synced', value: account.syncedAt ? new Date(account.syncedAt).toLocaleString() : 'Never' },
   ];
-
-  return (
-    <div className="space-y-6">
-      <AppPageHeader
-        title={account.fullname || account.name}
-        subtitle="Manage Hugging Face account information."
-        actions={
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => navigate('/huggingface/accounts')}
-            >
-              <ArrowLeft className="size-4" />
-              Accounts
-            </Button>
-
-            <Button
-              variant="outline"
-              disabled={isFetching}
-              onClick={() => refetch()}
-            >
-              <RefreshCw
-                className={`size-4 ${isFetching ? 'animate-spin' : ''}`}
-              />
-              Refresh
-            </Button>
-
-            <SyncSpacesButton accountId={account.accountId} />
-
-            <Button
-              variant="outline"
-              onClick={() =>
-                navigate(
-                  `/huggingface/spaces?accountId=${encodeURIComponent(account.accountId)}`
-                )
-              }
-            >
-              <Boxes className="size-4" />
-              View Spaces
-            </Button>
-
-            <SyncBucketsButton accountId={account.accountId} />
-
-            <Button
-              variant="outline"
-              onClick={() =>
-                navigate(
-                  `/huggingface/buckets?accountId=${encodeURIComponent(account.accountId)}`
-                )
-              }
-            >
-              <Database className="size-4" />
-              View Buckets
-            </Button>
-          </div>
-        }
-      />
-
-      {/* Profile */}
-
-      <div className="bg-card flex items-center gap-5 rounded-xl border p-6">
-        <Avatar className="size-20 border">
-          <AvatarImage
-            src={account.avatarUrl ?? undefined}
-            alt={account.name}
-          />
-
-          <AvatarFallback className="text-xl">
-            {account.name.slice(0, 2).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold">
-              {account.fullname || account.name}
-            </h2>
-
-            {account.emailVerified && (
-              <BadgeCheck className="size-5 text-blue-500" />
-            )}
-          </div>
-
-          <p className="text-muted-foreground text-sm">@{account.name}</p>
-
-          <div className="flex gap-2">
-            <Badge variant="secondary">{account.isPro ? 'PRO' : 'FREE'}</Badge>
-
-            <Badge variant="outline">
-              {account.tokenRole || 'Unknown'} Access
-            </Badge>
-          </div>
-        </div>
-      </div>
-
-      {/* Account Information */}
-
-      <div className="bg-card rounded-xl border">
-        <div className="border-b p-5">
-          <h3 className="font-semibold">Account Information</h3>
-
-          <p className="text-muted-foreground text-sm">
-            Account details retrieved from Hugging Face.
-          </p>
-        </div>
-
-        <div
-          className="grid grid-cols-1 gap-6 p-5 md:grid-cols-2 xl:grid-cols-3"
-        >
-          {details.map((detail) => (
-            <div key={detail.label} className="space-y-1">
-              <p className="text-muted-foreground text-xs font-medium">
-                {detail.label}
-              </p>
-
-              <p className="text-sm font-medium break-all">
-                {detail.value ?? 'Not available'}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="w-full min-w-0 space-y-4">
+    <ResourceDetailHeader title={account.fullname || account.name} subtitle={`@${account.name}`} icon={<Avatar className="size-9 border"><AvatarImage src={account.avatarUrl ?? undefined} alt={account.name}/><AvatarFallback>{account.name.slice(0,2).toUpperCase()}</AvatarFallback></Avatar>} syncedAt={account.syncedAt} badges={<><PlanBadge account={account}/><VerificationBadge account={account}/><AccessBadge account={account}/><BillingBadge account={account}/></>}
+      actions={<><Button variant="outline" onClick={() => navigate('/huggingface/accounts')}><ArrowLeft className="size-4"/> Accounts</Button><Button variant="outline" disabled={q.isFetching || syncing.isLoading} onClick={() => void q.refetch()}><RefreshCw className={`size-4 ${q.isFetching ? 'animate-spin' : ''}`}/> Refresh</Button><Button disabled={syncing.isLoading || q.isFetching} onClick={() => void syncAccount()}><RefreshCw className={`size-4 ${syncing.isLoading ? 'animate-spin' : ''}`}/>{syncing.isLoading ? 'Syncing…' : 'Sync'}</Button><Button variant="outline" asChild><a href={'https://huggingface.co/'+encodeURIComponent(account.name)} target="_blank" rel="noreferrer"><ExternalLink className="size-4"/> Open in Hub</a></Button><Button variant="destructive" disabled={syncing.isLoading || q.isFetching} onClick={() => setRemove(true)}><Trash2 className="size-4"/> Remove</Button></>}/>
+    {q.isError && <p role="alert" className="text-sm text-destructive">Refresh failed; showing last loaded account information.</p>}
+    <Tabs value={tab} onValueChange={changeTab} className="w-full min-w-0 space-y-4">
+      <WorkspaceTabs tabs={tabs} label="Account resources"/>
+      <TabsContent value="overview" className="mt-0">
+        <section className="rounded-lg border bg-card">
+          <div className="border-b px-4 py-3 font-medium text-sm">Account information</div>
+          <dl className="grid gap-5 p-4 sm:grid-cols-2 xl:grid-cols-3">
+            {details.map(({label, value, copy}) => <div key={label} className="min-w-0 space-y-1"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="flex items-center gap-1.5 text-sm font-medium break-all">{value ?? '—'}{copy && typeof value === 'string' && value && <AppCopyButton value={value} label={label}/>}</dd></div>)}
+          </dl>
+        </section>
+      </TabsContent>
+      <TabsContent value="models" className="mt-0">{tab === 'models' && <HuggingFaceRepositoriesPage key={account.accountId+'models'} kind="models" accountId={account.accountId} embedded/>}</TabsContent>
+      <TabsContent value="datasets" className="mt-0">{tab === 'datasets' && <HuggingFaceRepositoriesPage key={account.accountId+'datasets'} kind="datasets" accountId={account.accountId} embedded/>}</TabsContent>
+      <TabsContent value="spaces" className="mt-0">{tab === 'spaces' && <HuggingFaceSpacesPage key={account.accountId} accountId={account.accountId} embedded/>}</TabsContent>
+      <TabsContent value="buckets" className="mt-0">{tab === 'buckets' && <HuggingFaceBucketsPage key={account.accountId} accountId={account.accountId} embedded/>}</TabsContent>
+    </Tabs>
+    <DeleteAccountModal account={remove ? account : null} onClose={() => setRemove(false)} onRemoved={() => navigate('/huggingface/accounts')}/>
+  </div>;
 }

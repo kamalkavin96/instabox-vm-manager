@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useDispatch, useSelector } from 'react-redux';
 
-import { FolderOpen, RefreshCw, Loader2, Wifi, WifiOff } from 'lucide-react';
+import { FolderOpen, RefreshCw, Loader2, Wifi, WifiOff, Globe, Cable } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ import {
   type FileManagerState,
 } from '../store/fileManagerSlice';
 
-import type { FileManagerExplorerProps } from '../types/fileManager.types';
+import type { FileManagerExplorerProps, FileTransport } from '../types/fileManager.types';
 
 import { getFileManagerError } from '../utils/fileManager.utils';
 
@@ -30,6 +30,7 @@ import FileManagerMachineSelector, {
 import FileManagerConnectionState from './FileManagerConnectionState';
 
 import FileTransferIndicator from './transfers/FileTransferIndicator';
+import { FileTransportContext, loadFileTransport, saveFileTransport } from '../hooks/useFileTransport';
 
 interface FileManagerRootState {
   fileManager: FileManagerState;
@@ -46,6 +47,12 @@ export default function FileManagerExplorer({
   // ========================================================
 
   const dispatch = useDispatch();
+  const [transport, setTransport] = useState<FileTransport>(loadFileTransport);
+  const transportLabel = transport === 'api' ? 'REST API' : 'SSH / SFTP';
+  const handleTransportChange = (next: FileTransport) => {
+    setTransport(next);
+    saveFileTransport(next);
+  };
 
   const selectedMachineId = useSelector(
     (state: FileManagerRootState) => state.fileManager.selectedMachineId
@@ -76,7 +83,7 @@ export default function FileManagerExplorer({
   // SFTP CONNECTION
   // ========================================================
 
-  const connectionQuery = useGetFileConnectionQuery(activeMachineId, {
+  const connectionQuery = useGetFileConnectionQuery({ machineId: activeMachineId, transport }, {
     skip: !activeMachineId,
     refetchOnMountOrArgChange: true,
     refetchOnFocus: false,
@@ -97,7 +104,7 @@ export default function FileManagerExplorer({
   const connectionError = connectionQuery.isError
     ? getFileManagerError(
         connectionQuery.error,
-        'Unable to verify SFTP connection'
+        `Unable to verify ${transportLabel} connection`
       )
     : undefined;
 
@@ -138,7 +145,7 @@ export default function FileManagerExplorer({
       return (
         <Badge variant="outline" className="gap-1.5">
           <Loader2 className="size-3 animate-spin" />
-          Checking SFTP
+          Checking {transportLabel}
         </Badge>
       );
     }
@@ -156,7 +163,7 @@ export default function FileManagerExplorer({
           )}
         >
           <Wifi className="size-3" />
-          Connected
+          {transport === 'api' ? 'API ready' : 'Connected'}
         </Badge>
       );
     }
@@ -184,6 +191,7 @@ export default function FileManagerExplorer({
   // ========================================================
 
   return (
+    <FileTransportContext.Provider value={transport}>
     <section
       className={cn(
         'flex min-h-0 min-w-0 flex-1 flex-col',
@@ -209,7 +217,7 @@ export default function FileManagerExplorer({
             <h2 className="truncate text-sm font-semibold">File Manager</h2>
 
             <p className="text-muted-foreground truncate text-[11px]">
-              Browse and manage remote files over SFTP
+              Browse and manage remote files
             </p>
           </div>
         </div>
@@ -227,6 +235,14 @@ export default function FileManagerExplorer({
             />
           )}
 
+          <div className="flex shrink-0 items-center gap-0.5 rounded-md border bg-muted/30 p-0.5" role="group" aria-label="File system transport">
+            <Button size="sm" variant={transport === 'api' ? 'secondary' : 'ghost'} className="h-7 gap-1.5 whitespace-nowrap px-2 text-xs" aria-pressed={transport === 'api'} onClick={() => handleTransportChange('api')}>
+              <Globe className="size-3.5" /> REST API
+            </Button>
+            <Button size="sm" variant={transport === 'sftp' ? 'secondary' : 'ghost'} className="h-7 gap-1.5 whitespace-nowrap px-2 text-xs" aria-pressed={transport === 'sftp'} onClick={() => handleTransportChange('sftp')}>
+              <Cable className="size-3.5" /> SSH / SFTP
+            </Button>
+          </div>
           {renderConnectionBadge()}
 
           <FileTransferIndicator />
@@ -236,8 +252,8 @@ export default function FileManagerExplorer({
             size="icon"
             className="size-8"
             disabled={!activeMachineId || checkingConnection}
-            title="Reconnect SFTP"
-            aria-label="Reconnect SFTP"
+            title={`Reconnect ${transportLabel}`}
+            aria-label={`Reconnect ${transportLabel}`}
             onClick={handleReconnect}
           >
             <RefreshCw
@@ -279,7 +295,7 @@ export default function FileManagerExplorer({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {connected ? (
           <FileManagerWorkspace
-            key={activeMachineId}
+            key={`${activeMachineId}:${transport}`}
             machineId={activeMachineId}
             homePath={connection?.homePath || '/'}
             rootPath="/"
@@ -288,6 +304,7 @@ export default function FileManagerExplorer({
           />
         ) : (
           <FileManagerConnectionState
+            transport={transport}
             machineId={activeMachineId || undefined}
             connection={connection}
             loading={checkingConnection && !connection}
@@ -297,5 +314,6 @@ export default function FileManagerExplorer({
         )}
       </div>
     </section>
+    </FileTransportContext.Provider>
   );
 }

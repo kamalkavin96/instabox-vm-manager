@@ -4,6 +4,7 @@ import { fileManagerPath } from '../constants/fileManager.constants';
 import { getParentPath } from '../utils/fileManager.utils';
 
 import type {
+  MachineRequest,
   DirectoryRequest,
   DirectoryResponse,
   FileConnectionResponse,
@@ -60,13 +61,13 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // CONNECTION
     // ====================================================
 
-    getFileConnection: builder.query<FileConnectionResponse, string>({
-      query: (machineId) => ({
-        url: `${fileManagerPath(machineId)}/connection`,
+    getFileConnection: builder.query<FileConnectionResponse, MachineRequest | string>({
+      query: (request) => ({
+        url: `${fileManagerPath(typeof request === 'string' ? request : request.machineId, typeof request === 'string' ? 'api' : request.transport)}/connection`,
         method: 'GET',
       }),
 
-      providesTags: (_result, _error, machineId) => [connectionTag(machineId)],
+      providesTags: (_result, _error, request) => [connectionTag(typeof request === 'string' ? request : request.machineId)],
 
       keepUnusedDataFor: 15,
     }),
@@ -75,13 +76,13 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // HOME
     // ====================================================
 
-    getFileHome: builder.query<FileHomeResponse, string>({
-      query: (machineId) => ({
-        url: `${fileManagerPath(machineId)}/home`,
+    getFileHome: builder.query<FileHomeResponse, MachineRequest | string>({
+      query: (request) => ({
+        url: `${fileManagerPath(typeof request === 'string' ? request : request.machineId, typeof request === 'string' ? 'api' : request.transport)}/home`,
         method: 'GET',
       }),
 
-      providesTags: (_result, _error, machineId) => [connectionTag(machineId)],
+      providesTags: (_result, _error, request) => [connectionTag(typeof request === 'string' ? request : request.machineId)],
     }),
 
     // ====================================================
@@ -89,8 +90,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     getDirectory: builder.query<DirectoryResponse, DirectoryRequest>({
-      query: ({ machineId, path }) => ({
-        url: `${fileManagerPath(machineId)}/list`,
+      query: ({ machineId, transport, path }) => ({
+        url: `${fileManagerPath(machineId, transport)}/list`,
         method: 'GET',
         params: path ? { path } : undefined,
       }),
@@ -110,8 +111,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     getFileProperties: builder.query<FileEntry, FilePathRequest>({
-      query: ({ machineId, path }) => ({
-        url: `${fileManagerPath(machineId)}/properties`,
+      query: ({ machineId, transport, path }) => ({
+        url: `${fileManagerPath(machineId, transport)}/properties`,
         method: 'GET',
         params: { path },
       }),
@@ -128,8 +129,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     createFile: builder.mutation<FileOperationResponse, CreateFileRequest>({
-      query: ({ machineId, path, name }) => ({
-        url: `/instabox/machines/${machineId}/files/file`,
+      query: ({ machineId, transport, path, name }) => ({
+        url: `${fileManagerPath(machineId, transport)}/file`,
         method: 'POST',
         body: {
           path,
@@ -145,8 +146,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     }),
 
     createFolder: builder.mutation<FileOperationResponse, CreateFolderRequest>({
-      query: ({ machineId, path, name }) => ({
-        url: `/instabox/machines/${machineId}/files/directory`,
+      query: ({ machineId, transport, path, name }) => ({
+        url: `${fileManagerPath(machineId, transport)}/directory`,
         method: 'POST',
         body: {
           path,
@@ -166,8 +167,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     renameFile: builder.mutation<FileOperationResponse, RenameFileRequest>({
-      query: ({ machineId, ...body }) => ({
-        url: `${fileManagerPath(machineId)}/rename`,
+      query: ({ machineId, transport, ...body }) => ({
+        url: `${fileManagerPath(machineId, transport)}/rename`,
         method: 'PATCH',
         body,
       }),
@@ -184,8 +185,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
       BulkFileOperationResponse,
       DeleteFilesRequest
     >({
-      query: ({ machineId, ...body }) => ({
-        url: `${fileManagerPath(machineId)}/delete`,
+      query: ({ machineId, transport, ...body }) => ({
+        url: `${fileManagerPath(machineId, transport)}/delete`,
         method: 'POST',
         body,
       }),
@@ -200,8 +201,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     copyFiles: builder.mutation<BulkFileOperationResponse, CopyFilesRequest>({
-      query: ({ machineId, ...body }) => ({
-        url: `${fileManagerPath(machineId)}/copy`,
+      query: ({ machineId, transport, ...body }) => ({
+        url: `${fileManagerPath(machineId, transport)}/copy`,
         method: 'POST',
         body,
       }),
@@ -221,8 +222,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     moveFiles: builder.mutation<BulkFileOperationResponse, MoveFilesRequest>({
-      query: ({ machineId, ...body }) => ({
-        url: `${fileManagerPath(machineId)}/move`,
+      query: ({ machineId, transport, ...body }) => ({
+        url: `${fileManagerPath(machineId, transport)}/move`,
         method: 'POST',
         body,
       }),
@@ -240,8 +241,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
       FileOperationResponse,
       DuplicateFileRequest
     >({
-      query: ({ machineId, ...body }) => ({
-        url: `${fileManagerPath(machineId)}/duplicate`,
+      query: ({ machineId, transport, ...body }) => ({
+        url: `${fileManagerPath(machineId, transport)}/duplicate`,
         method: 'POST',
         body,
       }),
@@ -262,8 +263,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
       BulkFileOperationResponse,
       FilePermissionRequest
     >({
-      query: ({ machineId, ...body }) => ({
-        url: `${fileManagerPath(machineId)}/permissions`,
+      query: ({ machineId, transport, ...body }) => ({
+        url: `${fileManagerPath(machineId, transport)}/permissions`,
         method: 'PATCH',
         body,
       }),
@@ -278,8 +279,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     getFileContent: builder.query<FileContentResponse, FilePathRequest>({
-      query: ({ machineId, path }) => ({
-        url: `${fileManagerPath(machineId)}/content`,
+      query: ({ machineId, transport, path }) => ({
+        url: `${fileManagerPath(machineId, transport)}/content`,
         method: 'GET',
         params: { path },
       }),
@@ -299,8 +300,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
 
     updateFileContent: builder.mutation<FileContentResponse, UpdateFileRequest>(
       {
-        query: ({ machineId, ...body }) => ({
-          url: `${fileManagerPath(machineId)}/content`,
+        query: ({ machineId, transport, ...body }) => ({
+          url: `${fileManagerPath(machineId, transport)}/content`,
           method: 'PUT',
           body,
         }),
@@ -321,7 +322,7 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     uploadFiles: builder.mutation<FileTransferResponse, UploadFilesRequest>({
-      query: ({ machineId, path, files }) => {
+      query: ({ machineId, transport, path, files }) => {
         const body = new FormData();
 
         body.append('path', path);
@@ -331,7 +332,7 @@ export const fileManagerApi = baseApi.injectEndpoints({
         });
 
         return {
-          url: `${fileManagerPath(machineId)}/upload`,
+          url: `${fileManagerPath(machineId, transport)}/upload`,
           method: 'POST',
           body,
         };
@@ -352,8 +353,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     downloadFile: builder.mutation<Blob, FilePathRequest>({
-      query: ({ machineId, path }) => ({
-        url: `${fileManagerPath(machineId)}/download`,
+      query: ({ machineId, transport, path }) => ({
+        url: `${fileManagerPath(machineId, transport)}/download`,
         method: 'GET',
         params: { path },
 
@@ -372,8 +373,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
     // ====================================================
 
     previewFile: builder.mutation<Blob, FilePathRequest>({
-      query: ({ machineId, path }) => ({
-        url: `${fileManagerPath(machineId)}/preview`,
+      query: ({ machineId, transport, path }) => ({
+        url: `${fileManagerPath(machineId, transport)}/preview`,
         method: 'GET',
         params: { path },
 

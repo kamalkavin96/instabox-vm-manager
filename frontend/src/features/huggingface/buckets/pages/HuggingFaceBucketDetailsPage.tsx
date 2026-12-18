@@ -1,5 +1,6 @@
 import { CompactStats } from '../../shared/InventoryTable';
-import ResourceActions from '../../shared/ResourceActions';
+import BucketActions from '../components/BucketActions';
+import WorkspaceTabs from '../../shared/WorkspaceTabs';
 import { useState } from 'react';
 
 import type { ReactNode } from 'react';
@@ -15,14 +16,11 @@ import {
   Files,
   Globe,
   RefreshCw,
-  ExternalLink,
   Copy,
   Check,
-  Clock,
   Cloud,
   AlertCircle,
-  Trash2,
-  Loader2,
+  LayoutDashboard, FolderOpen, FileJson,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -31,20 +29,18 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 
-import AppPageHeader from '@/components/common/AppPageHeader';
+import ResourceDetailHeader from '../../shared/ResourceDetailHeader';
 
 import {
   useGetHuggingFaceBucketQuery,
   useSyncHuggingFaceBucketMutation,
   useGetHuggingFaceBucketMetadataQuery,
-  useDeleteHuggingFaceBucketMutation,
 } from '../api/huggingFaceBucketApi';
 
 import BucketVisibilityBadge from '../components/BucketVisibilityBadge';
 import BucketFileExplorer from '../components/BucketFileExplorer';
-import RenameBucketButton from '../components/RenameBucketButton';
 
 import {
   formatBytes,
@@ -179,25 +175,18 @@ const HuggingFaceBucketDetailsPage = () => {
   const [syncBucket, { isLoading: syncing }] =
     useSyncHuggingFaceBucketMutation();
 
-  const [deleteBucket, { isLoading: isDeleting }] =
-    useDeleteHuggingFaceBucketMutation();
-
   // --------------------------------------------------
   // Action state
   // --------------------------------------------------
 
-  const isActionBusy = isFetching || syncing || isDeleting;
+  const isActionBusy = isFetching || syncing;
 
   // --------------------------------------------------
   // Back to bucket listing
   // --------------------------------------------------
 
   const handleBack = () => {
-    navigate(
-      accountId
-        ? `/huggingface/buckets?accountId=${encodeURIComponent(accountId)}`
-        : '/huggingface/buckets'
-    );
+    navigate('/huggingface/buckets');
   };
 
   // --------------------------------------------------
@@ -229,31 +218,6 @@ const HuggingFaceBucketDetailsPage = () => {
 
     if (activeTab === 'jsonb') {
       refetchMetadata();
-    }
-  };
-
-  // --------------------------------------------------
-  // Delete bucket
-  // --------------------------------------------------
-
-  const handleDelete = async () => {
-    if (!accountId || !owner || !bucketName) {
-      return;
-    }
-
-    if (window.prompt(`Permanently delete this bucket and all its files? Type ${bucketName} to confirm.`) !== bucketName) return;
-    try {
-      await deleteBucket({
-        accountId,
-        owner,
-        bucketName,
-      }).unwrap();
-
-      toast.success('Bucket deleted successfully');
-
-      navigate('/huggingface/buckets');
-    } catch {
-      toast.error('Failed to delete bucket');
     }
   };
 
@@ -295,9 +259,7 @@ const HuggingFaceBucketDetailsPage = () => {
   if (isLoading || (isFetching && !bucket)) {
     return (
       <div className="space-y-5">
-        <Skeleton className="h-16 w-full" />
-
-        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-20 w-full rounded-lg" />
 
         <div className="grid gap-4 md:grid-cols-3">
           <Skeleton className="h-28" />
@@ -316,7 +278,7 @@ const HuggingFaceBucketDetailsPage = () => {
   // Error state
   // --------------------------------------------------
 
-  if (isError || !bucket) {
+  if (!bucket) {
     const notFound = error && 'status' in error && error.status === 404;
 
     return (
@@ -375,12 +337,20 @@ const HuggingFaceBucketDetailsPage = () => {
   // --------------------------------------------------
 
   return (
-    <div className="space-y-6">
-      <AppPageHeader
-        title="Bucket Details"
+    <div className="w-full min-w-0 space-y-4">
+      <ResourceDetailHeader
+        title={bucket.bucketName}
         subtitle={bucket.bucketId}
+        icon={<Database className="size-5" />}
+        syncedAt={bucket.syncedAt}
+        badges={
+          <>
+            <BucketVisibilityBadge privateBucket={bucket.privateBucket} />
+            <Badge variant="secondary">Storage Bucket</Badge>
+          </>
+        }
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             {/* Back Button */}
 
             <Button variant="outline" onClick={handleBack}>
@@ -410,95 +380,24 @@ const HuggingFaceBucketDetailsPage = () => {
 
               {syncing ? 'Syncing...' : 'Sync'}
             </Button>
-
-            <ResourceActions
-              resource={{ kind: 'buckets', accountId: identifier.accountId, owner: identifier.owner, name: identifier.bucketName }}
-              privateValue={bucket.privateBucket}
-              disabled={isActionBusy}
-            />
-            {/* Rename Bucket Button */}
-
-            <RenameBucketButton
+            <BucketActions
               key={bucket.bucketId}
               bucket={bucket}
-              disabled={isActionBusy}
-              onSuccess={(renamedBucket) => {
+              mode="detail"
+              disabled={isActionBusy || isError}
+              showSync={false}
+              onDeleted={handleBack}
+              onRenamed={renamed => {
                 setActiveTab('overview');
-
-                navigate(getBucketDetailsPath(renamedBucket), {
-                  replace: true,
-                });
+                navigate(getBucketDetailsPath(renamed), { replace: true });
               }}
             />
 
-            {/* Delete Bucket Button */}
-
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={isActionBusy}
-            >
-              {isDeleting ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Trash2 className="size-4" />
-              )}
-
-              {isDeleting ? 'Deleting...' : 'Delete'}
-            </Button>
-          </div>
+          </>
         }
       />
 
-      {/* Bucket profile */}
-
-      <div className="bg-card rounded-xl border p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-4">
-            <div
-              className="bg-primary/10 text-primary flex size-16 shrink-0
-                items-center justify-center rounded-xl"
-            >
-              <Database className="size-8" />
-            </div>
-
-            <div className="min-w-0">
-              <h2 className="text-xl font-bold break-all">
-                {bucket.bucketName}
-              </h2>
-
-              <p className="text-muted-foreground mt-1 text-sm break-all">
-                {bucket.bucketId}
-              </p>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                <BucketVisibilityBadge privateBucket={bucket.privateBucket} />
-
-                <Badge variant="secondary">Storage Bucket</Badge>
-              </div>
-            </div>
-          </div>
-
-          <Button variant="outline" asChild>
-            <a
-              href={bucket.bucketUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ExternalLink className="size-4" />
-              Open Hugging Face
-            </a>
-          </Button>
-        </div>
-
-        <div
-          className="text-muted-foreground mt-5 flex items-center gap-2 text-xs"
-        >
-          <Clock className="size-4" />
-          Last synchronized: {formatDate(bucket.syncedAt)}
-        </div>
-      </div>
-
+      {isError && <p role="alert" className="text-sm text-destructive">Refresh failed; showing last loaded bucket information.</p>}
       {/* Statistics */}
 
       <CompactStats items={stats} />
@@ -508,17 +407,14 @@ const HuggingFaceBucketDetailsPage = () => {
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="space-y-5"
+        className="w-full min-w-0 space-y-4"
       >
-        <TabsList className="flex h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-
-          <TabsTrigger value="files">Files</TabsTrigger>
-
-          <TabsTrigger value="cdn">CDN Regions</TabsTrigger>
-
-          <TabsTrigger value="jsonb">Raw JSON</TabsTrigger>
-        </TabsList>
+        <WorkspaceTabs tabs={[
+          { value: 'overview', label: 'Overview', icon: LayoutDashboard },
+          { value: 'files', label: 'Files', icon: FolderOpen },
+          { value: 'cdn', label: 'CDN Regions', icon: Cloud },
+          { value: 'jsonb', label: 'Raw JSON', icon: FileJson },
+        ]} />
 
         {/* Overview */}
 

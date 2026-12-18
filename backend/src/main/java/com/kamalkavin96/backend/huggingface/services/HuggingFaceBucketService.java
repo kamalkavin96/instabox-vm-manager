@@ -39,6 +39,7 @@ public class HuggingFaceBucketService {
     private final HuggingFaceBucketRepository huggingFaceBucketRepository;
     private final HuggingFaceBucketPersistenceService huggingFaceBucketPersistenceService;
     private final ObjectMapper objectMapper;
+    private final HuggingFaceBucketUploadService bucketUploadService;
 
     // --------------------------------------------------
     // Synchronize all buckets belonging to an account
@@ -140,6 +141,23 @@ public class HuggingFaceBucketService {
         HuggingFaceAccountEntity account = getAccount(accountId);
         validateOwner(account, owner);
         return huggingFaceBucketApiClient.getBucketFiles(account.getApiKey(), owner, bucketName, prefix, recursive);
+    }
+
+    public String getBucketFileLink(String accountId, String owner, String bucketName,
+                                    String path, boolean download) {
+        HuggingFaceAccountEntity account = getAccount(accountId);
+        validateOwner(account, owner);
+        getBucketEntity(accountId, owner, bucketName);
+        return huggingFaceBucketApiClient.getBucketFileLink(account.getApiKey(), owner, bucketName, path, download);
+    }
+
+    public void uploadBucketFile(String accountId, String owner, String bucketName, String path,
+                                 org.springframework.web.multipart.MultipartFile file) {
+        HuggingFaceAccountEntity account = getAccount(accountId);
+        validateOwner(account, owner);
+        getBucketEntity(accountId, owner, bucketName);
+        String key = HuggingFaceBucketApiClient.normalizeBucketPath(path, false);
+        bucketUploadService.upload(account.getApiKey(), owner + "/" + bucketName, key, file);
     }
 
     // --------------------------------------------------

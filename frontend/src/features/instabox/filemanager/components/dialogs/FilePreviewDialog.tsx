@@ -176,7 +176,7 @@ export default function FilePreviewDialog({
 
         <DialogFooter className="shrink-0 items-center border-t px-4 py-3">
           <div className="text-muted-foreground mr-auto hidden text-xs sm:block">
-            Previewing remote file via SFTP
+            Previewing remote file
           </div>
 
           <Button

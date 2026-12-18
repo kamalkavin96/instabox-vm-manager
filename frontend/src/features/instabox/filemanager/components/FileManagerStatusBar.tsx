@@ -8,6 +8,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 
+import { useFileTransport } from '../hooks/useFileTransport';
 import { cn } from '@/lib/utils';
 
 import type { FileEntry } from '../types/fileManager.types';
@@ -42,6 +43,7 @@ export default function FileManagerStatusBar({
   connected,
   refreshing = false,
 }: FileManagerStatusBarProps) {
+  const transport = useFileTransport();
   const selectedSize = selectedEntries.reduce(
     (total, entry) => total + (entry.type === 'FILE' ? entry.size : 0),
     0
@@ -109,7 +111,7 @@ export default function FileManagerStatusBar({
         ) : (
           <WifiOff className="size-3.5" />
         )}
-        SFTP {connected ? 'Online' : 'Offline'}
+        {transport === 'api' ? 'REST API' : 'SFTP'} {connected ? 'Online' : 'Offline'}
       </span>
     </footer>
   );

@@ -9,9 +9,10 @@ import {
 
 import { Button } from '@/components/ui/button';
 
-import type { FileConnectionResponse } from '../types/fileManager.types';
+import type { FileConnectionResponse, FileTransport } from '../types/fileManager.types';
 
 interface FileManagerConnectionStateProps {
+  transport?: FileTransport;
   machineId?: string;
 
   connection?: FileConnectionResponse;
@@ -27,6 +28,7 @@ interface FileManagerConnectionStateProps {
 
 export default function FileManagerConnectionState({
   machineId,
+  transport = 'api',
   connection,
   loading = false,
   error,
@@ -43,18 +45,18 @@ export default function FileManagerConnectionState({
       ? {
           icon: Loader2,
           title: 'Connecting to machine',
-          description: 'Checking the configured SFTP connection.',
+          description: transport === 'api' ? 'Checking organization API credentials.' : 'Checking the configured SFTP connection.',
         }
       : connection?.configured === false
         ? {
             icon: Cable,
-            title: 'SFTP is not configured',
+            title: transport === 'api' ? 'API credentials not configured' : 'SFTP is not configured',
             description:
-              'Configure an SFTP connection in the machine settings to access its files.',
+              transport === 'api' ? 'Configure an organization API key to access files.' : 'Configure an SFTP connection in the machine settings to access its files.',
           }
         : {
             icon: WifiOff,
-            title: 'SFTP connection unavailable',
+            title: transport === 'api' ? 'REST API unavailable' : 'SFTP connection unavailable',
             description:
               error ||
               connection?.message ||

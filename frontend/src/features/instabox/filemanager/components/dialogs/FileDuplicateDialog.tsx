@@ -1,3 +1,4 @@
+import { useFileTransport } from '../../hooks/useFileTransport';
 import { useState } from 'react';
 
 import { Files, Loader2 } from 'lucide-react';
@@ -44,6 +45,7 @@ export default function FileDuplicateDialog({
   existingNames,
   onClose,
 }: FileDuplicateDialogProps) {
+  const transport = useFileTransport();
   const [name, setName] = useState(() =>
     getDuplicateName(entry, existingNames)
   );
@@ -70,6 +72,7 @@ export default function FileDuplicateDialog({
     try {
       await duplicateFile({
         machineId,
+        transport,
         path: entry.path,
         newName: name,
       }).unwrap();

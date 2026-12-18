@@ -1,3 +1,4 @@
+import { useFileTransport } from '../../hooks/useFileTransport';
 import type { ReactNode } from 'react';
 
 import { Info, Copy, Loader2, RefreshCw } from 'lucide-react';
@@ -59,10 +60,12 @@ export default function FilePropertiesDialog({
   entry,
   onClose,
 }: FilePropertiesDialogProps) {
+  const transport = useFileTransport();
   const { currentData, isFetching, isError, error, refetch } =
     useGetFilePropertiesQuery(
       {
         machineId,
+        transport,
         path: entry.path,
       },
       {

@@ -13,7 +13,8 @@ public record HuggingFaceBucketFileResponseDto(
         String xetHash,
         String contentType,
         OffsetDateTime uploadedAt,
-        Long mtime,
+        String mtime,
         Integer mtimeNanos,
         Integer mode
-    ) {}
+
+) {}

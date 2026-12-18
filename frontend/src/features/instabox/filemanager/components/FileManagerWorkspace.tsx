@@ -29,6 +29,7 @@ import FileDropOverlay from './upload/FileDropOverlay';
 // HOOKS
 // ============================================================
 
+import { useFileTransport } from '../hooks/useFileTransport';
 import { useFileNavigation } from '../hooks/useFileNavigation';
 import { useFileSelection } from '../hooks/useFileSelection';
 import { useFileFilters } from '../hooks/useFileFilters';
@@ -109,6 +110,7 @@ export default function FileManagerWorkspace({
   // ========================================================
 
   const dispatch = useAppDispatch();
+  const transport = useFileTransport();
 
   const preferences = useAppSelector((state) => state.fileManager.preferences);
 
@@ -141,6 +143,7 @@ export default function FileManagerWorkspace({
   const directoryQuery = useGetDirectoryQuery(
     {
       machineId,
+      transport,
       path: currentPath,
     },
     {
@@ -839,6 +842,11 @@ export default function FileManagerWorkspace({
                     TOOLBAR
                 ========================================= */}
 
+        {directory?.truncated && (
+          <div role="status" className="shrink-0 border-b bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+            Showing the first {directory.entries.length.toLocaleString()} entries. This directory is truncated by the REST API. Switch to SSH / SFTP to browse more.
+          </div>
+        )}
         <FileManagerToolbar
           selectedEntries={selectedEntries}
 

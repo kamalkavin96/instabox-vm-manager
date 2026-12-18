@@ -76,6 +76,24 @@ export const huggingFaceAccountApi = baseApi
             : [],
       }),
 
+      syncHuggingFaceAccountQuiet: builder.mutation<HuggingFaceAccount, string>({
+        query: (accountId) => ({
+          url: `${BASE_URL}/${encodeURIComponent(accountId)}/sync`,
+          method: 'POST',
+        }),
+      }),
+
+      syncHuggingFaceAccount: builder.mutation<HuggingFaceAccount, string>({
+        query: (accountId) => ({
+          url: `${BASE_URL}/${encodeURIComponent(accountId)}/sync`,
+          method: 'POST',
+        }),
+        invalidatesTags: (_result, error, accountId) => error ? [] : [
+          { type: 'HuggingFaceAccount', id: 'LIST' },
+          { type: 'HuggingFaceAccount', id: accountId },
+        ],
+      }),
+
       deleteHuggingFaceAccount: builder.mutation<void, string>({
         query: (accountId) => ({
           url: `${BASE_URL}/${encodeURIComponent(accountId)}`,
@@ -123,4 +141,6 @@ export const {
   useGetHuggingFaceAccountQuery,
   useAddHuggingFaceAccountMutation,
   useDeleteHuggingFaceAccountMutation,
+  useSyncHuggingFaceAccountMutation,
+  useSyncHuggingFaceAccountQuietMutation,
 } = huggingFaceAccountApi;

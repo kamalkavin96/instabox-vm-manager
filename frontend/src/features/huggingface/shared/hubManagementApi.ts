@@ -9,6 +9,11 @@ export type HubRepo = {
   id?: string; modelId?: string; private?: boolean; author?: string;
   likes?: number; downloads?: number; lastModified?: string; createdAt?: string;
   pipeline_tag?: string; tags?: string[]; sha?: string; gated?: boolean | string;
+  usedStorage?: number | null;
+};
+export type AccountRepositories = {
+  accounts: { accountId: string; repositories: HubRepo[] }[];
+  failedAccountIds: string[];
 };
 export type HubFile = { type: string; path: string; size?: number };
 export type HubRef = { name: string; ref?: string; targetCommit?: string };
@@ -33,6 +38,24 @@ export const hubManagementApi = baseApi.enhanceEndpoints({
 }).injectEndpoints({
   endpoints: b => ({
     listHfRepositories: b.query<HubRepo[], Scope>({ query: scopePath, providesTags: (_r, _e, s) => [tag(s)] }),
+    listHfRepositoriesByAccounts: b.query<AccountRepositories, { kind: 'models' | 'datasets'; accountIds: string[] }>({
+      async queryFn({ kind, accountIds }, _api, _options, baseQuery) {
+        const accounts: AccountRepositories['accounts'] = [];
+        const failedAccountIds: string[] = [];
+        // Bound concurrent provider requests; one failed account does not hide the others.
+        for (let i = 0; i < accountIds.length; i += 3) {
+          await Promise.all(accountIds.slice(i, i + 3).map(async accountId => {
+            try {
+              const result = await baseQuery(scopePath({ kind, accountId }));
+              if (result.error || !Array.isArray(result.data)) failedAccountIds.push(accountId);
+              else accounts.push({ accountId, repositories: result.data as HubRepo[] });
+            } catch { failedAccountIds.push(accountId); }
+          }));
+        }
+        return { data: { accounts, failedAccountIds } };
+      },
+      providesTags: (_r, _e, { kind, accountIds }) => accountIds.map(accountId => tag({ kind, accountId })),
+    }),
     getHfRepository: b.query<HubRepo, Resource>({ query: resourcePath, providesTags: (_r, _e, s) => [tag(s)] }),
     getHfRefs: b.query<HubRefs, Resource>({ query: s => resourcePath(s) + '/refs', providesTags: (_r, _e, s) => [tag(s)] }),
     getHfFiles: b.query<HubFile[], Resource & { revision: string }>({
@@ -81,7 +104,7 @@ export const hubManagementApi = baseApi.enhanceEndpoints({
     }),
   }),
 });
-export const { useListHfRepositoriesQuery, useGetHfRepositoryQuery, useGetHfRefsQuery, useGetHfFilesQuery,
+export const { useListHfRepositoriesQuery, useListHfRepositoriesByAccountsQuery, useGetHfRepositoryQuery, useGetHfRefsQuery, useGetHfFilesQuery,
   useCreateHfRepositoryMutation, useDeleteHfRepositoryMutation, useRenameHfRepositoryMutation,
   useSetHfVisibilityMutation, useHfLifecycleMutation, useSetHfSleepMutation, useRemoveHfFileMutation, useCreateHfBranchMutation, useDeleteHfBranchMutation, usePutHfTextFileMutation } = hubManagementApi;
 

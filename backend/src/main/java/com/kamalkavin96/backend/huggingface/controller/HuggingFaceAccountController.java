@@ -47,6 +47,11 @@ public class HuggingFaceAccountController {
         return ResponseEntity.ok(huggingFaceAccountService.getAccountByAccountId(accountId));
     }
 
+    @PostMapping("/{accountId}/sync")
+    public ResponseEntity<HuggingFaceAccountResponse> syncAccount(@PathVariable String accountId) {
+        return ResponseEntity.ok(huggingFaceAccountService.syncAccount(accountId));
+    }
+
     @DeleteMapping("/{accountId}")
     public ResponseEntity<Void> deleteAccountByAccountId(
             @PathVariable

@@ -55,6 +55,7 @@ interface CreateBucketDialogProps {
   onOpenChange: (open: boolean) => void;
 
   defaultAccountId?: string;
+  restrictAccountId?: string;
 
   onSuccess?: (bucket: HuggingFaceBucket) => void;
 }
@@ -178,6 +179,7 @@ export default function CreateBucketDialog({
   onOpenChange,
 
   defaultAccountId,
+  restrictAccountId,
 
   onSuccess,
 }: CreateBucketDialogProps) {
@@ -206,7 +208,7 @@ export default function CreateBucketDialog({
   // --------------------------------------------------
 
   const {
-    data: accounts = [],
+    data: allAccounts = [],
     isLoading: accountsLoading,
     isError: accountsError,
     refetch: refetchAccounts,
@@ -221,6 +223,7 @@ export default function CreateBucketDialog({
   // Selected account
   // --------------------------------------------------
 
+  const accounts = allAccounts.filter(a => !restrictAccountId || a.accountId === restrictAccountId);
   const selectedAccount = accounts.find(
     (account) => account.accountId === accountId
   );
@@ -428,7 +431,7 @@ export default function CreateBucketDialog({
 
                   setFormError(null);
                 }}
-                disabled={accountsLoading || accountsError || isCreating}
+                disabled={accountsLoading || accountsError || isCreating || !!restrictAccountId}
               >
                 <SelectTrigger id="bucket-account" className="w-full">
                   <SelectValue

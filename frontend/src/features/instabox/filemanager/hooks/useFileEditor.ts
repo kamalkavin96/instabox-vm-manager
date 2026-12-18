@@ -1,3 +1,4 @@
+import { useFileTransport } from './useFileTransport';
 import { useCallback, useEffect, useState } from 'react';
 
 import { toast } from 'sonner';
@@ -26,6 +27,7 @@ interface EditorDocument {
 }
 
 export function useFileEditor({ machineId, path }: FileEditorOptions) {
+  const transport = useFileTransport();
   const [document, setDocument] = useState<EditorDocument | null>(null);
 
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +37,7 @@ export function useFileEditor({ machineId, path }: FileEditorOptions) {
   const contentQuery = useGetFileContentQuery(
     {
       machineId,
+      transport,
       path,
     },
     {
@@ -126,6 +129,7 @@ export function useFileEditor({ machineId, path }: FileEditorOptions) {
 
       await updateFile({
         machineId,
+        transport,
         path,
         content: savedContent,
         version: document.version,

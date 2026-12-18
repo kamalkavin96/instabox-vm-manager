@@ -1,3 +1,4 @@
+import { useFileTransport } from '../../hooks/useFileTransport';
 import { useState } from 'react';
 
 import { FilePlus, FolderPlus, Loader2, Folder } from 'lucide-react';
@@ -44,6 +45,7 @@ export default function FileCreateDialog({
   existingNames,
   onClose,
 }: FileCreateDialogProps) {
+  const transport = useFileTransport();
   const [name, setName] = useState('');
 
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +95,7 @@ export default function FileCreateDialog({
     try {
       const request = {
         machineId,
+        transport,
         path: currentPath,
         name,
       };

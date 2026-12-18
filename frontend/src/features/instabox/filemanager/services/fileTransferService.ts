@@ -5,7 +5,7 @@ import {
   fileManagerPath,
 } from '../constants/fileManager.constants';
 
-import type { FileTransferResponse } from '../types/fileManager.types';
+import type { FileTransferResponse, FileTransport } from '../types/fileManager.types';
 
 // ============================================================
 // INTERFACES
@@ -25,6 +25,7 @@ export interface TransferProgress {
 
 interface UploadOptions {
   machineId: string;
+  transport?: FileTransport;
 
   path: string;
 
@@ -37,6 +38,7 @@ interface UploadOptions {
 
 interface DownloadOptions {
   machineId: string;
+  transport?: FileTransport;
 
   path: string;
 
@@ -89,6 +91,7 @@ export const fileTransferService = {
 
   async upload({
     machineId,
+    transport,
 
     path,
 
@@ -105,7 +108,7 @@ export const fileTransferService = {
     formData.append('files', file, file.name);
 
     const response = await fileTransferHttpClient.post<FileTransferResponse>(
-      `${fileManagerPath(machineId)}/upload`,
+      `${fileManagerPath(machineId, transport)}/upload`,
 
       formData,
 
@@ -127,6 +130,7 @@ export const fileTransferService = {
 
   async download({
     machineId,
+    transport,
 
     path,
 
@@ -135,7 +139,7 @@ export const fileTransferService = {
     onProgress,
   }: DownloadOptions): Promise<Blob> {
     const response = await fileTransferHttpClient.get<Blob>(
-      `${fileManagerPath(machineId)}/download`,
+      `${fileManagerPath(machineId, transport)}/download`,
 
       {
         params: {
@@ -164,10 +168,11 @@ export const fileTransferService = {
 
     path: string,
 
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    transport: FileTransport = 'api'
   ): Promise<Blob> {
     const response = await fileTransferHttpClient.get<Blob>(
-      `${fileManagerPath(machineId)}/preview`,
+      `${fileManagerPath(machineId, transport)}/preview`,
 
       {
         params: {

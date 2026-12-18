@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -116,23 +118,120 @@ public class HuggingFaceBucketApiClient {
             String prefix,
             boolean recursive
     ) {
-        UriComponentsBuilder builder =
-                UriComponentsBuilder.fromUriString(BASE_URL).pathSegment("api", "buckets", owner, bucketName, "tree");
-        if (prefix != null && !prefix.isBlank()) {
-            for (String segment : prefix.split("/")) {
-                if (segment.isBlank()) {
-                    continue;
-                }
-                if (".".equals(segment) || "..".equals(segment)) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid bucket file path");
-                }
-                builder.pathSegment(segment);
+        // HF bucket trees use an object-key prefix, not a sequence of URL segments.
+        // Match huggingface_hub: quote(prefix, safe="") with a trailing slash.
+        String folder = normalizeBucketPath(prefix, true);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(BASE_URL)
+                .pathSegment("api", "buckets", "{owner}", "{bucket}", "tree");
+        if (!folder.isEmpty()) {
+            builder.pathSegment("{prefix}");
+        }
+        URI uri = builder.queryParam("recursive", recursive).encode()
+                .buildAndExpand(folder.isEmpty() ? Map.of("owner", owner, "bucket", bucketName)
+                        : Map.of("owner", owner, "bucket", bucketName, "prefix", folder + "/"))
+                .toUri();
+
+        return projectBucketFiles(getAllPages(apiKey, uri).stream()
+                .map(node -> objectMapper.treeToValue(node, HuggingFaceBucketFileResponseDto.class))
+                .toList(), folder, recursive);
+    }
+
+    // The Hub can collapse directory entries and repeat them across pages.
+    // Always return root-relative paths and immediate children for folder browsing.
+    private static List<HuggingFaceBucketFileResponseDto> projectBucketFiles(
+            List<HuggingFaceBucketFileResponseDto> source, String folder, boolean recursive) {
+        Map<String, HuggingFaceBucketFileResponseDto> entries = new LinkedHashMap<>();
+        String parent = folder.isEmpty() ? "" : folder + "/";
+        for (HuggingFaceBucketFileResponseDto entry : source) {
+            if (entry.path() == null || entry.type() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid bucket file entry");
+            }
+            boolean directory = Set.of("directory", "folder", "dir", "tree")
+                    .contains(entry.type().toLowerCase(Locale.ROOT));
+            if (!directory && !"file".equalsIgnoreCase(entry.type())) {
+                continue;
+            }
+            String path = normalizeBucketPath(entry.path(), directory);
+            // Never reinterpret partial-prefix matches as children of the requested folder.
+            if (!path.startsWith(parent) || path.equals(folder) || path.equals(parent)) {
+                continue;
+            }
+            String relative = path.substring(parent.length());
+            int slash = relative.indexOf('/');
+            if (!recursive && slash >= 0) {
+                path = parent + relative.substring(0, slash);
+                directory = true;
+                entries.putIfAbsent(path + "/", directoryEntry(path));
+            } else if (directory) {
+                entries.putIfAbsent(path + "/", directoryEntry(path));
+            } else {
+                entries.put(path, entry);
             }
         }
-        URI uri = builder.queryParam("recursive", recursive).build().encode().toUri();
-        return getAllPages(apiKey, uri).stream()
-                .map(node -> objectMapper.treeToValue(node, HuggingFaceBucketFileResponseDto.class))
-                .toList();
+        return List.copyOf(entries.values());
+    }
+
+    private static HuggingFaceBucketFileResponseDto directoryEntry(String path) {
+        return new HuggingFaceBucketFileResponseDto("directory", path, null, null, null,
+                null, null, null, null);
+    }
+
+    // Do not trim whitespace, decode percent escapes, or normalize dot segments:
+    // these paths are object keys, not filesystem paths.
+    public static String normalizeBucketPath(String path, boolean folder) {
+        String value = path == null ? "" : path;
+        if (folder) {
+            while (value.endsWith("/") && !value.isEmpty()) {
+                value = value.substring(0, value.length() - 1);
+            }
+        }
+        if (folder && value.isEmpty()) return "";
+        if (value.isEmpty() || value.startsWith("/") || value.length() > 4096
+                || value.codePoints().anyMatch(Character::isISOControl)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid bucket file path");
+        }
+        for (String segment : value.split("/", -1)) {
+            if (segment.isEmpty() || ".".equals(segment) || "..".equals(segment)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid bucket file path");
+            }
+        }
+        return value;
+    }
+
+    // Ask the Hub for a short-lived Xet bridge URL using the registered account token.
+    // Do not follow the redirect or forward the bearer token to the bridge.
+    public String getBucketFileLink(String apiKey, String owner, String bucketName,
+                                    String path, boolean download) {
+        String key = normalizeBucketPath(path, false);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(BASE_URL)
+                .pathSegment("buckets", "{owner}", "{bucket}", "resolve", "{path}");
+        if (download) builder.queryParam("download", "true");
+        else builder.queryParam("noContentDisposition", "true");
+        URI uri = builder.encode().buildAndExpand(Map.of("owner", owner, "bucket", bucketName, "path", key)).toUri();
+        return restClient.get()
+                .uri(uri)
+                .headers(headers -> headers.setBearerAuth(apiKey))
+                .accept(MediaType.ALL)
+                .exchange((request, response) -> {
+                    var status = response.getStatusCode();
+                    if (status.isError()) {
+                        throw new ResponseStatusException(status, "Hugging Face could not resolve the requested file (HTTP "
+                                + status.value() + ")");
+                    }
+                    URI location = response.getHeaders().getLocation();
+                    if (!status.is3xxRedirection() || location == null) {
+                        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Hugging Face did not provide a file link");
+                    }
+                    URI target = uri.resolve(location);
+                    String host = target.getHost() == null ? "" : target.getHost().toLowerCase(Locale.ROOT);
+                    if (!"https".equalsIgnoreCase(target.getScheme()) || target.getUserInfo() != null
+                            || (target.getPort() != -1 && target.getPort() != 443)
+                            || !(host.equals("hf.co") || host.endsWith(".hf.co")
+                              || host.equals("huggingface.co") || host.endsWith(".huggingface.co"))) {
+                        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unexpected Hugging Face file redirect");
+                    }
+                    return target.toASCIIString();
+                });
     }
 
     // --------------------------------------------------
@@ -283,7 +382,11 @@ public class HuggingFaceBucketApiClient {
         for (String link : links) {
             Matcher matcher = NEXT_LINK_PATTERN.matcher(link);
             if (matcher.find()) {
-                return currentUri.resolve(matcher.group(1));
+                String linkTarget = matcher.group(1);
+                if (linkTarget.startsWith("?")) {
+                    return URI.create(currentUri.toASCIIString().split("\\?", 2)[0] + linkTarget);
+                }
+                return currentUri.resolve(linkTarget);
             }
         }
         return null;

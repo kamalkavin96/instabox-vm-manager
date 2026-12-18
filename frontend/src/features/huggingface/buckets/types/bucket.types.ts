@@ -48,7 +48,7 @@ export interface HuggingFaceBucketFile {
 
   uploadedAt: string | null;
 
-  mtime: number | null;
+  mtime: string | null;
   mtimeNanos: number | null;
   mode: number | null;
 }

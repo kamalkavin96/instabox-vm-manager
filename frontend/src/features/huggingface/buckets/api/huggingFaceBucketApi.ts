@@ -87,6 +87,13 @@ export const huggingFaceBucketApi = baseApi
 
       // Synchronize all account buckets
 
+      syncHuggingFaceBucketsQuiet: builder.mutation<HuggingFaceBucket[], string>({
+        query: (accountId) => ({
+          url: `${accountPath(accountId)}/sync`,
+          method: 'POST',
+        }),
+      }),
+
       syncHuggingFaceBuckets: builder.mutation<HuggingFaceBucket[], string>({
         query: (accountId) => ({
           url: `${accountPath(accountId)}/sync`,
@@ -185,6 +192,37 @@ export const huggingFaceBucketApi = baseApi
         ],
 
         keepUnusedDataFor: 15,
+      }),
+
+      // Signed URL for private or public files; account token stays on the backend.
+      getHuggingFaceBucketFileLink: builder.mutation<
+        { url: string },
+        HuggingFaceBucketIdentifier & { path: string; download: boolean }
+      >({
+        query: ({ path, download, ...identifier }) => ({
+          url: `${bucketPath(identifier)}/files/link`,
+          method: 'POST',
+          params: { path, download },
+          cache: 'no-store',
+        }),
+      }),
+
+      uploadHuggingFaceBucketFile: builder.mutation<
+        void,
+        HuggingFaceBucketIdentifier & { path: string; file: File }
+      >({
+        query: ({ path, file, ...identifier }) => {
+          const body = new FormData();
+          body.append('file', file);
+          body.append('path', path);
+          return {
+            url: `${bucketPath(identifier)}/files/upload`,
+            method: 'POST',
+            body,
+            timeout: 200_000,
+            // Browser must generate the multipart boundary.
+          };
+        },
       }),
 
       // Delete individual bucket
@@ -307,12 +345,15 @@ export const {
   useGetHuggingFaceBucketQuery,
 
   useSyncHuggingFaceBucketsMutation,
+  useSyncHuggingFaceBucketsQuietMutation,
 
   useSyncHuggingFaceBucketMutation,
 
   useGetHuggingFaceBucketMetadataQuery,
 
   useGetHuggingFaceBucketFilesQuery,
+  useGetHuggingFaceBucketFileLinkMutation,
+  useUploadHuggingFaceBucketFileMutation,
   useDeleteHuggingFaceBucketMutation,
   useCreateHuggingFaceBucketMutation,
   useRenameHuggingFaceBucketMutation,

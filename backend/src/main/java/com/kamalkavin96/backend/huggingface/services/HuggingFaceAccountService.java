@@ -44,6 +44,25 @@ public class HuggingFaceAccountService {
         return HuggingFaceAccountMapper.toResponse(savedEntity);
     }
 
+    /**
+     * Refresh the registered account's profile and token metadata using the same
+     * stored credential. The returned identity must match the selected account.
+     */
+    @Transactional
+    public HuggingFaceAccountResponse syncAccount(String accountId) {
+        HuggingFaceAccountEntity existing = huggingFaceAccountRepository
+                .findByAccountId(accountId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hugging Face account not found"));
+        HuggingFaceAccountResponseDto remote = huggingFaceAccountApiClient.getCurrentUser(existing.getApiKey());
+        if (remote == null || remote.id() == null || !accountId.equals(remote.id())) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Hugging Face account identity did not match the registered account");
+        }
+        HuggingFaceAccountEntity refreshed = HuggingFaceAccountMapper.toEntity(remote);
+        refreshed.setId(existing.getId());
+        refreshed.setApiKey(existing.getApiKey());
+        return HuggingFaceAccountMapper.toResponse(huggingFaceAccountRepository.save(refreshed));
+    }
+
     @Transactional(readOnly = true)
     public List<HuggingFaceAccountResponse> getAllAccounts() {
         return HuggingFaceAccountMapper.toResponseList(huggingFaceAccountRepository.findAll());
