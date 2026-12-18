@@ -1,16 +1,13 @@
 import {
-    Search,
+    Filter,
     X,
-    FilterX,
 } from "lucide-react";
 
 import {
-    Input,
-} from "@/components/ui/input";
+    AppTableToolbar,
+} from "@/components/common/AppTableToolbar";
 
-import {
-    Button,
-} from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 import {
     Select,
@@ -21,421 +18,365 @@ import {
 } from "@/components/ui/select";
 
 import type {
-    AtlasAuthType,
-    AtlasAccountStatus,
-    AtlasSyncStatus,
-} from "../../common/types/atlas.enums";
+    useAtlasAccountsPage,
+} from "../hooks/useAtlasAccountsPage";
 
 
-export type AtlasAuthTypeFilter =
-    AtlasAuthType | "ALL";
+// =============================================================
+// TYPES
+// =============================================================
 
-export type AtlasAccountStatusFilter =
-    AtlasAccountStatus | "ALL";
-
-export type AtlasSyncStatusFilter =
-    AtlasSyncStatus | "ALL";
-
-export type AtlasEnabledFilter =
-    "ALL" | "ENABLED" | "DISABLED";
-
+type AccountsPageState =
+    ReturnType<typeof useAtlasAccountsPage>;
 
 interface AtlasAccountsToolbarProps {
 
     search: string;
 
-    authType: AtlasAuthTypeFilter;
+    authType: AccountsPageState["authType"];
 
-    status: AtlasAccountStatusFilter;
+    status: AccountsPageState["status"];
 
-    syncStatus: AtlasSyncStatusFilter;
+    syncStatus: AccountsPageState["syncStatus"];
 
-    enabled: AtlasEnabledFilter;
+    enabled: AccountsPageState["enabled"];
+
+    hasFilters?: boolean;
+
+    isRefreshing?: boolean;
 
     onSearchChange: (value: string) => void;
 
-    onAuthTypeChange: (value: AtlasAuthTypeFilter) => void;
+    onAuthTypeChange:
+        AccountsPageState["handleAuthTypeChange"];
 
-    onStatusChange: (value: AtlasAccountStatusFilter) => void;
+    onStatusChange:
+        AccountsPageState["handleStatusChange"];
 
-    onSyncStatusChange: (value: AtlasSyncStatusFilter) => void;
+    onSyncStatusChange:
+        AccountsPageState["handleSyncStatusChange"];
 
-    onEnabledChange: (value: AtlasEnabledFilter) => void;
+    onEnabledChange:
+        AccountsPageState["handleEnabledChange"];
+
+    onRefresh: () => void;
 
     onReset: () => void;
 
 }
 
 
-export default function AtlasAccountsToolbar({
+interface FilterOption {
 
-    search,
+    value: string;
 
-    authType,
+    label: string;
 
-    status,
+}
 
-    syncStatus,
 
-    enabled,
+// =============================================================
+// FILTER SELECT
+// =============================================================
 
-    onSearchChange,
+interface FilterSelectProps {
 
-    onAuthTypeChange,
+    label: string;
 
-    onStatusChange,
+    value: string;
 
-    onSyncStatusChange,
+    options: FilterOption[];
 
-    onEnabledChange,
+    onChange: (value: string) => void;
 
-    onReset,
+}
 
-}: AtlasAccountsToolbarProps) {
 
-    const hasFilters =
-
-        Boolean(search)
-
-        || authType !== "ALL"
-
-        || status !== "ALL"
-
-        || syncStatus !== "ALL"
-
-        || enabled !== "ALL";
-
+function FilterSelect({
+    label,
+    value,
+    options,
+    onChange,
+}: FilterSelectProps) {
 
     return (
 
-        <div className="flex flex-wrap items-center gap-3">
+        <Select
 
-            {/* Search */}
+            value={value}
 
-            <div className="relative min-w-48 flex-1">
+            onValueChange={onChange}
 
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        >
 
-                <Input
+            <SelectTrigger
+                aria-label={label}
+                className="h-8 w-full text-xs sm:w-[155px]"
+            >
 
-                    value={search}
+                <SelectValue placeholder={label} />
 
-                    placeholder="Search accounts..."
+            </SelectTrigger>
 
-                    aria-label="Search Atlas accounts"
 
-                    className="pl-9 pr-9"
+            <SelectContent>
 
-                    onChange={event =>
+                {options.map(option => (
 
-                        onSearchChange(event.target.value)
+                    <SelectItem
 
-                    }
+                        key={option.value}
 
-                />
-
-                {search && (
-
-                    <Button
-
-                        type="button"
-
-                        variant="ghost"
-
-                        size="icon"
-
-                        className="absolute right-0 top-0 h-full w-9"
-
-                        aria-label="Clear search"
-
-                        onClick={() => onSearchChange("")}
+                        value={option.value}
 
                     >
 
-                        <X className="size-4" />
+                        {option.label}
+
+                    </SelectItem>
+
+                ))}
+
+            </SelectContent>
+
+        </Select>
+
+    );
+
+}
+
+
+// =============================================================
+// FILTER OPTIONS
+// =============================================================
+
+const AUTH_TYPE_OPTIONS: FilterOption[] = [
+
+    { value: "ALL", label: "All Auth Types" },
+
+    { value: "API_KEY", label: "API Key" },
+
+    { value: "SERVICE_ACCOUNT", label: "Service Account" },
+
+];
+
+
+const STATUS_OPTIONS: FilterOption[] = [
+
+    { value: "ALL", label: "All Statuses" },
+
+    { value: "ACTIVE", label: "Active" },
+
+    { value: "PENDING", label: "Pending" },
+
+    { value: "INVALID_CREDENTIALS", label: "Invalid Credentials" },
+
+    { value: "ACCESS_DENIED", label: "Access Denied" },
+
+    { value: "DISABLED", label: "Disabled" },
+
+    { value: "ERROR", label: "Error" },
+
+];
+
+
+const SYNC_STATUS_OPTIONS: FilterOption[] = [
+
+    { value: "ALL", label: "All Sync Statuses" },
+
+    { value: "PENDING", label: "Pending" },
+
+    { value: "SYNCING", label: "Synchronizing" },
+
+    { value: "SUCCESS", label: "Synced" },
+
+    { value: "PARTIAL_SUCCESS", label: "Partially Synced" },
+
+    { value: "FAILED", label: "Failed" },
+
+];
+
+
+const ENABLED_OPTIONS: FilterOption[] = [
+
+    { value: "ALL", label: "All Accounts" },
+
+    { value: "true", label: "Enabled" },
+
+    { value: "false", label: "Disabled" },
+
+];
+
+
+// =============================================================
+// ACCOUNT TOOLBAR
+// =============================================================
+
+export default function AtlasAccountsToolbar({
+    search,
+    authType,
+    status,
+    syncStatus,
+    enabled,
+    hasFilters = false,
+    isRefreshing = false,
+    onSearchChange,
+    onAuthTypeChange,
+    onStatusChange,
+    onSyncStatusChange,
+    onEnabledChange,
+    onRefresh,
+    onReset,
+}: AtlasAccountsToolbarProps) {
+
+    return (
+
+        <div className="space-y-3">
+
+
+            {/* SEARCH AND REFRESH */}
+
+            <AppTableToolbar
+
+                search={search}
+
+                onSearchChange={onSearchChange}
+
+                searchPlaceholder="Search Atlas accounts..."
+
+                onRefresh={onRefresh}
+
+                isRefreshing={isRefreshing}
+
+            />
+
+
+            {/* RESOURCE FILTERS */}
+
+            <div className="
+                flex flex-wrap items-center gap-2
+            ">
+
+                <div className="
+                    flex items-center gap-1.5
+                    text-xs font-medium
+                    text-muted-foreground
+                ">
+
+                    <Filter className="size-3.5" />
+
+                    Filters
+
+                </div>
+
+
+                <FilterSelect
+
+                    label="Authentication type"
+
+                    value={String(authType ?? "ALL")}
+
+                    options={AUTH_TYPE_OPTIONS}
+
+                    onChange={value => {
+
+                        onAuthTypeChange(
+                            value as Parameters<
+                                typeof onAuthTypeChange
+                            >[0],
+                        );
+
+                    }}
+
+                />
+
+
+                <FilterSelect
+
+                    label="Account status"
+
+                    value={String(status ?? "ALL")}
+
+                    options={STATUS_OPTIONS}
+
+                    onChange={value => {
+
+                        onStatusChange(
+                            value as Parameters<
+                                typeof onStatusChange
+                            >[0],
+                        );
+
+                    }}
+
+                />
+
+
+                <FilterSelect
+
+                    label="Synchronization status"
+
+                    value={String(syncStatus ?? "ALL")}
+
+                    options={SYNC_STATUS_OPTIONS}
+
+                    onChange={value => {
+
+                        onSyncStatusChange(
+                            value as Parameters<
+                                typeof onSyncStatusChange
+                            >[0],
+                        );
+
+                    }}
+
+                />
+
+
+                <FilterSelect
+
+                    label="Account availability"
+
+                    value={String(enabled ?? "ALL")}
+
+                    options={ENABLED_OPTIONS}
+
+                    onChange={value => {
+
+                        onEnabledChange(
+                            value as Parameters<
+                                typeof onEnabledChange
+                            >[0],
+                        );
+
+                    }}
+
+                />
+
+
+                {hasFilters && (
+
+                    <Button
+
+                        variant="ghost"
+
+                        size="sm"
+
+                        className="h-8 text-xs"
+
+                        onClick={onReset}
+
+                    >
+
+                        <X className="size-3.5" />
+
+                        Reset Filters
 
                     </Button>
 
                 )}
 
             </div>
-
-
-            {/* Authentication Filter */}
-
-            <Select
-
-                value={authType}
-
-                onValueChange={value =>
-
-                    onAuthTypeChange(
-                        value as AtlasAuthTypeFilter,
-                    )
-
-                }
-
-            >
-
-                <SelectTrigger
-
-                    className="w-full sm:w-44"
-
-                    aria-label="Filter authentication type"
-
-                >
-
-                    <SelectValue />
-
-                </SelectTrigger>
-
-                <SelectContent>
-
-                    <SelectItem value="ALL">
-
-                        All Auth Types
-
-                    </SelectItem>
-
-                    <SelectItem value="API_KEY">
-
-                        API Key
-
-                    </SelectItem>
-
-                    <SelectItem value="SERVICE_ACCOUNT">
-
-                        Service Account
-
-                    </SelectItem>
-
-                </SelectContent>
-
-            </Select>
-
-
-            {/* Account Status Filter */}
-
-            <Select
-
-                value={status}
-
-                onValueChange={value =>
-
-                    onStatusChange(
-                        value as AtlasAccountStatusFilter,
-                    )
-
-                }
-
-            >
-
-                <SelectTrigger
-
-                    className="w-full sm:w-44"
-
-                    aria-label="Filter account status"
-
-                >
-
-                    <SelectValue />
-
-                </SelectTrigger>
-
-                <SelectContent>
-
-                    <SelectItem value="ALL">
-
-                        All Statuses
-
-                    </SelectItem>
-
-                    <SelectItem value="ACTIVE">
-
-                        Active
-
-                    </SelectItem>
-
-                    <SelectItem value="PENDING">
-
-                        Pending
-
-                    </SelectItem>
-
-                    <SelectItem value="INVALID_CREDENTIALS">
-
-                        Invalid Credentials
-
-                    </SelectItem>
-
-                    <SelectItem value="ACCESS_DENIED">
-
-                        Access Denied
-
-                    </SelectItem>
-
-                    <SelectItem value="DISABLED">
-
-                        Disabled
-
-                    </SelectItem>
-
-                    <SelectItem value="ERROR">
-
-                        Error
-
-                    </SelectItem>
-
-                </SelectContent>
-
-            </Select>
-
-
-            {/* Synchronization Filter */}
-
-            <Select
-
-                value={syncStatus}
-
-                onValueChange={value =>
-
-                    onSyncStatusChange(
-                        value as AtlasSyncStatusFilter,
-                    )
-
-                }
-
-            >
-
-                <SelectTrigger
-
-                    className="w-full sm:w-44"
-
-                    aria-label="Filter synchronization status"
-
-                >
-
-                    <SelectValue />
-
-                </SelectTrigger>
-
-                <SelectContent>
-
-                    <SelectItem value="ALL">
-
-                        All Sync Statuses
-
-                    </SelectItem>
-
-                    <SelectItem value="SUCCESS">
-
-                        Synced
-
-                    </SelectItem>
-
-                    <SelectItem value="PENDING">
-
-                        Pending
-
-                    </SelectItem>
-
-                    <SelectItem value="SYNCING">
-
-                        Syncing
-
-                    </SelectItem>
-
-                    <SelectItem value="PARTIAL_SUCCESS">
-
-                        Partially Synced
-
-                    </SelectItem>
-
-                    <SelectItem value="FAILED">
-
-                        Failed
-
-                    </SelectItem>
-
-                </SelectContent>
-
-            </Select>
-
-
-            {/* Enabled Filter */}
-
-            <Select
-
-                value={enabled}
-
-                onValueChange={value =>
-
-                    onEnabledChange(
-                        value as AtlasEnabledFilter,
-                    )
-
-                }
-
-            >
-
-                <SelectTrigger
-
-                    className="w-full sm:w-36"
-
-                    aria-label="Filter enabled accounts"
-
-                >
-
-                    <SelectValue />
-
-                </SelectTrigger>
-
-                <SelectContent>
-
-                    <SelectItem value="ALL">
-
-                        All Accounts
-
-                    </SelectItem>
-
-                    <SelectItem value="ENABLED">
-
-                        Enabled
-
-                    </SelectItem>
-
-                    <SelectItem value="DISABLED">
-
-                        Disabled
-
-                    </SelectItem>
-
-                </SelectContent>
-
-            </Select>
-
-
-            {/* Reset Filters */}
-
-            {hasFilters && (
-
-                <Button
-
-                    type="button"
-
-                    variant="ghost"
-
-                    onClick={onReset}
-
-                >
-
-                    <FilterX className="mr-2 size-4" />
-
-                    Reset
-
-                </Button>
-
-            )}
 
         </div>
 

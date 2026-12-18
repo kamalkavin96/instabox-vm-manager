@@ -32,199 +32,199 @@ import java.util.UUID;
 @RequestMapping(AtlasConstants.API_BASE_PATH + "/clusters")
 @Tag(
 
-        name = "MongoDB Atlas Clusters",
+                name = "MongoDB Atlas Clusters",
 
-        description = "Manage local MongoDB Atlas clusters and resource synchronization")
+                description = "Manage local MongoDB Atlas clusters and resource synchronization")
 public class AtlasClusterController {
 
-    private final AtlasClusterService clusterService;
+        private final AtlasClusterService clusterService;
 
-    // ==================================================
-    // LIST CLUSTERS
-    // ==================================================
+        // ==================================================
+        // LIST CLUSTERS
+        // ==================================================
 
-    @GetMapping
-    @Operation(summary = "List Atlas clusters")
-    public ResponseEntity<AtlasPageResponse<AtlasClusterResponse>> getClusters(
+        @GetMapping
+        @Operation(summary = "List Atlas clusters")
+        public ResponseEntity<AtlasPageResponse<AtlasClusterResponse>> getClusters(
 
-            @RequestParam(required = false) UUID accountId,
+                        @RequestParam(required = false) UUID accountId,
 
-            @RequestParam(required = false) UUID organizationId,
+                        @RequestParam(required = false) UUID organizationId,
 
-            @RequestParam(required = false) UUID projectId,
+                        @RequestParam(required = false) UUID projectId,
 
-            @RequestParam(required = false) String search,
+                        @RequestParam(required = false) String search,
 
-            @RequestParam(required = false) AtlasDeploymentType deploymentType,
+                        @RequestParam(required = false) AtlasDeploymentType deploymentType,
 
-            @RequestParam(required = false) String providerName,
+                        @RequestParam(required = false) String providerName,
 
-            @RequestParam(required = false) String regionName,
+                        @RequestParam(required = false) String regionName,
 
-            @RequestParam(required = false) String instanceSize,
+                        @RequestParam(required = false) String instanceSize,
 
-            @RequestParam(required = false) String clusterType,
+                        @RequestParam(required = false) String clusterType,
 
-            @RequestParam(required = false) String stateName,
+                        @RequestParam(required = false) String stateName,
 
-            @RequestParam(required = false) Boolean paused,
+                        @RequestParam(required = false) Boolean paused,
 
-            @RequestParam(required = false) Boolean backupEnabled,
+                        @RequestParam(required = false) Boolean backupEnabled,
 
-            @RequestParam(required = false) AtlasResourceStatus resourceStatus,
+                        @RequestParam(required = false) AtlasResourceStatus resourceStatus,
 
-            @RequestParam(required = false) AtlasSyncStatus syncStatus,
+                        @RequestParam(required = false) AtlasSyncStatus syncStatus,
 
-            @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "0") int page,
 
-            @RequestParam(defaultValue = "20") int size,
+                        @RequestParam(defaultValue = "20") int size,
 
-            @RequestParam(defaultValue = "createdAt") String sortBy,
+                        @RequestParam(defaultValue = "createdAt") String sortBy,
 
-            @RequestParam(defaultValue = "desc") String sortDirection) {
+                        @RequestParam(defaultValue = "desc") String sortDirection) {
 
-        return ResponseEntity.ok(
+                return ResponseEntity.ok(
 
-                clusterService.getClusters(
+                                clusterService.getClusters(
 
-                        accountId,
-                        organizationId,
-                        projectId,
+                                                accountId,
+                                                organizationId,
+                                                projectId,
 
-                        search,
+                                                search,
 
-                        deploymentType,
+                                                deploymentType,
 
-                        providerName,
-                        regionName,
-                        instanceSize,
-                        clusterType,
-                        stateName,
+                                                providerName,
+                                                regionName,
+                                                instanceSize,
+                                                clusterType,
+                                                stateName,
 
-                        paused,
-                        backupEnabled,
+                                                paused,
+                                                backupEnabled,
 
-                        resourceStatus,
-                        syncStatus,
+                                                resourceStatus,
+                                                syncStatus,
 
-                        page,
-                        size,
+                                                page,
+                                                size,
 
-                        sortBy,
-                        sortDirection));
-    }
+                                                sortBy,
+                                                sortDirection));
+        }
 
-    // ==================================================
-    // GLOBAL OR PARENT-SCOPED SUMMARY
-    // ==================================================
+        // ==================================================
+        // GLOBAL OR PARENT-SCOPED SUMMARY
+        // ==================================================
 
-    @GetMapping("/summary")
-    @Operation(summary = "Get cluster statistics")
-    public ResponseEntity<AtlasClusterSummaryResponse> getSummary(
+        @GetMapping("/summary")
+        @Operation(summary = "Get cluster statistics")
+        public ResponseEntity<AtlasClusterSummaryResponse> getSummary(
 
-            @RequestParam(required = false) UUID accountId,
+                        @RequestParam(required = false) UUID accountId,
 
-            @RequestParam(required = false) UUID organizationId,
+                        @RequestParam(required = false) UUID organizationId,
 
-            @RequestParam(required = false) UUID projectId) {
+                        @RequestParam(required = false) UUID projectId) {
 
-        return ResponseEntity.ok(
+                return ResponseEntity.ok(
 
-                clusterService.getSummary(
+                                clusterService.getSummary(
 
-                        accountId,
-                        organizationId,
-                        projectId));
-    }
+                                                accountId,
+                                                organizationId,
+                                                projectId));
+        }
 
-    // ==================================================
-    // CLUSTER DETAILS
-    // ==================================================
+        // ==================================================
+        // CLUSTER DETAILS
+        // ==================================================
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Get Atlas cluster details")
-    public ResponseEntity<AtlasClusterResponse> getCluster(
+        @GetMapping("/{id}")
+        @Operation(summary = "Get Atlas cluster details")
+        public ResponseEntity<AtlasClusterResponse> getCluster(
 
-            @PathVariable("id") UUID clusterId) {
+                        @PathVariable("id") UUID clusterId) {
 
-        return ResponseEntity.ok(
+                return ResponseEntity.ok(
 
-                clusterService.getCluster(clusterId));
-    }
+                                clusterService.getCluster(clusterId));
+        }
 
-    // ==================================================
-    // INDIVIDUAL CLUSTER SUMMARY
-    // ==================================================
+        // ==================================================
+        // INDIVIDUAL CLUSTER SUMMARY
+        // ==================================================
 
-    @GetMapping("/{id}/summary")
-    @Operation(summary = "Get individual cluster statistics")
-    public ResponseEntity<AtlasClusterSummaryResponse> getClusterSummary(
+        @GetMapping("/{id}/summary")
+        @Operation(summary = "Get individual cluster statistics")
+        public ResponseEntity<AtlasClusterSummaryResponse> getClusterSummary(
 
-            @PathVariable("id") UUID clusterId) {
+                        @PathVariable("id") UUID clusterId) {
 
-        return ResponseEntity.ok(
+                return ResponseEntity.ok(
 
-                clusterService.getClusterSummary(clusterId));
-    }
+                                clusterService.getClusterSummary(clusterId));
+        }
 
-    // ==================================================
-    // SYNCHRONIZE CLUSTER
-    // ==================================================
+        // ==================================================
+        // SYNCHRONIZE CLUSTER
+        // ==================================================
 
-    @PostMapping("/{id}/sync")
-    @Operation(summary = "Synchronize Atlas cluster")
-    public ResponseEntity<AtlasResourceSyncResult> syncCluster(
+        @PostMapping("/{id}/sync")
+        @Operation(summary = "Synchronize Atlas cluster")
+        public ResponseEntity<AtlasResourceSyncResult> syncCluster(
 
-            @PathVariable("id") UUID clusterId) {
+                        @PathVariable("id") UUID clusterId) {
 
-        return ResponseEntity.ok(
+                return ResponseEntity.ok(
 
-                clusterService.syncCluster(clusterId));
-    }
+                                clusterService.syncCluster(clusterId));
+        }
 
-    // ==================================================
-    // SYNCHRONIZE ALL CLUSTERS
-    // ==================================================
+        // ==================================================
+        // SYNCHRONIZE ALL CLUSTERS
+        // ==================================================
 
-    @PostMapping("/sync")
-    @Operation(
+        @PostMapping("/sync")
+        @Operation(
 
-            summary = "Synchronize Atlas clusters",
+                        summary = "Synchronize Atlas clusters",
 
-            description = "Discover and synchronize clusters under locally known projects")
-    public ResponseEntity<AtlasResourceSyncResult> syncAllClusters(
+                        description = "Discover and synchronize clusters under locally known projects")
+        public ResponseEntity<AtlasResourceSyncResult> syncAllClusters(
 
-            @RequestParam(required = false) UUID accountId,
+                        @RequestParam(required = false) UUID accountId,
 
-            @RequestParam(required = false) UUID organizationId,
+                        @RequestParam(required = false) UUID organizationId,
 
-            @RequestParam(required = false) UUID projectId) {
+                        @RequestParam(required = false) UUID projectId) {
 
-        return ResponseEntity.ok(
+                return ResponseEntity.ok(
 
-                clusterService.syncAllClusters(
+                                clusterService.syncAllClusters(
 
-                        accountId,
-                        organizationId,
-                        projectId));
-    }
+                                                accountId,
+                                                organizationId,
+                                                projectId));
+        }
 
-    // ==================================================
-    // DELETE LOCAL CLUSTER
-    // ==================================================
+        // ==================================================
+        // DELETE LOCAL CLUSTER
+        // ==================================================
 
-    @DeleteMapping("/{id}")
-    @Operation(
+        @DeleteMapping("/{id}")
+        @Operation(
 
-            summary = "Delete local Atlas cluster",
+                        summary = "Delete local Atlas cluster",
 
-            description = "Delete the local cluster and saved connection profiles without deleting the remote Atlas cluster")
-    public ResponseEntity<AtlasDeleteResponse> deleteCluster(
+                        description = "Delete the local cluster and saved connection profiles without deleting the remote Atlas cluster")
+        public ResponseEntity<AtlasDeleteResponse> deleteCluster(
 
-            @PathVariable("id") UUID clusterId) {
+                        @PathVariable("id") UUID clusterId) {
 
-        return ResponseEntity.ok(
+                return ResponseEntity.ok(
 
-                clusterService.deleteCluster(clusterId));
-    }
+                                clusterService.deleteCluster(clusterId));
+        }
 }

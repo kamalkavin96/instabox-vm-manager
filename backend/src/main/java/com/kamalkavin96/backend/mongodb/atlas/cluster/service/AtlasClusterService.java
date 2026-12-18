@@ -302,12 +302,15 @@ public class AtlasClusterService {
         // ==================================================
 
         private AtlasResourceSyncResult syncProjects(
-
                         UUID accountId,
-
                         List<AtlasProjectEntity> projects) {
 
                 AtlasResourceSyncResult result = AtlasResourceSyncResult.empty();
+
+                log.info(
+                                "Starting Atlas cluster synchronization: accountId={}, totalProjects={}",
+                                accountId,
+                                projects.size());
 
                 for (AtlasProjectEntity project : projects) {
 
@@ -319,57 +322,59 @@ public class AtlasClusterService {
                                                         "Project account scope mismatch");
                                 }
 
+                                log.info(
+                                                "Synchronizing Atlas project clusters: accountId={}, projectId={}",
+                                                accountId,
+                                                project.getId());
+
                                 AtlasResourceSyncResult projectResult = clusterSyncService.syncProjectClusters(
                                                 project.getId());
+
+                                log.info(
+                                                "Atlas project cluster sync completed: projectId={}, result={}",
+                                                project.getId(),
+                                                projectResult);
 
                                 result = result.merge(projectResult);
 
                         } catch (RuntimeException exception) {
 
-                                log.warn(
-
-                                                "Atlas cluster sync failed: accountId={}, projectId={}, errorType={}",
-
+                                log.error(
+                                                "Atlas project cluster synchronization failed: accountId={}, projectId={}",
                                                 accountId,
-
                                                 project.getId(),
-
-                                                exception.getClass().getSimpleName());
+                                                exception);
 
                                 result = result.merge(
-
                                                 AtlasResourceSyncResult.failedResult());
                         }
                 }
 
+                log.info(
+                                "Atlas account project cluster synchronization completed: accountId={}, result={}",
+                                accountId,
+                                result);
+
                 return result;
         }
-
         // ==================================================
         // SYNCHRONIZE ALL CLUSTERS
         // ==================================================
 
         public AtlasResourceSyncResult syncAllClusters(
-
                         UUID accountId,
                         UUID organizationId,
                         UUID projectId) {
 
                 ClusterScope scope = resolveScope(
-
                                 accountId,
                                 organizationId,
                                 projectId);
 
-                // Project-specific synchronization.
-
                 if (scope.projectId() != null) {
 
-                        return syncProjectClusters(
-                                        scope.projectId());
+                        return syncProjectClusters(scope.projectId());
                 }
-
-                // Organization-specific synchronization.
 
                 if (scope.organizationId() != null) {
 
@@ -377,48 +382,54 @@ public class AtlasClusterService {
                                         scope.organizationId());
                 }
 
-                // Account-specific synchronization.
-
                 if (scope.accountId() != null) {
 
-                        return syncAccountClusters(
-                                        scope.accountId());
+                        return syncAccountClusters(scope.accountId());
                 }
-
-                // Global synchronization.
 
                 List<AtlasAccountEntity> accounts = accountRepository.findAllByEnabledTrue();
 
                 AtlasResourceSyncResult result = AtlasResourceSyncResult.empty();
 
+                log.info(
+                                "Starting global Atlas cluster synchronization: totalAccounts={}",
+                                accounts.size());
+
                 for (AtlasAccountEntity account : accounts) {
 
                         try {
 
-                                AtlasResourceSyncResult accountResult = syncAccountClusters(
+                                log.info(
+                                                "Synchronizing Atlas account clusters: accountId={}",
                                                 account.getId());
+
+                                AtlasResourceSyncResult accountResult = syncAccountClusters(account.getId());
+
+                                log.info(
+                                                "Atlas account cluster synchronization completed: accountId={}, result={}",
+                                                account.getId(),
+                                                accountResult);
 
                                 result = result.merge(accountResult);
 
                         } catch (RuntimeException exception) {
 
-                                log.warn(
-
-                                                "Atlas account cluster sync failed: accountId={}, errorType={}",
-
+                                log.error(
+                                                "Atlas account cluster synchronization failed: accountId={}",
                                                 account.getId(),
-
-                                                exception.getClass().getSimpleName());
+                                                exception);
 
                                 result = result.merge(
-
                                                 AtlasResourceSyncResult.failedResult());
                         }
                 }
 
+                log.info(
+                                "Global Atlas cluster synchronization completed: result={}",
+                                result);
+
                 return result;
         }
-
         // ==================================================
         // DELETE LOCAL CLUSTER
         // ==================================================

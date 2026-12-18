@@ -1,80 +1,57 @@
 import {
+    UserRound,
+    Plus,
+    RefreshCw,
+    MoreHorizontal,
+    Eye,
+    Trash2,
     KeyRound,
-    ArrowUpRight,
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
+    ShieldCheck,
+    CheckCircle2,
+    CircleAlert,
+    Loader2,
 } from "lucide-react";
 
-import {
-    Button,
-} from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 import {
-    Skeleton,
-} from "@/components/ui/skeleton";
+    AppDataTable,
+    type AppTableColumn,
+} from "@/components/common/AppDataTable";
 
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+    AppTablePagination,
+} from "@/components/common/AppTablePagination";
 
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-import AtlasAccountStatusBadge
-    from "../../common/components/AtlasAccountStatusBadge";
+import type {
+    AtlasAccountResponse,
+    AtlasAccountPageResponse,
+} from "../types/atlasAccount.types";
 
-import AtlasSyncStatusBadge
-    from "../../common/components/AtlasSyncStatusBadge";
-
-import AtlasAuthTypeBadge
-    from "../../common/components/AtlasAuthTypeBadge";
-
-import AtlasCopyableId
-    from "../../common/components/AtlasCopyableId";
-
-import AtlasResourceActions
-    from "../../common/components/AtlasResourceActions";
-
-import AtlasEmptyState
-    from "../../common/components/AtlasEmptyState";
+import {
+    getAtlasErrorMessage,
+} from "../../common/utils/atlasError.utils";
 
 import {
     formatAtlasDateTime,
-    formatAtlasNumber,
 } from "../../common/utils/atlasFormat.utils";
 
-import {
-    ATLAS_PAGE_SIZE_OPTIONS,
-} from "../../common/constants/atlas.constants";
 
-import type {
-
-    AtlasAccountResponse,
-
-    AtlasAccountPageResponse,
-
-} from "../types/atlasAccount.types";
-
-
-// ==================================================
-// COMPONENT PROPS
-// ==================================================
+// =============================================================
+// TYPES
+// =============================================================
 
 interface AtlasAccountsTableProps {
 
-    data?: AtlasAccountPageResponse;
+    data?: AtlasAccountPageResponse | undefined;
 
     page: number;
 
@@ -84,17 +61,25 @@ interface AtlasAccountsTableProps {
 
     isFetching?: boolean;
 
+    isError?: boolean;
+
+    error?: unknown;
+
     isSyncingAll?: boolean;
 
-    syncingAccountId?: string | null;
+    syncingAccountId?: string | null | undefined;
 
-    deletingAccountId?: string | null;
+    deletingAccountId?: string | null | undefined;
 
     hasFilters?: boolean;
 
+    actionsDisabled?: boolean;
+
     onView: (account: AtlasAccountResponse) => void;
 
-    onSync: (account: AtlasAccountResponse) => void;
+    onSync: (
+        account: AtlasAccountResponse,
+    ) => void | Promise<void>;
 
     onDelete: (account: AtlasAccountResponse) => void;
 
@@ -106,677 +91,881 @@ interface AtlasAccountsTableProps {
 
     onResetFilters: () => void;
 
+    onRetry: () => void;
+
 }
 
 
-// ==================================================
-// LOADING SKELETON
-// ==================================================
+// =============================================================
+// STATUS BADGE
+// =============================================================
 
-function AtlasAccountsTableSkeleton() {
+type StatusTone =
+    | "success"
+    | "danger"
+    | "warning"
+    | "info"
+    | "neutral";
+
+
+const STATUS_STYLES: Record<StatusTone, {
+    badge: string;
+    dot: string;
+}> = {
+
+    success: {
+        badge: "bg-green-500/10 text-green-700 dark:text-green-400",
+        dot: "bg-green-600 dark:bg-green-400",
+    },
+
+    danger: {
+        badge: "bg-red-500/10 text-red-700 dark:text-red-400",
+        dot: "bg-red-600 dark:bg-red-400",
+    },
+
+    warning: {
+        badge: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+        dot: "bg-amber-600 dark:bg-amber-400",
+    },
+
+    info: {
+        badge: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+        dot: "bg-blue-600 dark:bg-blue-400",
+    },
+
+    neutral: {
+        badge: "bg-muted text-muted-foreground",
+        dot: "bg-muted-foreground",
+    },
+
+};
+
+
+function StatusBadge({
+    label,
+    tone = "neutral",
+    spinning = false,
+}: {
+    label: string;
+    tone?: StatusTone;
+    spinning?: boolean;
+}) {
+
+    const styles = STATUS_STYLES[tone];
 
     return (
 
-        <>
+        <span className={`
+            inline-flex items-center gap-1.5
+            whitespace-nowrap rounded px-2 py-0.5
+            text-[11px] font-semibold uppercase
+            ${styles.badge}
+        `}>
 
-            {Array.from({ length: 5 }).map((_, index) => (
+            {spinning ? (
 
-                <TableRow key={index}>
+                <Loader2 className="size-3 animate-spin" />
 
-                    <TableCell>
+            ) : (
 
-                        <div className="space-y-2">
+                <span className={`
+                    size-1.5 rounded-full
+                    ${styles.dot}
+                `} />
 
-                            <Skeleton className="h-4 w-36" />
+            )}
 
-                            <Skeleton className="h-3 w-24" />
+            {label}
 
-                        </div>
-
-                    </TableCell>
-
-                    {Array.from({ length: 5 }).map(
-                        (_, column) => (
-
-                            <TableCell key={column}>
-
-                                <Skeleton className="h-5 w-24" />
-
-                            </TableCell>
-
-                        ),
-                    )}
-
-                    <TableCell>
-
-                        <Skeleton className="size-8" />
-
-                    </TableCell>
-
-                </TableRow>
-
-            ))}
-
-        </>
+        </span>
 
     );
 
 }
 
 
-// ==================================================
-// MAIN COMPONENT
-// ==================================================
+// =============================================================
+// ACCOUNT STATUS
+// =============================================================
+
+function AccountStatus({
+    account,
+}: {
+    account: AtlasAccountResponse;
+}) {
+
+    if (!account.enabled) {
+
+        return <StatusBadge label="Disabled" />;
+
+    }
+
+    switch (account.status) {
+
+        case "ACTIVE":
+
+            return (
+                <StatusBadge
+                    label="Active"
+                    tone="success"
+                />
+            );
+
+        case "INVALID_CREDENTIALS":
+
+            return (
+                <StatusBadge
+                    label="Invalid Credentials"
+                    tone="danger"
+                />
+            );
+
+        case "ACCESS_DENIED":
+
+            return (
+                <StatusBadge
+                    label="Access Denied"
+                    tone="danger"
+                />
+            );
+
+        case "ERROR":
+
+            return (
+                <StatusBadge
+                    label="Error"
+                    tone="danger"
+                />
+            );
+
+        case "PENDING":
+
+            return (
+                <StatusBadge
+                    label="Pending"
+                    tone="warning"
+                />
+            );
+
+        default:
+
+            return (
+                <StatusBadge
+                    label={account.status || "Unknown"}
+                />
+            );
+
+    }
+
+}
+
+
+// =============================================================
+// SYNCHRONIZATION STATUS
+// =============================================================
+
+function SyncStatus({
+    status,
+}: {
+    status: AtlasAccountResponse["syncStatus"];
+}) {
+
+    switch (status) {
+
+        case "SUCCESS":
+
+            return (
+                <StatusBadge
+                    label="Synced"
+                    tone="success"
+                />
+            );
+
+        case "PARTIAL_SUCCESS":
+
+            return (
+                <StatusBadge
+                    label="Partial Success"
+                    tone="warning"
+                />
+            );
+
+        case "SYNCING":
+
+            return (
+                <StatusBadge
+                    label="Syncing"
+                    tone="info"
+                    spinning
+                />
+            );
+
+        case "FAILED":
+
+            return (
+                <StatusBadge
+                    label="Failed"
+                    tone="danger"
+                />
+            );
+
+        case "PENDING":
+
+            return (
+                <StatusBadge
+                    label="Pending"
+                    tone="warning"
+                />
+            );
+
+        default:
+
+            return <StatusBadge label="Unknown" />;
+
+    }
+
+}
+
+
+// =============================================================
+// AUTHENTICATION TYPE
+// =============================================================
+
+function AuthenticationType({
+    account,
+}: {
+    account: AtlasAccountResponse;
+}) {
+
+    const serviceAccount =
+        account.authType === "SERVICE_ACCOUNT";
+
+    const Icon =
+        serviceAccount ? ShieldCheck : KeyRound;
+
+    return (
+
+        <div className="
+            flex items-center gap-1.5
+            whitespace-nowrap text-xs
+        ">
+
+            <Icon className="
+                size-3.5
+                text-muted-foreground
+            " />
+
+            {serviceAccount
+                ? "Service Account"
+                : account.authType === "API_KEY"
+                    ? "API Key"
+                    : "Unknown"}
+
+        </div>
+
+    );
+
+}
+
+
+// =============================================================
+// CREDENTIAL STATUS
+// =============================================================
+
+function CredentialsStatus({
+    account,
+}: {
+    account: AtlasAccountResponse;
+}) {
+
+    const configured =
+
+        account.authType === "API_KEY"
+
+            ? Boolean(
+                account.publicKey
+                && account.privateKeyConfigured
+            )
+
+            : account.authType === "SERVICE_ACCOUNT"
+
+                ? Boolean(
+                    account.clientId
+                    && account.clientSecretConfigured
+                )
+
+                : false;
+
+
+    return configured ? (
+
+        <div className="
+            flex items-center gap-1.5
+            whitespace-nowrap text-xs
+            text-green-700 dark:text-green-400
+        ">
+
+            <CheckCircle2 className="size-3.5" />
+
+            Configured
+
+        </div>
+
+    ) : (
+
+        <div className="
+            flex items-center gap-1.5
+            whitespace-nowrap text-xs
+            text-muted-foreground
+        ">
+
+            <CircleAlert className="size-3.5" />
+
+            Not configured
+
+        </div>
+
+    );
+
+}
+
+
+// =============================================================
+// ACCOUNT ACTIONS
+// =============================================================
+
+interface AccountActionsProps {
+
+    account: AtlasAccountResponse;
+
+    disabled: boolean;
+
+    isSyncing: boolean;
+
+    isDeleting: boolean;
+
+    onView: () => void;
+
+    onSync: () => void;
+
+    onDelete: () => void;
+
+}
+
+
+function AccountActions({
+    account,
+    disabled,
+    isSyncing,
+    isDeleting,
+    onView,
+    onSync,
+    onDelete,
+}: AccountActionsProps) {
+
+    const busy = isSyncing || isDeleting;
+
+    const remoteSyncing =
+        account.syncStatus === "SYNCING";
+
+    return (
+
+        <DropdownMenu>
+
+            <DropdownMenuTrigger asChild>
+
+                <Button
+
+                    variant="ghost"
+
+                    size="icon"
+
+                    className="size-8"
+
+                    aria-label={`Actions for ${account.accountName}`}
+
+                    disabled={busy}
+
+                >
+
+                    {busy ? (
+
+                        <Loader2 className="size-4 animate-spin" />
+
+                    ) : (
+
+                        <MoreHorizontal className="size-4" />
+
+                    )}
+
+                </Button>
+
+            </DropdownMenuTrigger>
+
+
+            <DropdownMenuContent align="end">
+
+                <DropdownMenuItem onClick={onView}>
+
+                    <Eye className="mr-2 size-4" />
+
+                    View Details
+
+                </DropdownMenuItem>
+
+
+                <DropdownMenuItem
+
+                    disabled={
+                        disabled
+                        || !account.enabled
+                        || remoteSyncing
+                    }
+
+                    onClick={onSync}
+
+                >
+
+                    <RefreshCw className="mr-2 size-4" />
+
+                    Synchronize
+
+                </DropdownMenuItem>
+
+
+                <DropdownMenuSeparator />
+
+
+                <DropdownMenuItem
+
+                    className="
+                        text-destructive
+                        focus:text-destructive
+                    "
+
+                    disabled={
+                        disabled
+                        || remoteSyncing
+                    }
+
+                    onClick={onDelete}
+
+                >
+
+                    <Trash2 className="mr-2 size-4" />
+
+                    Remove Locally
+
+                </DropdownMenuItem>
+
+            </DropdownMenuContent>
+
+        </DropdownMenu>
+
+    );
+
+}
+
+
+// =============================================================
+// ACCOUNTS TABLE
+// =============================================================
 
 export default function AtlasAccountsTable({
-
     data,
-
     page,
-
     pageSize,
-
     isLoading = false,
-
     isFetching = false,
-
+    isError = false,
+    error,
     isSyncingAll = false,
-
     syncingAccountId,
-
     deletingAccountId,
-
     hasFilters = false,
-
+    actionsDisabled = false,
     onView,
-
     onSync,
-
     onDelete,
-
     onPageChange,
-
     onPageSizeChange,
-
     onAddAccount,
-
     onResetFilters,
-
+    onRetry,
 }: AtlasAccountsTableProps) {
 
     const accounts = data?.content ?? [];
 
-    const totalElements = data?.totalElements ?? 0;
-
-    const totalPages = data?.totalPages ?? 0;
-
-    const hasPrevious = page > 0;
-
-    const hasNext = page + 1 < totalPages;
-
-
-    const firstItem = totalElements === 0
-
-        ? 0
-
-        : page * pageSize + 1;
-
-
-    const lastItem = Math.min(
-
-        page * pageSize + accounts.length,
-
-        totalElements,
-
-    );
-
+    const totalItems = data?.totalElements ?? 0;
 
     const operationInProgress =
 
-        isSyncingAll
-
+        actionsDisabled
+        || isSyncingAll
         || Boolean(syncingAccountId)
-
         || Boolean(deletingAccountId);
 
 
-    return (
+    // =========================================================
+    // TABLE COLUMNS
+    // =========================================================
 
-        <div className="overflow-hidden rounded-lg border">
+    const columns: AppTableColumn<AtlasAccountResponse>[] = [
 
-            {/* Fetching Indicator */}
+        {
+            id: "account",
 
-            {isFetching && !isLoading && (
+            header: "Account Name",
 
-                <div className="h-0.5 animate-pulse bg-primary" />
+            cell: account => (
 
-            )}
+                <div className="flex items-center gap-2.5">
 
+                    <div className="
+                        flex size-8 shrink-0
+                        items-center justify-center
+                        rounded-md
+                        bg-emerald-500/10
+                        text-emerald-700
+                        dark:text-emerald-400
+                    ">
 
-            {/* Table */}
-
-            <div className="overflow-x-auto">
-
-                <Table>
-
-                    <TableHeader>
-
-                        <TableRow className="bg-muted/50">
-
-                            <TableHead className="min-w-56">
-
-                                Account Name
-
-                            </TableHead>
-
-                            <TableHead>
-
-                                Authentication
-
-                            </TableHead>
-
-                            <TableHead>
-
-                                Status
-
-                            </TableHead>
-
-                            <TableHead>
-
-                                Sync Status
-
-                            </TableHead>
-
-                            <TableHead>
-
-                                Last Synced
-
-                            </TableHead>
-
-                            <TableHead>
-
-                                Created At
-
-                            </TableHead>
-
-                            <TableHead className="w-16 text-right">
-
-                                Actions
-
-                            </TableHead>
-
-                        </TableRow>
-
-                    </TableHeader>
-
-
-                    <TableBody>
-
-                        {isLoading ? (
-
-                            <AtlasAccountsTableSkeleton />
-
-                        ) : accounts.length === 0 ? (
-
-                            <TableRow>
-
-                                <TableCell colSpan={7} className="p-4">
-
-                                    <AtlasEmptyState
-
-                                        icon={KeyRound}
-
-                                        title={
-
-                                            hasFilters
-
-                                                ? "No matching accounts"
-
-                                                : "No Atlas accounts"
-
-                                        }
-
-                                        description={
-
-                                            hasFilters
-
-                                                ? "Try changing your search or filter criteria."
-
-                                                : "Add your Atlas credentials to automatically import organizations, projects and clusters."
-
-                                        }
-
-                                        action={
-
-                                            <Button
-
-                                                variant="outline"
-
-                                                onClick={
-
-                                                    hasFilters
-
-                                                        ? onResetFilters
-
-                                                        : onAddAccount
-
-                                                }
-
-                                            >
-
-                                                {hasFilters
-
-                                                    ? "Reset Filters"
-
-                                                    : "Add Account"
-
-                                                }
-
-                                            </Button>
-
-                                        }
-
-                                    />
-
-                                </TableCell>
-
-                            </TableRow>
-
-                        ) : (
-
-                            accounts.map(account => {
-
-                                const isSyncing =
-
-                                    syncingAccountId === account.id
-
-                                    || account.syncStatus === "SYNCING";
-
-
-                                const isDeleting =
-
-                                    deletingAccountId === account.id;
-
-
-                                return (
-
-                                    <TableRow key={account.id}>
-
-                                        {/* Account Name */}
-
-                                        <TableCell>
-
-                                            <div className="space-y-1">
-
-                                                <button
-
-                                                    type="button"
-
-                                                    className="inline-flex items-center gap-1 text-left font-medium hover:text-primary hover:underline"
-
-                                                    onClick={() => onView(account)}
-
-                                                >
-
-                                                    {account.accountName}
-
-                                                    <ArrowUpRight className="size-3 text-muted-foreground" />
-
-                                                </button>
-
-                                                <AtlasCopyableId
-
-                                                    value={account.id}
-
-                                                    label="Account ID"
-
-                                                    maxLength={12}
-
-                                                />
-
-                                                {account.description && (
-
-                                                    <p
-
-                                                        title={account.description}
-
-                                                        className="max-w-56 truncate text-xs text-muted-foreground"
-
-                                                    >
-
-                                                        {account.description}
-
-                                                    </p>
-
-                                                )}
-
-                                            </div>
-
-                                        </TableCell>
-
-
-                                        {/* Authentication */}
-
-                                        <TableCell>
-
-                                            <AtlasAuthTypeBadge
-
-                                                authType={account.authType}
-
-                                            />
-
-                                        </TableCell>
-
-
-                                        {/* Account Status */}
-
-                                        <TableCell>
-
-                                            <AtlasAccountStatusBadge
-
-                                                status={account.status}
-
-                                                enabled={account.enabled}
-
-                                            />
-
-                                        </TableCell>
-
-
-                                        {/* Sync Status */}
-
-                                        <TableCell>
-
-                                            <AtlasSyncStatusBadge
-
-                                                status={
-
-                                                    isSyncing
-
-                                                        ? "SYNCING"
-
-                                                        : account.syncStatus
-
-                                                }
-
-                                            />
-
-                                        </TableCell>
-
-
-                                        {/* Last Synced */}
-
-                                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-
-                                            {formatAtlasDateTime(
-                                                account.syncedAt,
-                                            )}
-
-                                        </TableCell>
-
-
-                                        {/* Created At */}
-
-                                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-
-                                            {formatAtlasDateTime(
-                                                account.createdAt,
-                                            )}
-
-                                        </TableCell>
-
-
-                                        {/* Actions */}
-
-                                        <TableCell className="text-right">
-
-                                            <AtlasResourceActions
-
-                                                onView={() => onView(account)}
-
-                                                onSync={() => onSync(account)}
-
-                                                onDelete={() => onDelete(account)}
-
-                                                isSyncing={isSyncing}
-
-                                                isDeleting={isDeleting}
-
-                                                syncDisabled={
-
-                                                    !account.enabled
-
-                                                    || operationInProgress
-
-                                                }
-
-                                                deleteDisabled={
-
-                                                    operationInProgress
-
-                                                    || isSyncing
-
-                                                }
-
-                                            />
-
-                                        </TableCell>
-
-                                    </TableRow>
-
-                                );
-
-                            })
-
-                        )}
-
-                    </TableBody>
-
-                </Table>
-
-            </div>
-
-
-            {/* Pagination */}
-
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t p-4">
-
-                <p className="text-sm text-muted-foreground">
-
-                    Showing{" "}
-
-                    <span className="font-medium text-foreground">
-
-                        {formatAtlasNumber(firstItem)}
-
-                    </span>
-
-                    {" – "}
-
-                    <span className="font-medium text-foreground">
-
-                        {formatAtlasNumber(lastItem)}
-
-                    </span>
-
-                    {" of "}
-
-                    <span className="font-medium text-foreground">
-
-                        {formatAtlasNumber(totalElements)}
-
-                    </span>
-
-                    {" accounts"}
-
-                </p>
-
-
-                <div className="flex flex-wrap items-center gap-3">
-
-                    <div className="flex items-center gap-2">
-
-                        <span className="text-sm text-muted-foreground">
-
-                            Rows
-
-                        </span>
-
-                        <Select
-
-                            value={String(pageSize)}
-
-                            disabled={isFetching}
-
-                            onValueChange={value =>
-
-                                onPageSizeChange(Number(value))
-
-                            }
-
-                        >
-
-                            <SelectTrigger
-
-                                className="w-20"
-
-                                aria-label="Rows per page"
-
-                            >
-
-                                <SelectValue />
-
-                            </SelectTrigger>
-
-                            <SelectContent>
-
-                                {ATLAS_PAGE_SIZE_OPTIONS.map(size => (
-
-                                    <SelectItem
-
-                                        key={size}
-
-                                        value={String(size)}
-
-                                    >
-
-                                        {size}
-
-                                    </SelectItem>
-
-                                ))}
-
-                            </SelectContent>
-
-                        </Select>
+                        <UserRound className="size-4" />
 
                     </div>
 
+                    <div className="min-w-0">
 
-                    <span className="whitespace-nowrap text-sm">
+                        <button
 
-                        Page {totalPages === 0 ? 0 : page + 1}
+                            type="button"
 
-                        {" of "}
+                            onClick={() => onView(account)}
 
-                        {totalPages}
-
-                    </span>
-
-
-                    <div className="flex items-center gap-1">
-
-                        <Button
-
-                            variant="outline"
-
-                            size="icon"
-
-                            className="size-8"
-
-                            aria-label="First page"
-
-                            disabled={!hasPrevious || isFetching}
-
-                            onClick={() => onPageChange(0)}
+                            className="
+                                text-left text-sm
+                                font-medium text-primary
+                                hover:underline
+                            "
 
                         >
 
-                            <ChevronsLeft className="size-4" />
+                            {account.accountName || account.id}
 
-                        </Button>
+                        </button>
 
-                        <Button
+                        <p
 
-                            variant="outline"
+                            className="
+                                max-w-[240px] truncate
+                                text-xs text-muted-foreground
+                            "
 
-                            size="icon"
-
-                            className="size-8"
-
-                            aria-label="Previous page"
-
-                            disabled={!hasPrevious || isFetching}
-
-                            onClick={() => onPageChange(page - 1)}
+                            title={account.description ?? ""}
 
                         >
 
-                            <ChevronLeft className="size-4" />
+                            {account.description
+                                || "MongoDB Atlas"}
 
-                        </Button>
-
-                        <Button
-
-                            variant="outline"
-
-                            size="icon"
-
-                            className="size-8"
-
-                            aria-label="Next page"
-
-                            disabled={!hasNext || isFetching}
-
-                            onClick={() => onPageChange(page + 1)}
-
-                        >
-
-                            <ChevronRight className="size-4" />
-
-                        </Button>
-
-                        <Button
-
-                            variant="outline"
-
-                            size="icon"
-
-                            className="size-8"
-
-                            aria-label="Last page"
-
-                            disabled={!hasNext || isFetching}
-
-                            onClick={() =>
-
-                                onPageChange(
-                                    Math.max(0, totalPages - 1),
-                                )
-
-                            }
-
-                        >
-
-                            <ChevronsRight className="size-4" />
-
-                        </Button>
+                        </p>
 
                     </div>
 
                 </div>
 
-            </div>
+            ),
+        },
+
+
+        {
+            id: "accountId",
+
+            header: "Account ID",
+
+            cell: account => (
+
+                <span
+
+                    className="font-mono text-xs"
+
+                    title={account.id}
+
+                >
+
+                    {account.id}
+
+                </span>
+
+            ),
+        },
+
+
+        {
+            id: "status",
+
+            header: "Status",
+
+            cell: account => (
+
+                <AccountStatus account={account} />
+
+            ),
+        },
+
+
+        {
+            id: "authType",
+
+            header: "Auth Type",
+
+            cell: account => (
+
+                <AuthenticationType account={account} />
+
+            ),
+        },
+
+
+        {
+            id: "credentials",
+
+            header: "Credentials",
+
+            cell: account => (
+
+                <CredentialsStatus account={account} />
+
+            ),
+        },
+
+
+        {
+            id: "syncStatus",
+
+            header: "Sync Status",
+
+            cell: account => (
+
+                <SyncStatus status={account.syncStatus} />
+
+            ),
+        },
+
+
+        {
+            id: "lastSynced",
+
+            header: "Last Synced",
+
+            cell: account => (
+
+                <span className="whitespace-nowrap text-xs">
+
+                    {formatAtlasDateTime(account.syncedAt)}
+
+                </span>
+
+            ),
+        },
+
+
+        {
+            id: "createdAt",
+
+            header: "Created At",
+
+            cell: account => (
+
+                <span className="whitespace-nowrap text-xs">
+
+                    {formatAtlasDateTime(account.createdAt)}
+
+                </span>
+
+            ),
+        },
+
+
+        {
+            id: "updatedAt",
+
+            header: "Updated At",
+
+            cell: account => (
+
+                <span className="whitespace-nowrap text-xs">
+
+                    {formatAtlasDateTime(account.updatedAt)}
+
+                </span>
+
+            ),
+        },
+
+
+        {
+            id: "actions",
+
+            header: "Actions",
+
+            cell: account => (
+
+                <AccountActions
+
+                    account={account}
+
+                    disabled={operationInProgress}
+
+                    isSyncing={
+                        syncingAccountId === account.id
+                    }
+
+                    isDeleting={
+                        deletingAccountId === account.id
+                    }
+
+                    onView={() => onView(account)}
+
+                    onSync={() => void onSync(account)}
+
+                    onDelete={() => onDelete(account)}
+
+                />
+
+            ),
+        },
+
+    ];
+
+
+    // =========================================================
+    // TABLE RENDER
+    // =========================================================
+
+    return (
+
+        <div className="space-y-4">
+
+
+            <AppDataTable
+
+                data={accounts}
+
+                columns={columns}
+
+                getRowId={account => account.id}
+
+                isLoading={isLoading}
+
+                isFetching={isFetching}
+
+                error={
+
+                    isError
+
+                        ? {
+                            title: "Unable to load Atlas accounts",
+                            message: getAtlasErrorMessage(
+                                error,
+                                "Unable to load accounts.",
+                            ),
+                            retryable: true,
+                        }
+
+                        : null
+
+                }
+
+                onRetry={onRetry}
+
+                emptyTitle={
+
+                    hasFilters
+
+                        ? "No matching accounts"
+
+                        : "No accounts found"
+
+                }
+
+                emptyDescription={
+
+                    hasFilters
+
+                        ? "Try changing your search or filters."
+
+                        : "Add your first MongoDB Atlas account to get started."
+
+                }
+
+                emptyActions={
+
+                    hasFilters ? (
+
+                        <Button
+
+                            variant="outline"
+
+                            size="sm"
+
+                            onClick={onResetFilters}
+
+                        >
+
+                            Clear Filters
+
+                        </Button>
+
+                    ) : (
+
+                        <Button
+
+                            size="sm"
+
+                            disabled={operationInProgress}
+
+                            onClick={onAddAccount}
+
+                        >
+
+                            <Plus className="size-4" />
+
+                            Add Account
+
+                        </Button>
+
+                    )
+
+                }
+
+            />
+
+
+            {/* SERVER-SIDE PAGINATION */}
+
+            {!isError && totalItems > 0 && (
+
+                <AppTablePagination
+
+                    page={page + 1}
+
+                    pageSize={pageSize}
+
+                    totalItems={totalItems}
+
+                    onPageChange={nextPage => {
+
+                        onPageChange(nextPage - 1);
+
+                    }}
+
+                    onPageSizeChange={onPageSizeChange}
+
+                />
+
+            )}
+
 
         </div>
 

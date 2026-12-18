@@ -80,8 +80,8 @@ public class SshConnectionAttempt {
                     config.port(),
                     attempt,
                     error,
-                    exception.getMessage(),
-                    exception
+                    exception.getMessage()
+                    // exception
             );
 
             Instant nextRetryAt = retryAt(connection);
