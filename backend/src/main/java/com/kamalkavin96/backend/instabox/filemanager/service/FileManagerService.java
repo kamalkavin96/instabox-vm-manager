@@ -14,6 +14,8 @@ import net.schmizz.sshj.sftp.FileAttributes;
 import net.schmizz.sshj.sftp.FileMode;
 import net.schmizz.sshj.sftp.OpenMode;
 import net.schmizz.sshj.sftp.Response;
+import net.schmizz.sshj.sftp.RemoteResourceFilter;
+import java.util.concurrent.TimeUnit;
 import net.schmizz.sshj.sftp.SFTPClient;
 import net.schmizz.sshj.sftp.SFTPException;
 
@@ -57,7 +59,8 @@ public class FileManagerService {
             stage = "RESOLVE_HOME";
             String homePath = resolveHome(session.client());
             log.info("SFTP home directory resolved: machineId={}, homePath={}", machineId, homePath);
-            stage = "CLOSE_SESSION";
+            session.markSuccessful();
+            stage = "RETURN_SESSION";
             return new FileConnectionResponse(
                     machineId, true, true, "CONNECTED", homePath, "SFTP connection established", Instant.now());
         } catch (IOException | ResponseStatusException exception) {
@@ -86,20 +89,17 @@ public class FileManagerService {
         return execute(
                 machineId,
                 client -> {
-                    String homePath = resolveHome(client);
+                    String root = resolveRoot(client);
+                    String homePath = resolveHome(client, root);
                     String path =
                             requestedPath == null || requestedPath.isBlank()
                                     ? homePath
-                                    : resolveExistingPath(client, requestedPath);
+                                    : resolveExistingPath(client, requestedPath, root);
                     FileAttributes attributes = client.stat(path);
                     if (attributes.getType() != FileMode.Type.DIRECTORY) {
                         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Requested path is not a directory");
                     }
-                    var resources = client.ls(path);
-                    if (resources.size() > properties.getMaxDirectoryEntries()) {
-                        throw new ResponseStatusException(
-                                HttpStatus.PAYLOAD_TOO_LARGE, "Directory contains too many entries");
-                    }
+                    var resources = listBounded(client, path, properties.getMaxDirectoryEntries());
                     List<FileEntryResponse> entries =
                             resources.stream()
                                     .filter(resource -> !".".equals(resource.getName()))
@@ -117,7 +117,6 @@ public class FileManagerService {
                                     .toList();
                     long directoryCount = entries.stream().filter(entry -> entry.type() == FileType.DIRECTORY).count();
                     long fileCount = entries.stream().filter(entry -> entry.type() == FileType.FILE).count();
-                    String root = resolveRoot(client);
                     String parentPath = path.equals(root) ? root : RemotePathUtils.parent(path);
                     return new DirectoryResponse(
                             machineId, path, parentPath, homePath, entries.size(), directoryCount, fileCount, entries);
@@ -214,9 +213,10 @@ public class FileManagerService {
     // RESOLVE HOME DIRECTORY
     // =========================================================
     public String resolveHome(SFTPClient client) throws IOException {
-        log.debug("Resolving SFTP root directory");
-        String root = resolveRoot(client);
-        log.debug("Resolved SFTP root directory: {}", root);
+        return resolveHome(client, resolveRoot(client));
+    }
+
+    private String resolveHome(SFTPClient client, String root) throws IOException {
         log.debug("Resolving SFTP home directory");
         String home = RemotePathUtils.normalize(client.canonicalize("."));
         log.debug("Resolved SFTP home directory: {}", home);
@@ -229,8 +229,11 @@ public class FileManagerService {
     // RESOLVE EXISTING PATH
     // =========================================================
     public String resolveExistingPath(SFTPClient client, String requestedPath) throws IOException {
+        return resolveExistingPath(client, requestedPath, resolveRoot(client));
+    }
+
+    private String resolveExistingPath(SFTPClient client, String requestedPath, String root) throws IOException {
         String normalized = RemotePathUtils.normalize(requestedPath);
-        String root = resolveRoot(client);
         RemotePathUtils.requireWithinRoot(root, normalized);
         String canonical = RemotePathUtils.normalize(client.canonicalize(normalized));
         RemotePathUtils.requireWithinRoot(root, canonical);
@@ -247,10 +250,26 @@ public class FileManagerService {
         if (normalized.equals(root)) {
             return root;
         }
-        String parent = resolveExistingPath(client, RemotePathUtils.parent(normalized));
+        String parent = resolveExistingPath(client, RemotePathUtils.parent(normalized), root);
         String target = RemotePathUtils.join(parent, RemotePathUtils.name(normalized));
         RemotePathUtils.requireWithinRoot(root, target);
         return target;
+    }
+
+    // Filtering stops enumeration at the first entry beyond the configured cap.
+    // SSHJ's ls() closes its remote directory handle even if the filter throws.
+    public List<net.schmizz.sshj.sftp.RemoteResourceInfo> listBounded(
+            SFTPClient client, String path, int limit) throws IOException {
+        int[] count = {0};
+        RemoteResourceFilter filter = entry -> {
+            if (".".equals(entry.getName()) || "..".equals(entry.getName())) return false;
+            if (++count[0] > limit) {
+                throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                        "Directory contains too many entries");
+            }
+            return true;
+        };
+        return client.ls(path, filter);
     }
 
     // =========================================================
@@ -336,13 +355,32 @@ public class FileManagerService {
     // COMMON SFTP EXECUTION
     // =========================================================
     public <T> T execute(String machineId, SftpOperation<T> operation) {
-        try (var session = connectionFactory.open(machineId)) {
-            return operation.execute(session.client());
+        return execute(machineId, false, operation);
+    }
+
+    public <T> T executeTransfer(String machineId, SftpOperation<T> operation) {
+        return execute(machineId, true, operation);
+    }
+
+    private <T> T execute(String machineId, boolean transfer, SftpOperation<T> operation) {
+        long started = System.nanoTime();
+        try (var session = connectionFactory.open(machineId, transfer)) {
+            T result = operation.execute(session.client());
+            // Bulk endpoints report item-level errors instead of throwing.
+            // A failed item can indicate an unusable channel; do not recycle it.
+            if (!(result instanceof BulkFileOperationResponse bulk && bulk.failed() > 0)
+                    && !(result instanceof FileTransferResponse uploads && uploads.failed() > 0)) {
+                session.markSuccessful();
+            }
+            return result;
         } catch (SFTPException exception) {
             throw mapSftpException(exception);
         } catch (IOException exception) {
             log.warn("SFTP operation failed: machineId={}, error={}", machineId, exception.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Remote file operation failed");
+        } finally {
+            log.debug("SFTP operation duration: machineId={}, transfer={}, elapsedMs={}",
+                    machineId, transfer, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
         }
     }
 

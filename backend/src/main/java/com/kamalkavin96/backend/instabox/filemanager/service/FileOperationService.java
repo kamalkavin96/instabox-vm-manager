@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.instabox.filemanager.service;
 
 import com.kamalkavin96.backend.instabox.filemanager.dto.request.*;
+import com.kamalkavin96.backend.instabox.filemanager.client.SftpTransferBuffers;
 import com.kamalkavin96.backend.instabox.filemanager.dto.response.BulkFileOperationResponse;
 import com.kamalkavin96.backend.instabox.filemanager.dto.response.BulkFileOperationResponse.ItemResult;
 import com.kamalkavin96.backend.instabox.filemanager.dto.response.FileOperationResponse;
@@ -28,7 +29,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class FileOperationService {
-    private static final int BUFFER_SIZE = 64 * 1024;
     private final FileManagerService fileManager;
     private final FileManagerProperties properties;
 
@@ -36,7 +36,7 @@ public class FileOperationService {
     // DELETE FILES AND DIRECTORIES
     // =========================================================
     public BulkFileOperationResponse delete(String machineId, DeleteFilesRequest request) {
-        return fileManager.execute(
+        return fileManager.executeTransfer(
                 machineId,
                 client -> {
                     List<ItemResult> results = new ArrayList<>();
@@ -77,7 +77,7 @@ public class FileOperationService {
             client.rmdir(path);
             return;
         }
-        for (var child : client.ls(path)) {
+        for (var child : fileManager.listBounded(client, path, properties.getMaxRecursiveEntries())) {
             if (isSpecialEntry(child.getName())) {
                 continue;
             }
@@ -111,7 +111,7 @@ public class FileOperationService {
             FileConflictPolicy conflictPolicy,
             boolean move
     ) {
-        return fileManager.execute(
+        return fileManager.executeTransfer(
                 machineId,
                 client -> {
                     String destination = fileManager.resolveExistingPath(client, requestedDestination);
@@ -151,7 +151,7 @@ public class FileOperationService {
     // DUPLICATE
     // =========================================================
     public FileOperationResponse duplicate(String machineId, DuplicateFileRequest request) {
-        return fileManager.execute(
+        return fileManager.executeTransfer(
                 machineId,
                 client -> {
                     String source = fileManager.resolveEntryPath(client, request.path());
@@ -180,7 +180,7 @@ public class FileOperationService {
         switch (attributes.getType()) {
             case DIRECTORY -> {
                 client.mkdir(target);
-                for (var child : client.ls(source)) {
+                for (var child : fileManager.listBounded(client, source, properties.getMaxRecursiveEntries())) {
                     if (isSpecialEntry(child.getName())) {
                         continue;
                     }
@@ -212,12 +212,14 @@ public class FileOperationService {
         try (var input = client.open(source, EnumSet.of(OpenMode.READ))) {
             try (var output = client.open(target, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.EXCL))) {
                 created = true;
-                byte[] buffer = new byte[BUFFER_SIZE];
-                long offset = 0;
-                int read;
-                while ((read = input.read(offset, buffer, 0, buffer.length)) > 0) {
-                    output.write(offset, buffer, 0, read);
-                    offset += read;
+                try (var reader = input.new ReadAheadRemoteFileInputStream(properties.getReadAheadRequests());
+                        var writer = output.new RemoteFileOutputStream(0L, properties.getMaxPendingWrites())) {
+                    byte[] buffer = new byte[Math.min(SftpTransferBuffers.readSize(client),
+                            SftpTransferBuffers.writeSize(client, output))];
+                    int read;
+                    while ((read = reader.read(buffer)) != -1) {
+                        if (read > 0) writer.write(buffer, 0, read);
+                    }
                 }
             }
         } catch (IOException exception) {
@@ -233,7 +235,7 @@ public class FileOperationService {
     // =========================================================
     public BulkFileOperationResponse changePermissions(String machineId, FilePermissionRequest request) {
         int mode = Integer.parseInt(request.permissions(), 8);
-        return fileManager.execute(
+        return fileManager.executeTransfer(
                 machineId,
                 client -> {
                     List<ItemResult> results = new ArrayList<>();

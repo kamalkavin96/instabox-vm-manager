@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.instabox.filemanager.service;
 
 import com.kamalkavin96.backend.instabox.filemanager.dto.request.UpdateFileRequest;
+import com.kamalkavin96.backend.instabox.filemanager.client.SftpTransferBuffers;
 import com.kamalkavin96.backend.instabox.filemanager.dto.response.FileContentResponse;
 import com.kamalkavin96.backend.instabox.filemanager.properties.FileManagerProperties;
 import com.kamalkavin96.backend.instabox.filemanager.utils.RemotePathUtils;
@@ -33,7 +34,6 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class FilePreviewService {
-    private static final int BUFFER_SIZE = 32 * 1024;
     private final FileManagerService fileManager;
     private final FileManagerProperties properties;
 
@@ -48,7 +48,7 @@ public class FilePreviewService {
     // READ TEXT FILE
     // =========================================================
     public FileContentResponse readText(String machineId, String requestedPath) {
-        return fileManager.execute(
+        return fileManager.executeTransfer(
                 machineId,
                 client -> {
                     String path = fileManager.resolveExistingPath(client, requestedPath);
@@ -89,7 +89,7 @@ public class FilePreviewService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Binary content cannot be saved using the text editor");
         }
-        return fileManager.execute(
+        return fileManager.executeTransfer(
                 machineId,
                 client -> {
                     String path = fileManager.resolveEntryPath(client, request.path());
@@ -127,11 +127,14 @@ public class FilePreviewService {
             try (var remote = client.open(temporary, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.EXCL))) {
                 temporaryCreated = true;
                 client.chmod(temporary, 0600);
-                int offset = 0;
-                while (offset < content.length) {
-                    int length = Math.min(BUFFER_SIZE, content.length - offset);
-                    remote.write(offset, content, offset, length);
-                    offset += length;
+                try (var stream = remote.new RemoteFileOutputStream(0L, properties.getMaxPendingWrites())) {
+                    int chunk = SftpTransferBuffers.writeSize(client, remote);
+                    int offset = 0;
+                    while (offset < content.length) {
+                        int length = Math.min(chunk, content.length - offset);
+                        stream.write(content, offset, length);
+                        offset += length;
+                    }
                 }
             }
             // Check again immediately before replacing.
@@ -169,7 +172,7 @@ public class FilePreviewService {
     // IMAGE PREVIEW
     // =========================================================
     public PreviewData preview(String machineId, String requestedPath) {
-        return fileManager.execute(
+        return fileManager.executeTransfer(
                 machineId,
                 client -> {
                     String path = fileManager.resolveExistingPath(client, requestedPath);
@@ -190,11 +193,13 @@ public class FilePreviewService {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "File exceeds maximum allowed size");
         }
         try (var remote = client.open(path, EnumSet.of(OpenMode.READ));
+                var reader = remote.new ReadAheadRemoteFileInputStream(properties.getReadAheadRequests());
                 var output = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[BUFFER_SIZE];
+            byte[] buffer = new byte[SftpTransferBuffers.readSize(client)];
             long offset = 0;
             int read;
-            while ((read = remote.read(offset, buffer, 0, buffer.length)) > 0) {
+            while ((read = reader.read(buffer)) != -1) {
+                if (read == 0) continue;
                 if (offset + read > maxSize) {
                     throw new ResponseStatusException(
                             HttpStatus.PAYLOAD_TOO_LARGE, "File exceeds maximum allowed size");

@@ -1,6 +1,7 @@
 import { baseApi } from '@/store/api/baseApi';
 
 import { fileManagerPath } from '../constants/fileManager.constants';
+import { getParentPath } from '../utils/fileManager.utils';
 
 import type {
   DirectoryRequest,
@@ -29,7 +30,7 @@ import type {
 // CACHE TAGS
 // ============================================================
 
-const machineTag = (machineId: string) => ({
+export const machineTag = (machineId: string) => ({
   type: 'FileManager' as const,
   id: `MACHINE:${machineId}`,
 });
@@ -39,12 +40,12 @@ const connectionTag = (machineId: string) => ({
   id: `CONNECTION:${machineId}`,
 });
 
-const directoryTag = (machineId: string, path?: string) => ({
+export const directoryTag = (machineId: string, path?: string) => ({
   type: 'FileManager' as const,
   id: `DIRECTORY:${machineId}:${path || 'HOME'}`,
 });
 
-const fileTag = (machineId: string, path: string) => ({
+export const fileTag = (machineId: string, path: string) => ({
   type: 'FileManager' as const,
   id: `FILE:${machineId}:${path}`,
 });
@@ -97,10 +98,11 @@ export const fileManagerApi = baseApi.injectEndpoints({
       providesTags: (result, _error, request) => [
         machineTag(request.machineId),
 
+        directoryTag(request.machineId, request.path),
         directoryTag(request.machineId, result?.path || request.path),
       ],
 
-      keepUnusedDataFor: 30,
+      keepUnusedDataFor: 300,
     }),
 
     // ====================================================
@@ -114,10 +116,10 @@ export const fileManagerApi = baseApi.injectEndpoints({
         params: { path },
       }),
 
-      providesTags: (_result, _error, request) => [
+      providesTags: (result, _error, request) => [
         machineTag(request.machineId),
-
         fileTag(request.machineId, request.path),
+        fileTag(request.machineId, result?.path || request.path),
       ],
     }),
 
@@ -134,6 +136,12 @@ export const fileManagerApi = baseApi.injectEndpoints({
           name,
         },
       }),
+      invalidatesTags: (result, error, request) => error
+        ? [machineTag(request.machineId)]
+        : [
+            directoryTag(request.machineId, request.path),
+            directoryTag(request.machineId, result?.path ? getParentPath(result.path) : request.path),
+          ],
     }),
 
     createFolder: builder.mutation<FileOperationResponse, CreateFolderRequest>({
@@ -145,6 +153,12 @@ export const fileManagerApi = baseApi.injectEndpoints({
           name,
         },
       }),
+      invalidatesTags: (result, error, request) => error
+        ? [machineTag(request.machineId)]
+        : [
+            directoryTag(request.machineId, request.path),
+            directoryTag(request.machineId, result?.path ? getParentPath(result.path) : request.path),
+          ],
     }),
 
     // ====================================================
@@ -158,8 +172,8 @@ export const fileManagerApi = baseApi.injectEndpoints({
         body,
       }),
 
-      invalidatesTags: (_result, error, request) =>
-        error ? [] : [machineTag(request.machineId)],
+      // Rename can invalidate an entire subtree, including on an uncertain HTTP error.
+      invalidatesTags: (_result, _error, request) => [machineTag(request.machineId)],
     }),
 
     // ====================================================
@@ -192,9 +206,14 @@ export const fileManagerApi = baseApi.injectEndpoints({
         body,
       }),
 
-      invalidatesTags: (_result, _error, request) => [
-        machineTag(request.machineId),
-      ],
+      invalidatesTags: (result, error, request) => error
+        ? [machineTag(request.machineId)]
+        : [
+            directoryTag(request.machineId, request.destination),
+            ...(result?.results ?? []).flatMap(item => item.destination
+              ? [directoryTag(request.machineId, getParentPath(item.destination))]
+              : []),
+          ],
     }),
 
     // ====================================================
@@ -227,9 +246,12 @@ export const fileManagerApi = baseApi.injectEndpoints({
         body,
       }),
 
-      invalidatesTags: (_result, _error, request) => [
-        machineTag(request.machineId),
-      ],
+      invalidatesTags: (result, error, request) => error
+        ? [machineTag(request.machineId)]
+        : [
+            directoryTag(request.machineId, getParentPath(request.path)),
+            directoryTag(request.machineId, result?.path ? getParentPath(result.path) : getParentPath(request.path)),
+          ],
     }),
 
     // ====================================================
@@ -262,10 +284,10 @@ export const fileManagerApi = baseApi.injectEndpoints({
         params: { path },
       }),
 
-      providesTags: (_result, _error, request) => [
+      providesTags: (result, _error, request) => [
         machineTag(request.machineId),
-
         fileTag(request.machineId, request.path),
+        fileTag(request.machineId, result?.path || request.path),
       ],
 
       keepUnusedDataFor: 0,
@@ -283,14 +305,14 @@ export const fileManagerApi = baseApi.injectEndpoints({
           body,
         }),
 
-        invalidatesTags: (_result, error, request) =>
-          error
-            ? []
-            : [
-                machineTag(request.machineId),
-
-                fileTag(request.machineId, request.path),
-              ],
+        invalidatesTags: (result, error, request) => error
+          ? [machineTag(request.machineId)]
+          : [
+              fileTag(request.machineId, request.path),
+              fileTag(request.machineId, result?.path || request.path),
+              directoryTag(request.machineId, getParentPath(request.path)),
+              directoryTag(request.machineId, getParentPath(result?.path || request.path)),
+            ],
       }
     ),
 
@@ -315,9 +337,14 @@ export const fileManagerApi = baseApi.injectEndpoints({
         };
       },
 
-      invalidatesTags: (_result, _error, request) => [
-        machineTag(request.machineId),
-      ],
+      invalidatesTags: (result, error, request) => error
+        ? [machineTag(request.machineId)]
+        : [
+            directoryTag(request.machineId, request.path),
+            ...(result?.files ?? []).flatMap(item => item.path
+              ? [directoryTag(request.machineId, getParentPath(item.path))]
+              : []),
+          ],
     }),
 
     // ====================================================

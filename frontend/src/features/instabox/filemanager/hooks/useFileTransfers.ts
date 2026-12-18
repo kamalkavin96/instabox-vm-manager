@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 
 import { fileTransferQueue } from '../services/fileTransferQueue';
 
-import { fileManagerApi } from '../services/fileManagerApi';
+import { directoryTag, fileManagerApi, machineTag } from '../services/fileManagerApi';
 
 import {
   addFileTransfer,
@@ -55,16 +55,13 @@ export function useFileTransfers() {
   );
 
   const refreshDirectory = useCallback(
-    (machineId: string) => {
-      dispatch(
-        fileManagerApi.util.invalidateTags([
-          {
-            type: 'FileManager',
-
-            id: `MACHINE:${machineId}`,
-          },
-        ])
-      );
+    (machineId: string, path?: string, canonicalPath?: string) => {
+      dispatch(fileManagerApi.util.invalidateTags(path
+        ? [
+            directoryTag(machineId, path),
+            ...(canonicalPath && canonicalPath !== path ? [directoryTag(machineId, canonicalPath)] : []),
+          ]
+        : [machineTag(machineId)]));
     },
     [dispatch]
   );

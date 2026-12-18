@@ -66,12 +66,26 @@ ssh:
     max-output-bytes: 5242880
   shutdown:
     timeout-ms: 10000
+  sftp:
+    enabled: true
+    max-concurrent-channels: 10
+    max-channels-per-vm: 3
+    max-concurrent-transfers: 8
+    max-transfers-per-vm: 2
+    max-cached-machines: 32
+    idle-timeout-ms: 120000
+    cleanup-interval-ms: 30000
+
 
 logging:
   level:
     root: ERROR
     com.kamalkavin96.backend.ssh: ERROR
     net.schmizz.sshj: ERROR
+
+    # com.kamalkavin96.backend.ssh.service.SshSftpService: DEBUG
+    # com.kamalkavin96.backend.ssh.sftp.SftpChannelPool: DEBUG
+    # com.kamalkavin96.backend.instabox.filemanager.service.FileManagerService: DEBUG
 
 instabox:
   api:
@@ -90,6 +104,8 @@ instabox:
     # SFTP connection settings
     connection-timeout-ms: 10000
     socket-timeout-ms: 60000
+    read-ahead-requests: 16
+    max-pending-writes: 16
     # Connection concurrency
     max-concurrent-connections: 10
     max-concurrent-connections-per-machine: 3

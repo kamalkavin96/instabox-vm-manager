@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.instabox.filemanager.service;
 
 import com.kamalkavin96.backend.instabox.filemanager.dto.response.FileTransferResponse;
+import com.kamalkavin96.backend.instabox.filemanager.client.SftpTransferBuffers;
 import com.kamalkavin96.backend.instabox.filemanager.dto.response.FileTransferResponse.TransferItem;
 import com.kamalkavin96.backend.instabox.filemanager.properties.FileManagerProperties;
 import com.kamalkavin96.backend.instabox.filemanager.utils.RemotePathUtils;
@@ -28,7 +29,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class FileTransferService {
-    private static final int BUFFER_SIZE = 64 * 1024;
     private static final int MAX_UPLOAD_FILES = 100;
     private final FileManagerService fileManager;
     private final FileManagerProperties properties;
@@ -45,7 +45,7 @@ public class FileTransferService {
     // =========================================================
     public FileTransferResponse upload(String machineId, String requestedPath, List<MultipartFile> files) {
         validateUpload(files);
-        return fileManager.execute(
+        return fileManager.executeTransfer(
                 machineId,
                 client -> {
                     String directory = fileManager.resolveExistingPath(client, requestedPath);
@@ -82,17 +82,19 @@ public class FileTransferService {
         try (InputStream input = file.getInputStream()) {
             try (var remote = client.open(target, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.EXCL))) {
                 created = true;
-                byte[] buffer = new byte[BUFFER_SIZE];
-                int read;
-                while ((read = input.read(buffer)) != -1) {
-                    if (read == 0) {
-                        continue;
+                try (var stream = remote.new RemoteFileOutputStream(0L, properties.getMaxPendingWrites())) {
+                    byte[] buffer = new byte[SftpTransferBuffers.writeSize(client, remote)];
+                    int read;
+                    while ((read = input.read(buffer)) != -1) {
+                        if (read == 0) continue;
+                        if (offset + read > maxSize) {
+                            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Maximum upload size exceeded");
+                        }
+                        stream.write(buffer, 0, read);
+                        offset += read;
                     }
-                    if (offset + read > maxSize) {
-                        throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Maximum upload size exceeded");
-                    }
-                    remote.write(offset, buffer, 0, read);
-                    offset += read;
+                    // Closing the stream confirms all outstanding writes
+                    // before the remote file is closed and success is reported.
                 }
             }
             return offset;
@@ -122,18 +124,17 @@ public class FileTransferService {
     // STREAM DOWNLOAD
     // =========================================================
     public void download(String machineId, String requestedPath, OutputStream output) {
-        fileManager.execute(
+        fileManager.executeTransfer(
                 machineId,
                 client -> {
                     String path = fileManager.resolveExistingPath(client, requestedPath);
                     requireRegularFile(client.stat(path).getType());
-                    try (var remote = client.open(path, EnumSet.of(OpenMode.READ))) {
-                        byte[] buffer = new byte[BUFFER_SIZE];
-                        long offset = 0;
+                    try (var remote = client.open(path, EnumSet.of(OpenMode.READ));
+                            var stream = remote.new ReadAheadRemoteFileInputStream(properties.getReadAheadRequests())) {
+                        byte[] buffer = new byte[SftpTransferBuffers.readSize(client)];
                         int read;
-                        while ((read = remote.read(offset, buffer, 0, buffer.length)) > 0) {
-                            output.write(buffer, 0, read);
-                            offset += read;
+                        while ((read = stream.read(buffer)) != -1) {
+                            if (read > 0) output.write(buffer, 0, read);
                         }
                         output.flush();
                     }

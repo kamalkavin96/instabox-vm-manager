@@ -7,7 +7,7 @@ import {
   type TransferProgress,
 } from './fileTransferService';
 
-import { saveFileBlob, getFileManagerError } from '../utils/fileManager.utils';
+import { saveFileBlob, getFileManagerError, getParentPath } from '../utils/fileManager.utils';
 
 interface TransferJob {
   task: FileTransferTask;
@@ -18,7 +18,7 @@ interface TransferJob {
 
   onUpdate: (id: string, changes: Partial<FileTransferTask>) => void;
 
-  onDirectoryChanged: (machineId: string) => void;
+  onDirectoryChanged: (machineId: string, path?: string, canonicalPath?: string) => void;
 }
 
 type EnqueueJob = Omit<TransferJob, 'controller'>;
@@ -196,7 +196,8 @@ class FileTransferQueue {
           );
         }
 
-        job.onDirectoryChanged(machineId);
+        const createdPath = response.files.find(item => item.success)?.path;
+        job.onDirectoryChanged(machineId, path, createdPath ? getParentPath(createdPath) : undefined);
       } else {
         const blob = await fileTransferService.download({
           machineId,

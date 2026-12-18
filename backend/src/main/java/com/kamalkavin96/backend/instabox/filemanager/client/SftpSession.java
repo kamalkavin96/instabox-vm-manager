@@ -1,51 +1,26 @@
 package com.kamalkavin96.backend.instabox.filemanager.client;
 
-import lombok.extern.slf4j.Slf4j;
-
-import net.schmizz.sshj.SSHClient;
+import com.kamalkavin96.backend.ssh.sftp.SftpChannelLease;
 import net.schmizz.sshj.sftp.SFTPClient;
 
-import java.io.IOException;
-import java.util.concurrent.atomic.AtomicBoolean;
-
-@Slf4j
+/** Compatibility adapter: a lease no longer owns the underlying SSH client. */
 public final class SftpSession implements AutoCloseable {
-    private final SSHClient sshClient;
-    private final SFTPClient sftpClient;
-    private final Runnable releaseConnection;
-    private final AtomicBoolean closed = new AtomicBoolean(false);
+    private final SftpChannelLease lease;
 
-    public SftpSession(SSHClient sshClient, SFTPClient sftpClient, Runnable releaseConnection) {
-        this.sshClient = sshClient;
-        this.sftpClient = sftpClient;
-        this.releaseConnection = releaseConnection;
+    public SftpSession(SftpChannelLease lease) {
+        this.lease = lease;
     }
 
     public SFTPClient client() {
-        if (closed.get()) {
-            throw new IllegalStateException("SFTP session is already closed");
-        }
-        return sftpClient;
+        return lease.client();
+    }
+
+    public void markSuccessful() {
+        lease.markSuccessful();
     }
 
     @Override
     public void close() {
-        if (!closed.compareAndSet(false, true)) {
-            return;
-        }
-        try {
-            try {
-                sftpClient.close();
-            } catch (IOException exception) {
-                log.debug("Unable to close SFTP client");
-            }
-            try {
-                sshClient.close();
-            } catch (IOException exception) {
-                log.debug("Unable to close SSH connection");
-            }
-        } finally {
-            releaseConnection.run();
-        }
+        lease.close();
     }
 }

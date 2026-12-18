@@ -144,7 +144,7 @@ export default function FileManagerWorkspace({
       path: currentPath,
     },
     {
-      refetchOnMountOrArgChange: true,
+      refetchOnMountOrArgChange: 30,
       refetchOnFocus: false,
       refetchOnReconnect: true,
     }

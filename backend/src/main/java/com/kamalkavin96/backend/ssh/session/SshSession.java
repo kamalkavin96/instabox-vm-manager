@@ -4,6 +4,7 @@ import com.kamalkavin96.backend.ssh.model.SshConnectionConfig;
 import com.kamalkavin96.backend.ssh.util.SshResourceUtils;
 
 import net.schmizz.sshj.SSHClient;
+import net.schmizz.sshj.sftp.SFTPClient;
 import net.schmizz.sshj.connection.channel.direct.Session;
 
 import java.io.Closeable;
@@ -28,6 +29,16 @@ public final class SshSession implements Closeable {
         if (closed.get()) {
             SshResourceUtils.closeQuietly(channel);
             throw new IOException("SSH session is closed");
+        }
+        return channel;
+    }
+
+    public SFTPClient openSftpChannel() throws IOException {
+        ensureAlive();
+        SFTPClient channel = client.newSFTPClient();
+        if (!isAlive()) {
+            SshResourceUtils.closeQuietly(channel);
+            throw new IOException("SSH transport is unavailable");
         }
         return channel;
     }
