@@ -11,7 +11,7 @@ interface Props {
 
 const TITLES = {
   open: 'Open terminal sessions',
-  send: 'Send input to multiple terminals',
+  send: 'Confirm terminal input',
   broadcast: 'Arm broadcast typing',
   close: 'Close terminal sessions',
   reconnect: 'Reconnect terminal sessions',
@@ -24,14 +24,14 @@ export default function ActionConfirmDialog({ action, onCancel, onConfirm }: Rea
       {action && (
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="size-5 text-amber-500" />{TITLES[action.kind]}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="size-5 text-amber-500" />{action.title || TITLES[action.kind]}</DialogTitle>
             <DialogDescription>
               {action.kind === 'open' ? 'Each machine opens a separate interactive SSH session.' :
                action.kind === 'broadcast' ? 'Your ordinary typing will be mirrored to the fixed set below. Stop broadcast before passwords or sensitive input.' :
                action.kind === 'close' ? 'Closing disconnects the SSH sessions and discards the local terminal scrollback.' :
                action.kind === 'reconnect' ? 'Existing shells are closed and replaced with new SSH sessions.' :
                action.kind === 'disconnect' ? 'The remote SSH sessions will be closed; panes remain available for reconnecting.' :
-               'Input is sent to the current live shells. Interactive programs may interpret the input differently.'}
+               'Confirm the targets and content. Input is sent to live shells; ensure they are at the expected prompt. Queued input is not execution success.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 min-w-0">
@@ -39,7 +39,7 @@ export default function ActionConfirmDialog({ action, onCancel, onConfirm }: Rea
             <ul className="max-h-32 divide-y overflow-auto rounded-md border">
               {action.targets.map((t) => <li key={t.id} className="p-2 text-xs truncate" title={t.id}>{t.name}</li>)}
             </ul>
-            {action.kind === 'send' && <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 whitespace-pre-wrap break-all text-xs">{action.text === '\x03' ? 'Ctrl+C (interrupt)' : action.text?.replace(/\r/g, '\n')}</pre>}
+            {action.kind === 'send' && <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 whitespace-pre-wrap break-all text-xs">{action.preview ?? (action.text === '\x03' ? 'Ctrl+C (interrupt)' : action.text?.replace(/\r/g, '\n'))}</pre>}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={onCancel}>Cancel</Button>

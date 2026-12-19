@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Check, Plus, Server, X } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import MachineFilters from '../../machines/components/filters/MachineFilters';
@@ -16,7 +16,6 @@ interface Props {
   pickedIds: string[];
   onPicked: (ids: string[]) => void;
   onOpen: (ids: string[]) => void;
-  onDismiss: () => void;
 }
 
 export default function MachinePicker(p: Readonly<Props>) {
@@ -33,12 +32,8 @@ export default function MachinePicker(p: Readonly<Props>) {
   const current = p.machines.filter((m) => picked.has(m.machineId) && eligible(m)).map((m) => m.machineId);
 
   return (
-    <aside className="min-w-0 rounded-lg border bg-card" aria-label="Machine inventory">
-      <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-        <div className="flex items-center gap-2 text-sm font-semibold"><Server className="size-4 text-muted-foreground" /> Add machines</div>
-        <Button variant="ghost" size="icon-sm" onClick={p.onDismiss} aria-label="Hide machine picker" title="Hide picker"><X className="size-4" /></Button>
-      </div>
-      <div className="space-y-3 p-3">
+    <aside className="min-w-0" aria-label="Machine inventory">
+      <div className="space-y-2">
         <MachineFilters search={f.search} onSearchChange={f.setSearch} filters={f.filters}
           definitions={definitions} onToggleFilter={f.toggleFilter} onClearFilter={f.clearFilter} onClearAll={f.clearAllFilters} />
         <MachineActiveFilters filters={f.activeFilters.map((a) => a.key === 'organizationId' ? { ...a, label: names.get(a.value) || a.label } : a)} onRemove={f.removeFilter} />
@@ -47,14 +42,14 @@ export default function MachinePicker(p: Readonly<Props>) {
           <Button size="sm" variant="ghost" disabled={!p.pickedIds.length} onClick={() => p.onPicked([])}>Clear selection</Button>
         </div>
         <p className="text-xs text-muted-foreground">{f.filteredMachines.length} listed · {current.length} selected to open</p>
-        <ul className="max-h-[480px] overflow-y-auto divide-y rounded-md border">
+        <ul className="grid max-h-[50vh] overflow-y-auto gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {f.filteredMachines.map((m) => {
             const id = m.machineId;
             const name = m.name || id;
             const active = open.has(id);
             const canOpen = eligible(m);
             return (
-              <li key={id}>
+              <li key={id} className="rounded-md border">
                 <label className={cn('flex items-center gap-2 p-2.5 text-xs', canOpen ? 'cursor-pointer hover:bg-muted/40' : 'opacity-70')}>
                   <input type="checkbox" className="size-4 shrink-0 accent-current"
                     checked={active || picked.has(id)} disabled={!canOpen}
@@ -73,8 +68,8 @@ export default function MachinePicker(p: Readonly<Props>) {
           })}
           {!f.filteredMachines.length && <li className="p-5 text-center text-xs text-muted-foreground">No matching machines.</li>}
         </ul>
-        <div className="grid grid-cols-2 gap-2">
-          <Button className="col-span-2" size="sm" disabled={!current.length} onClick={() => p.onOpen(current)}><Plus className="size-4" /> Open selected ({current.length})</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button className="flex-1" size="sm" disabled={!current.length} onClick={() => p.onOpen(current)}><Plus className="size-4" /> Open selected ({current.length})</Button>
           <Button size="sm" variant="outline" disabled={!visible.length} onClick={() => p.onOpen(visible)}>Open filtered ({visible.length})</Button>
           <Button size="sm" variant="outline" disabled={!all.length} onClick={() => p.onOpen(all)}>Open all ready ({all.length})</Button>
         </div>

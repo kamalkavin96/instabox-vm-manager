@@ -19,6 +19,8 @@ export interface PendingAction {
   kind: 'send' | 'broadcast' | 'open' | 'close' | 'reconnect' | 'disconnect';
   targets: TerminalTarget[];
   text?: string;
+  title?: string;
+  preview?: string;
   sessionVersions?: Record<string, number>;
 }
 

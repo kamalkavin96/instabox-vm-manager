@@ -43,14 +43,14 @@ export default function TerminalPane(p: Readonly<Props>) {
       aria-label={`${name} terminal`}
       className={cn(
         'min-w-0 overflow-hidden rounded-lg border bg-card flex flex-col',
-        p.focused ? 'border-sky-500 ring-1 ring-sky-500/20' : 'border-border',
+        p.focused ? 'border-sky-500 ring-1 ring-sky-500/20' : p.selected ? 'border-emerald-500/50' : 'border-border',
         p.maximized && 'col-span-full',
       )}
       style={{ height: p.maximized ? Math.max(p.height, 560) : p.height, display: p.hidden ? 'none' : undefined }}
       onFocusCapture={p.onFocus}
       onPointerDownCapture={p.onFocus}
     >
-      <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5 border-b px-2 py-1.5">
+      <header className={cn("flex min-w-0 shrink-0 flex-wrap items-center gap-1.5 border-b px-2 py-1.5",p.focused?"bg-sky-500/10":p.selected?"bg-emerald-500/10":"bg-muted/30")}>
         <button
           type="button"
           aria-label={`Select ${name} as a command target`}

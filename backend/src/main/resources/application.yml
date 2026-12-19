@@ -121,6 +121,8 @@ instabox:
     max-upload-size: 1GB
     max-edit-size: 2MB
     max-preview-size: 10MB
+  ssh-library:
+    single-user-mode: true
 
 huggingface:
   api:
