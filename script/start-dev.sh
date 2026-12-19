@@ -1,192 +1,89 @@
-#!/bin/bash
-
+#!/usr/bin/env bash
 set -euo pipefail
-
-# ============================================================
-# PROJECT DIRECTORIES
-# ============================================================
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-FRONTEND_DIR="$ROOT_DIR/frontend"
-BACKEND_DIR="$ROOT_DIR/backend"
-
-# ============================================================
-# START BACKEND
-# ============================================================
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
 start_backend() {
-
-    cd "$BACKEND_DIR"
-
-    source "$SCRIPT_DIR/load-env.sh"
-
-    echo "========================================"
-    echo " Starting Spring Boot"
-    echo "========================================"
-
-    if [ -f "mvnw" ]; then
-
-        exec bash ./mvnw spring-boot:run
-
-    elif [ -f "pom.xml" ]; then
-
-        exec mvn spring-boot:run
-
-    elif [ -f "gradlew" ]; then
-
-        exec bash ./gradlew bootRun
-
-    elif [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
-
-        exec gradle bootRun
-
+    cd "$CM_BACKEND_DIR"
+    source "$CM_SCRIPT_DIR/load-env.sh"
+    cm_prepare_java
+    cm_select_build_tool
+    cm_banner "Starting Spring Boot"
+    if [ "$CM_BUILD_KIND" = maven ]; then
+        exec "${CM_BUILD_CMD[@]}" spring-boot:run
     else
-
-        echo "ERROR: Backend project not found."
-        exit 1
-
+        exec "${CM_BUILD_CMD[@]}" bootRun
     fi
-
 }
-
-# ============================================================
-# START FRONTEND
-# ============================================================
-
 start_frontend() {
-
-    cd "$FRONTEND_DIR"
-
-    echo "========================================"
-    echo " Starting React frontend"
-    echo "========================================"
-
+    cd "$CM_FRONTEND_DIR"
+    cm_require npm
+    if [ ! -d node_modules ]; then cm_install_frontend; fi
+    cm_banner "Starting React frontend"
     exec npm run dev
-
 }
-
-# ============================================================
-# DIRECT EXECUTION MODE
-# ============================================================
 
 case "${1:-}" in
-
-    backend)
-        start_backend
-        ;;
-
-    frontend)
-        start_frontend
-        ;;
-
+    backend) start_backend;;
+    frontend) start_frontend;;
+    "") ;;
+    -h|--help) echo "Usage: bash script/start-dev.sh [backend|frontend]"; exit 0;;
+    *) cm_die "Unknown argument: $1";;
 esac
+[ -f "$CM_FRONTEND_DIR/package.json" ] || cm_die "Frontend project not found."
+cm_detect_backend
 
-# ============================================================
-# VALIDATION
-# ============================================================
-
-if [ ! -f "$FRONTEND_DIR/package.json" ]; then
-
-    echo "ERROR: Frontend project not found."
-    exit 1
-
-fi
-
-if [ ! -d "$BACKEND_DIR" ]; then
-
-    echo "ERROR: Backend project not found."
-    exit 1
-
-fi
-
-# ============================================================
-# LAUNCH TERMINALS
-# ============================================================
-
-case "$(uname -s)" in
-
+case "$CM_OS" in
     Darwin*)
-
-        echo "Detected macOS..."
-
-        osascript - "$SCRIPT_DIR/start-dev.sh" <<'APPLESCRIPT'
+        cm_require osascript
+        osascript - "$CM_SCRIPT_DIR/start-dev.sh" <<'APPLESCRIPT'
 on run argv
-
     set scriptPath to quoted form of (item 1 of argv)
-
     tell application "Terminal"
-
         do script ("bash " & scriptPath & " backend")
-
         do script ("bash " & scriptPath & " frontend")
-
         activate
-
     end tell
-
 end run
 APPLESCRIPT
-
         ;;
-
-    Linux*)
-
-        echo "Detected Linux..."
-
-        if command -v gnome-terminal &> /dev/null; then
-
-            gnome-terminal --title="Backend" -- \
-                bash "$SCRIPT_DIR/start-dev.sh" backend
-
-            gnome-terminal --title="Frontend" -- \
-                bash "$SCRIPT_DIR/start-dev.sh" frontend
-
-        elif command -v konsole &> /dev/null; then
-
-            konsole --new-tab -e \
-                bash "$SCRIPT_DIR/start-dev.sh" backend &
-
-            konsole --new-tab -e \
-                bash "$SCRIPT_DIR/start-dev.sh" frontend &
-
-        elif command -v xterm &> /dev/null; then
-
-            xterm -T "Backend" -e \
-                bash "$SCRIPT_DIR/start-dev.sh" backend &
-
-            xterm -T "Frontend" -e \
-                bash "$SCRIPT_DIR/start-dev.sh" frontend &
-
+    MINGW*|MSYS*|CYGWIN*)
+        cm_require powershell.exe
+        cm_require cygpath
+        bash_path="$(command -v bash)"
+        if [ -f "$bash_path.exe" ]; then bash_path="$bash_path.exe"; fi
+        export CLOUD_MANAGER_BASH="$(cygpath -w "$bash_path")"
+        export CLOUD_MANAGER_SCRIPT="$(cygpath -w "$CM_SCRIPT_DIR/start-dev.sh")"
+        export CLOUD_MANAGER_ROOT="$(cygpath -w "$CM_ROOT_DIR")"
+        # Use PowerShell only to open the two independent Bash consoles.
+        MSYS2_ARG_CONV_EXCL='*' powershell.exe -NoProfile -Command '
+            $ErrorActionPreference = "Stop"
+            $quote = [char]34
+            foreach ($mode in @("backend", "frontend")) {
+                $arguments = [string]$quote + $env:CLOUD_MANAGER_SCRIPT + $quote + " " + $mode
+                Start-Process -FilePath $env:CLOUD_MANAGER_BASH -ArgumentList $arguments -WorkingDirectory $env:CLOUD_MANAGER_ROOT
+            }
+        '
+        ;;
+    Linux*|FreeBSD*|OpenBSD*|NetBSD*)
+        if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v gnome-terminal >/dev/null 2>&1; then
+            gnome-terminal --title=Backend -- bash "$CM_SCRIPT_DIR/start-dev.sh" backend
+            gnome-terminal --title=Frontend -- bash "$CM_SCRIPT_DIR/start-dev.sh" frontend
+        elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v konsole >/dev/null 2>&1; then
+            konsole --new-tab -e bash "$CM_SCRIPT_DIR/start-dev.sh" backend &
+            konsole --new-tab -e bash "$CM_SCRIPT_DIR/start-dev.sh" frontend &
+        elif [ -n "${DISPLAY:-}" ] && command -v xterm >/dev/null 2>&1; then
+            xterm -T Backend -e bash "$CM_SCRIPT_DIR/start-dev.sh" backend &
+            xterm -T Frontend -e bash "$CM_SCRIPT_DIR/start-dev.sh" frontend &
         else
-
-            echo "ERROR: No supported terminal emulator found."
-            echo ""
-            echo "Start the applications separately:"
-            echo "bash script/start-dev.sh backend"
-            echo "bash script/start-dev.sh frontend"
-
+            printf 'No supported desktop terminal. Run in two shells:\n  bash script/start-dev.sh backend\n  bash script/start-dev.sh frontend\n' >&2
             exit 1
-
         fi
-
         ;;
-
     *)
-
-        echo "Unsupported operating system: $(uname -s)"
+        printf 'No desktop launcher for %s. Run backend and frontend modes in separate Bash shells.\n' "$CM_OS" >&2
         exit 1
-
         ;;
-
 esac
-
-echo ""
-echo "========================================"
-echo " Cloud Manager development started"
-echo "========================================"
-echo ""
+cm_banner "Cloud Manager development launched"
 echo "Frontend: http://localhost:5173"
 echo "Backend:  http://localhost:8080"

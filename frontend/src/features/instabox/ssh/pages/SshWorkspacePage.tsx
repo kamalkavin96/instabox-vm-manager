@@ -1,0 +1,289 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import {
+  CheckSquare, Columns3, Minus, Plus, RefreshCw, Server, Terminal as TerminalIcon,
+  Unplug, X, ZoomIn, ZoomOut,
+} from 'lucide-react';
+import AppPageHeader from '@/components/common/AppPageHeader';
+import { Button } from '@/components/ui/button';
+import { useGetMachinesQuery } from '../../machines/services/machineApi';
+import { useGetOrganizationsQuery } from '../../organizations/services/organizationApi';
+import type { Machine } from '../../machines/types/machine.types';
+import { isMachineRunning } from '../../machines/utils/machine.utils';
+import MachinePicker from '../components/MachinePicker';
+import TerminalPane from '../components/TerminalPane';
+import CommandBar from '../components/CommandBar';
+import ActionConfirmDialog from '../components/ActionConfirmDialog';
+import type { BroadcastState, PendingAction, TargetScope, TerminalHandle, TerminalStatus } from '../types/terminal.types';
+import { canMirrorTyping, eligibleTargetIds, MAX_TERMINALS, parseWorkspaceIds } from '../utils/terminal.utils';
+
+const EMPTY_MACHINES: Machine[] = [];
+
+export default function SshWorkspacePage() {
+  const [params, setParams] = useSearchParams();
+  const machinesQuery = useGetMachinesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const organizationsQuery = useGetOrganizationsQuery();
+  const machines = Array.isArray(machinesQuery.data) ? machinesQuery.data : EMPTY_MACHINES;
+  const organizations = organizationsQuery.data ?? [];
+  const machineMap = useMemo(() => new Map(machines.map((m) => [m.machineId, m])), [machines]);
+
+  // A URL remembers IDs but does not automatically open SSH sessions.
+  const [restoreIds, setRestoreIds] = useState(() => parseWorkspaceIds(params));
+  const [opened, setOpened] = useState<Machine[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [focused, setFocused] = useState<string | null>(null);
+  const [maximized, setMaximized] = useState<string | null>(null);
+  const [picker, setPicker] = useState(true);
+  const [scope, setScope] = useState<TargetScope>('focused');
+  const [columns, setColumns] = useState(0);
+  const [font, setFont] = useState(13);
+  const [paneHeight, setPaneHeight] = useState(400);
+  const [statuses, setStatuses] = useState<Record<string, TerminalStatus>>({});
+  const [broadcast, setBroadcast] = useState<BroadcastState | null>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
+
+  const handles = useRef(new Map<string, TerminalHandle>());
+  const statusRef = useRef<Record<string, TerminalStatus>>({});
+  const versions = useRef<Record<string, number>>({});
+  const broadcastRef = useRef<BroadcastState | null>(null);
+
+  const openIds = opened.map((m) => m.machineId);
+  const openMap = new Map(opened.map((m) => [m.machineId, m]));
+  const targetIds = eligibleTargetIds(scope, openIds, selected, focused, statuses);
+  const scopedPaneIds = openIds.filter((id) => scope === 'all' || (scope === 'selected' && selected.includes(id)) || (scope === 'focused' && focused === id));
+  const connectedCount = openIds.filter((id) => statuses[id] === 'connected').length;
+  const toTarget = (id: string) => ({ id, name: (openMap.get(id) || machineMap.get(id))?.name || id });
+
+  const disarm = useCallback(() => {
+    broadcastRef.current = null;
+    setBroadcast(null);
+  }, []);
+
+  const register = useCallback((id: string, handle: TerminalHandle | null) => {
+    if (handle) {
+      handles.current.set(id, handle);
+      versions.current[id] = (versions.current[id] ?? 0) + 1;
+    } else {
+      handles.current.delete(id);
+      if (broadcastRef.current?.ids.includes(id)) disarm();
+    }
+  }, [disarm]);
+
+  const onStatus = useCallback((id: string, status: TerminalStatus) => {
+    statusRef.current = { ...statusRef.current, [id]: status };
+    setStatuses(statusRef.current);
+    if (status !== 'connected' && broadcastRef.current?.ids.includes(id)) disarm();
+  }, [disarm]);
+
+  const onTyping = useCallback((sourceId: string, data: string) => {
+    const armed = broadcastRef.current;
+    if (!armed || !armed.ids.includes(sourceId) || !canMirrorTyping(data)) return;
+    if (armed.ids.some((id) => statusRef.current[id] !== 'connected' ||
+      versions.current[id] !== armed.sessionVersions[id] || !handles.current.has(id))) {
+      disarm();
+      toast.warning('Broadcast stopped: a target session changed.');
+      return;
+    }
+    // No retries or feedback loops: sendText writes directly to the socket.
+    const failed = armed.ids.filter((id) => id !== sourceId && !handles.current.get(id)?.sendText(data));
+    if (failed.length) {
+      disarm();
+      toast.warning(`Broadcast stopped. Input could not be sent to ${failed.length} target(s).`);
+    }
+  }, [disarm]);
+
+  const updateWorkspaceUrl = (ids: string[]) => {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.delete('vm');
+      ids.forEach((id) => next.append('vm', id));
+      return next;
+    }, { replace: true });
+  };
+
+  const readyToOpen = (id: string) => {
+    const m = machineMap.get(id);
+    return !!m && !openMap.has(id) && isMachineRunning(m.state) && m.runtimeReady !== false;
+  };
+
+  const openNow = (ids: string[]) => {
+    const eligible = [...new Set(ids)].filter(readyToOpen);
+    const available = Math.max(0, MAX_TERMINALS - opened.length);
+    const accepted = eligible.slice(0, available)
+      .flatMap((id) => { const m = machineMap.get(id); return m ? [m] : []; });
+    if (!accepted.length) {
+      toast.warning('No eligible machines or workspace capacity remaining.');
+      return;
+    }
+    const next = [...opened, ...accepted];
+    setOpened(next);
+    setPicked((previous) => previous.filter((id) => !accepted.some((m) => m.machineId === id)));
+    setRestoreIds([]);
+    updateWorkspaceUrl(next.map((m) => m.machineId));
+    if (!focused) setFocused(accepted[0]?.machineId ?? null);
+    if (eligible.length > accepted.length) toast.warning(`Workspace limit: ${MAX_TERMINALS} sessions. Some targets were not opened.`);
+  };
+
+  const requestOpen = (ids: string[]) => {
+    const candidates = [...new Set(ids)].filter(readyToOpen);
+    const capacity = Math.max(0, MAX_TERMINALS - opened.length);
+    const accepted = candidates.slice(0, capacity);
+    if (candidates.length > accepted.length) toast.warning(`Only ${capacity} additional terminals can be opened.`);
+    if (!accepted.length) { toast.warning('No eligible machines or workspace capacity remaining.'); return; }
+    if (accepted.length === 1) openNow(accepted);
+    else setPending({ kind: 'open', targets: accepted.map(toTarget) });
+  };
+
+  const closeNow = (ids: string[]) => {
+    const closing = new Set(ids);
+    if (broadcastRef.current?.ids.some((id) => closing.has(id))) disarm();
+    const next = opened.filter((m) => !closing.has(m.machineId));
+    ids.forEach((id) => { handles.current.delete(id); });
+    statusRef.current = Object.fromEntries(Object.entries(statusRef.current).filter(([id]) => !closing.has(id)));
+    setStatuses(statusRef.current);
+    setOpened(next);
+    setSelected((previous) => previous.filter((id) => !closing.has(id)));
+    if (focused && closing.has(focused)) setFocused(next[0]?.machineId ?? null);
+    if (maximized && closing.has(maximized)) setMaximized(null);
+    updateWorkspaceUrl(next.map((m) => m.machineId));
+  };
+
+  const paneAction = (id: string, action: 'reconnect' | 'disconnect' | 'clear') => {
+    const handle = handles.current.get(id);
+    if (!handle) return;
+    if (action !== 'clear') onStatus(id, action === 'reconnect' ? 'connecting' : 'disconnected');
+    handle[action]();
+  };
+
+  const requestPaneAction = (action: 'reconnect' | 'disconnect') => {
+    if (!scopedPaneIds.length) return;
+    if (scopedPaneIds.length === 1) paneAction(scopedPaneIds[0], action);
+    else setPending({ kind: action, targets: scopedPaneIds.map(toTarget) });
+  };
+
+  const captureVersions = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, versions.current[id]]));
+  const validSession = (id: string, snapshot?: Record<string, number>) =>
+    statusRef.current[id] === 'connected' && !!handles.current.get(id) &&
+    (!snapshot || snapshot[id] === versions.current[id]);
+
+  const sendNow = (ids: string[], text: string, snapshot?: Record<string, number>) => {
+    const sent = ids.filter((id) => validSession(id, snapshot) && handles.current.get(id)?.sendText(text));
+    if (sent.length === ids.length) toast.success(`Input queued to ${sent.length} terminal(s).`);
+    else toast.warning(`Input queued to ${sent.length} of ${ids.length}; others were not sent. No automatic retry.`);
+  };
+
+  const requestSend = (text: string) => {
+    // Avoid interacting with a different session than the visible target.
+    const ids = targetIds.filter((id) => validSession(id));
+    if (!ids.length) { toast.error('No connected target terminals.'); return; }
+    const sessionVersions = captureVersions(ids);
+    if (ids.length === 1) sendNow(ids, text, sessionVersions);
+    else setPending({ kind: 'send', targets: ids.map(toTarget), text, sessionVersions });
+  };
+
+  const requestBroadcast = () => {
+    if (broadcastRef.current) { disarm(); return; }
+    const ids = targetIds.filter((id) => validSession(id));
+    if (ids.length < 2) { toast.warning('Choose at least two connected targets.'); return; }
+    setPending({ kind: 'broadcast', targets: ids.map(toTarget), sessionVersions: captureVersions(ids) });
+  };
+
+  const confirm = () => {
+    const action = pending;
+    setPending(null);
+    if (!action) return;
+    const ids = action.targets.map((t) => t.id);
+    if (action.kind === 'open') openNow(ids);
+    else if (action.kind === 'close') closeNow(ids);
+    else if (action.kind === 'disconnect' || action.kind === 'reconnect') {
+      disarm();
+      ids.forEach((id) => paneAction(id, action.kind as 'disconnect' | 'reconnect'));
+    }
+    else if (action.kind === 'send' && action.text) {
+      sendNow(ids, action.text, action.sessionVersions);
+    } else if (action.kind === 'broadcast') {
+      if (ids.length < 2 || ids.some((id) => !validSession(id, action.sessionVersions))) {
+        toast.warning('Target sessions changed. Choose targets again.');
+        return;
+      }
+      const next = { ids, sessionVersions: captureVersions(ids) };
+      broadcastRef.current = next;
+      setBroadcast(next);
+    }
+  };
+
+  const columnCount = columns || Math.min(3, Math.max(opened.length, 1));
+  const gridColumns = `repeat(auto-fit, minmax(min(100%, max(320px, calc((100% - ${(columnCount - 1) * 8}px) / ${columnCount}))), 1fr))`;
+
+  return (
+    <div className="min-w-0 space-y-3">
+      <AppPageHeader title="SSH Workspace" breadcrumb="Instabox / SSH" icon={<TerminalIcon className="size-5" />}
+        className="mb-2 pb-3"
+        metadata={<div className="flex flex-wrap gap-2">
+          <span className="rounded-md border px-2 py-1 text-xs">{machines.length} machines</span>
+          <span className="rounded-md border px-2 py-1 text-xs">{opened.length}/{MAX_TERMINALS} open</span>
+          <span className="rounded-md border px-2 py-1 text-xs text-emerald-600 dark:text-emerald-400">{connectedCount} socket{connectedCount === 1 ? '' : 's'} open</span>
+        </div>}
+        actions={<>
+          <Button size="sm" variant="outline" disabled={machinesQuery.isFetching} onClick={() => { void machinesQuery.refetch(); void organizationsQuery.refetch(); }}>
+            <RefreshCw className={`size-3.5 ${machinesQuery.isFetching ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+          <Button size="sm" variant={picker ? 'secondary' : 'default'} aria-expanded={picker} onClick={() => setPicker((v) => !v)}><Plus className="size-4" /> Machines</Button>
+          <Button size="sm" variant="outline" disabled={!opened.length} onClick={() => setPending({ kind: 'close', targets: openIds.map(toTarget) })}><X className="size-3.5" /> Close all</Button>
+        </>}
+      />
+      {machinesQuery.isError && <div role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive flex items-center justify-between gap-2">Could not refresh machines. Existing sessions are unchanged.<Button size="sm" variant="outline" onClick={() => void machinesQuery.refetch()}>Retry</Button></div>}
+      {!!restoreIds.length && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 p-3 text-xs">
+        <span>Saved workspace: {restoreIds.length} machine(s). Restore opens eligible live sessions.</span>
+        <div className="flex gap-1.5"><Button size="sm" disabled={machinesQuery.isLoading} onClick={() => requestOpen(restoreIds)}>Restore workspace</Button><Button size="sm" variant="ghost" onClick={() => { setRestoreIds([]); updateWorkspaceUrl(openIds); }}>Dismiss</Button></div>
+      </div>}
+
+      <div className={`grid min-w-0 items-start gap-3 ${picker ? 'xl:grid-cols-[minmax(270px,320px)_minmax(0,1fr)]' : 'grid-cols-1'}`}>
+        {picker && <MachinePicker machines={machines} organizations={organizations} openIds={openIds} pickedIds={picked}
+          onPicked={setPicked} onOpen={requestOpen} onDismiss={() => setPicker(false)} />}
+        <main className="min-w-0 space-y-3">
+          <CommandBar scope={scope} onScope={setScope} targetCount={targetIds.length} broadcastCount={broadcast?.ids.length ?? 0} onBroadcast={requestBroadcast} onSend={requestSend} />
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2 text-xs">
+            <div className="flex items-center gap-1"><Columns3 className="size-4 text-muted-foreground" />
+              <select aria-label="Terminal grid columns" value={columns} onChange={(e) => setColumns(Number(e.target.value))} className="h-7 rounded border bg-background px-1.5 text-xs">
+                <option value={0}>Auto</option>{[1, 2, 3, 4].map((c) => <option key={c} value={c}>{c} col</option>)}
+              </select>
+            </div>
+            <div className="flex items-center gap-1">
+              <Button size="icon-sm" variant="ghost" title="Decrease font" aria-label="Decrease font" disabled={font <= 9} onClick={() => setFont((n) => n - 1)}><ZoomOut className="size-4" /></Button>
+              <span className="w-8 text-center tabular-nums">{font}px</span>
+              <Button size="icon-sm" variant="ghost" title="Increase font" aria-label="Increase font" disabled={font >= 24} onClick={() => setFont((n) => n + 1)}><ZoomIn className="size-4" /></Button>
+            </div>
+            <select aria-label="Terminal pane height" value={paneHeight} onChange={(e) => setPaneHeight(Number(e.target.value))} className="h-7 rounded border bg-background px-1.5 text-xs">
+              <option value={300}>Compact</option><option value={400}>Normal</option><option value={560}>Tall</option><option value={720}>Extra tall</option>
+            </select>
+            <div className="ml-auto flex flex-wrap items-center gap-1.5">
+              <Button size="sm" variant="ghost" disabled={!openIds.length || !!broadcast} onClick={() => { setSelected(openIds); setScope('selected'); }}><CheckSquare className="size-3.5" /> Select all panes</Button>
+              <Button size="sm" variant="ghost" disabled={!selected.length || !!broadcast} onClick={() => setSelected([])}><Minus className="size-3.5" /> Deselect ({selected.length})</Button>
+              <Button size="sm" variant="outline" disabled={!scopedPaneIds.length} onClick={() => requestPaneAction('reconnect')}><RefreshCw className="size-3.5" /> Reconnect targets</Button>
+              <Button size="sm" variant="outline" disabled={!scopedPaneIds.length} onClick={() => requestPaneAction('disconnect')}><Unplug className="size-3.5" /> Disconnect targets</Button>
+            </div>
+          </div>
+          {!opened.length ? <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center">
+            <div className="rounded-xl bg-muted p-3"><Server className="size-7 text-muted-foreground" /></div>
+            <p className="text-sm font-medium">{machinesQuery.isLoading ? 'Loading machines…' : 'No terminals open'}</p>
+            <p className="text-xs text-muted-foreground">Choose ready machines to open interactive SSH sessions.</p>
+            {!picker && <Button size="sm" onClick={() => setPicker(true)}><Plus className="size-4" /> Add machines</Button>}
+          </div> : <div className="grid min-w-0 gap-2" style={{ gridTemplateColumns: gridColumns }}>
+            {opened.map((snapshot) => {
+              const id = snapshot.machineId;
+              return <TerminalPane key={id} machine={machineMap.get(id) || snapshot} fontSize={font} height={paneHeight}
+                selected={selected.includes(id)} focused={focused === id} maximized={maximized === id} hidden={!!maximized && maximized !== id}
+                onSelect={() => { if (broadcastRef.current) disarm(); setSelected((previous) => previous.includes(id) ? previous.filter((x) => x !== id) : [...previous, id]); }}
+                onFocus={() => setFocused(id)} onMaximize={() => setMaximized((previous) => previous === id ? null : id)}
+                onClose={() => closeNow([id])} register={register} onStatus={onStatus} onTyping={onTyping} action={paneAction} />;
+            })}
+          </div>}
+        </main>
+      </div>
+      <ActionConfirmDialog action={pending} onCancel={() => setPending(null)} onConfirm={confirm} />
+    </div>
+  );
+}

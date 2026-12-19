@@ -109,7 +109,13 @@ function NotFoundPage() {
 
 // Route configuration
 
+const SshWorkspacePage = lazy(() => import('@/features/instabox/ssh/pages/SshWorkspacePage'));
+
 const applicationRoutes: RouteObject[] = [
+  {
+    path: 'instabox/ssh',
+    element: <SshWorkspacePage />,
+  },
   {
     index: true,
     element: <DashboardPage />,

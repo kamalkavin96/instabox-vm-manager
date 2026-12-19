@@ -1,121 +1,44 @@
-#!/bin/bash
-
+#!/usr/bin/env bash
 set -euo pipefail
-
-# ============================================================
-# PROJECT DIRECTORIES
-# ============================================================
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-BACKEND_DIR="$ROOT_DIR/backend"
-
-# ============================================================
-# VALIDATE JAVA
-# ============================================================
-
-if ! command -v java &> /dev/null; then
-
-    echo "ERROR: Java is not installed."
-    exit 1
-
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
+# Optional explicit JAR selection; remaining arguments go to Spring Boot.
+JAR_OVERRIDE=""
+if [ "${1:-}" = "--jar" ]; then
+    [ "$#" -ge 2 ] || cm_die "--jar requires a path."
+    JAR_OVERRIDE="$2"
+    if cm_windows; then JAR_OVERRIDE="$(cygpath -u "$JAR_OVERRIDE")"; fi
+    case "$JAR_OVERRIDE" in /*) ;; *) JAR_OVERRIDE="$PWD/$JAR_OVERRIDE";; esac
+    shift 2
 fi
-
-# ============================================================
-# LOAD ENVIRONMENT VARIABLES
-# ============================================================
-
-cd "$BACKEND_DIR"
-
-source "$SCRIPT_DIR/load-env.sh"
-
-# ============================================================
-# DETECT BUILD DIRECTORY
-# ============================================================
-
-if [ -f "pom.xml" ]; then
-
-    OUTPUT_DIR="$BACKEND_DIR/target"
-
-elif [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
-
-    OUTPUT_DIR="$BACKEND_DIR/build/libs"
-
+if [ "${1:-}" = "--help" ]; then
+    echo "Usage: bash script/start-prod.sh [--jar PATH] [Spring Boot arguments]"
+    exit 0
+fi
+cd "$CM_BACKEND_DIR"
+source "$CM_SCRIPT_DIR/load-env.sh"
+cm_prepare_java
+if [ -n "$JAR_OVERRIDE" ]; then
+    [ -f "$JAR_OVERRIDE" ] || cm_die "JAR not found: $JAR_OVERRIDE"
+    JAR_FILE="$JAR_OVERRIDE"
 else
-
-    echo "ERROR: Backend project not found."
-    exit 1
-
+    cm_detect_backend
+    [ -d "$CM_OUTPUT_DIR" ] || cm_die "Build directory missing. Run build-all.sh first."
+    JAR_FILES=()
+    JAR_COUNT=0
+    for file in "$CM_OUTPUT_DIR"/*.jar; do
+        [ -f "$file" ] || continue
+        case "$file" in *-plain.jar|*-sources.jar|*-javadoc.jar|*-tests.jar) continue;; esac
+        JAR_FILES+=("$file")
+        JAR_COUNT=$((JAR_COUNT + 1))
+    done
+    [ "$JAR_COUNT" -gt 0 ] || cm_die "No application JAR found. Run build-all.sh first."
+    if [ "$JAR_COUNT" -gt 1 ]; then
+        printf '%s\n' "${JAR_FILES[@]}" >&2
+        cm_die "Multiple candidate JARs. Select one with --jar PATH."
+    fi
+    JAR_FILE="${JAR_FILES[0]}"
 fi
-
-if [ ! -d "$OUTPUT_DIR" ]; then
-
-    echo "ERROR: Build directory not found."
-    echo "Run ./script/build-all.sh first."
-
-    exit 1
-
-fi
-
-# ============================================================
-# FIND APPLICATION JAR
-# ============================================================
-
-JAR_FILES=()
-
-for FILE in "$OUTPUT_DIR"/*.jar; do
-
-    [ -f "$FILE" ] || continue
-
-    case "$FILE" in
-
-        *-plain.jar|*-sources.jar|*-javadoc.jar|*-tests.jar)
-            continue
-            ;;
-
-    esac
-
-    JAR_FILES+=("$FILE")
-
-done
-
-if [ ${#JAR_FILES[@]} -eq 0 ]; then
-
-    echo "ERROR: Application JAR not found."
-    echo "Run ./script/build-all.sh first."
-
-    exit 1
-
-fi
-
-if [ ${#JAR_FILES[@]} -gt 1 ]; then
-
-    echo "ERROR: Multiple application JAR files found."
-
-    printf '%s\n' "${JAR_FILES[@]}"
-
-    exit 1
-
-fi
-
-JAR_FILE="${JAR_FILES[0]}"
-
-# ============================================================
-# START APPLICATION
-# ============================================================
-
-echo ""
-echo "========================================"
-echo " STARTING CLOUD MANAGER"
-echo "========================================"
-echo ""
-echo "JAR:     $JAR_FILE"
-echo "Profile: ${SPRING_PROFILES_ACTIVE:-default}"
-echo "Port:    ${SERVER_PORT:-8080}"
-echo ""
-echo "Application is starting..."
-echo ""
-
+cm_banner "STARTING CLOUD MANAGER"
+printf 'JAR: %s\nJava: %s\n' "$JAR_FILE" "$JAVA_HOME"
+if cm_windows; then JAR_FILE="$(cygpath -w "$JAR_FILE")"; fi
 exec java -jar "$JAR_FILE" "$@"

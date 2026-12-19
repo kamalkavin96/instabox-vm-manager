@@ -1,130 +1,21 @@
-#!/bin/bash
-
+#!/usr/bin/env bash
 set -euo pipefail
-
-# ============================================================
-# PROJECT DIRECTORIES
-# ============================================================
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-FRONTEND_DIR="$ROOT_DIR/frontend"
-BACKEND_DIR="$ROOT_DIR/backend"
-
-DIST_DIR="$FRONTEND_DIR/dist"
-STATIC_DIR="$BACKEND_DIR/src/main/resources/static"
-
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 START_TIME=$(date +%s)
-
-# ============================================================
-# VALIDATION
-# ============================================================
-
-if [ ! -f "$FRONTEND_DIR/package.json" ]; then
-
-    echo "ERROR: Frontend project not found."
-    exit 1
-
-fi
-
-if [ ! -d "$BACKEND_DIR/src/main/resources" ]; then
-
-    echo "ERROR: Backend resources directory not found."
-    exit 1
-
-fi
-
-if ! command -v npm &> /dev/null; then
-
-    echo "ERROR: NPM is not installed."
-    exit 1
-
-fi
-
-cd "$FRONTEND_DIR"
-
-# ============================================================
-# INSTALL DEPENDENCIES
-# ============================================================
-
-echo ""
-echo "========================================"
-echo " STEP 1: Installing frontend dependencies"
-echo "========================================"
-
-if [ -f "package-lock.json" ]; then
-
-    npm ci
-
-else
-
-    npm install
-
-fi
-
-# ============================================================
-# BUILD FRONTEND
-# ============================================================
-
-echo ""
-echo "========================================"
-echo " STEP 2: Building React frontend"
-echo "========================================"
-
+DIST_DIR="$CM_FRONTEND_DIR/dist"
+STATIC_DIR="$CM_BACKEND_DIR/src/main/resources/static"
+[ -f "$CM_FRONTEND_DIR/package.json" ] || cm_die "Frontend project not found."
+[ -d "$CM_BACKEND_DIR/src/main/resources" ] || cm_die "Backend resources directory not found."
+cm_require npm
+cd "$CM_FRONTEND_DIR"
+cm_banner "STEP 1: Installing frontend dependencies"
+cm_install_frontend
+cm_banner "STEP 2: Building React frontend"
 npm run build
-
-# ============================================================
-# VALIDATE BUILD
-# ============================================================
-
-if [ ! -f "$DIST_DIR/index.html" ]; then
-
-    echo "ERROR: Frontend build output not found."
-    exit 1
-
-fi
-
-# ============================================================
-# COPY STATIC RESOURCES
-# ============================================================
-
-echo ""
-echo "========================================"
-echo " STEP 3: Copying frontend to Spring Boot"
-echo "========================================"
-
+[ -f "$DIST_DIR/index.html" ] || cm_die "Frontend build output not found: $DIST_DIR/index.html"
+cm_banner "STEP 3: Copying frontend to Spring Boot"
 mkdir -p "$STATIC_DIR"
-
 cp -R "$DIST_DIR/." "$STATIC_DIR/"
-
-# ============================================================
-# VERIFY
-# ============================================================
-
-if [ ! -f "$STATIC_DIR/index.html" ]; then
-
-    echo "ERROR: Frontend installation failed."
-    exit 1
-
-fi
-
-# ============================================================
-# BUILD SUMMARY
-# ============================================================
-
-END_TIME=$(date +%s)
-
-DURATION=$((END_TIME - START_TIME))
-
-echo ""
-echo "========================================"
-echo " FRONTEND BUILD SUCCESS"
-echo "========================================"
-echo ""
-echo "Duration:    ${DURATION} seconds"
-echo "Source:      $DIST_DIR"
-echo "Destination: $STATIC_DIR"
-echo ""
-echo "Frontend is ready for Spring Boot."
+[ -f "$STATIC_DIR/index.html" ] || cm_die "Frontend copy failed."
+cm_banner "FRONTEND BUILD SUCCESS"
+printf 'Duration:    %s seconds\nSource:      %s\nDestination: %s\n' "$(( $(date +%s) - START_TIME ))" "$DIST_DIR" "$STATIC_DIR"

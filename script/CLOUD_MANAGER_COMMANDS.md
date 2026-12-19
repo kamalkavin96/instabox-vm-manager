@@ -1,223 +1,232 @@
-# Cloud Manager — Command Reference
+# Cloud Manager — Cross-platform command reference
 
-Development, build and production commands for the React + Spring Boot project.
+One set of Bash scripts for Windows (Git Bash), macOS, Linux, WSL and other environments with Bash and the required Java/Node toolchain.
 
-## 1. Project structure
+## 1. Install these files
+
+Extract the archive into the project root that contains the sibling frontend and backend directories. Replace the old five scripts and command guide. Keep the new common.sh helper in the same script folder.
 
 ```text
 instabox-vm-manager/
+├── .gitattributes
 ├── frontend/
 │   ├── package.json
 │   └── package-lock.json
 ├── backend/
 │   ├── .env
 │   ├── pom.xml
-│   └── mvnw
+│   ├── mvnw
+│   └── mvnw.cmd
 └── script/
+    ├── common.sh
     ├── load-env.sh
     ├── start-dev.sh
     ├── build-frontend.sh
     ├── build-all.sh
-    └── start-prod.sh
+    ├── start-prod.sh
+    └── CLOUD_MANAGER_COMMANDS.md
 ```
 
-Run the commands in this guide from the project root (the directory containing `frontend`, `backend` and `script`).
+If the root .gitattributes already exists, merge the supplied rules into it instead of replacing unrelated rules. All shell scripts in this archive have LF endings. Keep the native Windows and Unix Maven/Gradle wrappers in source control.
 
-### One-time setup
+| Platform | Shell | Maven wrapper | Gradle wrapper |
+|---|---|---|---|
+| Windows | Git Bash | mvnw.cmd | gradlew.bat |
+| macOS | Terminal / Bash | mvnw | gradlew |
+| Linux | Bash | mvnw | gradlew |
+| WSL | Bash inside Linux | mvnw | gradlew |
+| Other Bash environments | Bash | Unix wrapper if supported | Unix wrapper if supported |
+
+The scripts require Bash; they are not native CMD or PowerShell scripts. Windows uses CMD internally for native build wrappers and PowerShell for desktop terminal launching. On headless servers or unsupported desktop environments, use separate shells for the backend and frontend modes.
+
+## 2. One-time setup
+
+On Windows, install Git for Windows (Git Bash), Node.js/npm, and JDK 25. On macOS/Linux use your preferred installation methods. Install the build tools system-wide only if you do not use wrappers.
+
+Check the toolchain:
+
+```bash
+java -version
+javac -version
+node -v
+npm -v
+```
+
+From the project root:
 
 ```bash
 chmod +x script/*.sh
 ```
 
-Make sure Node.js, npm and a Java version compatible with the backend are installed. The Maven wrapper is used when available. The backend environment variables are kept in `backend/.env`, using the variable names expected by the application. Keep the file private and ignored by Git.
+You may also invoke the scripts using bash directly, so executable permission is not essential in Git Bash.
 
-## 2. Quick command reference
+Windows Git Bash example:
 
-| Requirement | Command |
+```bash
+cd /d/development/instabox-vm-manager
+```
+
+Linux or macOS: use cd with your local project path.
+
+For use from Windows CMD, open Git Bash first, or invoke it explicitly (adjust the path to your Git installation):
+
+```cmd
+"C:\Program Files\Git\bin\bash.exe" script/build-all.sh --skip-tests
+```
+
+### Backend environment
+
+Keep the real backend settings in backend/.env. The loader handles LF and CRLF without editing the file. Use trusted Bash-compatible assignments only. Quote values containing spaces or shell-special characters; use forward slashes for Windows file paths. Do not put confidential values in VITE_* variables. Do not commit .env files containing secrets.
+
+Examples (use your actual application property names):
+
+```dotenv
+SERVER_PORT=8080
+SSH_KNOWN_HOSTS='C:/Users/Kavin/.ssh/known_hosts'
+SSH_PRIVATE_KEY_PATH='C:/Users/Kavin/.ssh/instabox_ed25519'
+```
+
+On Linux/macOS, replace the SSH paths with the correct absolute home-directory paths. The SSH files must exist and be readable by the application user.
+
+Manage JAVA_HOME at the operating-system level rather than putting a platform-specific path in backend/.env. If JAVA_HOME is missing, the scripts attempt to derive it from the installed Java runtime. If it is incorrect, they report an error rather than silently selecting another Java installation. Use the JDK 25 required by your project.
+
+## 3. Quick reference
+
+| Requirement | Command (from project root) |
 |---|---|
-| Start development servers | `./script/start-dev.sh` |
-| Start backend only | `./script/start-dev.sh backend` |
-| Start frontend only | `./script/start-dev.sh frontend` |
-| Build and copy React only | `./script/build-frontend.sh` |
-| Build everything with tests | `./script/build-all.sh` |
-| Build everything without tests | `./script/build-all.sh --skip-tests` |
-| Run existing production JAR | `./script/start-prod.sh` |
-| Run on port 9090 | `./script/start-prod.sh --server.port=9090` |
-| Run with production profile | `./script/start-prod.sh --spring.profiles.active=prod` |
-| Build and run with tests | `./script/build-all.sh && ./script/start-prod.sh` |
-| Build and run without tests | `./script/build-all.sh --skip-tests && ./script/start-prod.sh` |
+| Start both development servers | `bash script/start-dev.sh` |
+| Start backend only | `bash script/start-dev.sh backend` |
+| Start frontend only | `bash script/start-dev.sh frontend` |
+| Build and copy React | `bash script/build-frontend.sh` |
+| Build both with tests | `bash script/build-all.sh` |
+| Build both without tests | `bash script/build-all.sh --skip-tests` |
+| Repackage backend with tests | `bash script/build-all.sh --backend-only` |
+| Repackage backend without tests | `bash script/build-all.sh --backend-only --skip-tests` |
+| Run existing combined JAR | `bash script/start-prod.sh` |
+| Run on port 9090 | `bash script/start-prod.sh --server.port=9090` |
+| Activate prod profile | `bash script/start-prod.sh --spring.profiles.active=prod` |
+| Run with custom port and profile | `bash script/start-prod.sh --server.port=9090 --spring.profiles.active=prod` |
+| Build and run with tests | `bash script/build-all.sh && bash script/start-prod.sh` |
+| Build and run without tests | `bash script/build-all.sh --skip-tests && bash script/start-prod.sh` |
+| Build and run without tests on port 9090 | `bash script/build-all.sh --skip-tests && bash script/start-prod.sh --server.port=9090` |
+| Repackage backend and run with tests | `bash script/build-all.sh --backend-only && bash script/start-prod.sh` |
+| Repackage backend and run without tests | `bash script/build-all.sh --backend-only --skip-tests && bash script/start-prod.sh` |
+| Repackage backend and run on port 9090 without tests | `bash script/build-all.sh --backend-only --skip-tests && bash script/start-prod.sh --server.port=9090` |
+| Run a specific JAR | `bash script/start-prod.sh --jar backend/target/backend-0.0.1-SNAPSHOT.jar` |
+| Display build options | `bash script/build-all.sh --help` |
+| Display production startup options | `bash script/start-prod.sh --help` |
+| Display development startup options | `bash script/start-dev.sh --help` |
 
-## 3. Development (மேம்பாடு — Mempadu)
-
-### Start both React and Spring Boot
-
-```bash
-./script/start-dev.sh
-```
-
-The launcher opens separate terminals on macOS or supported Linux desktops. React runs through Vite with hot reload; Spring Boot runs separately and loads `backend/.env`.
-
-- React: http://localhost:5173
-- Spring Boot: http://localhost:8080
-
-These are the expected default ports; your configuration may override them.
-
-### Start Spring Boot only
+## 4. Development (மேம்பாடு — Mempadu)
 
 ```bash
-./script/start-dev.sh backend
+bash script/start-dev.sh
 ```
 
-### Start React only
+Starts React and Spring Boot in independent terminal windows where a supported desktop launcher is available. If desktop launching is unavailable, run these commands in two terminals:
 
 ```bash
-./script/start-dev.sh frontend
+bash script/start-dev.sh backend
 ```
-
-If frontend dependencies have not yet been installed:
 
 ```bash
-(cd frontend && npm ci)
+bash script/start-dev.sh frontend
 ```
 
-Use `npm install` instead if there is no package-lock.json. The Vite proxy must forward /api and /ws to the backend.
+The frontend launcher installs missing dependencies when node_modules is absent. Typical development URLs are http://localhost:5173/app/ (if the /app router basename has been configured) and http://localhost:8080. Adjust them for your actual ports and routes. Vite should proxy /api and /ws to the backend.
 
-## 4. Frontend build (முன்பக்க உருவாக்கம் — Munpakka Uruvakkam)
+## 5. Frontend and complete builds (உருவாக்கம் — Uruvakkam)
 
 ```bash
-./script/build-frontend.sh
+bash script/build-frontend.sh
 ```
 
-The script installs dependencies (npm ci when a lock file exists, otherwise npm install), runs npm run build, verifies dist/index.html and copies the build contents:
+Uses npm ci when a lock file exists, otherwise npm install. Runs npm run build, verifies dist/index.html, then copies frontend/dist contents into backend/src/main/resources/static/. Existing backend static resources are preserved, so obsolete React assets can accumulate across builds.
 
-```text
-frontend/dist/  →  backend/src/main/resources/static/
-```
-
-Use this after changing only React code, then restart Spring Boot if needed. This command does not package or start the backend.
-
-Verify the copy:
+Build both applications:
 
 ```bash
-ls -lh backend/src/main/resources/static/index.html
-ls backend/src/main/resources/static/assets
+bash script/build-all.sh
 ```
 
-## 5. Complete build (முழுமையான உருவாக்கம் — Muzhumaiyana Uruvakkam)
-
-### Build with tests enabled (recommended)
+Intentionally skip tests only when appropriate:
 
 ```bash
-./script/build-all.sh
+bash script/build-all.sh --skip-tests
 ```
 
-Builds React, copies the frontend files, loads backend/.env, runs backend tests and packages the combined application.
-
-### Build without running tests
+If the frontend already built successfully (for example, Maven download failed), reuse the copied build:
 
 ```bash
-./script/build-all.sh --skip-tests
+bash script/build-all.sh --backend-only --skip-tests
 ```
 
-Use only when intentionally packaging without executing tests. This does not fix failed tests or database connection problems.
+The backend-only mode requires static/index.html to exist and does not run npm. It is the caller's responsibility to ensure that the copied UI is up to date.
 
-### Rebuild only the Maven JAR
-
-If a successful frontend build has already been copied to static, avoid repeating the npm build:
-
-```bash
-(
-    cd backend
-    source ../script/load-env.sh
-    bash ./mvnw clean package
-)
-```
-
-For an intentional test skip:
-
-```bash
-(
-    cd backend
-    source ../script/load-env.sh
-    bash ./mvnw clean package -DskipTests
-)
-```
-
-Replace bash ./mvnw with mvn if the wrapper is absent. Maven outputs JAR files under backend/target; Gradle normally outputs under backend/build/libs.
+Maven packaging uses clean package; Gradle uses clean test bootJar (or clean bootJar -x test). Output directories: backend/target or backend/build/libs.
 
 ## 6. Production (உற்பத்திச் சூழல் — Urpathi Suzhal)
 
-### Run the existing combined JAR
-
 ```bash
-./script/start-prod.sh
+bash script/start-prod.sh --server.port=9090
 ```
 
-Open http://localhost:8080 (or the configured port). React and the backend are served from a single Spring Boot process. Node.js and the Vite dev server are not required to run the packaged application.
-
-### Use a different port
+Run with a Spring profile and custom port:
 
 ```bash
-./script/start-prod.sh --server.port=9090
+bash script/start-prod.sh --spring.profiles.active=prod --server.port=9090
 ```
 
-Open http://localhost:9090.
-
-### Use a Spring profile
+The default startup selects a single candidate JAR, ignoring known plain, sources, javadoc and test JAR variants. If several remain, select the intended executable explicitly:
 
 ```bash
-./script/start-prod.sh --spring.profiles.active=prod
+bash script/start-prod.sh --jar backend/target/backend-0.0.1-SNAPSHOT.jar --server.port=9090
 ```
 
-### Specify both profile and port
+Replace the example filename with the actual JAR. The --jar option must come before Spring Boot arguments.
+
+Build and run in one command:
 
 ```bash
-./script/start-prod.sh --spring.profiles.active=prod --server.port=9090
+bash script/build-all.sh --skip-tests && bash script/start-prod.sh --server.port=9090
 ```
 
-### Build and start in a single command
-
-With tests:
+For a JAR-only VM deployment without the project checkout, place the JAR and trusted .env together and run in Bash:
 
 ```bash
-./script/build-all.sh && ./script/start-prod.sh
+set -a
+source .env
+set +a
+java -jar backend-0.0.1-SNAPSHOT.jar --server.port=9090
 ```
 
-Without tests:
+Use LF and shell-compatible syntax in that standalone .env.
 
-```bash
-./script/build-all.sh --skip-tests && ./script/start-prod.sh
-```
+## 7. Verification and stopping
 
-The && operator ensures that startup runs only if the build succeeds.
-
-## 7. Stop or restart
-
-Press Ctrl+C in the terminal running the application. For separate development terminals, stop both the backend and frontend individually.
-
-To restart an existing production build, stop the old process and run:
-
-```bash
-./script/start-prod.sh
-```
+Open http://localhost:9090/app/ (if the /app prefix is configured), or the URL appropriate to your app. Test page refresh, API requests, WebSocket terminal and file transfer. Press Ctrl+C in each server terminal to stop it.
 
 ## 8. Troubleshooting
 
-| Problem | Action |
+| Symptom | Action |
 |---|---|
-| Permission denied | Run chmod +x script/*.sh from the project root, or invoke the script with bash. |
-| npm compilation failure | Fix the reported TypeScript or build errors and rerun build-frontend.sh. |
-| Hibernate cannot determine dialect | Check backend/.env, the datasource URL, credentials, active profile and database connectivity. Review the original JDBC or HikariCP error before the dialect exception. |
-| Backend context test fails | Fix the configuration, or intentionally use --skip-tests for packaging only. |
-| React route refresh returns 404 | Verify the Spring Boot frontend-forwarding controller and that index.html is packaged. |
-| Multiple JAR files found | The startup script refuses to choose between multiple candidates; inspect and retain the intended executable JAR. |
-| Port already in use | Stop the old process or pass --server.port=9090. |
-| Monitoring iframe blank under HTTPS | Use HTTPS monitoring URLs and verify that the monitoring server allows embedding. |
+| Unix wget failure on Windows | Confirm mvnw.cmd exists; the revised scripts select it first. |
+| Native wrapper also fails to download | Check repository URL, Windows proxy and network; do not disable certificate verification. |
+| JAVA_HOME incorrect | Set it to the JDK directory, not bin. Reopen the terminal. |
+| Shell file contains CRLF | Use the supplied LF files and .gitattributes rules. |
+| Hibernate cannot determine dialect | Check backend/.env, datasource URL and database connectivity; review the preceding JDBC error. |
+| Only backend packaging failed | Use --backend-only after a successful frontend copy. |
+| React refresh returns 404 | Check the Spring Boot SPA forwarding mapping and React Router basename. |
+| Multiple candidate JARs | Use --jar PATH to select the actual executable. |
+| No desktop terminal found | Use backend and frontend modes in separate Bash sessions. |
+| SSH known_hosts missing | Check the configured host-key path, file permissions and verified host entries. |
 
-## 9. Operational notes
+## 9. Implementation and validation notes
 
-- The .env file must be trusted and shell-compatible because load-env.sh reads it using source. Quote values with shell-special characters; never commit or print secrets.
-- The backend .env is loaded for backend development, backend builds and production startup. It is not deliberately loaded for a standalone React build.
-- Existing backend static resources are preserved. Old hashed React assets can remain after repeated builds; clean only generated assets when appropriate.
-- Production startup expects one candidate application JAR after known non-executable variants are excluded.
-- Commands are based on the five scripts discussed for the sibling frontend/backend layout. They have not been executed against the full local application.
+- common.sh centralizes project paths, OS detection, Java resolution and native Maven/Gradle command selection.
+- load-env.sh loads the trusted backend environment in the current shell; it is not meant to be executed as a standalone process. It normalizes CRLF in memory.
+- Backend environment loading happens after the frontend build and separately from the frontend dev command. Secrets already exported by a parent shell can still be inherited; avoid exporting backend secrets globally.
+- The archive contains no project credentials.
+- The scripts preserve static files rather than deleting the entire static directory.
+- Bash syntax checks and mock-based integration checks passed for Unix and Windows command selection, CRLF environment loading, paths with spaces, test-skipping, backend-only builds, Gradle, failure propagation and explicit JAR selection.
+- Actual Windows/macOS desktop terminal and native build processes were not available for live testing. No full application build against your database or cloud accounts was performed.

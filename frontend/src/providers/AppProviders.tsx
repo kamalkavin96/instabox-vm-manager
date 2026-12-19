@@ -17,7 +17,7 @@ interface AppProvidersProps {
 export default function AppProviders({ children }: AppProvidersProps) {
   return (
     <Provider store={store}>
-      <BrowserRouter>
+      <BrowserRouter basename='/app'>
         <ThemeProvider>
           <TooltipProvider delayDuration={200}>
             {children}
