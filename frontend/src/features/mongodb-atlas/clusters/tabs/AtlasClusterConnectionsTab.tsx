@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import AtlasDetailField from '../../common/components/AtlasDetailField';
 
 import AtlasConnectionsManager from '../../connections/components/AtlasConnectionsManager';
+import AtlasConnectionToolsCard from '../../connections/components/AtlasConnectionToolsCard';
 
 import type { AtlasClusterResponse } from '../types/atlasCluster.types';
 
@@ -100,7 +101,7 @@ export default function AtlasClusterConnectionsTab({
         <AlertDescription>
           Atlas Administration API credentials and MongoDB database credentials
           are separate. Saved database credentials are managed by the backend
-          and must never be returned as plaintext in API responses.
+          and are hidden by default. Complete connection strings can be revealed on demand using the configured export key.
         </AlertDescription>
       </Alert>
 
@@ -129,6 +130,8 @@ export default function AtlasClusterConnectionsTab({
           </div>
         </CardContent>
       </Card>
+
+      <AtlasConnectionToolsCard key={cluster.id} clusterId={cluster.id} />
 
       {/* SAVED CONNECTIONS WORKSPACE */}
 

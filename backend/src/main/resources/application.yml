@@ -180,6 +180,10 @@ aiven:
 
 mongodb:
   atlas:
+    compooss:
+      url: ${MONGODB_COMPOOSS_URL:https://compooss.onrender.com/}
+      export-enabled: ${MONGODB_COMPOOSS_EXPORT_ENABLED:true}
+      export-key: ${MONGODB_COMPOOSS_EXPORT_KEY:}
 
     api:
       base-url: https://cloud.mongodb.com/api/atlas/v2
