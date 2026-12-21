@@ -8,5 +8,6 @@ export const renderNavigation: NavigationGroup = {
     {id:'services',title:'Services',path:'/render/services',icon:Server},
     {id:'databases',title:'Databases',path:'/render/databases',icon:Database},
     {id:'activity',title:'Sync Activity',path:'/render/activity',icon:Activity},
+    {id:'monitoring',title:'Monitoring',path:'/render/monitoring',icon:Activity},
   ],
 };

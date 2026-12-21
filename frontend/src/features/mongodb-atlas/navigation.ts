@@ -4,6 +4,7 @@ import {
   FolderTree,
   Server,
   KeyRound,
+  Activity,
 } from 'lucide-react';
 
 import type { NavigationGroup } from '@/components/layout/sidebar/sidebar.types';
@@ -44,6 +45,12 @@ export const mongodbAtlasNavigation: NavigationGroup = {
       title: 'Clusters',
       path: ATLAS_ROUTES.CLUSTERS,
       icon: Server,
+    },
+    {
+      id: 'monitoring',
+      title: 'Monitoring',
+      path: '/mongodb/atlas/monitoring',
+      icon: Activity,
     },
   ],
 };

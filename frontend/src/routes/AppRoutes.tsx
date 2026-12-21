@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 
 import AppLayout from '@/components/layout/AppLayout';
 import AppPageHeader from '@/components/common/AppPageHeader';
+import ProviderMonitoringFrame from '@/components/common/ProviderMonitoringFrame';
 
 import { navigationGroups } from '@/components/layout/sidebar/sidebar.config';
 
@@ -144,6 +145,40 @@ const applicationRoutes: RouteObject[] = [
   {
     path: 'instabox/monitoring',
     element: <MonitoringPage />,
+  },
+
+  {
+    path: 'mongodb/atlas/monitoring',
+    element: (
+      <ProviderMonitoringFrame
+        key="VITE_MONGODB_ATLAS_MONITORING_URL"
+        title="MongoDB Atlas Monitoring"
+        url={import.meta.env.VITE_MONGODB_ATLAS_MONITORING_URL}
+        envKey="VITE_MONGODB_ATLAS_MONITORING_URL"
+      />
+    ),
+  },
+  {
+    path: 'render/monitoring',
+    element: (
+      <ProviderMonitoringFrame
+        key="VITE_RENDER_MONITORING_URL"
+        title="Render Monitoring"
+        url={import.meta.env.VITE_RENDER_MONITORING_URL}
+        envKey="VITE_RENDER_MONITORING_URL"
+      />
+    ),
+  },
+  {
+    path: 'huggingface/monitoring',
+    element: (
+      <ProviderMonitoringFrame
+        key="VITE_HUGGINGFACE_MONITORING_URL"
+        title="Hugging Face Monitoring"
+        url={import.meta.env.VITE_HUGGINGFACE_MONITORING_URL}
+        envKey="VITE_HUGGINGFACE_MONITORING_URL"
+      />
+    ),
   },
 
   ...organizationRoutes,

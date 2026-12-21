@@ -5,6 +5,7 @@ import {
   Boxes,
   HardDrive,
   ShieldUser,
+  Activity,
 } from 'lucide-react';
 
 import type { NavigationGroup } from '@/components/layout/sidebar/sidebar.types';
@@ -44,6 +45,12 @@ export const huggingfaceNavigation: NavigationGroup = {
       title: 'Buckets',
       path: '/huggingface/buckets',
       icon: HardDrive,
+    },
+    {
+      id: 'monitoring',
+      title: 'Monitoring',
+      path: '/huggingface/monitoring',
+      icon: Activity,
     },
   ],
 };
