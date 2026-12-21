@@ -23,6 +23,7 @@ import { awsRoutes } from '@/features/aws';
 import { aivenRoutes } from '@/features/aiven';
 import MonitoringPage from '@/features/instabox/pages/MonitoringPage';
 import { mongodbAtlasRoutes } from '@/features/mongodb-atlas/routes';
+import { renderRoutes } from '@/features/render/routes';
 
 // Lazy-loaded pages
 
@@ -164,6 +165,7 @@ const applicationRoutes: RouteObject[] = [
   ...aivenRoutes,
 
   ...mongodbAtlasRoutes,
+  ...renderRoutes,
 
   {
     path: 'settings',

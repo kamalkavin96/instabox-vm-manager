@@ -225,3 +225,19 @@ mongodb:
       
     recovery:
       enabled: true
+      
+# CLOUD_MANAGER_RENDER_MODULE_BEGIN
+render:
+  enabled: true
+  api:
+    base-url: https://api.render.com/v1
+    timeout-seconds: 30
+  credentials:
+    encryption-key: ${RENDER_ENCRYPTION_KEY:}
+  sync:
+    enabled: true
+    interval-ms: 900000
+  webhook:
+    enabled: ${RENDER_WEBHOOK_ENABLED:false}
+    public-base-url: ${RENDER_WEBHOOK_BASE_URL:}
+# CLOUD_MANAGER_RENDER_MODULE_END

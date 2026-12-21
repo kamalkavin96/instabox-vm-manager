@@ -9,6 +9,7 @@ import { gcpNavigation } from '@/features/gcp';
 import { awsNavigation } from '@/features/aws';
 import { aivenNavigation } from '@/features/aiven/aiven.navigation';
 import { mongodbAtlasNavigation } from '@/features/mongodb-atlas/navigation';
+import { renderNavigation } from '@/features/render/navigation';
 
 export const navigationGroups: NavigationGroup[] = [
   instaboxNavigation,
@@ -20,4 +21,5 @@ export const navigationGroups: NavigationGroup[] = [
   awsNavigation,
   aivenNavigation,
   mongodbAtlasNavigation,
+  renderNavigation,
 ];

@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter } from '@/components/ui/dialog';
+import { Loader2,Trash2,Settings2,Move,Unplug,Pencil } from 'lucide-react';
+import { toast } from 'sonner';
+import { renderRequest,errorMessage,useGetRenderOptionsQuery } from '../common/api';
+import type { RenderResource,OperationResult } from '../common/types';
+import { Field,selectClass,useRefreshRender } from './shared';
+export default function ResourceActions({resource:r}:{resource:RenderResource}){
+  const [action,setAction]=useState<'edit'|'delete'|'forget'|'move'|null>(null);
+  return <div className="flex flex-wrap gap-2"><AliasButton resource={r}/>{r.kind!=='WORKSPACE'&&<Button variant="outline" size="sm" onClick={()=>setAction('edit')}><Settings2 size={15}/> Edit</Button>}{['SERVICE','POSTGRES','KEY_VALUE','ENV_GROUP','WORKFLOW'].includes(r.kind)&&<Button variant="outline" size="sm" onClick={()=>setAction('move')}><Move size={14}/> Move</Button>}
+  {r.kind==='WORKSPACE'||r.syncStatus==='UNAVAILABLE'?<Button size="sm" variant="outline" onClick={()=>setAction('forget')}><Unplug size={15}/>{r.kind==='WORKSPACE'?'Disconnect':'Remove local record'}</Button>:<Button size="sm" variant="destructive" onClick={()=>setAction('delete')}><Trash2 size={15}/> Delete</Button>}
+  {action&&<ActionDialog key={action} resource={r} action={action} close={()=>setAction(null)}/>}</div>;
+}
+function ActionDialog({resource:r,action,close}:{resource:RenderResource;action:'edit'|'delete'|'forget'|'move';close:()=>void}){
+  const {data:options=[]}=useGetRenderOptionsQuery();const navigate=useNavigate();const refresh=useRefreshRender();
+  const [name,setName]=useState(r.name);const [branch,setBranch]=useState('');const [autoDeploy,setAutoDeploy]=useState('');const [plan,setPlan]=useState('');const [health,setHealth]=useState('');const [schedule,setSchedule]=useState('');const [command,setCommand]=useState('');const [build,setBuild]=useState('');const [publish,setPublish]=useState('');const [rootDir,setRootDir]=useState('');const [isolation,setIsolation]=useState('');const [protection,setProtection]=useState('');const [eviction,setEviction]=useState('');const [confirm,setConfirm]=useState('');const [env,setEnv]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+  const children=options.filter(x=>x.id!==r.id&&x.ownerId===r.ownerId&&x.syncStatus!=='UNAVAILABLE'&&(r.kind==='WORKSPACE'||r.kind==='PROJECT'&&r.remoteId===x.projectId||r.kind==='ENVIRONMENT'&&r.remoteId===x.environmentId));
+  const submit=async()=>{setBusy(true);setError('');try{
+    const path='/resources/'+r.id;
+    if(action==='edit'){
+      const body:Record<string,unknown>={name};
+      if(r.kind==='SERVICE'){
+        if(branch)body.branch=branch;if(rootDir)body.rootDir=rootDir;if(autoDeploy)body.autoDeployTrigger=autoDeploy;
+        const serviceDetails:Record<string,unknown>={};if(plan)serviceDetails.plan=plan;if(health)serviceDetails.healthCheckPath=health;if(schedule)serviceDetails.schedule=schedule;
+        if(r.type==='static_site'){if(build)serviceDetails.buildCommand=build;if(publish)serviceDetails.publishPath=publish;}
+        else if(command||build){serviceDetails.envSpecificDetails=['docker','image'].includes(r.runtime||'')?{dockerCommand:command}:{...(build?{buildCommand:build}:{}),...(command?{startCommand:command}:{})};}
+        if(Object.keys(serviceDetails).length)body.serviceDetails=serviceDetails;
+      }else if(r.kind==='ENVIRONMENT'){if(protection)body.protectedStatus=protection;if(isolation)body.networkIsolationEnabled=isolation==='true';}
+      else{if(plan)body.plan=plan;if(eviction)body.maxmemoryPolicy=eviction;}
+      await renderRequest<OperationResult>(path,'PATCH',{body,confirmation:confirm});
+    }
+    if(action==='delete')await renderRequest<OperationResult>(path,'DELETE',{confirmation:confirm});
+    if(action==='move')await renderRequest<OperationResult>(path+'/move','POST',{environmentId:env,confirmation:confirm});
+    if(action==='forget'){await renderRequest(path+'/forget','POST',{confirmation:confirm});navigate(r.kind==='WORKSPACE'?'/render/workspaces':r.kind==='PROJECT'?'/render/projects':'/render/services');}
+    toast.success(action==='forget'?'Local records removed':'Render accepted the request');refresh();close();
+  }catch(e){setError(errorMessage(e));}finally{setBusy(false);}};
+  return <Dialog open onOpenChange={v=>{if(!v&&!busy)close();}}><DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{action==='edit'?'Update configuration':action==='delete'?'Delete from Render':action==='move'?'Move to environment':'Remove from Cloud Manager'}</DialogTitle><DialogDescription>{r.name}</DialogDescription></DialogHeader>
+  {action==='delete'&&<p className="text-sm text-destructive">This requests permanent deletion on Render. Databases can lose all data. Nested resources must be moved or deleted first.</p>}
+  {action==='forget'&&<p className="text-sm text-muted-foreground">This removes local cached records and workspace credentials only. Hosted resources are not deleted.</p>}
+  {(action==='forget'||action==='delete')&&children.length>0&&<details className="rounded border p-3 text-sm"><summary>{children.length} cached child resources</summary><ul className="max-h-40 overflow-auto mt-2">{children.map(x=><li key={x.id}>{x.name} · {x.kind}</li>)}</ul></details>}
+  {action==='edit'&&<div className="space-y-3"><Field label="Resource name"><Input value={name} onChange={e=>setName(e.target.value)}/></Field>{r.kind==='SERVICE'&&<><Field label="Branch (leave blank to keep unchanged)"><Input value={branch} onChange={e=>setBranch(e.target.value)}/></Field><Field label="Auto deploy"><select className={selectClass} value={autoDeploy} onChange={e=>setAutoDeploy(e.target.value)}><option value="">Unchanged</option><option value="off">Off</option><option value="commit">On commit</option><option value="checksPass">After checks pass</option></select></Field><Field label="Root directory (optional)"><Input value={rootDir} onChange={e=>setRootDir(e.target.value)}/></Field>{r.type==='web_service'&&<Field label="Health check path (optional)"><Input value={health} onChange={e=>setHealth(e.target.value)}/></Field>}{r.type==='cron_job'&&<Field label="Cron schedule (optional)"><Input value={schedule} onChange={e=>setSchedule(e.target.value)}/></Field>}{!['docker','image'].includes(r.runtime||'')&&<Field label="Build command (optional)"><Input value={build} onChange={e=>setBuild(e.target.value)}/></Field>}{r.type==='static_site'?<Field label="Publish directory (optional)"><Input value={publish} onChange={e=>setPublish(e.target.value)}/></Field>:<Field label={['docker','image'].includes(r.runtime||'')?'Docker command override (optional)':'Start command (optional)'}><Input value={command} onChange={e=>setCommand(e.target.value)}/></Field>}</>}{r.kind==='ENVIRONMENT'&&<><Field label="Network isolation"><select className={selectClass} value={isolation} onChange={e=>setIsolation(e.target.value)}><option value="">Unchanged</option><option value="true">Enabled</option><option value="false">Disabled</option></select></Field><Field label="Protection"><select className={selectClass} value={protection} onChange={e=>setProtection(e.target.value)}><option value="">Unchanged</option><option value="protected">Protected</option><option value="unprotected">Unprotected</option></select></Field></>}{r.kind==='KEY_VALUE'&&<Field label="Eviction policy"><select className={selectClass} value={eviction} onChange={e=>setEviction(e.target.value)}><option value="">Unchanged</option>{['noeviction','allkeys_lru','allkeys_lfu','allkeys_random','volatile_lru','volatile_lfu','volatile_random','volatile_ttl'].map(k=><option key={k}>{k}</option>)}</select></Field>}{['SERVICE','POSTGRES','KEY_VALUE'].includes(r.kind)&&r.type!=='static_site'&&<Field label="Plan (leave unchanged unless needed)"><select className={selectClass} value={plan} onChange={e=>setPlan(e.target.value)}><option value="">Unchanged</option>{(r.kind==='POSTGRES'?['free','basic_256mb','basic_1gb','basic_4gb','pro_4gb']:['free','starter','standard','pro']).map(x=><option key={x}>{x}</option>)}</select></Field>}</div>}
+  {action==='move'&&<Field label="Destination environment"><select className={selectClass} value={env} onChange={e=>setEnv(e.target.value)}><option value="">Select environment</option>{options.filter(x=>x.kind==='ENVIRONMENT'&&x.ownerId===r.ownerId&&(!r.projectId||x.projectId===r.projectId)&&x.syncStatus==='SYNCED'&&x.remoteId!==r.environmentId).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>}
+  <Field label={'Type '+r.name+' to confirm'}><Input value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="off"/></Field>
+  {error&&<p className="text-sm text-destructive" role="alert">{error}</p>}<DialogFooter><Button variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button variant={action==='delete'?'destructive':'default'} disabled={busy||confirm!==r.name||action==='move'&&!env} onClick={()=>void submit()}>{busy&&<Loader2 size={15} className="animate-spin"/>}Confirm</Button></DialogFooter></DialogContent></Dialog>;
+}
+
+export function AliasButton({resource:r,compact=false}:{resource:RenderResource;compact?:boolean}){
+  const [open,setOpen]=useState(false);const [alias,setAlias]=useState(r.aliasName||'');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const refresh=useRefreshRender();
+  if(!['SERVICE','POSTGRES','KEY_VALUE','WORKFLOW'].includes(r.kind))return null;
+  const save=async()=>{setBusy(true);setError('');try{await renderRequest('/resources/'+r.id+'/alias','PATCH',{aliasName:alias.trim()});refresh();toast.success('Local alias saved');setOpen(false);}catch(e){setError(errorMessage(e));}finally{setBusy(false);}};
+  return <><Button variant={compact?'ghost':'outline'} size={compact?'icon':'sm'} className={compact?'h-7 w-7':''} aria-label="Edit alias" onClick={()=>{setAlias(r.aliasName||'');setError('');setOpen(true);}}><Pencil size={14}/>{!compact&&'Edit alias'}</Button>{open&&<Dialog open onOpenChange={v=>{if(!v&&!busy)setOpen(false);}}><DialogContent><DialogHeader><DialogTitle>Edit alias</DialogTitle><DialogDescription>{r.name} · Cloud Manager only. Render resource name is unchanged.</DialogDescription></DialogHeader><Field label="Alias"><Input maxLength={160} value={alias} onChange={e=>setAlias(e.target.value)} placeholder="Leave blank to remove alias"/></Field>{error&&<p className="text-destructive text-sm">{error}</p>}<DialogFooter><Button variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Cancel</Button><Button disabled={busy} onClick={()=>void save()}>{busy&&<Loader2 size={14} className="animate-spin"/>}Save</Button></DialogFooter></DialogContent></Dialog>}</>;
+}
