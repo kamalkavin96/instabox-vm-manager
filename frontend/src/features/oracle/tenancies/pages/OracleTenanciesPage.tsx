@@ -67,7 +67,7 @@ export default function OracleTenanciesPage() {
   }, [tenancies, search, region, status]);
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title="Oracle Tenancies"
         subtitle="Manage Oracle Cloud accounts and API signing credentials"
@@ -93,7 +93,7 @@ export default function OracleTenanciesPage() {
       />
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <Skeleton key={index} className="h-24 rounded-xl" />
           ))}
@@ -153,7 +153,7 @@ export default function OracleTenanciesPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton key={index} className="h-72 rounded-xl" />
           ))}
@@ -176,8 +176,8 @@ export default function OracleTenanciesPage() {
           className="flex flex-col items-center justify-center rounded-xl border
             border-dashed py-20 text-center"
         >
-          <div className="bg-muted mb-4 rounded-full p-5">
-            <Cloud className="text-muted-foreground size-10" />
+          <div className="bg-muted mb-4 rounded-full p-3">
+            <Cloud className="text-muted-foreground size-6" />
           </div>
 
           <h3 className="text-lg font-semibold">
@@ -189,14 +189,14 @@ export default function OracleTenanciesPage() {
             compute instances and databases.
           </p>
 
-          <Button className="mt-5" onClick={() => setCreateOpen(true)}>
+          <Button className="mt-3" onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" />
             Register Tenancy
           </Button>
         </div>
       ) : filteredTenancies.length === 0 ? (
         <div className="rounded-xl border border-dashed py-16 text-center">
-          <Search className="text-muted-foreground mx-auto mb-3 size-8" />
+          <Search className="text-muted-foreground mx-auto mb-3 size-5" />
 
           <p className="font-medium">No matching tenancies</p>
 
@@ -213,7 +213,7 @@ export default function OracleTenanciesPage() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filteredTenancies.map((tenancy) => (
             <TenancyCard key={tenancy.tenancyId} tenancy={tenancy} />
           ))}

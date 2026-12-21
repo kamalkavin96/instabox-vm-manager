@@ -195,7 +195,7 @@ export default function OracleHeatWaveDetailsPage() {
   const isInactive = db.lifecycleState === 'INACTIVE';
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title={db.displayName}
 
@@ -280,15 +280,15 @@ export default function OracleHeatWaveDetailsPage() {
         }
       />
 
-      <Card>
-        <CardContent className="flex flex-wrap items-center gap-5 p-6">
-          <div className="rounded-2xl bg-blue-500/10 p-5">
-            <Database className="size-10 text-blue-600" />
+      <Card size="sm">
+        <CardContent className="flex flex-wrap items-center gap-3 p-3">
+          <div className="rounded-lg bg-muted p-3">
+            <Database className="size-5 text-muted-foreground" />
           </div>
 
           <div className="flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-2xl font-semibold">{db.displayName}</h2>
+              <h2 className="text-lg font-semibold">{db.displayName}</h2>
 
               <HeatWaveStatusBadge status={db.lifecycleState} />
             </div>
@@ -319,7 +319,7 @@ export default function OracleHeatWaveDetailsPage() {
 
         onValueChange={setActiveTab}
       >
-        <TabsList>
+        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
           <TabsTrigger value="overview">Overview</TabsTrigger>
 
           <TabsTrigger value="network">Networking</TabsTrigger>
@@ -331,8 +331,8 @@ export default function OracleHeatWaveDetailsPage() {
           <TabsTrigger value="raw">Raw JSON</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="mt-5">
-          <div className="grid gap-5 xl:grid-cols-2">
+        <TabsContent value="overview" className="mt-3">
+          <div className="grid gap-3 xl:grid-cols-2">
             <InfoCard title="Database Information">
               <Field label="Name" value={db.displayName} />
 
@@ -422,7 +422,7 @@ export default function OracleHeatWaveDetailsPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="network" className="mt-5">
+        <TabsContent value="network" className="mt-3">
           <InfoCard title="Database Network Endpoint">
             <Field label="Private IP" value={db.ipAddress} copyable />
 
@@ -435,7 +435,7 @@ export default function OracleHeatWaveDetailsPage() {
             <Field label="Subnet OCID" value={db.subnetId} copyable />
 
             {db.ipAddress && db.port && (
-              <div className="bg-muted rounded-lg p-4">
+              <div className="bg-muted rounded-lg p-3">
                 <p className="mb-2 text-sm font-medium">
                   MySQL Connection Command
                 </p>
@@ -448,7 +448,7 @@ export default function OracleHeatWaveDetailsPage() {
           </InfoCard>
         </TabsContent>
 
-        <TabsContent value="cluster" className="mt-5">
+        <TabsContent value="cluster" className="mt-3">
           <InfoCard title="HeatWave Cluster">
             {!db.heatWaveClusterAttached ? (
               <p className="text-muted-foreground">
@@ -462,7 +462,7 @@ export default function OracleHeatWaveDetailsPage() {
               </p>
             ) : (
               <pre
-                className="bg-muted max-h-96 overflow-auto rounded-lg p-4
+                className="bg-muted max-h-96 overflow-auto rounded-lg p-3
                   text-xs"
               >
                 {JSON.stringify(clusterQuery.data, null, 2)}
@@ -471,9 +471,9 @@ export default function OracleHeatWaveDetailsPage() {
           </InfoCard>
         </TabsContent>
 
-        <TabsContent value="tags" className="mt-5">
+        <TabsContent value="tags" className="mt-3">
           <InfoCard title="Resource Tags">
-            <pre className="bg-muted overflow-auto rounded-lg p-4 text-xs">
+            <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs">
               {JSON.stringify(
                 {
                   freeformTags: db.freeformTags,
@@ -487,7 +487,7 @@ export default function OracleHeatWaveDetailsPage() {
           </InfoCard>
         </TabsContent>
 
-        <TabsContent value="raw" className="mt-5">
+        <TabsContent value="raw" className="mt-3">
           <InfoCard title="Stored DB System Details">
             {detailsQuery.isFetching ? (
               <Skeleton className="h-48" />
@@ -497,7 +497,7 @@ export default function OracleHeatWaveDetailsPage() {
               </p>
             ) : (
               <pre
-                className="bg-muted max-h-[600px] overflow-auto rounded-lg p-4
+                className="bg-muted max-h-[600px] overflow-auto rounded-lg p-3
                   text-xs"
               >
                 {JSON.stringify(detailsQuery.data, null, 2)}
@@ -615,12 +615,12 @@ function InfoCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
 
-      <CardContent className="space-y-5">{children}</CardContent>
+      <CardContent className="space-y-3">{children}</CardContent>
     </Card>
   );
 }

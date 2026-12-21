@@ -1,0 +1,15 @@
+/* Scoped to Oracle. No change to Instabox or the global component library. */
+.oracle-density [data-slot="card"] { --card-spacing: 0.65rem; border-radius: 0.5rem; }
+.oracle-density [data-slot="card-title"] { font-size: 0.875rem; }
+.oracle-density [data-slot="tabs-list"] { max-width: 100%; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; }
+.oracle-density [data-slot="tabs-trigger"] { flex: 0 0 auto; padding-inline: 0.6rem; font-size: 0.8rem; }
+.oracle-density [data-slot="button"][data-size="default"] { min-height: 1.75rem; height: auto; font-size: 0.8rem; }
+.oracle-density [data-slot="table-cell"] { padding-block: 0.35rem; }
+.oracle-object-grid table, .oracle-object-grid tbody { display: block; }
+.oracle-object-grid thead { display: none; }
+.oracle-object-grid tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.5rem; padding: 0.5rem; }
+.oracle-object-grid tbody tr { display: flex; flex-wrap: wrap; min-width: 0; padding: 0.4rem; border: 1px solid var(--border); border-radius: 0.4rem; align-items: center; }
+.oracle-object-grid tbody td { display: block; white-space: normal; font-size: 0.75rem; }
+.oracle-object-grid tbody td:first-child { width: 100%; overflow-wrap: anywhere; font-weight: 500; }
+.oracle-object-grid tbody td:last-child { margin-left: auto; }
+.oracle-terminal:fullscreen > div:last-child { height: calc(100vh - 48px); }

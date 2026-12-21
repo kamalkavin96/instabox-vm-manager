@@ -167,7 +167,7 @@ export default function OracleCompartmentsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title="Oracle Compartments"
         subtitle="Manage hierarchical Oracle Cloud resource groups"
@@ -202,18 +202,18 @@ export default function OracleCompartmentsPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => (
           <Card key={stat.label}>
-            <CardContent className="flex items-center gap-3 p-5">
-              <div className="bg-primary/10 rounded-lg p-3">
+            <CardContent className="flex items-center gap-3 p-3">
+              <div className="bg-muted rounded-lg p-3">
                 <stat.icon className="text-primary size-5" />
               </div>
 
               <div>
                 <p className="text-muted-foreground text-xs">{stat.label}</p>
 
-                <p className="text-2xl font-semibold">{stat.value}</p>
+                <p className="text-lg font-semibold">{stat.value}</p>
               </div>
             </CardContent>
           </Card>
@@ -293,7 +293,7 @@ export default function OracleCompartmentsPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton key={index} className="h-64 rounded-xl" />
           ))}
@@ -310,14 +310,14 @@ export default function OracleCompartmentsPage() {
         !selectedTenancy ? (
           <div
             className="text-muted-foreground rounded-xl border border-dashed
-              p-12 text-center"
+              p-3 text-center"
           >
             Select a tenancy to view its compartment hierarchy.
           </div>
         ) : treeQuery.isLoading ? (
           <Skeleton className="h-64 w-full" />
         ) : treeQuery.error ? (
-          <div className="text-destructive rounded-xl border p-8">
+          <div className="text-destructive rounded-xl border p-3">
             {getErrorMessage(treeQuery.error)}
           </div>
         ) : (
@@ -328,7 +328,7 @@ export default function OracleCompartmentsPage() {
         )
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed py-16 text-center">
-          <FolderTree className="text-muted-foreground mx-auto mb-3 size-10" />
+          <FolderTree className="text-muted-foreground mx-auto mb-3 size-6" />
 
           <h3 className="font-semibold">No compartments found</h3>
 
@@ -337,7 +337,7 @@ export default function OracleCompartmentsPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((item) => (
             <CompartmentCard
               key={`${item.tenancyId}:${item.compartmentId}`}

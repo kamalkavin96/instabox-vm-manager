@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { NetworkTopology } from '../../workspace/OracleNetwork';
+import OracleResourceGrid from '../../shared/components/OracleResourceGrid';
+import { useState } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -6,7 +8,6 @@ import {
   ArrowLeft,
   Cloud,
   Copy,
-  Database,
   FolderTree,
   Globe2,
   KeyRound,
@@ -14,9 +15,7 @@ import {
   Server,
   ShieldCheck,
   Trash2,
-  Cpu,
   Loader2,
-  type LucideIcon,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -53,25 +52,15 @@ import TenancyJsonPanel from '../components/TenancyJsonPanel';
 
 import {
   useGetOracleCompartmentsByTenancyQuery,
-  SyncCompartmentsButton,
 } from '../../compartments';
 
 import {
   useGetOracleInstancesByTenancyQuery,
-  SyncInstancesButton,
 } from '../../instances';
 
-import {
-  useGetOracleHeatWaveByTenancyQuery,
-  SyncHeatWaveButton,
-} from '../../heatwave';
 
-import { DatabaseZap } from 'lucide-react';
 
-import {
-  useGetOracleBucketsByTenancyQuery,
-  SyncBucketsButton,
-} from '../../object-storage';
+
 
 // ======================================================
 // Oracle Tenancy Details Page
@@ -120,13 +109,7 @@ export default function OracleTenancyDetailsPage() {
   // HeatWave API
   // --------------------------------------------------
 
-  const heatWaveQuery = useGetOracleHeatWaveByTenancyQuery(tenancyId, {
-    skip: !tenancyId || !tenancy,
-  });
 
-  const heatWaveCount = heatWaveQuery.currentData?.filter(
-    (db) => db.lifecycleState !== 'DELETED'
-  ).length;
 
   // --------------------------------------------------
   // Compartment API
@@ -168,13 +151,7 @@ export default function OracleTenancyDetailsPage() {
   // STORAGE BUCKER API
   // --------------------------------------------------
 
-  const bucketsQuery = useGetOracleBucketsByTenancyQuery(
-    tenancyId,
 
-    {
-      skip: !tenancyId || !tenancy,
-    }
-  );
 
   // --------------------------------------------------
   // Mutations
@@ -202,9 +179,7 @@ export default function OracleTenancyDetailsPage() {
     }
   }
 
-  function openResource(resource: string) {
-    navigate(`/oracle/${resource}?tenancyId=${encodeURIComponent(tenancyId)}`);
-  }
+
 
   // --------------------------------------------------
   // Loading State
@@ -212,7 +187,7 @@ export default function OracleTenancyDetailsPage() {
 
   if (isLoading || (isFetching && !tenancy)) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-3">
         <Skeleton className="h-16 w-full" />
 
         <Skeleton className="h-48 w-full" />
@@ -245,7 +220,7 @@ export default function OracleTenancyDetailsPage() {
 
           {tenancyId && (
             <Button
-              className="mt-4"
+              className="mt-2"
 
               variant="outline"
 
@@ -267,7 +242,7 @@ export default function OracleTenancyDetailsPage() {
   // ==================================================
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       {/* Page Header */}
 
       <AppPageHeader
@@ -313,19 +288,19 @@ export default function OracleTenancyDetailsPage() {
 
       {/* Tenancy Summary */}
 
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-wrap items-start gap-5">
+      <Card size="sm">
+        <CardContent className="p-3">
+          <div className="flex flex-wrap items-start gap-3">
             <div
-              className="flex size-20 shrink-0 items-center justify-center
-                rounded-2xl bg-red-500/10 text-red-600"
+              className="flex size-10 shrink-0 items-center justify-center
+                rounded-lg bg-muted text-muted-foreground"
             >
-              <Cloud className="size-10" />
+              <Cloud className="size-6" />
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-2xl font-semibold">
+                <h2 className="text-lg font-semibold">
                   {tenancy.accountName}
                 </h2>
 
@@ -342,7 +317,7 @@ export default function OracleTenancyDetailsPage() {
 
               {/* Summary Badges */}
 
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <Badge variant="secondary">
                   <Globe2 className="mr-1 size-3" />
 
@@ -412,10 +387,10 @@ export default function OracleTenancyDetailsPage() {
 
         onValueChange={setActiveTab}
 
-        className="space-y-5"
+        className="space-y-3"
       >
         <div className="overflow-x-auto">
-          <TabsList>
+          <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
             <TabsTrigger value="overview">Overview</TabsTrigger>
 
             <TabsTrigger value="credentials">Credentials</TabsTrigger>
@@ -425,6 +400,7 @@ export default function OracleTenancyDetailsPage() {
             <TabsTrigger value="iam-user">IAM User</TabsTrigger>
 
             <TabsTrigger value="resources">Resources</TabsTrigger>
+          <TabsTrigger value="network">Network</TabsTrigger>
 
             <TabsTrigger value="raw">Raw JSON</TabsTrigger>
           </TabsList>
@@ -435,13 +411,13 @@ export default function OracleTenancyDetailsPage() {
                 ====================================== */}
 
         <TabsContent value="overview">
-          <div className="grid gap-5 xl:grid-cols-2">
-            <Card>
+          <div className="grid gap-3 xl:grid-cols-2">
+            <Card size="sm">
               <CardHeader>
                 <CardTitle>Tenancy Information</CardTitle>
               </CardHeader>
 
-              <CardContent className="space-y-5">
+              <CardContent className="space-y-3">
                 <DetailField label="Account Name" value={tenancy.accountName} />
 
                 <DetailField label="Tenancy Name" value={tenancy.tenancyName} />
@@ -457,12 +433,12 @@ export default function OracleTenancyDetailsPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card size="sm">
               <CardHeader>
                 <CardTitle>Region Information</CardTitle>
               </CardHeader>
 
-              <CardContent className="space-y-5">
+              <CardContent className="space-y-3">
                 <DetailField
                   label="Default Region"
                   value={getRegionLabel(tenancy.region)}
@@ -486,12 +462,12 @@ export default function OracleTenancyDetailsPage() {
               </CardContent>
             </Card>
 
-            <Card className="xl:col-span-2">
+            <Card size="sm" className="xl:col-span-2">
               <CardHeader>
                 <CardTitle>Activity Information</CardTitle>
               </CardHeader>
 
-              <CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <DetailField
                   label="Registered At"
                   value={formatDate(tenancy.registeredAt)}
@@ -521,12 +497,12 @@ export default function OracleTenancyDetailsPage() {
                 ====================================== */}
 
         <TabsContent value="credentials">
-          <Card>
+          <Card size="sm">
             <CardHeader>
               <CardTitle>API Signing Credentials</CardTitle>
             </CardHeader>
 
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-3">
               <DetailField
                 label="User OCID"
                 value={tenancy.userId}
@@ -610,129 +586,9 @@ export default function OracleTenancyDetailsPage() {
                     Resources
                 ====================================== */}
 
+        <TabsContent value="network">{activeTab === 'network' && <NetworkTopology tenancyId={tenancyId}/>}</TabsContent>
         <TabsContent value="resources">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {/* Compartments */}
-
-            <ResourceCard
-              title="Compartments"
-
-              description="Manage compartments and nested resource groups."
-
-              icon={FolderTree}
-
-              count={compartmentCount}
-
-              loading={compartmentsQuery.isFetching}
-
-              error={compartmentsQuery.isError}
-
-              onClick={() => openResource('compartments')}
-
-              actions={<SyncCompartmentsButton tenancyId={tenancyId} />}
-            />
-
-            {/* Compute Instances */}
-
-            <ResourceCard
-              title="Compute Instances"
-
-              description="Create and manage Oracle Cloud virtual machines across all regions."
-
-              icon={Server}
-
-              count={instanceCount}
-
-              loading={instancesQuery.isFetching}
-
-              error={instancesQuery.isError}
-
-              metadata={
-                runningInstanceCount !== undefined &&
-                !instancesQuery.isError ? (
-                  <Badge
-                    variant="outline"
-
-                    className="border-emerald-500/30 text-emerald-600"
-                  >
-                    {runningInstanceCount} Running
-                  </Badge>
-                ) : null
-              }
-
-              onClick={() => openResource('instances')}
-
-              actions={
-                <SyncInstancesButton
-                  tenancyId={tenancyId}
-
-                  label="Sync All"
-                />
-              }
-            />
-
-            {/* Compute Shapes */}
-
-            <ResourceCard
-              title="Compute Shapes"
-
-              description="Explore CPU, memory and hardware configurations."
-
-              icon={Cpu}
-            />
-
-            {/* MySQL HeatWave */}
-
-            <ResourceCard
-              title="MySQL HeatWave"
-
-              description="Manage MySQL database systems, storage, high availability and HeatWave clusters."
-
-              icon={Database}
-
-              count={heatWaveCount}
-
-              loading={heatWaveQuery.isFetching}
-
-              error={heatWaveQuery.isError}
-
-              onClick={() => openResource('heatwave')}
-
-              actions={
-                <SyncHeatWaveButton
-                  tenancyId={tenancyId}
-
-                  label="Sync"
-                />
-              }
-            />
-
-            {/* STORAGE OBJECT BUCKET */}
-
-            <ResourceCard
-              title="Object Storage"
-
-              description="Manage buckets, files, storage usage and security."
-
-              icon={DatabaseZap}
-
-              count={bucketsQuery.currentData?.length}
-
-              loading={bucketsQuery.isFetching}
-
-              error={bucketsQuery.isError}
-
-              onClick={() => openResource('object-storage')}
-
-              actions={
-                <SyncBucketsButton
-                  tenancyId={tenancyId}
-
-                  label="Sync"
-                />
-              }
-            />
-          </div>
+          <OracleResourceGrid tenancyId={tenancyId} />
         </TabsContent>
 
         {/* ======================================
@@ -829,119 +685,3 @@ function DetailField({
   );
 }
 
-// ======================================================
-// Reusable Resource Card
-// ======================================================
-
-interface ResourceCardProps {
-  title: string;
-
-  description: string;
-
-  icon: LucideIcon;
-
-  count?: number;
-
-  loading?: boolean;
-
-  error?: boolean;
-
-  metadata?: ReactNode;
-
-  actions?: ReactNode;
-
-  onClick?: () => void;
-}
-
-function ResourceCard({
-  title,
-
-  description,
-
-  icon: Icon,
-
-  count,
-
-  loading = false,
-
-  error = false,
-
-  metadata,
-
-  actions,
-
-  onClick,
-}: ResourceCardProps) {
-  const isAvailable = Boolean(onClick);
-
-  return (
-    <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
-      <CardContent className="flex flex-1 flex-col gap-4 p-5">
-        {/* Icon and Count */}
-
-        <div className="flex items-center justify-between gap-3">
-          <div
-            className="bg-primary/10 flex size-12 shrink-0 items-center
-              justify-center rounded-xl"
-          >
-            <Icon className="text-primary size-6" />
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!isAvailable ? (
-              <Badge variant="secondary">Coming Soon</Badge>
-            ) : loading ? (
-              <Skeleton className="h-8 w-12" />
-            ) : error ? (
-              <Badge
-                variant="outline"
-
-                className="border-destructive/30 text-destructive"
-              >
-                Unavailable
-              </Badge>
-            ) : count !== undefined ? (
-              <span className="text-2xl font-semibold tabular-nums">
-                {count}
-              </span>
-            ) : (
-              <span className="text-muted-foreground text-2xl">—</span>
-            )}
-          </div>
-        </div>
-
-        {/* Resource Information */}
-
-        <div className="flex-1 space-y-2">
-          <h3 className="font-semibold">{title}</h3>
-
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {description}
-          </p>
-
-          {metadata && <div className="flex flex-wrap gap-2">{metadata}</div>}
-        </div>
-
-        {/* Resource Actions */}
-
-        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
-          {actions}
-
-          <Button
-            variant="outline"
-
-            size="sm"
-
-            className="flex-1"
-
-            disabled={!isAvailable}
-
-            onClick={onClick}
-          >
-            Manage {title}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}

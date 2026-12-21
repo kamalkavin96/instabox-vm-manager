@@ -1,3 +1,5 @@
+import { NetworkTopology } from '../../workspace/OracleNetwork';
+import OracleResourceGrid from '../../shared/components/OracleResourceGrid';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -5,13 +7,11 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Copy,
-  Database,
   Folder,
   FolderTree,
   Pencil,
   Plus,
   RefreshCw,
-  Server,
   Trash2,
 } from 'lucide-react';
 
@@ -49,7 +49,6 @@ import DeleteCompartmentModal from '../components/DeleteCompartmentModal';
 import MoveCompartmentModal from '../components/MoveCompartmentModal';
 import CompartmentCard from '../components/CompartmentCard';
 
-import { useGetOracleInstancesByCompartmentQuery } from '../../instances';
 
 export default function OracleCompartmentDetailsPage() {
   const { tenancyId = '', compartmentId = '' } = useParams<{
@@ -85,19 +84,6 @@ export default function OracleCompartmentDetailsPage() {
   const { currentData: compartments = [] } =
     useGetOracleCompartmentsByTenancyQuery(tenancyId, { skip: !tenancyId });
 
-  const instancesQuery = useGetOracleInstancesByCompartmentQuery(
-    {
-      tenancyId,
-      compartmentId,
-    },
-    {
-      skip: !tenancyId || !compartmentId,
-    }
-  );
-
-  const instanceCount = instancesQuery.currentData?.filter(
-    (item) => item.lifecycleState !== 'TERMINATED'
-  ).length;
 
   const childrenQuery = useGetOracleCompartmentChildrenQuery(args, {
     skip: !validParams,
@@ -140,7 +126,7 @@ export default function OracleCompartmentDetailsPage() {
           Back
         </Button>
 
-        <p className="text-destructive rounded-lg border p-8">
+        <p className="text-destructive rounded-lg border p-3">
           {getErrorMessage(error, 'Compartment not found')}
         </p>
 
@@ -160,7 +146,7 @@ export default function OracleCompartmentDetailsPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title={compartment.name}
         subtitle={getCompartmentPath(compartment, compartments)}
@@ -215,15 +201,15 @@ export default function OracleCompartmentDetailsPage() {
         }
       />
 
-      <Card>
-        <CardContent className="flex flex-wrap items-start gap-5 p-6">
-          <div className="rounded-2xl bg-amber-500/10 p-5">
-            <Folder className="size-10 text-amber-600" />
+      <Card size="sm">
+        <CardContent className="flex flex-wrap items-start gap-3 p-3">
+          <div className="rounded-lg bg-muted p-3">
+            <Folder className="size-5 text-muted-foreground" />
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-2xl font-semibold">{compartment.name}</h2>
+              <h2 className="text-lg font-semibold">{compartment.name}</h2>
 
               <CompartmentStatusBadge status={compartment.lifecycleState} />
 
@@ -264,13 +250,14 @@ export default function OracleCompartmentDetailsPage() {
         </CardContent>
       </Card>
 
-      <Tabs value={tab} onValueChange={setTab} className="space-y-5">
-        <TabsList>
+      <Tabs value={tab} onValueChange={setTab} className="space-y-3">
+        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
           <TabsTrigger value="overview">Overview</TabsTrigger>
 
           <TabsTrigger value="children">Children</TabsTrigger>
 
           <TabsTrigger value="resources">Resources</TabsTrigger>
+          <TabsTrigger value="network">Network</TabsTrigger>
 
           <TabsTrigger value="tags">Tags</TabsTrigger>
 
@@ -278,13 +265,13 @@ export default function OracleCompartmentDetailsPage() {
         </TabsList>
 
         <TabsContent value="overview">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Card size="sm">
               <CardHeader>
                 <CardTitle>Compartment Information</CardTitle>
               </CardHeader>
 
-              <CardContent className="space-y-5">
+              <CardContent className="space-y-3">
                 <Detail label="Name" value={compartment.name} />
 
                 <Detail label="Description" value={compartment.description} />
@@ -307,12 +294,12 @@ export default function OracleCompartmentDetailsPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card size="sm">
               <CardHeader>
                 <CardTitle>Hierarchy</CardTitle>
               </CardHeader>
 
-              <CardContent className="space-y-5">
+              <CardContent className="space-y-3">
                 <Detail label="Tenancy OCID" value={tenancyId} />
 
                 <Detail
@@ -370,11 +357,11 @@ export default function OracleCompartmentDetailsPage() {
               {getErrorMessage(childrenQuery.error)}
             </p>
           ) : children.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-12 text-center">
+            <div className="rounded-lg border border-dashed p-3 text-center">
               <p className="text-muted-foreground">No child compartments</p>
 
               <Button
-                className="mt-4"
+                className="mt-2"
                 disabled={!active}
                 onClick={() => setCreateOpen(true)}
               >
@@ -382,7 +369,7 @@ export default function OracleCompartmentDetailsPage() {
               </Button>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {children.map((child) => (
                 <CompartmentCard
                   key={child.compartmentId}
@@ -398,62 +385,14 @@ export default function OracleCompartmentDetailsPage() {
           )}
         </TabsContent>
 
+        <TabsContent value="network">{tab === 'network' && <NetworkTopology tenancyId={tenancyId} compartmentId={compartmentId}/>}</TabsContent>
         <TabsContent value="resources">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardContent className="space-y-3 p-5">
-                <div className="flex items-center justify-between">
-                  <Server className="size-8 text-blue-500" />
-
-                  {instancesQuery.isFetching ? (
-                    <Skeleton className="h-8 w-12" />
-                  ) : (
-                    <span className="text-2xl font-semibold">
-                      {instancesQuery.isError ? '—' : (instanceCount ?? '—')}
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="font-semibold">Compute Instances</h3>
-
-                <p className="text-muted-foreground text-sm">
-                  Manage virtual machines inside this compartment.
-                </p>
-
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    navigate(
-                      `/oracle/instances?tenancyId=${encodeURIComponent(tenancyId)}&compartmentId=${encodeURIComponent(compartmentId)}`
-                    )
-                  }
-                >
-                  Manage Instances
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="space-y-3 p-5">
-                <Database className="size-8 text-emerald-500" />
-
-                <h3 className="font-semibold">MySQL HeatWave</h3>
-
-                <p className="text-muted-foreground text-sm">
-                  Manage database systems inside this compartment.
-                </p>
-
-                <Button disabled variant="outline">
-                  Coming Soon
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
+          <OracleResourceGrid tenancyId={tenancyId} compartmentId={compartmentId} />
         </TabsContent>
 
         <TabsContent value="tags">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Card size="sm">
               <CardHeader>
                 <CardTitle>Free-form Tags</CardTitle>
               </CardHeader>
@@ -481,13 +420,13 @@ export default function OracleCompartmentDetailsPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card size="sm">
               <CardHeader>
                 <CardTitle>Defined Tags</CardTitle>
               </CardHeader>
 
               <CardContent>
-                <pre className="bg-muted overflow-auto rounded-md p-4 text-xs">
+                <pre className="bg-muted overflow-auto rounded-md p-3 text-xs">
                   {JSON.stringify(compartment.definedTags ?? {}, null, 2)}
                 </pre>
               </CardContent>
@@ -503,7 +442,7 @@ export default function OracleCompartmentDetailsPage() {
               {getErrorMessage(detailsQuery.error)}
             </p>
           ) : (
-            <Card>
+            <Card size="sm">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Compartment Metadata</CardTitle>
 
@@ -524,7 +463,7 @@ export default function OracleCompartmentDetailsPage() {
 
               <CardContent>
                 <pre
-                  className="bg-muted max-h-[600px] overflow-auto rounded-md p-4
+                  className="bg-muted max-h-[600px] overflow-auto rounded-md p-3
                     text-xs"
                 >
                   {JSON.stringify(detailsQuery.currentData ?? {}, null, 2)}

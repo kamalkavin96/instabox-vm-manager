@@ -1,3 +1,4 @@
+import OracleVolumeFiles from '../../workspace/OracleVolumeFiles';
 import { useState } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
@@ -147,7 +148,7 @@ export default function OracleStorageDetailsPage() {
   const busy = syncState.isLoading || detachState.isLoading;
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title={resource.displayName}
 
@@ -241,15 +242,15 @@ export default function OracleStorageDetailsPage() {
         }
       />
 
-      <Card>
-        <CardContent className="flex items-center gap-5 p-6">
-          <div className="bg-primary/10 rounded-xl p-5">
-            <HardDrive className="text-primary size-10" />
+      <Card size="sm">
+        <CardContent className="flex items-center gap-3 p-3">
+          <div className="bg-muted rounded-xl p-3">
+            <HardDrive className="size-5 text-muted-foreground" />
           </div>
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-2xl font-semibold">{resource.displayName}</h2>
+              <h2 className="text-lg font-semibold">{resource.displayName}</h2>
 
               <StorageStatusBadge status={resource.lifecycleState} />
             </div>
@@ -263,11 +264,12 @@ export default function OracleStorageDetailsPage() {
       </Card>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
+        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
           <TabsTrigger value="overview">Overview</TabsTrigger>
 
           {isVolume && (
             <>
+              <TabsTrigger value="files">Files</TabsTrigger>
               <TabsTrigger value="attachments">Attachments</TabsTrigger>
 
               <TabsTrigger value="backups">Backups</TabsTrigger>
@@ -281,9 +283,10 @@ export default function OracleStorageDetailsPage() {
           <TabsTrigger value="raw">Raw JSON</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="mt-4">
-          <div className="grid gap-4 xl:grid-cols-2">
-            <Card>
+        {isVolume && <TabsContent value="files">{tab === 'files' && <OracleVolumeFiles tenancyId={tenancyId} resourceId={resourceId} region={resource.region}/>}</TabsContent>}
+        <TabsContent value="overview" className="mt-2">
+          <div className="grid gap-3 xl:grid-cols-2">
+            <Card size="sm">
               <CardHeader>
                 <CardTitle>Resource Information</CardTitle>
               </CardHeader>
@@ -306,7 +309,7 @@ export default function OracleStorageDetailsPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card size="sm">
               <CardHeader>
                 <CardTitle>Storage Configuration</CardTitle>
               </CardHeader>
@@ -353,8 +356,8 @@ export default function OracleStorageDetailsPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="attachments" className="mt-4">
-          <Card>
+        <TabsContent value="attachments" className="mt-2">
+          <Card size="sm">
             <CardHeader>
               <CardTitle>Volume Attachments</CardTitle>
             </CardHeader>
@@ -389,7 +392,7 @@ export default function OracleStorageDetailsPage() {
                       key={attachment.id}
 
                       className="flex flex-wrap items-center justify-between
-                        gap-3 rounded-lg border p-4"
+                        gap-3 rounded-lg border p-3"
                     >
                       <div className="min-w-0 space-y-2">
                         <p className="font-medium">
@@ -428,8 +431,8 @@ export default function OracleStorageDetailsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="backups" className="mt-4">
-          <Card>
+        <TabsContent value="backups" className="mt-2">
+          <Card size="sm">
             <CardHeader>
               <CardTitle>Volume Backups</CardTitle>
             </CardHeader>
@@ -450,7 +453,7 @@ export default function OracleStorageDetailsPage() {
                       key={backup.resourceId}
 
                       className="flex items-center justify-between gap-3
-                        rounded-lg border p-4"
+                        rounded-lg border p-3"
                     >
                       <div>
                         <p className="font-medium">{backup.displayName}</p>
@@ -477,8 +480,8 @@ export default function OracleStorageDetailsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="encryption" className="mt-4">
-          <Card>
+        <TabsContent value="encryption" className="mt-2">
+          <Card size="sm">
             <CardHeader>
               <CardTitle>Encryption</CardTitle>
             </CardHeader>
@@ -493,8 +496,8 @@ export default function OracleStorageDetailsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="tags" className="mt-4">
-          <pre className="bg-muted overflow-auto rounded-lg p-5 text-xs">
+        <TabsContent value="tags" className="mt-2">
+          <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs">
             {JSON.stringify(
               {
                 freeformTags: resource.freeformTags,
@@ -507,9 +510,9 @@ export default function OracleStorageDetailsPage() {
           </pre>
         </TabsContent>
 
-        <TabsContent value="raw" className="mt-4">
+        <TabsContent value="raw" className="mt-2">
           <pre
-            className="bg-muted max-h-[600px] overflow-auto rounded-lg p-5
+            className="bg-muted max-h-[600px] overflow-auto rounded-lg p-3
               text-xs"
           >
             {JSON.stringify(resource, null, 2)}

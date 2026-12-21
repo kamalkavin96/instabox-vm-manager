@@ -28,11 +28,11 @@ export default function BucketCard({
   const navigate = useNavigate();
 
   return (
-    <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
-      <CardContent className="flex-1 space-y-4 p-5">
+    <Card size="sm" className="flex h-full flex-col transition-shadow hover:shadow-md">
+      <CardContent className="flex-1 space-y-4 p-3">
         <div className="flex items-start gap-3">
-          <div className="bg-primary/10 rounded-xl p-3">
-            <Database className="text-primary size-6" />
+          <div className="bg-muted rounded-xl p-3">
+            <Database className="size-5 text-muted-foreground" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -60,7 +60,7 @@ export default function BucketCard({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <p className="text-muted-foreground text-xs">Storage Used</p>
 
@@ -92,7 +92,7 @@ export default function BucketCard({
         </p>
       </CardContent>
 
-      <CardFooter className="border-t p-4">
+      <CardFooter className="border-t p-3">
         <Button
           variant="outline"
 

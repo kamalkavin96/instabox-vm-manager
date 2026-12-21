@@ -80,7 +80,7 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
 
   return (
     <>
-      <Card className="flex flex-col transition-shadow hover:shadow-md">
+      <Card size="sm" className="flex flex-col transition-shadow hover:shadow-md">
         <CardHeader className="pb-3">
           <div className="flex items-start gap-3">
             <div
@@ -205,7 +205,7 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
         </CardContent>
 
         <CardFooter
-          className="flex flex-wrap justify-between gap-3 border-t pt-4"
+          className="flex flex-wrap justify-between gap-3 border-t pt-2"
         >
           <div className="text-muted-foreground text-xs">
             <p>Last synchronized</p>

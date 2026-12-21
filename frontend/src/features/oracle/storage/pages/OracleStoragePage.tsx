@@ -145,7 +145,7 @@ export default function OracleStoragePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title="Block Storage"
 
@@ -171,7 +171,7 @@ export default function OracleStoragePage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
             label: 'Total Resources',
@@ -195,15 +195,15 @@ export default function OracleStoragePage() {
           },
         ].map((stat) => (
           <Card key={stat.label}>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="bg-primary/10 rounded-xl p-3">
-                <stat.icon className="text-primary size-6" />
+            <CardContent className="flex items-center gap-3 p-3">
+              <div className="bg-muted rounded-xl p-3">
+                <stat.icon className="size-5 text-muted-foreground" />
               </div>
 
               <div>
                 <p className="text-muted-foreground text-sm">{stat.label}</p>
 
-                <p className="text-2xl font-semibold">{stat.value}</p>
+                <p className="text-lg font-semibold">{stat.value}</p>
               </div>
             </CardContent>
           </Card>
@@ -232,8 +232,8 @@ export default function OracleStoragePage() {
         ))}
       </div>
 
-      <Card>
-        <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-4">
+      <Card size="sm">
+        <CardContent className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-4">
           <div className="relative">
             <Search
               className="text-muted-foreground absolute top-2.5 left-3 size-4"
@@ -313,13 +313,13 @@ export default function OracleStoragePage() {
       </p>
 
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton key={index} className="h-72" />
           ))}
         </div>
       ) : isError ? (
-        <Card>
+        <Card size="sm">
           <CardContent className="p-10 text-center">
             Unable to load storage resources.
             <Button
@@ -332,7 +332,7 @@ export default function OracleStoragePage() {
           </CardContent>
         </Card>
       ) : filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center">
+        <div className="rounded-lg border border-dashed p-3 text-center">
           <HardDrive className="text-muted-foreground mx-auto size-12" />
 
           <h3 className="my-4 font-semibold">No Storage Resources Found</h3>
@@ -340,7 +340,7 @@ export default function OracleStoragePage() {
           <SyncStorageButton />
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((resource) => (
             <StorageCard
               key={`${resource.tenancyId}:${resource.resourceId}`}

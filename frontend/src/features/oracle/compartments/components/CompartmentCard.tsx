@@ -41,11 +41,11 @@ export default function CompartmentCard({
   const Icon = compartment.rootCompartment ? Building2 : Folder;
 
   return (
-    <Card className="flex flex-col transition-shadow hover:shadow-md">
+    <Card size="sm" className="flex flex-col transition-shadow hover:shadow-md">
       <CardHeader>
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-amber-500/10 p-3">
-            <Icon className="size-6 text-amber-600" />
+          <div className="rounded-xl bg-muted p-3">
+            <Icon className="size-5 text-muted-foreground" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -103,7 +103,7 @@ export default function CompartmentCard({
         </div>
       </CardContent>
 
-      <CardFooter className="justify-between gap-3 border-t pt-4">
+      <CardFooter className="justify-between gap-3 border-t pt-2">
         <div className="text-muted-foreground text-xs">
           <p>Last synchronized</p>
           <p>{formatDate(compartment.syncedAt)}</p>

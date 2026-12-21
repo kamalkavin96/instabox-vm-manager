@@ -91,7 +91,7 @@ export default function OracleObjectStoragePage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title="Object Storage"
 
@@ -122,7 +122,7 @@ export default function OracleObjectStoragePage() {
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         {[
           {
             label: 'Total Buckets',
@@ -149,23 +149,23 @@ export default function OracleObjectStoragePage() {
           },
         ].map((stat) => (
           <Card key={stat.label}>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="bg-primary/10 rounded-xl p-3">
-                <stat.icon className="text-primary size-6" />
+            <CardContent className="flex items-center gap-3 p-3">
+              <div className="bg-muted rounded-xl p-3">
+                <stat.icon className="size-5 text-muted-foreground" />
               </div>
 
               <div>
                 <p className="text-muted-foreground text-sm">{stat.label}</p>
 
-                <p className="text-2xl font-semibold">{stat.value}</p>
+                <p className="text-lg font-semibold">{stat.value}</p>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <Card>
-        <CardContent className="grid gap-3 p-4 md:grid-cols-3">
+      <Card size="sm">
+        <CardContent className="grid gap-3 p-3 md:grid-cols-3">
           <div className="relative">
             <Search
               className="text-muted-foreground absolute top-2.5 left-3 size-4"
@@ -245,7 +245,7 @@ export default function OracleObjectStoragePage() {
       </Card>
 
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton
               key={index}
@@ -269,7 +269,7 @@ export default function OracleObjectStoragePage() {
         </div>
       ) : filtered.length === 0 ? (
         <div
-          className="space-y-4 rounded-lg border border-dashed p-12 text-center"
+          className="space-y-4 rounded-lg border border-dashed p-3 text-center"
         >
           <Database className="text-muted-foreground mx-auto size-12" />
 
@@ -285,7 +285,7 @@ export default function OracleObjectStoragePage() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((bucket) => (
             <BucketCard
               key={bucket.id}

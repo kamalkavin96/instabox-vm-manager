@@ -145,6 +145,11 @@ oracle:
     connect-timeout: 10s
     read-timeout: 60s
 
+  workspace:
+    enabled: true
+    local-only: true
+    admin-role: ADMIN
+
 tailscale:
   api:
     base-url: https://api.tailscale.com/api/v2

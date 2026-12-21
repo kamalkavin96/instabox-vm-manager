@@ -40,13 +40,13 @@ public class OracleClientFactory {
     }
 
     public ComputeClient createComputeClient(AuthenticationDetailsProvider provider, String region) {
-        ComputeClient client = ComputeClient.builder().build(provider);
+        ComputeClient client = ComputeClient.builder().configuration(createClientConfiguration()).build(provider);
         client.setRegion(region);
         return client;
     }
 
     public VirtualNetworkClient createVirtualNetworkClient(AuthenticationDetailsProvider provider, String region) {
-        VirtualNetworkClient client = VirtualNetworkClient.builder().build(provider);
+        VirtualNetworkClient client = VirtualNetworkClient.builder().configuration(createClientConfiguration()).build(provider);
         client.setRegion(region);
         return client;
     }

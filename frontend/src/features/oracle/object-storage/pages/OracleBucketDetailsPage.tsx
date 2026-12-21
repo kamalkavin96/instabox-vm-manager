@@ -116,7 +116,7 @@ export default function OracleBucketDetailsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title={bucket.bucketName}
 
@@ -175,14 +175,14 @@ export default function OracleBucketDetailsPage() {
         }
       />
 
-      <Card>
-        <CardContent className="flex flex-wrap items-center gap-5 p-6">
-          <div className="bg-primary/10 rounded-xl p-5">
-            <Database className="text-primary size-10" />
+      <Card size="sm">
+        <CardContent className="flex flex-wrap items-center gap-3 p-3">
+          <div className="bg-muted rounded-xl p-3">
+            <Database className="size-5 text-muted-foreground" />
           </div>
 
           <div className="flex-1 space-y-2">
-            <h2 className="text-2xl font-semibold">{bucket.bucketName}</h2>
+            <h2 className="text-lg font-semibold">{bucket.bucketName}</h2>
 
             <p className="text-muted-foreground">
               {bucket.namespaceName} · {bucket.region}
@@ -200,7 +200,7 @@ export default function OracleBucketDetailsPage() {
           <div>
             <p className="text-muted-foreground text-sm">Approximate Storage</p>
 
-            <p className="text-2xl font-semibold">
+            <p className="text-lg font-semibold">
               {formatBytes(bucket.approximateSize)}
             </p>
           </div>
@@ -208,7 +208,7 @@ export default function OracleBucketDetailsPage() {
       </Card>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
+        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
           <TabsTrigger value="objects">Objects</TabsTrigger>
 
           <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -220,7 +220,7 @@ export default function OracleBucketDetailsPage() {
           <TabsTrigger value="raw">Raw JSON</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="objects" className="mt-4">
+        <TabsContent value="objects" className="mt-2">
           {tab === 'objects' && (
             <ObjectExplorer
               key={bucket.id}
@@ -232,13 +232,13 @@ export default function OracleBucketDetailsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="overview" className="mt-4">
-          <Card>
+        <TabsContent value="overview" className="mt-2">
+          <Card size="sm">
             <CardHeader>
               <CardTitle>Bucket Information</CardTitle>
             </CardHeader>
 
-            <CardContent className="grid gap-5 md:grid-cols-2">
+            <CardContent className="grid gap-3 md:grid-cols-2">
               <Field label="Bucket Name" value={bucket.bucketName} />
 
               <Field label="Namespace" value={bucket.namespaceName} />
@@ -282,13 +282,13 @@ export default function OracleBucketDetailsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="security" className="mt-4">
-          <Card>
+        <TabsContent value="security" className="mt-2">
+          <Card size="sm">
             <CardHeader>
               <CardTitle>Security and Encryption</CardTitle>
             </CardHeader>
 
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-3">
               <Field
                 label="Public Access"
 
@@ -326,8 +326,8 @@ export default function OracleBucketDetailsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="tags" className="mt-4">
-          <pre className="bg-muted overflow-auto rounded-lg p-5 text-xs">
+        <TabsContent value="tags" className="mt-2">
+          <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs">
             {JSON.stringify(
               {
                 freeformTags: bucket.freeformTags,
@@ -342,9 +342,9 @@ export default function OracleBucketDetailsPage() {
           </pre>
         </TabsContent>
 
-        <TabsContent value="raw" className="mt-4">
+        <TabsContent value="raw" className="mt-2">
           <pre
-            className="bg-muted max-h-[600px] overflow-auto rounded-lg p-5
+            className="bg-muted max-h-[600px] overflow-auto rounded-lg p-3
               text-xs"
           >
             {JSON.stringify(bucket, null, 2)}

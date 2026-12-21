@@ -161,7 +161,7 @@ export default function OracleInstancesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title="Oracle Compute Instances"
         subtitle="Manage Oracle Cloud virtual machines"
@@ -197,18 +197,18 @@ export default function OracleInstancesPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => (
           <Card key={stat.label}>
-            <CardContent className="flex items-center gap-3 p-5">
-              <div className="bg-primary/10 rounded-xl p-3">
+            <CardContent className="flex items-center gap-3 p-3">
+              <div className="bg-muted rounded-xl p-3">
                 <stat.icon className="text-primary size-5" />
               </div>
 
               <div>
                 <p className="text-muted-foreground text-xs">{stat.label}</p>
 
-                <p className="text-2xl font-semibold">{stat.value}</p>
+                <p className="text-lg font-semibold">{stat.value}</p>
               </div>
             </CardContent>
           </Card>
@@ -318,7 +318,7 @@ export default function OracleInstancesPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton key={index} className="h-72 rounded-xl" />
           ))}
@@ -329,7 +329,7 @@ export default function OracleInstancesPage() {
             {getErrorMessage(error, 'Unable to load instances')}
           </p>
 
-          <Button className="mt-4" onClick={() => void refetch()}>
+          <Button className="mt-2" onClick={() => void refetch()}>
             Retry
           </Button>
         </div>
@@ -345,7 +345,7 @@ export default function OracleInstancesPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((instance) => (
             <InstanceCard
               key={`${instance.tenancyId}:${instance.instanceId}`}

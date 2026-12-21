@@ -13,6 +13,9 @@ import {
   ArchiveRestore,
   ArrowLeft,
   ArrowRight,
+  Grid2X2,
+  List,
+  Info,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -45,6 +48,7 @@ import {
 
 import {
   useGetOracleObjectsQuery,
+  useGetOracleObjectMetadataQuery,
   useUploadOracleObjectMutation,
   useCreateOracleFolderMutation,
   useRenameOracleObjectMutation,
@@ -79,6 +83,12 @@ export default function ObjectExplorer({
   const [prefix, setPrefix] = useState('');
 
   const [search, setSearch] = useState('');
+  const [grid, setGrid] = useState(false);
+  const [metadataName,setMetadataName] = useState('');
+  const metadata = useGetOracleObjectMetadataQuery({id:bucketId,objectName:metadataName},{skip:!metadataName});
+  const [selectedObjects, setSelectedObjects] = useState<string[]>([]);
+  const [batch, setBatch] = useState('');
+  const [drag, setDrag] = useState(false);
 
   const [pages, setPages] = useState<(string | undefined)[]>([undefined]);
 
@@ -111,7 +121,7 @@ export default function ObjectExplorer({
   const [restore, restoreState] = useRestoreOracleObjectMutation();
 
   const busy =
-    uploadState.isLoading ||
+    Boolean(batch) || uploadState.isLoading ||
     folderState.isLoading ||
     renameState.isLoading ||
     deleteState.isLoading ||
@@ -125,6 +135,7 @@ export default function ObjectExplorer({
 
   function navigateFolder(next: string) {
     setPrefix(next);
+    setSelectedObjects([]);
 
     setPages([undefined]);
 
@@ -144,13 +155,14 @@ export default function ObjectExplorer({
   }
 
   async function uploadFiles(files: FileList | null) {
-    if (!files || readOnly) return;
+    if (!files || readOnly || busy) return;
 
     const selected = Array.from(files);
 
     let success = 0;
 
-    for (const file of selected) {
+    for (const [index,file] of selected.entries()) {
+      setBatch('Uploading '+(index+1)+'/'+selected.length+': '+file.name);
       if (file.size > 500 * 1024 * 1024) {
         toast.error(`${file.name} exceeds 500 MB`);
 
@@ -174,6 +186,7 @@ export default function ObjectExplorer({
       }
     }
 
+    setBatch('');
     if (success > 0) {
       toast.success(`${success} files uploaded`);
     }
@@ -183,6 +196,16 @@ export default function ObjectExplorer({
     }
   }
 
+  async function deleteSelected() {
+    if (busy || readOnly || !selectedObjects.length || !window.confirm('Permanently delete '+selectedObjects.length+' selected objects?')) return;
+    let count=0;
+    const failed:string[]=[];
+    for(const objectName of selectedObjects){
+      setBatch('Deleting '+(++count)+'/'+selectedObjects.length);
+      try { await remove({id:bucketId,objectName}).unwrap(); } catch(error) {failed.push(objectName);toast.error(getErrorMessage(error,'Delete failed: '+objectName));}
+    }
+    setSelectedObjects(failed);setBatch('');void query.refetch();
+  }
   async function submitAction() {
     if (!action || busy || readOnly) return;
 
@@ -244,7 +267,10 @@ export default function ObjectExplorer({
   }
 
   return (
-    <div className="space-y-4">
+    <div className={'space-y-3 rounded-md '+(drag?'ring-2 ring-primary':'')}
+      onDragOver={e=>{if(!readOnly){e.preventDefault();setDrag(true);}}}
+      onDragLeave={()=>setDrag(false)}
+      onDrop={e=>{if(!readOnly){e.preventDefault();setDrag(false);void uploadFiles(e.dataTransfer.files);}}}>
       <div className="flex flex-wrap items-center gap-1 text-sm">
         <Button
           variant="ghost"
@@ -286,6 +312,10 @@ export default function ObjectExplorer({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <Button size="icon-sm" variant={grid?'secondary':'ghost'} aria-label="Grid view" onClick={()=>setGrid(true)}><Grid2X2 className="size-4"/></Button>
+        <Button size="icon-sm" variant={!grid?'secondary':'ghost'} aria-label="List view" onClick={()=>setGrid(false)}><List className="size-4"/></Button>
+        {!readOnly&&selectedObjects.length>0&&<Button size="sm" variant="destructive" disabled={busy} onClick={()=>void deleteSelected()}>Delete {selectedObjects.length}</Button>}
+        {batch&&<span className="text-xs text-muted-foreground">{batch}</span>}
         <Input
           className="max-w-xs"
 
@@ -348,7 +378,7 @@ export default function ObjectExplorer({
       ) : query.isError ? (
         <p className="text-destructive">Unable to load objects.</p>
       ) : (
-        <div className="overflow-auto rounded-lg border">
+        <div className={'overflow-auto rounded-lg border '+(grid?'oracle-object-grid':'')}>
           <Table>
             <TableHeader>
               <TableRow>
@@ -410,6 +440,7 @@ export default function ObjectExplorer({
                   <TableRow key={object.name}>
                     <TableCell>
                       <div className="flex items-center gap-2">
+                        {!readOnly&&<input type="checkbox" aria-label={'Select '+object.name} checked={selectedObjects.includes(object.name)} disabled={busy} onChange={e=>setSelectedObjects(old=>e.target.checked?[...old,object.name]:old.filter(x=>x!==object.name))}/>}
                         <File className="size-4 shrink-0" />
 
                         <span className="break-all">
@@ -430,6 +461,7 @@ export default function ObjectExplorer({
 
                     <TableCell>
                       <div className="flex justify-end gap-1">
+                        <Button size="icon-sm" variant="ghost" aria-label="Object metadata" onClick={()=>setMetadataName(object.name)}><Info className="size-4"/></Button>
                         {object.archivalState === 'Archived' ? (
                           <Button
                             size="icon"
@@ -535,7 +567,7 @@ export default function ObjectExplorer({
 
             disabled={pages.length === 1 || query.isFetching}
 
-            onClick={() => setPages((previous) => previous.slice(0, -1))}
+            onClick={() => {setSelectedObjects([]);setPages((previous) => previous.slice(0, -1));}}
           >
             <ArrowLeft className="size-4" />
             Previous
@@ -547,6 +579,7 @@ export default function ObjectExplorer({
             disabled={!query.currentData?.nextStartWith || query.isFetching}
 
             onClick={() => {
+              setSelectedObjects([]);
               const next = query.currentData?.nextStartWith;
 
               if (next) {
@@ -560,6 +593,7 @@ export default function ObjectExplorer({
         </div>
       </div>
 
+      {metadataName&&<Dialog open onOpenChange={open=>{if(!open)setMetadataName('');}}><DialogContent><DialogHeader><DialogTitle>Object metadata</DialogTitle><DialogDescription className="break-all">{metadataName}</DialogDescription></DialogHeader>{metadata.isFetching?<p className="text-sm">Loading metadata…</p>:metadata.isError?<p className="text-sm text-destructive">Metadata unavailable.</p>:<pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded border p-3 text-xs">{JSON.stringify(metadata.currentData??{},null,2)}</pre>}</DialogContent></Dialog>}
       <Dialog
         open={action !== null}
 

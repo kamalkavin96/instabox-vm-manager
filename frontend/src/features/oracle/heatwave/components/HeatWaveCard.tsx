@@ -38,10 +38,10 @@ export default function HeatWaveCard({ db, tenancyName }: Props) {
   const detailsPath = `/oracle/heatwave/${encodeURIComponent(db.tenancyId)}/${encodeURIComponent(db.dbSystemId)}`;
 
   return (
-    <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
-      <CardContent className="flex-1 space-y-5 p-5">
+    <Card size="sm" className="flex h-full flex-col transition-shadow hover:shadow-md">
+      <CardContent className="flex-1 space-y-3 p-3">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-blue-500/10 p-3 text-blue-600">
+          <div className="rounded-xl bg-muted p-3 text-blue-600">
             <Database className="size-6" />
           </div>
 
@@ -74,7 +74,7 @@ export default function HeatWaveCard({ db, tenancyName }: Props) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4 text-sm">
+        <div className="grid grid-cols-2 gap-3 text-sm">
           <div className="space-y-1">
             <p className="text-muted-foreground flex items-center gap-1">
               <Cpu className="size-3.5" />
@@ -143,7 +143,7 @@ export default function HeatWaveCard({ db, tenancyName }: Props) {
         </p>
       </CardContent>
 
-      <CardFooter className="border-t p-4">
+      <CardFooter className="border-t p-3">
         <Button
           variant="outline"
 

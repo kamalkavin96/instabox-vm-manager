@@ -1,3 +1,4 @@
+import "./oracle-density.css";
 import type { RouteObject } from 'react-router-dom';
 
 import { oracleTenancyRoutes } from './tenancies';

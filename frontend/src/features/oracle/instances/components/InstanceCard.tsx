@@ -22,6 +22,7 @@ import type { OracleInstance } from '../types/instance.types';
 
 import { copyToClipboard } from '../../tenancies/utils/tenancy.utils';
 
+import InstanceActions from './InstanceActions';
 import InstanceStatusBadge from './InstanceStatusBadge';
 
 export default function InstanceCard({
@@ -32,11 +33,11 @@ export default function InstanceCard({
   const navigate = useNavigate();
 
   return (
-    <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
+    <Card size="sm" className="flex h-full flex-col transition-shadow hover:shadow-md">
       <CardHeader>
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-red-500/10 p-3">
-            <Server className="size-6 text-red-600" />
+          <div className="rounded-xl bg-muted p-3">
+            <Server className="size-5 text-muted-foreground" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -87,9 +88,9 @@ export default function InstanceCard({
         )}
       </CardContent>
 
-      <CardFooter className="border-t pt-4">
+      <CardFooter className="flex gap-2 border-t pt-2">
         <Button
-          className="w-full"
+          className="flex-1"
           variant="outline"
           onClick={() =>
             navigate(
@@ -100,6 +101,7 @@ export default function InstanceCard({
           Manage Instance
           <ArrowUpRight className="size-4" />
         </Button>
+        <InstanceActions instance={instance} compact/>
       </CardFooter>
     </Card>
   );

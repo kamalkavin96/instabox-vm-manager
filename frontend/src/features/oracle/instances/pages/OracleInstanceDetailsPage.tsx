@@ -1,3 +1,8 @@
+import OracleTerminal from '../../workspace/OracleTerminal';
+import OracleFiles from '../../workspace/OracleFiles';
+import SshAccess from '../../workspace/SshAccess';
+import OracleMetrics from '../../workspace/OracleMetrics';
+import { InstanceNetwork, OraclePorts } from '../../workspace/OracleNetwork';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -106,7 +111,7 @@ export default function OracleInstanceDetailsPage() {
           Back
         </Button>
 
-        <p className="text-destructive rounded-lg border p-8">
+        <p className="text-destructive rounded-lg border p-3">
           {getErrorMessage(error, 'Instance not found')}
         </p>
 
@@ -118,7 +123,7 @@ export default function OracleInstanceDetailsPage() {
   const mutable = ['RUNNING', 'STOPPED'].includes(instance.lifecycleState);
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title={instance.displayName}
         subtitle={`${instance.shape} · ${instance.region}`}
@@ -169,16 +174,16 @@ export default function OracleInstanceDetailsPage() {
         }
       />
 
-      <Card>
-        <CardContent className="space-y-5 p-6">
-          <div className="flex flex-wrap items-start gap-5">
-            <div className="rounded-2xl bg-red-500/10 p-5">
-              <Server className="size-10 text-red-600" />
+      <Card size="sm">
+        <CardContent className="space-y-3 p-3">
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="rounded-lg bg-muted p-3">
+              <Server className="size-5 text-muted-foreground" />
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-2xl font-semibold">
+                <h2 className="text-lg font-semibold">
                   {instance.displayName}
                 </h2>
 
@@ -187,7 +192,7 @@ export default function OracleInstanceDetailsPage() {
 
               <p className="text-muted-foreground mt-2">{instance.shape}</p>
 
-              <div className="mt-4 flex flex-wrap gap-5 text-sm">
+              <div className="mt-2 flex flex-wrap gap-3 text-sm">
                 <span className="flex items-center gap-2">
                   <Cpu className="size-4" />
                   {instance.ocpus ?? '—'} OCPUs
@@ -206,16 +211,20 @@ export default function OracleInstanceDetailsPage() {
             </div>
           </div>
 
-          <div className="border-t pt-4">
+          <div className="border-t pt-2">
             <InstanceActions instance={instance} />
           </div>
         </CardContent>
       </Card>
 
-      <Tabs value={tab} onValueChange={setTab} className="space-y-5">
+      <Tabs value={tab} onValueChange={setTab} className="space-y-3">
         <div className="overflow-x-auto">
-          <TabsList>
+          <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
             <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="terminal">Terminal</TabsTrigger>
+            <TabsTrigger value="files">Files</TabsTrigger>
+            <TabsTrigger value="ports">Ports</TabsTrigger>
+            <TabsTrigger value="metrics">Metrics</TabsTrigger>
 
             <TabsTrigger value="hardware">Hardware</TabsTrigger>
 
@@ -229,8 +238,12 @@ export default function OracleInstanceDetailsPage() {
           </TabsList>
         </div>
 
+        <TabsContent value="terminal">{tab === 'terminal' && <OracleTerminal key={instanceId} tenancyId={tenancyId} instanceId={instanceId}/>}</TabsContent>
+        <TabsContent value="files">{tab === 'files' && <OracleFiles key={instanceId} tenancyId={tenancyId} instanceId={instanceId}/>}</TabsContent>
+        <TabsContent value="ports">{tab === 'ports' && <OraclePorts tenancyId={tenancyId} instanceId={instanceId} publicIp={instance.publicIp} privateIp={instance.privateIp}/>}</TabsContent>
+        <TabsContent value="metrics">{tab === 'metrics' && <OracleMetrics tenancyId={tenancyId} instanceId={instanceId}/>}</TabsContent>
         <TabsContent value="overview">
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-3 xl:grid-cols-2">
             <InfoCard title="Instance Information">
               <Detail label="Name" value={instance.displayName} />
 
@@ -297,11 +310,12 @@ export default function OracleInstanceDetailsPage() {
           </InfoCard>
         </TabsContent>
 
-        <TabsContent value="network">
+        <TabsContent value="network" className="space-y-3">
+          {tab === 'network' && <InstanceNetwork tenancyId={tenancyId} instanceId={instanceId}/>}
           <InfoCard title="Network Interfaces">
             {!instance.networkDetailsAvailable && (
               <p
-                className="rounded-lg bg-amber-500/10 p-3 text-sm
+                className="rounded-lg bg-muted p-3 text-sm
                   text-amber-600"
               >
                 Network details may be stale or unavailable. Synchronize to
@@ -317,7 +331,7 @@ export default function OracleInstanceDetailsPage() {
 
             <Detail label="Primary VNIC OCID" value={instance.vnicId} />
 
-            <pre className="bg-muted overflow-auto rounded-lg p-4 text-xs">
+            <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs">
               {JSON.stringify(instance.vnics ?? [], null, 2)}
             </pre>
           </InfoCard>
@@ -325,7 +339,7 @@ export default function OracleInstanceDetailsPage() {
 
         <TabsContent value="access">
           <InfoCard title="SSH Access">
-            <Terminal className="text-muted-foreground size-8" />
+            <Terminal className="text-muted-foreground size-5" />
 
             <p className="text-muted-foreground text-sm">
               Use the private key corresponding to the SSH public key supplied
@@ -347,9 +361,8 @@ export default function OracleInstanceDetailsPage() {
               </>
             )}
 
-            <Button disabled variant="outline">
-              Browser Terminal — Coming Soon
-            </Button>
+            <Button size="sm" variant="outline" onClick={()=>setTab('terminal')}>Open browser terminal</Button>
+            {tab === 'access' && <SshAccess tenancyId={tenancyId} instanceId={instanceId}/>}
           </InfoCard>
         </TabsContent>
 
@@ -357,13 +370,13 @@ export default function OracleInstanceDetailsPage() {
           <InfoCard title="Instance Tags">
             <p className="text-sm font-medium">Free-form Tags</p>
 
-            <pre className="bg-muted overflow-auto rounded-lg p-4 text-xs">
+            <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs">
               {JSON.stringify(instance.freeformTags ?? {}, null, 2)}
             </pre>
 
             <p className="text-sm font-medium">Defined Tags</p>
 
-            <pre className="bg-muted overflow-auto rounded-lg p-4 text-xs">
+            <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs">
               {JSON.stringify(instance.definedTags ?? {}, null, 2)}
             </pre>
           </InfoCard>
@@ -379,7 +392,7 @@ export default function OracleInstanceDetailsPage() {
               </p>
             ) : (
               <pre
-                className="bg-muted max-h-[600px] overflow-auto rounded-lg p-4
+                className="bg-muted max-h-[600px] overflow-auto rounded-lg p-3
                   text-xs"
               >
                 {JSON.stringify(detailsQuery.currentData ?? {}, null, 2)}
@@ -412,12 +425,12 @@ function InfoCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
 
-      <CardContent className="space-y-5">{children}</CardContent>
+      <CardContent className="space-y-3">{children}</CardContent>
     </Card>
   );
 }

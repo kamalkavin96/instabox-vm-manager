@@ -125,7 +125,7 @@ export default function OracleHeatWavePage() {
     .reduce((total, db) => total + (db.dataStorageSizeInGBs ?? 0), 0);
 
   return (
-    <div className="space-y-6">
+    <div className="oracle-density space-y-3">
       <AppPageHeader
         title="MySQL HeatWave"
 
@@ -159,7 +159,7 @@ export default function OracleHeatWavePage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Total DB Systems"
           value={systems.length}
@@ -181,8 +181,8 @@ export default function OracleHeatWavePage() {
         />
       </div>
 
-      <Card>
-        <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-5">
+      <Card size="sm">
+        <CardContent className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-5">
           <div className="relative">
             <Search
               className="text-muted-foreground absolute top-2.5 left-3 size-4"
@@ -300,7 +300,7 @@ export default function OracleHeatWavePage() {
       </p>
 
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton key={index} className="h-80" />
           ))}
@@ -310,7 +310,7 @@ export default function OracleHeatWavePage() {
           <p className="text-destructive">Unable to load DB systems</p>
 
           <Button
-            className="mt-4"
+            className="mt-2"
 
             variant="outline"
 
@@ -320,21 +320,21 @@ export default function OracleHeatWavePage() {
           </Button>
         </div>
       ) : filteredSystems.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center">
+        <div className="rounded-lg border border-dashed p-3 text-center">
           <Database className="text-muted-foreground mx-auto size-12" />
 
-          <h3 className="mt-4 font-semibold">No DB Systems Found</h3>
+          <h3 className="mt-2 font-semibold">No DB Systems Found</h3>
 
           <p className="text-muted-foreground mt-2 text-sm">
             Synchronize your Oracle tenancies to discover MySQL databases.
           </p>
 
-          <div className="mt-5">
+          <div className="mt-3">
             <SyncHeatWaveButton />
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filteredSystems.map((db) => (
             <HeatWaveCard
               key={`${db.tenancyId}:${db.dbSystemId}`}
@@ -362,16 +362,16 @@ function StatCard({
   icon: typeof Database;
 }) {
   return (
-    <Card>
-      <CardContent className="flex items-center gap-4 p-5">
-        <div className="bg-primary/10 rounded-xl p-3">
-          <Icon className="text-primary size-6" />
+    <Card size="sm">
+      <CardContent className="flex items-center gap-3 p-3">
+        <div className="bg-muted rounded-xl p-3">
+          <Icon className="size-5 text-muted-foreground" />
         </div>
 
         <div>
           <p className="text-muted-foreground text-sm">{label}</p>
 
-          <p className="text-2xl font-semibold">{value}</p>
+          <p className="text-lg font-semibold">{value}</p>
         </div>
       </CardContent>
     </Card>

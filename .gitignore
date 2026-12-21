@@ -1,2 +1,4 @@
 **/.DS_*
 *.log
+
+.oracle-upgrade-*
