@@ -16,11 +16,11 @@ const segment = encodeURIComponent;
 function ResourceGroup({ title, icon: Icon, rows, loading, error, retry }: Group) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? rows : rows.slice(0, 8);
-  return <section className="min-w-0 rounded-lg border bg-card">
+  return <section className="min-w-0 rounded-lg border bg-card oracle-resource-group">
     <header className="flex items-center gap-2 border-b px-3 py-2">
-      <Icon className="size-4 text-muted-foreground" />
+      <Icon className="size-4 text-sky-500" />
       <h3 className="flex-1 text-sm font-medium">{title}</h3>
-      <span className="text-xs text-muted-foreground">{error ? '—' : loading ? '…' : rows.length}</span>
+      <span className="rounded bg-sky-500/10 px-2 py-0.5 text-xs font-semibold text-sky-600">{error ? '—' : loading ? '…' : rows.length}</span>
       <Button size="icon" variant="ghost" className="size-7" disabled={loading} onClick={retry} aria-label={`Refresh ${title}`}><RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} /></Button>
     </header>
     {error && <p role="alert" className="px-3 py-2 text-xs text-destructive">Unable to refresh resources. Retry using the refresh button.</p>}

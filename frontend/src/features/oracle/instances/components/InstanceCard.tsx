@@ -33,11 +33,11 @@ export default function InstanceCard({
   const navigate = useNavigate();
 
   return (
-    <Card size="sm" className="flex h-full flex-col transition-shadow hover:shadow-md">
+    <Card size="sm" className="oracle-resource-card flex h-full min-w-0 flex-col transition-shadow hover:shadow-md">
       <CardHeader>
-        <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-muted p-3">
-            <Server className="size-5 text-muted-foreground" />
+        <div className="flex items-start gap-2">
+          <div className="rounded-lg bg-sky-500/10 p-2 text-sky-500">
+            <Server className="size-5" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -50,18 +50,18 @@ export default function InstanceCard({
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg border p-3">
-            <Cpu className="text-muted-foreground mb-2 size-4" />
+      <CardContent className="flex-1 space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg border p-2">
+            <Cpu className="text-muted-foreground mb-1 size-4" />
 
             <p className="text-lg font-semibold">{instance.ocpus ?? '—'}</p>
 
             <p className="text-muted-foreground text-xs">OCPUs</p>
           </div>
 
-          <div className="rounded-lg border p-3">
-            <MemoryStick className="text-muted-foreground mb-2 size-4" />
+          <div className="rounded-lg border p-2">
+            <MemoryStick className="text-muted-foreground mb-1 size-4" />
 
             <p className="text-lg font-semibold">
               {instance.memoryInGBs ?? '—'} GB

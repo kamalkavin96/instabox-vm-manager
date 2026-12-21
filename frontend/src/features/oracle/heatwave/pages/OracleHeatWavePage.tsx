@@ -300,7 +300,7 @@ export default function OracleHeatWavePage() {
       </p>
 
       {isLoading ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton key={index} className="h-80" />
           ))}
@@ -334,7 +334,7 @@ export default function OracleHeatWavePage() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {filteredSystems.map((db) => (
             <HeatWaveCard
               key={`${db.tenancyId}:${db.dbSystemId}`}
@@ -363,9 +363,9 @@ function StatCard({
 }) {
   return (
     <Card size="sm">
-      <CardContent className="flex items-center gap-3 p-3">
-        <div className="bg-muted rounded-xl p-3">
-          <Icon className="size-5 text-muted-foreground" />
+      <CardContent className="oracle-metric-content flex items-center gap-2 p-2">
+        <div className="oracle-metric-icon bg-sky-500/10 rounded-md p-2">
+          <Icon className="size-4 text-sky-500" />
         </div>
 
         <div>

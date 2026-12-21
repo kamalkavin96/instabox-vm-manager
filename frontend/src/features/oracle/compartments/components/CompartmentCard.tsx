@@ -41,11 +41,11 @@ export default function CompartmentCard({
   const Icon = compartment.rootCompartment ? Building2 : Folder;
 
   return (
-    <Card size="sm" className="flex flex-col transition-shadow hover:shadow-md">
+    <Card size="sm" className="oracle-resource-card flex min-w-0 flex-col transition-shadow hover:shadow-md">
       <CardHeader>
-        <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-muted p-3">
-            <Icon className="size-5 text-muted-foreground" />
+        <div className="flex items-start gap-2">
+          <div className="rounded-lg bg-indigo-500/10 p-2 text-indigo-500">
+            <Icon className="size-5" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -55,7 +55,7 @@ export default function CompartmentCard({
               {tenancyName ?? 'Oracle Cloud'}
             </p>
 
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div className="mt-1 flex flex-wrap gap-1">
               <CompartmentStatusBadge status={compartment.lifecycleState} />
 
               {compartment.rootCompartment && (
@@ -66,7 +66,7 @@ export default function CompartmentCard({
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 space-y-4">
+      <CardContent className="flex-1 space-y-2">
         <p className="text-muted-foreground line-clamp-2 text-sm">
           {compartment.description || 'No description'}
         </p>
@@ -103,7 +103,7 @@ export default function CompartmentCard({
         </div>
       </CardContent>
 
-      <CardFooter className="justify-between gap-3 border-t pt-2">
+      <CardFooter className="justify-between gap-2 border-t pt-2">
         <div className="text-muted-foreground text-xs">
           <p>Last synchronized</p>
           <p>{formatDate(compartment.syncedAt)}</p>

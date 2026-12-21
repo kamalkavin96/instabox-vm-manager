@@ -49,7 +49,7 @@ export default function SshAccess({tenancyId,instanceId,children}:{tenancyId:str
   const c=state.data;
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2">
-      {c.configured?<ShieldCheck className="size-4 text-muted-foreground"/>:<KeyRound className="size-4"/>}
+      {c.configured?<ShieldCheck className="size-4 text-emerald-600"/>:<KeyRound className="size-4 text-amber-500"/>}
       <span className="mr-auto text-xs">{c.configured?`${c.username} · ${c.privateAddress?'Private':'Public'} IP · port ${c.port}`:'SSH credentials not configured'}</span>
       <Button size="sm" variant="outline" onClick={()=>setEditing(true)}>{c.configured?'Edit credentials':'Add credentials'}</Button>
       {c.configured&&<><Button size="sm" variant="outline" disabled={busy} onClick={()=>void operation(false)}>Test</Button><Button size="sm" variant="ghost" disabled={busy} onClick={()=>void operation(true)}>Remove</Button></>}

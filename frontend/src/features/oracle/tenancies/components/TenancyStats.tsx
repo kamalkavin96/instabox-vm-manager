@@ -45,18 +45,18 @@ export default function TenancyStats({ tenancies }: TenancyStatsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
       {stats.map((stat) => (
         <Card key={stat.label}>
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className={`rounded-xl p-3 ${stat.background}`}>
-              <stat.icon className={`size-5 ${stat.color}`} />
+          <CardContent className="oracle-metric-content flex items-center gap-2 p-2">
+            <div className={`rounded-md p-2 ${stat.background}`}>
+              <stat.icon className={`size-4 ${stat.color}`} />
             </div>
 
             <div>
-              <p className="text-muted-foreground text-sm">{stat.label}</p>
+              <p className="text-muted-foreground text-xs">{stat.label}</p>
 
-              <p className="text-2xl font-semibold">{stat.value}</p>
+              <p className="text-lg font-semibold">{stat.value}</p>
             </div>
           </CardContent>
         </Card>

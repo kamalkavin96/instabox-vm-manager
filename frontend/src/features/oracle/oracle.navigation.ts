@@ -7,6 +7,8 @@ import {
   HardDrive,
   DatabaseZap,
   Activity,
+  Wallet,
+  Shield,
 } from 'lucide-react';
 
 import type { NavigationGroup } from '@/components/layout/sidebar/sidebar.types';
@@ -52,6 +54,18 @@ export const oracleNavigation: NavigationGroup = {
       title: 'Object Storage',
       path: '/oracle/object-storage',
       icon: DatabaseZap,
+    },
+    {
+      id: 'billing',
+      title: 'Billing & Usage',
+      path: '/oracle/billing',
+      icon: Wallet,
+    },
+    {
+      id: 'security',
+      title: 'Network Security',
+      path: '/oracle/security',
+      icon: Shield,
     },
     {
       id: 'monitoring',

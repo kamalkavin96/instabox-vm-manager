@@ -80,14 +80,14 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
 
   return (
     <>
-      <Card size="sm" className="flex flex-col transition-shadow hover:shadow-md">
-        <CardHeader className="pb-3">
-          <div className="flex items-start gap-3">
+      <Card size="sm" className="oracle-resource-card flex min-w-0 flex-col transition-shadow hover:shadow-md">
+        <CardHeader className="pb-1">
+          <div className="flex items-start gap-2">
             <div
-              className="flex size-12 shrink-0 items-center justify-center
+              className="flex size-9 shrink-0 items-center justify-center
                 rounded-xl bg-red-500/10 text-red-600"
             >
-              <Cloud className="size-6" />
+              <Cloud className="size-5" />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -97,7 +97,7 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
                 {tenancy.tenancyName ?? 'Oracle Cloud'}
               </p>
 
-              <div className="mt-2">
+              <div className="mt-1">
                 <TenancyStatusBadge verified={tenancy.credentialsVerified} />
               </div>
             </div>
@@ -150,8 +150,8 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
           </div>
         </CardHeader>
 
-        <CardContent className="flex-1 space-y-4">
-          <div className="bg-muted/40 rounded-md p-3">
+        <CardContent className="flex-1 space-y-2">
+          <div className="bg-muted/40 rounded-md p-2">
             <p className="text-muted-foreground mb-1 text-xs">Tenancy OCID</p>
 
             <div className="flex items-center gap-2">
@@ -173,9 +173,9 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
             </div>
           </div>
 
-          <div className="space-y-3 text-sm">
+          <div className="space-y-2 text-sm">
             <div className="flex items-center gap-2">
-              <Globe2 className="text-muted-foreground size-4" />
+              <Globe2 className="text-blue-500 size-4" />
 
               <span className="text-muted-foreground">Default Region</span>
 
@@ -185,7 +185,7 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
             </div>
 
             <div className="flex items-center gap-2">
-              <Globe2 className="text-muted-foreground size-4" />
+              <Globe2 className="text-blue-500 size-4" />
 
               <span className="text-muted-foreground">Home Region</span>
 
@@ -195,7 +195,7 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
             </div>
 
             <div className="flex items-center gap-2">
-              <KeyRound className="text-muted-foreground size-4" />
+              <KeyRound className="text-amber-500 size-4" />
 
               <span className="text-muted-foreground">Authentication</span>
 
@@ -205,15 +205,11 @@ export default function TenancyCard({ tenancy }: TenancyCardProps) {
         </CardContent>
 
         <CardFooter
-          className="flex flex-wrap justify-between gap-3 border-t pt-2"
+          className="oracle-resource-footer flex items-center justify-between gap-2 border-t pt-2"
         >
-          <div className="text-muted-foreground text-xs">
-            <p>Last synchronized</p>
+          <div className="min-w-0 truncate text-muted-foreground text-xs" title={formatDate(tenancy.syncedAt)}>Synced: {formatDate(tenancy.syncedAt)}</div>
 
-            <p>{formatDate(tenancy.syncedAt)}</p>
-          </div>
-
-          <div className="flex gap-2">
+          <div className="flex shrink-0 gap-1">
             <SyncTenancyButton tenancyId={tenancy.tenancyId} />
 
             <Button

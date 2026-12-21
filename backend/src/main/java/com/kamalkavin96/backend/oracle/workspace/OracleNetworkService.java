@@ -18,7 +18,7 @@ public class OracleNetworkService {
     private final OracleSshService ssh;
     private final OracleInstanceRepository instances;
     public record Rule(String direction,String policy,String protocol,String peer,String peerType,Integer min,Integer max,boolean stateless){}
-    public record Interface(String vnicId,String name,String publicIp,String privateIp,String subnetId,String subnetName,String cidr,String vcnId,String vcnName,String routeTableId,List<?> routes,List<Rule> rules,boolean publicIpProhibited){}
+    public record Interface(String region,String vnicId,String name,String publicIp,String privateIp,String subnetId,String subnetName,String cidr,String vcnId,String vcnName,String routeTableId,List<?> routes,List<Rule> rules,List<String> securityListIds,List<String> nsgIds,boolean publicIpProhibited){}
     public record Host(String id,String name,String compartmentId,String region,String state,String publicIp,String privateIp,String subnetId){}
     public List<Host> inventory(String tenancy,String compartment){
         var list=compartment==null?instances.findByTenancyIdOrderByDisplayNameAsc(tenancy):instances.findByTenancyIdAndCompartmentIdOrderByDisplayNameAsc(tenancy,compartment);
@@ -69,7 +69,7 @@ public class OracleNetworkService {
                 List<?> routes=routeId==null?List.of():api.getRouteTable(GetRouteTableRequest.builder().rtId(routeId).build()).getRouteTable().getRouteRules().stream().map(r->{
                     Map<String,Object> fields=new LinkedHashMap<>();fields.put("destination",r.getDestination());fields.put("destinationType",r.getDestinationType());fields.put("target",r.getNetworkEntityId());return fields;
                 }).toList();
-                result.add(new Interface(vnicId,v.getDisplayName(),v.getPublicIp(),v.getPrivateIp(),subnet.getId(),subnet.getDisplayName(),subnet.getCidrBlock(),vcn.getId(),vcn.getDisplayName(),routeId,routes,rules,Boolean.TRUE.equals(subnet.getProhibitPublicIpOnVnic())));
+                result.add(new Interface(vm.getRegion(),vnicId,v.getDisplayName(),v.getPublicIp(),v.getPrivateIp(),subnet.getId(),subnet.getDisplayName(),subnet.getCidrBlock(),vcn.getId(),vcn.getDisplayName(),routeId,routes,rules,subnet.getSecurityListIds()==null?List.of():subnet.getSecurityListIds(),v.getNsgIds()==null?List.of():v.getNsgIds(),Boolean.TRUE.equals(subnet.getProhibitPublicIpOnVnic())));
             }
         }
         return result;

@@ -149,9 +149,9 @@ export default function OracleObjectStoragePage() {
           },
         ].map((stat) => (
           <Card key={stat.label}>
-            <CardContent className="flex items-center gap-3 p-3">
-              <div className="bg-muted rounded-xl p-3">
-                <stat.icon className="size-5 text-muted-foreground" />
+            <CardContent className="oracle-metric-content flex items-center gap-2 p-2">
+              <div className="oracle-metric-icon bg-sky-500/10 rounded-md p-2">
+                <stat.icon className="size-4 text-sky-500" />
               </div>
 
               <div>
@@ -245,12 +245,12 @@ export default function OracleObjectStoragePage() {
       </Card>
 
       {isLoading ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton
               key={index}
 
-              className="h-64"
+              className="h-40 rounded-lg"
             />
           ))}
         </div>
@@ -285,7 +285,7 @@ export default function OracleObjectStoragePage() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {filtered.map((bucket) => (
             <BucketCard
               key={bucket.id}

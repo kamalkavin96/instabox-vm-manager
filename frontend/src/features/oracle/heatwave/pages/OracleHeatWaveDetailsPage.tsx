@@ -1,3 +1,5 @@
+import { SubnetSecurity } from "../../network/SecurityEditor";
+import { DetailIcon } from "../../shared/components/OracleDashboard";
 import { useState } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
@@ -281,9 +283,9 @@ export default function OracleHeatWaveDetailsPage() {
       />
 
       <Card size="sm">
-        <CardContent className="flex flex-wrap items-center gap-3 p-3">
-          <div className="rounded-lg bg-muted p-3">
-            <Database className="size-5 text-muted-foreground" />
+        <CardContent className="oracle-detail-hero flex flex-wrap items-center gap-2 p-2">
+          <div className="rounded-lg bg-sky-500/10 p-2 text-sky-500">
+            <Database className="size-5" />
           </div>
 
           <div className="flex-1 space-y-2">
@@ -319,16 +321,16 @@ export default function OracleHeatWaveDetailsPage() {
 
         onValueChange={setActiveTab}
       >
-        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsList variant="line" className="oracle-tabs">
+          <TabsTrigger value="overview"><DetailIcon label="name"/>Overview</TabsTrigger>
 
-          <TabsTrigger value="network">Networking</TabsTrigger>
+          <TabsTrigger value="network"><DetailIcon label="network"/>Networking</TabsTrigger>
 
-          <TabsTrigger value="cluster">HeatWave Cluster</TabsTrigger>
+          <TabsTrigger value="cluster"><DetailIcon label="memory"/>HeatWave Cluster</TabsTrigger>
 
-          <TabsTrigger value="tags">Tags</TabsTrigger>
+          <TabsTrigger value="tags"><DetailIcon label="description"/>Tags</TabsTrigger>
 
-          <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+          <TabsTrigger value="raw"><DetailIcon label="id"/>Raw JSON</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-3">
@@ -422,7 +424,7 @@ export default function OracleHeatWaveDetailsPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="network" className="mt-3">
+        <TabsContent value="network" className="mt-3 space-y-3">
           <InfoCard title="Database Network Endpoint">
             <Field label="Private IP" value={db.ipAddress} copyable />
 
@@ -446,6 +448,7 @@ export default function OracleHeatWaveDetailsPage() {
               </div>
             )}
           </InfoCard>
+          {db.subnetId&&<SubnetSecurity key={db.subnetId} tenancy={tenancyId} region={db.region} subnetId={db.subnetId}/>}
         </TabsContent>
 
         <TabsContent value="cluster" className="mt-3">
@@ -620,7 +623,7 @@ function InfoCard({
         <CardTitle>{title}</CardTitle>
       </CardHeader>
 
-      <CardContent className="space-y-3">{children}</CardContent>
+      <CardContent className="space-y-1">{children}</CardContent>
     </Card>
   );
 }
@@ -637,8 +640,8 @@ function Field({
   copyable?: boolean;
 }) {
   return (
-    <div className="space-y-1">
-      <p className="text-muted-foreground text-sm">{label}</p>
+    <div className="oracle-detail-row">
+      <p className="flex items-center gap-2 text-muted-foreground text-xs"><DetailIcon label={label}/>{label}</p>
 
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 text-sm font-medium break-all">

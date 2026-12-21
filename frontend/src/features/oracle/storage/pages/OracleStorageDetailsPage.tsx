@@ -1,3 +1,4 @@
+import { DetailIcon } from "../../shared/components/OracleDashboard";
 import OracleVolumeFiles from '../../workspace/OracleVolumeFiles';
 import { useState } from 'react';
 
@@ -243,9 +244,9 @@ export default function OracleStorageDetailsPage() {
       />
 
       <Card size="sm">
-        <CardContent className="flex items-center gap-3 p-3">
-          <div className="bg-muted rounded-xl p-3">
-            <HardDrive className="size-5 text-muted-foreground" />
+        <CardContent className="oracle-detail-hero flex items-center gap-2 p-2">
+          <div className="bg-violet-500/10 rounded-lg p-2 text-violet-500">
+            <HardDrive className="size-5" />
           </div>
 
           <div className="space-y-2">
@@ -264,23 +265,23 @@ export default function OracleStorageDetailsPage() {
       </Card>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsList variant="line" className="oracle-tabs">
+          <TabsTrigger value="overview"><DetailIcon label="name"/>Overview</TabsTrigger>
 
           {isVolume && (
             <>
-              <TabsTrigger value="files">Files</TabsTrigger>
-              <TabsTrigger value="attachments">Attachments</TabsTrigger>
+              <TabsTrigger value="files"><DetailIcon label="volume"/>Files</TabsTrigger>
+              <TabsTrigger value="attachments"><DetailIcon label="volume"/>Attachments</TabsTrigger>
 
-              <TabsTrigger value="backups">Backups</TabsTrigger>
+              <TabsTrigger value="backups"><DetailIcon label="disk"/>Backups</TabsTrigger>
             </>
           )}
 
-          <TabsTrigger value="encryption">Encryption</TabsTrigger>
+          <TabsTrigger value="encryption"><DetailIcon label="key"/>Encryption</TabsTrigger>
 
-          <TabsTrigger value="tags">Tags</TabsTrigger>
+          <TabsTrigger value="tags"><DetailIcon label="description"/>Tags</TabsTrigger>
 
-          <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+          <TabsTrigger value="raw"><DetailIcon label="id"/>Raw JSON</TabsTrigger>
         </TabsList>
 
         {isVolume && <TabsContent value="files">{tab === 'files' && <OracleVolumeFiles tenancyId={tenancyId} resourceId={resourceId} region={resource.region}/>}</TabsContent>}
@@ -543,8 +544,8 @@ function Field({
   value?: string | null;
 }) {
   return (
-    <div className="space-y-1">
-      <p className="text-muted-foreground text-xs">{label}</p>
+    <div className="oracle-detail-row">
+      <p className="flex items-center gap-2 text-muted-foreground text-xs"><DetailIcon label={label}/>{label}</p>
 
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 text-sm font-medium break-all">

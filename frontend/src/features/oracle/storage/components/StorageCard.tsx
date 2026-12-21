@@ -33,11 +33,11 @@ export default function StorageCard({ resource, tenancyName }: Props) {
     : HardDrive;
 
   return (
-    <Card size="sm" className="flex h-full flex-col transition-shadow hover:shadow-md">
-      <CardContent className="flex-1 space-y-4 p-3">
-        <div className="flex items-start gap-3">
-          <div className="bg-muted rounded-xl p-3">
-            <Icon className="size-5 text-muted-foreground" />
+    <Card size="sm" className="oracle-resource-card flex h-full min-w-0 flex-col transition-shadow hover:shadow-md">
+      <CardContent className="flex-1 space-y-2 p-2">
+        <div className="flex items-start gap-2">
+          <div className="rounded-lg bg-violet-500/10 p-2 text-violet-500">
+            <Icon className="size-5" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -55,11 +55,11 @@ export default function StorageCard({ resource, tenancyName }: Props) {
           {resource.resourceType.replaceAll('_', ' ')}
         </Badge>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           <div>
             <p className="text-muted-foreground text-xs">Capacity</p>
 
-            <p className="text-xl font-semibold">
+            <p className="text-lg font-semibold">
               {resource.sizeInGBs == null ? '—' : `${resource.sizeInGBs} GB`}
             </p>
           </div>
@@ -93,11 +93,11 @@ export default function StorageCard({ resource, tenancyName }: Props) {
         </p>
       </CardContent>
 
-      <CardFooter className="border-t p-3">
+      <CardFooter className="oracle-resource-footer border-t p-2">
         <Button
           variant="outline"
 
-          className="w-full"
+          className="ml-auto"
 
           onClick={() =>
             navigate(

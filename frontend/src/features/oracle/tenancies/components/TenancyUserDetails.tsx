@@ -1,3 +1,4 @@
+import { DetailIcon } from "../../shared/components/OracleDashboard";
 import {
   UserRound,
   ShieldCheck,
@@ -65,7 +66,7 @@ export default function TenancyUserDetails({
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
-            <UserRound className="size-5" />
+            <UserRound className="size-5 text-violet-500" />
             IAM User
           </CardTitle>
 
@@ -83,7 +84,7 @@ export default function TenancyUserDetails({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <Badge variant="outline">{user.lifecycleState ?? 'Unknown'}</Badge>
 
@@ -96,7 +97,7 @@ export default function TenancyUserDetails({
                 : 'Unknown'}
           </Badge>
 
-          <Badge variant="outline" className="gap-1">
+          <Badge variant="outline" className={'gap-1 '+(user.isMfaActivated?'text-emerald-600':'text-amber-600')}>
             {user.isMfaActivated ? (
               <ShieldCheck className="size-3" />
             ) : (
@@ -128,12 +129,12 @@ export default function TenancyUserDetails({
           </div>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {fields.map((field) => (
-            <div key={field.label}>
-              <p className="text-muted-foreground text-sm">{field.label}</p>
+            <div key={field.label} className="oracle-detail-row">
+              <p className="flex items-center gap-2 text-muted-foreground text-xs"><DetailIcon label={field.label}/>{field.label}</p>
 
-              <p className="mt-1 text-sm font-medium break-all">
+              <p className="text-sm font-medium break-all">
                 {field.value || '—'}
               </p>
             </div>

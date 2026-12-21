@@ -1,3 +1,4 @@
+import { DetailIcon } from "../../shared/components/OracleDashboard";
 import { useState } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
@@ -176,9 +177,9 @@ export default function OracleBucketDetailsPage() {
       />
 
       <Card size="sm">
-        <CardContent className="flex flex-wrap items-center gap-3 p-3">
-          <div className="bg-muted rounded-xl p-3">
-            <Database className="size-5 text-muted-foreground" />
+        <CardContent className="oracle-detail-hero flex flex-wrap items-center gap-2 p-2">
+          <div className="bg-violet-500/10 rounded-lg p-2 text-violet-500">
+            <Database className="size-5" />
           </div>
 
           <div className="flex-1 space-y-2">
@@ -208,16 +209,16 @@ export default function OracleBucketDetailsPage() {
       </Card>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
-          <TabsTrigger value="objects">Objects</TabsTrigger>
+        <TabsList variant="line" className="oracle-tabs">
+          <TabsTrigger value="objects"><DetailIcon label="storage"/>Objects</TabsTrigger>
 
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="overview"><DetailIcon label="name"/>Overview</TabsTrigger>
 
-          <TabsTrigger value="security">Security</TabsTrigger>
+          <TabsTrigger value="security"><DetailIcon label="security"/>Security</TabsTrigger>
 
-          <TabsTrigger value="tags">Tags</TabsTrigger>
+          <TabsTrigger value="tags"><DetailIcon label="description"/>Tags</TabsTrigger>
 
-          <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+          <TabsTrigger value="raw"><DetailIcon label="id"/>Raw JSON</TabsTrigger>
         </TabsList>
 
         <TabsContent value="objects" className="mt-2">
@@ -429,8 +430,8 @@ function Field({
   value?: string | null;
 }) {
   return (
-    <div className="space-y-1">
-      <p className="text-muted-foreground text-xs">{label}</p>
+    <div className="oracle-detail-row">
+      <p className="flex items-center gap-2 text-muted-foreground text-xs"><DetailIcon label={label}/>{label}</p>
 
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 text-sm font-medium break-all">

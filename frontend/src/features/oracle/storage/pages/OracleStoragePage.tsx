@@ -195,9 +195,9 @@ export default function OracleStoragePage() {
           },
         ].map((stat) => (
           <Card key={stat.label}>
-            <CardContent className="flex items-center gap-3 p-3">
-              <div className="bg-muted rounded-xl p-3">
-                <stat.icon className="size-5 text-muted-foreground" />
+            <CardContent className="oracle-metric-content flex items-center gap-2 p-2">
+              <div className="oracle-metric-icon bg-sky-500/10 rounded-md p-2">
+                <stat.icon className="size-4 text-sky-500" />
               </div>
 
               <div>
@@ -210,26 +210,14 @@ export default function OracleStoragePage() {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant={type === 'all' ? 'default' : 'outline'}
-
-          onClick={() => updateParam('type', 'all')}
-        >
-          All Resources
-        </Button>
-
-        {STORAGE_TYPES.map((item) => (
-          <Button
-            key={item}
-
-            variant={type === item ? 'default' : 'outline'}
-
-            onClick={() => updateParam('type', item)}
-          >
-            {item.replaceAll('_', ' ')}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2">
+        <label className="flex items-center gap-2 text-xs font-medium">
+          Resource type
+          <select className="oracle-select min-w-44" value={type} onChange={event=>updateParam('type',event.target.value)}>
+            <option value="all">All Resources</option>
+            {STORAGE_TYPES.map(item=><option key={item} value={item}>{item.replaceAll('_',' ')}</option>)}
+          </select>
+        </label>
       </div>
 
       <Card size="sm">
@@ -313,9 +301,9 @@ export default function OracleStoragePage() {
       </p>
 
       {isLoading ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-72" />
+            <Skeleton key={index} className="h-40 rounded-lg" />
           ))}
         </div>
       ) : isError ? (
@@ -340,7 +328,7 @@ export default function OracleStoragePage() {
           <SyncStorageButton />
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {filtered.map((resource) => (
             <StorageCard
               key={`${resource.tenancyId}:${resource.resourceId}`}

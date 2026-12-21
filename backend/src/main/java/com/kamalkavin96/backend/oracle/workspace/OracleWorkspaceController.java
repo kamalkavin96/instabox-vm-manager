@@ -9,6 +9,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.util.Map;
+import java.util.List;
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequiredArgsConstructor
@@ -45,10 +47,26 @@ public class OracleWorkspaceController {
     @GetMapping("/files/download") public void download(HttpServletRequest req,HttpServletResponse response,@PathVariable String tenancyId,@PathVariable String instanceId,@RequestParam String path) throws IOException{
         access.require(req);
         response.setContentType(MediaType.APPLICATION_OCTET_STREAM_VALUE);
-        response.setHeader("Content-Disposition","attachment");
+        response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(safeName(path),StandardCharsets.UTF_8).build().toString());
         response.setHeader("X-Content-Type-Options","nosniff");
         files.download(tenancyId,instanceId,path,response.getOutputStream());
     }
+    @PostMapping("/files/batch")
+    public List<OracleSftpService.ItemResult> batch(HttpServletRequest req,@PathVariable String tenancyId,@PathVariable String instanceId,@RequestBody List<OracleSftpService.Operation> operations) throws IOException {
+        access.require(req);return files.batch(tenancyId,instanceId,operations);
+    }
+    @PostMapping(value="/files/upload-batch",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    public List<OracleSftpService.ItemResult> uploadBatch(HttpServletRequest req,@PathVariable String tenancyId,@PathVariable String instanceId,@RequestParam String directory,@RequestPart("files") List<MultipartFile> uploads) throws IOException {
+        access.require(req);return files.batchUpload(tenancyId,instanceId,directory,uploads);
+    }
+    @GetMapping("/files/download-zip")
+    public void downloadZip(HttpServletRequest req,HttpServletResponse response,@PathVariable String tenancyId,@PathVariable String instanceId,@RequestParam(name="paths") String[] paths) throws IOException {
+        access.require(req);response.setContentType("application/zip");
+        response.setHeader("Content-Disposition","attachment; filename=oracle-files.zip");
+        response.setHeader("X-Content-Type-Options","nosniff");
+        files.downloadZip(tenancyId,instanceId,java.util.Arrays.asList(req.getParameterValues("paths")),response.getOutputStream());
+    }
+    private static String safeName(String path){String name=path.substring(path.lastIndexOf('/')+1).replaceAll("[\\p{Cntrl}]","_");return name.isBlank()?"download":name;}
     @ExceptionHandler(IOException.class)
     public ResponseEntity<Map<String,String>> io(IOException e){return ResponseEntity.status(502).body(Map.of("message","Remote operation failed; check SSH access, path, permissions or connection timeout"));}
 }

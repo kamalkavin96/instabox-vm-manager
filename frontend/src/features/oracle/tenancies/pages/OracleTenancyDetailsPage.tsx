@@ -1,3 +1,4 @@
+import { DetailIcon } from "../../shared/components/OracleDashboard";
 import { NetworkTopology } from '../../workspace/OracleNetwork';
 import OracleResourceGrid from '../../shared/components/OracleResourceGrid';
 import { useState } from 'react';
@@ -289,8 +290,8 @@ export default function OracleTenancyDetailsPage() {
       {/* Tenancy Summary */}
 
       <Card size="sm">
-        <CardContent className="p-3">
-          <div className="flex flex-wrap items-start gap-3">
+        <CardContent className="oracle-detail-hero p-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div
               className="flex size-10 shrink-0 items-center justify-center
                 rounded-lg bg-muted text-muted-foreground"
@@ -311,13 +312,13 @@ export default function OracleTenancyDetailsPage() {
                 {tenancy.tenancyName ?? 'Oracle Cloud'}
               </p>
 
-              <p className="mt-2 text-sm">
+              <p className="mt-1 text-xs">
                 {tenancy.description || 'No description'}
               </p>
 
               {/* Summary Badges */}
 
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-1 flex flex-wrap gap-2">
                 <Badge variant="secondary">
                   <Globe2 className="mr-1 size-3" />
 
@@ -390,19 +391,19 @@ export default function OracleTenancyDetailsPage() {
         className="space-y-3"
       >
         <div className="overflow-x-auto">
-          <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsList variant="line" className="oracle-tabs">
+            <TabsTrigger value="overview"><DetailIcon label="name"/>Overview</TabsTrigger>
 
-            <TabsTrigger value="credentials">Credentials</TabsTrigger>
+            <TabsTrigger value="credentials"><DetailIcon label="credential"/>Credentials</TabsTrigger>
 
-            <TabsTrigger value="regions">Regions</TabsTrigger>
+            <TabsTrigger value="regions"><DetailIcon label="region"/>Regions</TabsTrigger>
 
-            <TabsTrigger value="iam-user">IAM User</TabsTrigger>
+            <TabsTrigger value="iam-user"><DetailIcon label="user"/>IAM User</TabsTrigger>
 
-            <TabsTrigger value="resources">Resources</TabsTrigger>
-          <TabsTrigger value="network">Network</TabsTrigger>
+            <TabsTrigger value="resources"><DetailIcon label="storage"/>Resources</TabsTrigger>
+          <TabsTrigger value="network"><DetailIcon label="network"/>Network</TabsTrigger>
 
-            <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+            <TabsTrigger value="raw"><DetailIcon label="id"/>Raw JSON</TabsTrigger>
           </TabsList>
         </div>
 
@@ -586,7 +587,7 @@ export default function OracleTenancyDetailsPage() {
                     Resources
                 ====================================== */}
 
-        <TabsContent value="network">{activeTab === 'network' && <NetworkTopology tenancyId={tenancyId}/>}</TabsContent>
+        <TabsContent value="network"><div className="mb-2"><Button size="sm" variant="outline" onClick={()=>navigate("/oracle/security?"+new URLSearchParams({tenancyId}))}>Manage network security</Button></div>{activeTab === 'network' && <NetworkTopology tenancyId={tenancyId}/>}</TabsContent>
         <TabsContent value="resources">
           <OracleResourceGrid tenancyId={tenancyId} />
         </TabsContent>
@@ -653,8 +654,8 @@ function DetailField({
   mono = false,
 }: DetailFieldProps) {
   return (
-    <div className="space-y-1.5">
-      <p className="text-muted-foreground text-sm">{label}</p>
+    <div className="oracle-detail-row">
+      <p className="flex items-center gap-2 text-muted-foreground text-xs"><DetailIcon label={label}/>{label}</p>
 
       <div className="flex items-center gap-2">
         <p

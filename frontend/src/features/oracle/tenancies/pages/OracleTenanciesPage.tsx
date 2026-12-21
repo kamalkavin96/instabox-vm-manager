@@ -153,9 +153,9 @@ export default function OracleTenanciesPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-72 rounded-xl" />
+            <Skeleton key={index} className="h-40 rounded-lg" />
           ))}
         </div>
       ) : error ? (
@@ -213,7 +213,7 @@ export default function OracleTenanciesPage() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {filteredTenancies.map((tenancy) => (
             <TenancyCard key={tenancy.tenancyId} tenancy={tenancy} />
           ))}

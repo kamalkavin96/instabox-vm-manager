@@ -200,9 +200,9 @@ export default function OracleInstancesPage() {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => (
           <Card key={stat.label}>
-            <CardContent className="flex items-center gap-3 p-3">
-              <div className="bg-muted rounded-xl p-3">
-                <stat.icon className="text-primary size-5" />
+            <CardContent className="oracle-metric-content flex items-center gap-2 p-2">
+              <div className="oracle-metric-icon bg-sky-500/10 rounded-md p-2">
+                <stat.icon className="text-sky-500 size-4" />
               </div>
 
               <div>
@@ -318,9 +318,9 @@ export default function OracleInstancesPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-72 rounded-xl" />
+            <Skeleton key={index} className="h-40 rounded-lg" />
           ))}
         </div>
       ) : error ? (
@@ -345,7 +345,7 @@ export default function OracleInstancesPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {filtered.map((instance) => (
             <InstanceCard
               key={`${instance.tenancyId}:${instance.instanceId}`}

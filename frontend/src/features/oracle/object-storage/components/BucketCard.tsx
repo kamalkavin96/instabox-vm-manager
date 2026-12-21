@@ -28,11 +28,11 @@ export default function BucketCard({
   const navigate = useNavigate();
 
   return (
-    <Card size="sm" className="flex h-full flex-col transition-shadow hover:shadow-md">
-      <CardContent className="flex-1 space-y-4 p-3">
-        <div className="flex items-start gap-3">
-          <div className="bg-muted rounded-xl p-3">
-            <Database className="size-5 text-muted-foreground" />
+    <Card size="sm" className="oracle-resource-card flex h-full min-w-0 flex-col transition-shadow hover:shadow-md">
+      <CardContent className="flex-1 space-y-2 p-2">
+        <div className="flex items-start gap-2">
+          <div className="rounded-lg bg-teal-500/10 p-2 text-teal-500">
+            <Database className="size-5" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -60,11 +60,11 @@ export default function BucketCard({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           <div>
             <p className="text-muted-foreground text-xs">Storage Used</p>
 
-            <p className="text-xl font-semibold">
+            <p className="text-lg font-semibold">
               {formatBytes(bucket.approximateSize)}
             </p>
           </div>
@@ -75,7 +75,7 @@ export default function BucketCard({
               Objects
             </p>
 
-            <p className="text-xl font-semibold">
+            <p className="text-lg font-semibold">
               {bucket.approximateCount ?? '—'}
             </p>
           </div>
@@ -92,11 +92,11 @@ export default function BucketCard({
         </p>
       </CardContent>
 
-      <CardFooter className="border-t p-3">
+      <CardFooter className="oracle-resource-footer border-t p-2">
         <Button
           variant="outline"
 
-          className="w-full"
+          className="ml-auto"
 
           onClick={() => navigate(`/oracle/object-storage/${bucket.id}`)}
         >

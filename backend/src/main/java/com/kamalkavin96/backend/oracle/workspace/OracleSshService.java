@@ -103,8 +103,29 @@ public class OracleSshService {
         }
     }
     public Map<String,String> metrics(String tenancy,String id) throws IOException {
+        // One fixed command/channel: avoids seven sequential channel handshakes.
+        String script = """
+                set -e
+                export LC_ALL=C
+                printf '\n__OCI_METRIC_uptime__\n'; uptime
+                printf '\n__OCI_METRIC_memory__\n'; free -b
+                printf '\n__OCI_METRIC_disks__\n'; df -B1 -P
+                printf '\n__OCI_METRIC_load__\n'; cat /proc/loadavg
+                printf '\n__OCI_METRIC_cpu__\n'; head -n 1 /proc/stat; sleep 1; head -n 1 /proc/stat
+                printf '\n__OCI_METRIC_network__\n'; cat /proc/net/dev
+                printf '\n__OCI_METRIC_uptimeSeconds__\n'; cat /proc/uptime
+                """;
         try(Lease l=connect(tenancy,id)) {
-            return Map.of("uptime",command(l.ssh(),"uptime"),"memory",command(l.ssh(),"LC_ALL=C free -b"),"disks",command(l.ssh(),"LC_ALL=C df -B1 -P"));
+            var raw=command(l.ssh(),script);
+            Map<String,String> output=new java.util.LinkedHashMap<>();
+            var matcher=java.util.regex.Pattern.compile("(?m)^__OCI_METRIC_([a-zA-Z]+)__[ \t]*$").matcher(raw);
+            String key=null;int start=0;
+            while(matcher.find()){
+                if(key!=null)output.put(key,raw.substring(start,matcher.start()).trim());
+                key=matcher.group(1);start=matcher.end();
+            }
+            if(key!=null)output.put(key,raw.substring(start).trim());
+            return output;
         }
     }
     public static final class Lease implements AutoCloseable {

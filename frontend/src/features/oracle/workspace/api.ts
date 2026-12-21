@@ -15,7 +15,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   // Support standard Spring Security XSRF cookie integration when configured.
   const token = document.cookie.split('; ').find(x => x.startsWith('XSRF-TOKEN='));
   if (token) headers.set('X-XSRF-TOKEN', decodeURIComponent(token.slice(11)));
-  const response = await fetch(url(path), { ...init, headers, credentials:'same-origin' });
+  const response = await fetch(url(path), { ...init, headers, credentials:'same-origin', cache:'no-store' });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as {message?:string;detail?:string} | null;
     throw new Error(body?.message || body?.detail || `Request failed (${response.status})`);

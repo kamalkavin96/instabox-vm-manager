@@ -1,3 +1,4 @@
+import { DetailIcon } from "../../shared/components/OracleDashboard";
 import { NetworkTopology } from '../../workspace/OracleNetwork';
 import OracleResourceGrid from '../../shared/components/OracleResourceGrid';
 import { useState } from 'react';
@@ -202,9 +203,9 @@ export default function OracleCompartmentDetailsPage() {
       />
 
       <Card size="sm">
-        <CardContent className="flex flex-wrap items-start gap-3 p-3">
-          <div className="rounded-lg bg-muted p-3">
-            <Folder className="size-5 text-muted-foreground" />
+        <CardContent className="oracle-detail-hero flex flex-wrap items-center gap-2 p-2">
+          <div className="rounded-lg bg-sky-500/10 p-2 text-sky-500">
+            <Folder className="size-5" />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -218,11 +219,11 @@ export default function OracleCompartmentDetailsPage() {
               )}
             </div>
 
-            <p className="text-muted-foreground mt-2 text-sm">
+            <p className="text-muted-foreground mt-1 text-xs">
               {compartment.description || 'No description'}
             </p>
 
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-1 flex items-center gap-2">
               <code className="text-xs break-all">
                 {compartment.compartmentId}
               </code>
@@ -251,17 +252,17 @@ export default function OracleCompartmentDetailsPage() {
       </Card>
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-3">
-        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsList variant="line" className="oracle-tabs">
+          <TabsTrigger value="overview"><DetailIcon label="name"/>Overview</TabsTrigger>
 
-          <TabsTrigger value="children">Children</TabsTrigger>
+          <TabsTrigger value="children"><DetailIcon label="name"/>Children</TabsTrigger>
 
-          <TabsTrigger value="resources">Resources</TabsTrigger>
-          <TabsTrigger value="network">Network</TabsTrigger>
+          <TabsTrigger value="resources"><DetailIcon label="storage"/>Resources</TabsTrigger>
+          <TabsTrigger value="network"><DetailIcon label="network"/>Network</TabsTrigger>
 
-          <TabsTrigger value="tags">Tags</TabsTrigger>
+          <TabsTrigger value="tags"><DetailIcon label="description"/>Tags</TabsTrigger>
 
-          <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+          <TabsTrigger value="raw"><DetailIcon label="id"/>Raw JSON</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -385,7 +386,7 @@ export default function OracleCompartmentDetailsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="network">{tab === 'network' && <NetworkTopology tenancyId={tenancyId} compartmentId={compartmentId}/>}</TabsContent>
+        <TabsContent value="network"><div className="mb-2"><Button size="sm" variant="outline" onClick={()=>navigate("/oracle/security?"+new URLSearchParams({tenancyId,compartmentId}))}>Manage network security</Button></div>{tab === 'network' && <NetworkTopology tenancyId={tenancyId} compartmentId={compartmentId}/>}</TabsContent>
         <TabsContent value="resources">
           <OracleResourceGrid tenancyId={tenancyId} compartmentId={compartmentId} />
         </TabsContent>
@@ -509,8 +510,8 @@ export default function OracleCompartmentDetailsPage() {
 
 function Detail({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="space-y-1">
-      <p className="text-muted-foreground text-sm">{label}</p>
+    <div className="oracle-detail-row">
+      <p className="flex items-center gap-2 text-muted-foreground text-xs"><DetailIcon label={label}/>{label}</p>
 
       <p className="text-sm font-medium break-all">{value || '—'}</p>
     </div>

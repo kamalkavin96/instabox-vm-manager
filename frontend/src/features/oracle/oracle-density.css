@@ -13,3 +13,56 @@
 .oracle-object-grid tbody td:first-child { width: 100%; overflow-wrap: anywhere; font-weight: 500; }
 .oracle-object-grid tbody td:last-child { margin-left: auto; }
 .oracle-terminal:fullscreen > div:last-child { height: calc(100vh - 48px); }
+
+/* Compact Oracle resource management, independent of app-wide card styles. */
+.oracle-density { --oracle-subtle: color-mix(in srgb, var(--muted) 45%, transparent); }
+.oracle-density [data-slot="card"] { gap: .45rem; padding-block: .5rem; }
+.oracle-density [data-slot="card-header"],
+.oracle-density [data-slot="card-content"],
+.oracle-density [data-slot="card-footer"] { padding-inline: .65rem; }
+.oracle-density .oracle-resource-card { gap: .35rem; padding-block: .35rem; }
+.oracle-density .oracle-resource-card [data-slot="card-header"] { padding-bottom: 0; }
+.oracle-density .oracle-resource-card [data-slot="card-footer"] { min-height: 2rem; gap: .35rem; }
+.oracle-density .oracle-resource-card .oracle-resource-footer { flex-wrap: nowrap; min-width: 0; }
+.oracle-density .oracle-resource-card .oracle-resource-footer > div:first-child { min-width: 0; }
+.oracle-density .oracle-metric-content { min-height: 3rem; padding-block: .25rem; }
+.oracle-density .oracle-metric-content > div:first-child { padding: .35rem; }
+.oracle-density .oracle-metric-content .text-lg { line-height: 1.25; font-variant-numeric: tabular-nums; }
+.oracle-density [data-slot="card"]:has(.oracle-metric-content) { padding-block: .1rem; gap: 0; }
+.oracle-density .oracle-detail-hero { padding-block: .35rem; }
+.oracle-density .oracle-detail-hero h2 { line-height: 1.2; }
+.oracle-density .oracle-detail-hero p { line-height: 1.4; }
+.oracle-detail-row { display: grid; grid-template-columns: minmax(6.5rem, 40%) minmax(0,1fr); align-items: center; gap: .6rem; padding-block: .4rem; border-bottom: 1px solid var(--border); min-width: 0; }
+.oracle-detail-row:last-child { border-bottom: 0; }
+.oracle-detail-row > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.oracle-detail-row > :first-child { margin: 0; }
+.oracle-density [data-slot="tabs-list"].oracle-tabs { display: flex; width: 100%; height: auto; min-height: 2.65rem; padding: .25rem; gap: .25rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--card); }
+.oracle-density .oracle-tabs [data-slot="tabs-trigger"] { display: inline-flex; align-items: center; border: 1px solid transparent; border-radius: .4rem; gap: .35rem; min-height: 2rem; padding: .35rem .65rem; white-space: nowrap; transition: background-color .15s; }
+.oracle-density .oracle-tabs [data-slot="tabs-trigger"][data-state="active"],
+.oracle-density .oracle-tabs [data-slot="tabs-trigger"][data-active] { background: color-mix(in srgb, #3b82f6 12%, var(--card)); border-color: color-mix(in srgb, #3b82f6 32%, var(--border)); color: var(--foreground); box-shadow: none; }
+.oracle-density .oracle-tabs [data-slot="tabs-trigger"]::after { display: none; }
+.oracle-density .oracle-tabs [data-slot="tabs-trigger"]:focus-visible { outline: 2px solid #3b82f6; }
+.oracle-select { display: block; width: 100%; min-height: 2rem; padding: .35rem .55rem; border-radius: .4rem; border: 1px solid var(--border); background: var(--background); color: var(--foreground); font-size: .8rem; }
+.oracle-select:focus-visible { outline: 2px solid #3b82f6; }
+.oracle-table { width: 100%; text-align: left; font-size: .78rem; border-collapse: collapse; }
+.oracle-table th { background: var(--muted); font-weight: 600; color: var(--muted-foreground); padding: .5rem .65rem; white-space: nowrap; }
+.oracle-table td { padding: .45rem .65rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.oracle-table tr:hover td { background: color-mix(in srgb, var(--muted) 38%, transparent); }
+.oracle-stat { display: flex; align-items: center; gap: .65rem; padding: .65rem; }
+.oracle-stat-icon { display: grid; place-items: center; width: 2rem; height: 2rem; flex-shrink: 0; border-radius: .55rem; }
+.oracle-tone-sky { color: #0284c7; background: #0ea5e91a; }
+.oracle-tone-green { color: #059669; background: #10b9811a; }
+.oracle-tone-amber { color: #d97706; background: #f59e0b1a; }
+.oracle-tone-violet { color: #8b5cf6; background: #8b5cf61a; }
+.oracle-tone-red { color: #dc2626; background: #ef44441a; }
+.oracle-resource-group:nth-child(2) header svg:first-child { color: #2563eb; }
+.oracle-resource-group:nth-child(3) header svg:first-child { color: #8b5cf6; }
+.oracle-resource-group:nth-child(4) header svg:first-child { color: #059669; }
+.oracle-resource-group:nth-child(5) header svg:first-child { color: #d97706; }
+@media (max-width: 480px) {
+  .oracle-detail-row { grid-template-columns: minmax(5rem, 36%) minmax(0,1fr); gap: .35rem; }
+  .oracle-density .oracle-resource-card .oracle-resource-footer { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oracle-density * { transition-duration: 0s !important; }
+}

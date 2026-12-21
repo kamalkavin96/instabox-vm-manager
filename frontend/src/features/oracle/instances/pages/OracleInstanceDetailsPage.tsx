@@ -1,3 +1,4 @@
+import { DetailIcon } from "../../shared/components/OracleDashboard";
 import OracleTerminal from '../../workspace/OracleTerminal';
 import OracleFiles from '../../workspace/OracleFiles';
 import SshAccess from '../../workspace/SshAccess';
@@ -175,10 +176,10 @@ export default function OracleInstanceDetailsPage() {
       />
 
       <Card size="sm">
-        <CardContent className="space-y-3 p-3">
-          <div className="flex flex-wrap items-start gap-3">
-            <div className="rounded-lg bg-muted p-3">
-              <Server className="size-5 text-muted-foreground" />
+        <CardContent className="oracle-detail-hero p-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-lg bg-sky-500/10 p-2 text-sky-500">
+              <Server className="size-5" />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -190,51 +191,48 @@ export default function OracleInstanceDetailsPage() {
                 <InstanceStatusBadge status={instance.lifecycleState} />
               </div>
 
-              <p className="text-muted-foreground mt-2">{instance.shape}</p>
+              <p className="text-muted-foreground mt-1 text-xs">{instance.shape}</p>
 
-              <div className="mt-2 flex flex-wrap gap-3 text-sm">
+              <div className="mt-1 flex flex-wrap gap-3 text-xs">
                 <span className="flex items-center gap-2">
-                  <Cpu className="size-4" />
+                  <Cpu className="size-4 text-indigo-500" />
                   {instance.ocpus ?? '—'} OCPUs
                 </span>
 
                 <span className="flex items-center gap-2">
-                  <MemoryStick className="size-4" />
+                  <MemoryStick className="size-4 text-emerald-600" />
                   {instance.memoryInGBs ?? '—'} GB RAM
                 </span>
 
                 <span className="flex items-center gap-2">
-                  <Globe2 className="size-4" />
+                  <Globe2 className="size-4 text-blue-500" />
                   {instance.region}
                 </span>
               </div>
             </div>
-          </div>
-
-          <div className="border-t pt-2">
-            <InstanceActions instance={instance} />
+            <div className="ml-auto shrink-0"><InstanceActions instance={instance} /></div>
           </div>
         </CardContent>
       </Card>
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-3">
         <div className="overflow-x-auto">
-          <TabsList variant="line" className="max-w-full justify-start overflow-x-auto border-b">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="terminal">Terminal</TabsTrigger>
-            <TabsTrigger value="files">Files</TabsTrigger>
-            <TabsTrigger value="ports">Ports</TabsTrigger>
-            <TabsTrigger value="metrics">Metrics</TabsTrigger>
+          <TabsList variant="line" className="oracle-tabs">
+            <TabsTrigger value="overview"><DetailIcon label="name"/>Overview</TabsTrigger>
+            <TabsTrigger value="terminal"><DetailIcon label="terminal"/>Terminal</TabsTrigger>
+            <TabsTrigger value="files"><DetailIcon label="volume"/>Files</TabsTrigger>
+            <TabsTrigger value="ports"><DetailIcon label="port"/>Ports</TabsTrigger>
+            <TabsTrigger value="metrics"><DetailIcon label="cpu"/>Metrics</TabsTrigger>
 
-            <TabsTrigger value="hardware">Hardware</TabsTrigger>
+            <TabsTrigger value="hardware"><DetailIcon label="processor"/>Hardware</TabsTrigger>
 
-            <TabsTrigger value="network">Networking</TabsTrigger>
+            <TabsTrigger value="network"><DetailIcon label="network"/>Networking</TabsTrigger>
 
-            <TabsTrigger value="access">Access</TabsTrigger>
+            <TabsTrigger value="access"><DetailIcon label="authentication"/>Access</TabsTrigger>
 
-            <TabsTrigger value="tags">Tags</TabsTrigger>
+            <TabsTrigger value="tags"><DetailIcon label="description"/>Tags</TabsTrigger>
 
-            <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+            <TabsTrigger value="raw"><DetailIcon label="id"/>Raw JSON</TabsTrigger>
           </TabsList>
         </div>
 
@@ -430,15 +428,15 @@ function InfoCard({
         <CardTitle>{title}</CardTitle>
       </CardHeader>
 
-      <CardContent className="space-y-3">{children}</CardContent>
+      <CardContent className="space-y-1">{children}</CardContent>
     </Card>
   );
 }
 
 function Detail({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="space-y-1">
-      <p className="text-muted-foreground text-sm">{label}</p>
+    <div className="oracle-detail-row">
+      <p className="flex items-center gap-2 text-muted-foreground text-xs"><DetailIcon label={label}/>{label}</p>
 
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 text-sm font-medium break-all">
