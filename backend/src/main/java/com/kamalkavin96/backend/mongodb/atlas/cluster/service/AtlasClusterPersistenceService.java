@@ -51,6 +51,11 @@ public class AtlasClusterPersistenceService {
             cluster.setProjectId(project.getId());
         } else {
             validateParentReferences(cluster, project);
+            if (cluster.getClusterId() != null && !cluster.getClusterId().isBlank()
+                    && !cluster.getClusterId().equals(deployment.id())) {
+                throw new AtlasConflictException("ATLAS_CLUSTER_REPLACED",
+                        "Cluster identity changed. Review saved connections before removing the local cluster and resyncing.");
+            }
         }
         clusterMapper.updateEntity(cluster, deployment);
         clusterRepository.saveAndFlush(cluster);

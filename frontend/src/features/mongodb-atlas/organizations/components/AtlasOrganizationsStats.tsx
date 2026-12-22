@@ -9,7 +9,7 @@ import {
   Layers,
 } from 'lucide-react';
 
-import AtlasStatsCard from '../../common/components/AtlasStatsCard';
+import { AtlasCompactStat } from '../../common/components/AtlasStatsCard';
 
 import type { AtlasOrganizationSummaryResponse } from '../types/atlasOrganization.types';
 
@@ -23,69 +23,74 @@ export default function AtlasOrganizationsStats({
   isLoading = false,
 }: AtlasOrganizationsStatsProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <AtlasStatsCard
-        title="Total Organizations"
-        value={summary?.totalOrganizations}
-        icon={Building2}
-        isLoading={isLoading}
-      />
+    <div className="@container">
+      <div
+        className="grid grid-cols-2 gap-2 @[40rem]:grid-cols-4
+          @[76rem]:grid-cols-8"
+      >
+        <AtlasCompactStat
+          title="Total"
+          value={summary?.totalOrganizations}
+          icon={Building2}
+          isLoading={isLoading}
+        />
 
-      <AtlasStatsCard
-        title="Active Organizations"
-        value={summary?.activeOrganizations}
-        icon={CheckCircle2}
-        tone="success"
-        isLoading={isLoading}
-      />
+        <AtlasCompactStat
+          title="Active"
+          value={summary?.activeOrganizations}
+          icon={CheckCircle2}
+          tone="success"
+          isLoading={isLoading}
+        />
 
-      <AtlasStatsCard
-        title="Unavailable Organizations"
-        value={summary?.unavailableOrganizations}
-        icon={AlertCircle}
-        tone="danger"
-        isLoading={isLoading}
-      />
+        <AtlasCompactStat
+          title="Unavailable"
+          value={summary?.unavailableOrganizations}
+          icon={AlertCircle}
+          tone="danger"
+          isLoading={isLoading}
+        />
 
-      <AtlasStatsCard
-        title="Synchronized"
-        value={summary?.syncedOrganizations}
-        icon={RefreshCw}
-        tone="info"
-        isLoading={isLoading}
-      />
+        <AtlasCompactStat
+          title="Synchronized"
+          value={summary?.syncedOrganizations}
+          icon={RefreshCw}
+          tone="info"
+          isLoading={isLoading}
+        />
 
-      <AtlasStatsCard
-        title="Total Projects"
-        value={summary?.totalProjects}
-        icon={FolderTree}
-        tone="purple"
-        isLoading={isLoading}
-      />
+        <AtlasCompactStat
+          title="Total Projects"
+          value={summary?.totalProjects}
+          icon={FolderTree}
+          tone="purple"
+          isLoading={isLoading}
+        />
 
-      <AtlasStatsCard
-        title="Total Clusters"
-        value={summary?.totalClusters}
-        icon={Server}
-        tone="success"
-        isLoading={isLoading}
-      />
+        <AtlasCompactStat
+          title="Total Clusters"
+          value={summary?.totalClusters}
+          icon={Server}
+          tone="success"
+          isLoading={isLoading}
+        />
 
-      <AtlasStatsCard
-        title="Free Clusters"
-        value={summary?.freeClusters}
-        icon={Layers}
-        tone="info"
-        isLoading={isLoading}
-      />
+        <AtlasCompactStat
+          title="Free Clusters"
+          value={summary?.freeClusters}
+          icon={Layers}
+          tone="info"
+          isLoading={isLoading}
+        />
 
-      <AtlasStatsCard
-        title="Connections"
-        value={summary?.totalConnections}
-        icon={Database}
-        tone="orange"
-        isLoading={isLoading}
-      />
+        <AtlasCompactStat
+          title="Connections"
+          value={summary?.totalConnections}
+          icon={Database}
+          tone="orange"
+          isLoading={isLoading}
+        />
+      </div>
     </div>
   );
 }

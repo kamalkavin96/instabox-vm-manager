@@ -1,3 +1,5 @@
+import AtlasConnectionHistory from '../tabs/AtlasConnectionHistory';
+import { Card } from '@/components/ui/card';
 import { useState } from 'react';
 
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -319,38 +321,33 @@ function ClusterDetailsContent({ clusterId }: { clusterId: string }) {
         {/* MONITORING */}
 
         <TabsContent value="monitoring">
-          <AtlasPendingFeature
-            title="Cluster Monitoring"
-            description="Monitor supported MongoDB Atlas infrastructure and database metrics."
-            icon={ChartNoAxesCombined}
-            features={[
-              'CPU Usage',
-              'Memory Usage',
-              'Disk Usage',
-              'Database Connections',
-              'Operations per Second',
-              'Query Performance',
-              'Replication Lag',
-              'Network Traffic',
-            ]}
-          />
+          <AtlasConnectionHistory clusterId={clusterId} />
         </TabsContent>
 
-        {/* BACKUP */}
-
         <TabsContent value="backup">
-          <AtlasPendingFeature
-            title="Cluster Backup Management"
-            description="Manage supported Atlas backup and recovery operations."
-            icon={HardDrive}
-            features={[
-              'Backup Snapshots',
-              'Backup Policies',
-              'On-demand Snapshots',
-              'Restore Operations',
-              'Point-in-time Recovery',
-            ]}
-          />
+          <Card className="p-5">
+            <h2 className="font-semibold">Backup coverage</h2>
+            <p>
+              Backups ·{' '}
+              {cluster.backupEnabled == null
+                ? 'Unknown'
+                : cluster.backupEnabled
+                  ? 'Enabled'
+                  : 'Disabled'}
+            </p>
+            <p>
+              Point-in-time recovery ·{' '}
+              {cluster.pitEnabled == null
+                ? 'Unknown'
+                : cluster.pitEnabled
+                  ? 'Enabled'
+                  : 'Disabled'}
+            </p>
+            <p className="text-muted-foreground text-sm">
+              From the last inventory sync. Snapshot availability and restore
+              readiness are not verified.
+            </p>
+          </Card>
         </TabsContent>
 
         {/* MAINTENANCE */}

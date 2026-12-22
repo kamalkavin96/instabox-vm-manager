@@ -5,64 +5,14 @@ import {
   KeyRound,
   ShieldCheck,
   CircleAlert,
-  type LucideIcon,
 } from 'lucide-react';
 
 import type { AtlasAccountSummaryResponse } from '../types/atlasAccount.types';
 
-// =============================================================
-// STAT CARD
-// =============================================================
-
-interface AccountStatCardProps {
-  title: string;
-  value: number | undefined;
-  icon: LucideIcon;
-  iconClassName: string;
-  loading?: boolean;
-}
-
-function AccountStatCard({
-  title,
-  value,
-  icon: Icon,
-  iconClassName,
-  loading = false,
-}: AccountStatCardProps) {
-  return (
-    <div className="bg-card flex items-center gap-3 rounded-lg border px-4 py-3">
-      <div
-        className={`flex size-10 shrink-0 items-center justify-center rounded-md
-          ${iconClassName} `}
-      >
-        <Icon className="size-5" />
-      </div>
-
-      <div className="min-w-0 space-y-0.5">
-        <p className="text-muted-foreground text-xs font-medium">{title}</p>
-
-        {loading ? (
-          <div className="bg-muted h-7 w-12 animate-pulse rounded" />
-        ) : (
-          <p
-            className="text-2xl leading-7 font-semibold tracking-tight
-              tabular-nums"
-          >
-            {value?.toLocaleString('en-IN') ?? '—'}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// =============================================================
-// ACCOUNT STATISTICS
-// =============================================================
+import { AtlasCompactStat } from '../../common/components/AtlasStatsCard';
 
 interface AtlasAccountsStatsProps {
-  summary?: AtlasAccountSummaryResponse | undefined;
-
+  summary?: AtlasAccountSummaryResponse;
   isLoading?: boolean;
 }
 
@@ -71,105 +21,54 @@ export default function AtlasAccountsStats({
   isLoading = false,
 }: AtlasAccountsStatsProps) {
   return (
-    <div
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3
-        2xl:grid-cols-6"
-    >
-      <AccountStatCard
-        title="Total Accounts"
-
-        value={summary?.totalAccounts}
-
-        icon={Users}
-
-        loading={isLoading}
-
-        iconClassName="
-                    bg-blue-500/10
-                    text-blue-700
-                    dark:text-blue-400
-                "
-      />
-
-      <AccountStatCard
-        title="Active Accounts"
-
-        value={summary?.activeAccounts}
-
-        icon={UserCheck}
-
-        loading={isLoading}
-
-        iconClassName="
-                    bg-green-500/10
-                    text-green-700
-                    dark:text-green-400
-                "
-      />
-
-      <AccountStatCard
-        title="Disabled Accounts"
-
-        value={summary?.disabledAccounts}
-
-        icon={UserX}
-
-        loading={isLoading}
-
-        iconClassName="
-                    bg-slate-500/10
-                    text-slate-700
-                    dark:text-slate-400
-                "
-      />
-
-      <AccountStatCard
-        title="API Key Accounts"
-
-        value={summary?.apiKeyAccounts}
-
-        icon={KeyRound}
-
-        loading={isLoading}
-
-        iconClassName="
-                    bg-violet-500/10
-                    text-violet-700
-                    dark:text-violet-400
-                "
-      />
-
-      <AccountStatCard
-        title="Service Accounts"
-
-        value={summary?.serviceAccounts}
-
-        icon={ShieldCheck}
-
-        loading={isLoading}
-
-        iconClassName="
-                    bg-cyan-500/10
-                    text-cyan-700
-                    dark:text-cyan-400
-                "
-      />
-
-      <AccountStatCard
-        title="Invalid Credentials"
-
-        value={summary?.invalidCredentialAccounts}
-
-        icon={CircleAlert}
-
-        loading={isLoading}
-
-        iconClassName="
-                    bg-red-500/10
-                    text-red-700
-                    dark:text-red-400
-                "
-      />
+    <div className="@container">
+      <div
+        className="grid grid-cols-2 gap-2 @[30rem]:grid-cols-3
+          @[60rem]:grid-cols-6"
+      >
+        <AtlasCompactStat
+          title="Total"
+          value={summary?.totalAccounts?.toLocaleString('en-IN')}
+          icon={Users}
+          tone="info"
+          isLoading={isLoading}
+        />
+        <AtlasCompactStat
+          title="Active"
+          value={summary?.activeAccounts?.toLocaleString('en-IN')}
+          icon={UserCheck}
+          tone="success"
+          isLoading={isLoading}
+        />
+        <AtlasCompactStat
+          title="Disabled"
+          value={summary?.disabledAccounts?.toLocaleString('en-IN')}
+          icon={UserX}
+          tone="default"
+          isLoading={isLoading}
+        />
+        <AtlasCompactStat
+          title="API keys"
+          value={summary?.apiKeyAccounts?.toLocaleString('en-IN')}
+          icon={KeyRound}
+          tone="purple"
+          isLoading={isLoading}
+        />
+        <AtlasCompactStat
+          title="Service accounts"
+          value={summary?.serviceAccounts?.toLocaleString('en-IN')}
+          icon={ShieldCheck}
+          tone="info"
+          isLoading={isLoading}
+        />
+        <AtlasCompactStat
+          title="Invalid credentials"
+          value={summary?.invalidCredentialAccounts?.toLocaleString('en-IN')}
+          icon={CircleAlert}
+          tone="danger"
+          isLoading={isLoading}
+        />
+      </div>
     </div>
   );
 }

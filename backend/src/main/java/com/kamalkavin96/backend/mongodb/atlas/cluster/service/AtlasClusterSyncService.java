@@ -256,6 +256,9 @@ public class AtlasClusterSyncService {
             return "MongoDB Atlas API request failed with status " + apiException.getUpstreamStatus();
         }
         if (exception instanceof AtlasException atlasException) {
+            if ("ATLAS_CLUSTER_REPLACED".equals(atlasException.getErrorCode())) {
+                return "Cluster identity changed. Review saved connections before removing the local cluster and resyncing.";
+            }
             return "Atlas synchronization failed: " + atlasException.getErrorCode();
         }
         return "Unable to synchronize Atlas cluster";

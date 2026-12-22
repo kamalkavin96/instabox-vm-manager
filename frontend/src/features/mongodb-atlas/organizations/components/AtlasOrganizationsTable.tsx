@@ -261,7 +261,7 @@ export default function AtlasOrganizationsTable({
                     {/* Organization Name */}
 
                     <TableCell>
-                      <div className="space-y-1">
+                      <div className="flex flex-col items-start">
                         <button
                           type="button"
                           className="hover:text-primary inline-flex items-center

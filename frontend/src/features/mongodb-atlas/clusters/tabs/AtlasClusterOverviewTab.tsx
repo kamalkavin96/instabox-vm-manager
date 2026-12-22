@@ -10,7 +10,7 @@ import {
   CardContent,
 } from '@/components/ui/card';
 
-import AtlasStatsCard from '../../common/components/AtlasStatsCard';
+import { AtlasCompactStat } from '../../common/components/AtlasStatsCard';
 import AtlasDetailField from '../../common/components/AtlasDetailField';
 import AtlasCopyableId from '../../common/components/AtlasCopyableId';
 import AtlasDeploymentTypeBadge from '../../common/components/AtlasDeploymentTypeBadge';
@@ -60,29 +60,29 @@ export default function AtlasClusterOverviewTab({
     <div className="space-y-6">
       {/* STATISTICS */}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <AtlasStatsCard
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <AtlasCompactStat
           title="Instance Size"
           value={cluster.instanceSize || 'Unknown'}
           icon={Server}
           tone="info"
         />
 
-        <AtlasStatsCard
+        <AtlasCompactStat
           title="Storage"
           value={formatAtlasStorage(cluster.diskSizeGb)}
           icon={HardDrive}
           tone="purple"
         />
 
-        <AtlasStatsCard
+        <AtlasCompactStat
           title="MongoDB Version"
           value={cluster.mongoDbVersion || 'Unknown'}
           icon={Database}
           tone="success"
         />
 
-        <AtlasStatsCard
+        <AtlasCompactStat
           title="Saved Connections"
           value={summary?.totalConnections}
           icon={GitBranch}

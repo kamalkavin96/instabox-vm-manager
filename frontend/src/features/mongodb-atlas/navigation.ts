@@ -13,12 +13,20 @@ import { ATLAS_ROUTES } from './common/constants/atlas.routes';
 
 export const mongodbAtlasNavigation: NavigationGroup = {
   id: 'mongodb-atlas',
+  basePath: ATLAS_ROUTES.ROOT,
 
   title: 'MongoDB Atlas',
 
   icon: Database,
 
   items: [
+    {
+      id: 'overview',
+      title: 'Overview',
+      path: ATLAS_ROUTES.ROOT,
+      end: true,
+      icon: Database,
+    },
     {
       id: 'accounts',
       title: 'Accounts',

@@ -1,3 +1,4 @@
+import AtlasExplorer from '../../explorer/AtlasExplorer';
 import { Link2, ShieldCheck, KeyRound } from 'lucide-react';
 
 import {
@@ -101,7 +102,8 @@ export default function AtlasClusterConnectionsTab({
         <AlertDescription>
           Atlas Administration API credentials and MongoDB database credentials
           are separate. Saved database credentials are managed by the backend
-          and are hidden by default. Complete connection strings can be revealed on demand using the configured export key.
+          and are hidden by default. Complete connection strings can be revealed
+          on demand using the configured export key.
         </AlertDescription>
       </Alert>
 
@@ -133,7 +135,7 @@ export default function AtlasClusterConnectionsTab({
 
       <AtlasConnectionToolsCard key={cluster.id} clusterId={cluster.id} />
 
-      {/* SAVED CONNECTIONS WORKSPACE */}
+      <AtlasExplorer key={cluster.id} clusterId={cluster.id} />
 
       <AtlasConnectionsManager
         clusterId={cluster.id}

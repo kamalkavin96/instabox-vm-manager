@@ -94,3 +94,39 @@ export default function AtlasStatsCard({
     </Card>
   );
 }
+
+export function AtlasCompactStat({
+  title,
+  value,
+  icon: Icon,
+  tone = 'default',
+  isLoading,
+}: AtlasStatsCardProps) {
+  return (
+    <div
+      className="bg-card flex min-w-0 items-center gap-2 rounded-lg border
+        px-2.5 py-1.5"
+    >
+      {Icon && (
+        <span
+          className={cn(
+            'grid size-7 shrink-0 place-items-center rounded-md',
+            TONE_CLASSES[tone]
+          )}
+        >
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
+      )}
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <div className="text-muted-foreground text-xs font-medium">{title}</div>
+        {isLoading ? (
+          <Skeleton className="h-5 w-10" />
+        ) : (
+          <div className="text-base leading-5 font-semibold tabular-nums">
+            {value ?? '—'}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

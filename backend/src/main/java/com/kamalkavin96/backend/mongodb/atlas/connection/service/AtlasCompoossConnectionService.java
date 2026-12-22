@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.UUID;
 
+@lombok.extern.slf4j.Slf4j
 @Service
 public class AtlasCompoossConnectionService {
     private final AtlasClusterConnectionRepository connections;
@@ -58,6 +59,7 @@ public class AtlasCompoossConnectionService {
         if (!exportAvailable() || suppliedKey == null || suppliedKey.length() > 1024
                 || !MessageDigest.isEqual(exportKey.getBytes(StandardCharsets.UTF_8),
                         suppliedKey.getBytes(StandardCharsets.UTF_8))) {
+            log.warn("Atlas URI export denied: clusterId={}, connectionId={}", clusterId, connectionId);
             throw new AtlasException("ATLAS_URI_EXPORT_FORBIDDEN",
                     "Connection URI export is disabled or the export key is incorrect",
                     HttpStatus.FORBIDDEN);
@@ -87,6 +89,7 @@ public class AtlasCompoossConnectionService {
                     parsed == null ? null : parsed.getDatabase(), source);
             // Verify the resulting syntax using the same MongoDB driver.
             new ConnectionString(uri);
+            log.info("Atlas URI exported: clusterId={}, connectionId={}", clusterId, connectionId);
             return uri;
         } catch (RuntimeException ex) {
             // Never expose exception text/causes containing the connection string.

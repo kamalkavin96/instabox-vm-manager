@@ -22,6 +22,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -37,6 +40,18 @@ public class AtlasConnectionTestService {
     private final AtlasMongoClientFactory mongoClientFactory;
     private final AtlasMongoExceptionMapper exceptionMapper;
     private final AtlasSyncCoordinator syncCoordinator;
+    private final ArrayDeque<AtlasConnectionTestResponse> history = new ArrayDeque<>();
+
+    public synchronized List<AtlasConnectionTestResponse> history(UUID clusterId, Set<UUID> profileIds) {
+        return history.stream()
+                .filter(test -> test.clusterId().equals(clusterId) && profileIds.contains(test.connectionId()))
+                .limit(50).toList();
+    }
+
+    private synchronized void recordTest(AtlasConnectionTestResponse test) {
+        history.addFirst(test);
+        if (history.size() > 1000) history.removeLast();
+    }
 
     // ==================================================
     // TEST INDIVIDUAL CONNECTION
@@ -132,7 +147,7 @@ public class AtlasConnectionTestService {
                 connectionId,
                 status,
                 durationMs);
-        return new AtlasConnectionTestResponse(
+        var result = new AtlasConnectionTestResponse(
                 connectionId,
                 clusterId,
                 connectionName,
@@ -143,6 +158,8 @@ public class AtlasConnectionTestService {
                 durationMs,
                 serverVersion,
                 testedAt);
+        recordTest(result);
+        return result;
     }
 
     // ==================================================

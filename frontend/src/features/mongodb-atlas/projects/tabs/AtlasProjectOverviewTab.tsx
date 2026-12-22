@@ -17,7 +17,7 @@ import {
   CardContent,
 } from '@/components/ui/card';
 
-import AtlasStatsCard from '../../common/components/AtlasStatsCard';
+import { AtlasCompactStat } from '../../common/components/AtlasStatsCard';
 import AtlasDetailField from '../../common/components/AtlasDetailField';
 import AtlasCopyableId from '../../common/components/AtlasCopyableId';
 import AtlasResourceStatusBadge from '../../common/components/AtlasResourceStatusBadge';
@@ -56,8 +56,8 @@ export default function AtlasProjectOverviewTab({
     <div className="space-y-6">
       {/* STATISTICS */}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <AtlasStatsCard
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <AtlasCompactStat
           title="Total Clusters"
           value={summary?.totalClusters}
           icon={Server}
@@ -65,7 +65,7 @@ export default function AtlasProjectOverviewTab({
           isLoading={isLoading}
         />
 
-        <AtlasStatsCard
+        <AtlasCompactStat
           title="Free Clusters"
           value={summary?.freeClusters}
           icon={Layers}
@@ -73,7 +73,7 @@ export default function AtlasProjectOverviewTab({
           isLoading={isLoading}
         />
 
-        <AtlasStatsCard
+        <AtlasCompactStat
           title="Dedicated Clusters"
           value={summary?.dedicatedClusters}
           icon={Cloud}
@@ -81,7 +81,7 @@ export default function AtlasProjectOverviewTab({
           isLoading={isLoading}
         />
 
-        <AtlasStatsCard
+        <AtlasCompactStat
           title="Connections"
           value={summary?.totalConnections}
           icon={Database}
@@ -273,8 +273,8 @@ export default function AtlasProjectOverviewTab({
         </CardHeader>
 
         <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <AtlasStatsCard
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <AtlasCompactStat
               title="Free"
               value={summary?.freeClusters}
               icon={Layers}
@@ -282,7 +282,7 @@ export default function AtlasProjectOverviewTab({
               isLoading={isLoading}
             />
 
-            <AtlasStatsCard
+            <AtlasCompactStat
               title="Flex"
               value={summary?.flexClusters}
               icon={Cloud}
@@ -290,7 +290,7 @@ export default function AtlasProjectOverviewTab({
               isLoading={isLoading}
             />
 
-            <AtlasStatsCard
+            <AtlasCompactStat
               title="Dedicated"
               value={summary?.dedicatedClusters}
               icon={Server}
@@ -298,7 +298,7 @@ export default function AtlasProjectOverviewTab({
               isLoading={isLoading}
             />
 
-            <AtlasStatsCard
+            <AtlasCompactStat
               title="Unknown"
               value={summary?.unknownClusters}
               icon={Database}

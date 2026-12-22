@@ -52,6 +52,20 @@ public class AtlasPaginationClient {
         if (resourceIdExtractor == null) {
             throw new AtlasValidationException("Atlas resource ID extractor is required");
         }
+        for (int attempt = 0; attempt < 2; attempt++) {
+            List<T> snapshot = readSnapshot(credentials, path, pathVariables, queryParams,
+                    mediaType, responseType, resourceIdExtractor);
+            if (snapshot != null) return snapshot;
+        }
+        throw paginationException("Atlas resource count remained inconsistent after retry");
+    }
+
+    // A count mismatch requires restarting from page one, before any reconciliation.
+    private <T> List<T> readSnapshot(
+            AtlasCredentials credentials, String path, Map<String, ?> pathVariables,
+            Map<String, ?> queryParams, String mediaType,
+            ParameterizedTypeReference<AtlasPaginatedResponse<T>> responseType,
+            Function<T, String> resourceIdExtractor) {
         List<T> resources = new ArrayList<>();
         Set<String> seenResourceIds = new HashSet<>();
         Long reportedTotal = null;
@@ -119,6 +133,7 @@ public class AtlasPaginationClient {
                     "Atlas pagination count differs from reported total: collected={}, reported={}",
                     resources.size(),
                     reportedTotal);
+            return null;
         }
         return List.copyOf(resources);
     }

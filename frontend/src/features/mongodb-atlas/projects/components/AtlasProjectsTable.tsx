@@ -261,7 +261,7 @@ export default function AtlasProjectsTable({
                     {/* Project Name */}
 
                     <TableCell>
-                      <div className="space-y-1">
+                      <div className="flex flex-col items-start">
                         <button
                           type="button"
                           className="hover:text-primary inline-flex items-center

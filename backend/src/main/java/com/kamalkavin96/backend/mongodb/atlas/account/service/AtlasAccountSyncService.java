@@ -65,7 +65,12 @@ public class AtlasAccountSyncService {
     // SYNCHRONIZE ALL ENABLED ACCOUNTS
     // ==================================================
     public List<AtlasAccountSyncResult> syncAllAccounts() {
+        return syncAllAccounts((completed, total) -> {});
+    }
+
+    public List<AtlasAccountSyncResult> syncAllAccounts(java.util.function.BiConsumer<Integer, Integer> progress) {
         List<AtlasAccountEntity> accounts = persistenceService.findEnabledAccounts();
+        progress.accept(0, accounts.size());
         List<AtlasAccountSyncResult> results = new ArrayList<>();
         for (AtlasAccountEntity account : accounts) {
             Instant startedAt = Instant.now();
@@ -88,6 +93,7 @@ public class AtlasAccountSyncService {
                                 safeErrorMessage(exception),
                                 startedAt));
             }
+            progress.accept(results.size(), accounts.size());
         }
         return List.copyOf(results);
     }

@@ -3,9 +3,11 @@ package com.kamalkavin96.backend.mongodb.atlas.sync;
 import com.kamalkavin96.backend.mongodb.atlas.exception.AtlasConflictException;
 import com.kamalkavin96.backend.mongodb.atlas.exception.AtlasException;
 
-import lombok.RequiredArgsConstructor;
+import com.kamalkavin96.backend.mongodb.atlas.config.AtlasProperties;
+import java.util.concurrent.Semaphore;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -24,14 +26,33 @@ import javax.sql.DataSource;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class AtlasDatabaseLockService {
     private static final String LOCK_NAMESPACE = "mongodb-atlas-account:";
     private static final String ACQUIRE_LOCK_SQL = "SELECT pg_try_advisory_lock(?)";
     private static final String RELEASE_LOCK_SQL = "SELECT pg_advisory_unlock(?)";
     private final DataSource dataSource;
 
+    private final Semaphore permits;
+
+    public AtlasDatabaseLockService(DataSource dataSource, AtlasProperties properties,
+            @Value("${spring.datasource.hikari.maximum-pool-size:10}") int poolSize) {
+        this.dataSource = dataSource;
+        // Each advisory lock holds one session while persistence needs a second session.
+        this.permits = new Semaphore(Math.min(properties.getSync().getMaxConcurrency(), poolSize / 2));
+    }
+
     public <T> T execute(UUID accountId, Supplier<T> operation) {
+        if (!permits.tryAcquire()) {
+            throw new AtlasConflictException("ATLAS_BUSY", "Atlas operations are busy. Retry shortly.");
+        }
+        try {
+            return executeLocked(accountId, operation);
+        } finally {
+            permits.release();
+        }
+    }
+
+    private <T> T executeLocked(UUID accountId, Supplier<T> operation) {
         long lockKey = generateLockKey(accountId);
         try (Connection connection = dataSource.getConnection()) {
             boolean acquired = executeLockQuery(connection, ACQUIRE_LOCK_SQL, lockKey);

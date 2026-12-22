@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, Server, Database, HardDrive, DatabaseZap, RefreshCw, ExternalLink, Cpu, MemoryStick, Globe2, CheckCircle2 } from 'lucide-react';
+import { Server, Database, HardDrive, DatabaseZap, RefreshCw, ExternalLink, Cpu, MemoryStick, Globe2, CheckCircle2 } from 'lucide-react';
 import { useGetOracleInstancesQuery } from '../../instances/api/oracleInstanceApi';
 import { useGetOracleHeatWaveSystemsQuery } from '../../heatwave/api/oracleHeatWaveApi';
 import { useGetOracleStorageQuery } from '../../storage/api/oracleStorageApi';

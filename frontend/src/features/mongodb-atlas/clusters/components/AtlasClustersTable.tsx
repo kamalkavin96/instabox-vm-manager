@@ -294,7 +294,7 @@ export default function AtlasClustersTable({
                 return (
                   <TableRow key={cluster.id}>
                     <TableCell>
-                      <div className="space-y-1">
+                      <div className="flex flex-col items-start">
                         <button
                           type="button"
                           className="hover:text-primary inline-flex items-center
@@ -313,10 +313,6 @@ export default function AtlasClustersTable({
                             maxLength={16}
                           />
                         )}
-
-                        <p className="text-muted-foreground text-xs">
-                          {formatAtlasEnum(cluster.clusterType)}
-                        </p>
                       </div>
                     </TableCell>
 

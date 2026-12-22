@@ -66,7 +66,7 @@ function ClustersWorkspaceContent({
           : 'Sync All Clusters';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* HEADER */}
 
       <div
@@ -164,8 +164,8 @@ function ClustersWorkspaceContent({
 
       {/* CLUSTERS WORKSPACE */}
 
-      <Card>
-        <CardContent className="space-y-4 p-4 sm:p-6">
+      <Card className="py-0">
+        <CardContent className="space-y-3 p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Atlas Clusters</h2>

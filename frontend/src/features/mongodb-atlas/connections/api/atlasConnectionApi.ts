@@ -1,5 +1,6 @@
 import { atlasBaseApi, ATLAS_CACHE } from '../../common/api/atlasBaseApi';
 
+import { ATLAS_API_BASE_PATH } from '../../common/constants/atlas.constants';
 import { ATLAS_ENDPOINTS } from '../../common/constants/atlas.endpoints';
 
 import { ATLAS_TAGS } from '../../common/constants/atlas.tags';
@@ -20,6 +21,17 @@ const ENDPOINTS = ATLAS_ENDPOINTS.CONNECTIONS;
 
 export const atlasConnectionApi = atlasBaseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getAtlasConnectionHistory: builder.query<
+      AtlasConnectionTestResponse[],
+      AtlasUUID
+    >({
+      query: (id) =>
+        ATLAS_API_BASE_PATH +
+        '/clusters/' +
+        encodeURIComponent(id) +
+        '/connection-tests',
+      providesTags: [ATLAS_TAGS.CONNECTION],
+    }),
     // ==========================================
     // GET CLUSTER CONNECTIONS
     // ==========================================
@@ -168,6 +180,7 @@ export const atlasConnectionApi = atlasBaseApi.injectEndpoints({
 // ==================================================
 
 export const {
+  useGetAtlasConnectionHistoryQuery,
   useGetAtlasConnectionsQuery,
 
   useLazyGetAtlasConnectionsQuery,

@@ -43,15 +43,17 @@ export default function AppSidebarContent({ mobile = false }: Props) {
 
   const collapsed = sidebarCollapsed && !mobile;
 
-  useEffect(() => {
-    const provider = navigationGroups.find((group) =>
-      location.pathname.startsWith(`/${group.id}/`)
-    );
+  const activeProvider = navigationGroups.find((group) =>
+    group.basePath
+      ? matchPath({ path: group.basePath, end: false }, location.pathname)
+      : location.pathname.startsWith(`/${group.id}/`)
+  );
 
-    if (provider) {
-      dispatch(setExpandedProvider(provider.id));
+  useEffect(() => {
+    if (activeProvider) {
+      dispatch(setExpandedProvider(activeProvider.id));
     }
-  }, [location.pathname, dispatch]);
+  }, [activeProvider, location.pathname, dispatch]);
 
   const closeMobile = () => {
     dispatch(setMobileSidebarOpen(false));
@@ -104,7 +106,7 @@ export default function AppSidebarContent({ mobile = false }: Props) {
 
         const isExpanded = expandedProvider === group.id;
 
-        const isActiveProvider = location.pathname.startsWith(`/${group.id}/`);
+        const isActiveProvider = activeProvider?.id === group.id;
 
         if (collapsed) {
           return (
@@ -130,7 +132,7 @@ export default function AppSidebarContent({ mobile = false }: Props) {
 
                   return (
                     <DropdownMenuItem key={item.id} asChild>
-                      <NavLink to={item.path} onClick={closeMobile}>
+                      <NavLink to={item.path} end={item.end} onClick={closeMobile}>
                         <Icon size={16} />
                         {item.title}
                       </NavLink>
@@ -178,12 +180,16 @@ export default function AppSidebarContent({ mobile = false }: Props) {
                     <NavLink
                       key={item.id}
                       to={item.path}
+                      end={item.end}
                       onClick={closeMobile}
                       className={() =>
                         cn(
                           `flex h-8 items-center gap-2 rounded-md px-2
                           text-[13px]`,
-                          matchPath({ path: item.path, end: false }, activePath)
+                          matchPath(
+                            { path: item.path, end: item.end ?? false },
+                            activePath
+                          )
                             ? `bg-sidebar-accent text-sidebar-accent-foreground
                               font-medium`
                             : 'hover:bg-muted'

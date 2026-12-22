@@ -61,9 +61,8 @@ export default function ProviderMonitoringFrame({
     <iframe
       src={frameUrl.toString()}
       title={title}
-      className="block -m-3 h-[calc(100%+1.5rem)] w-[calc(100%+1.5rem)] max-w-none border-0
-        sm:-m-4 sm:h-[calc(100%+2rem)] sm:w-[calc(100%+2rem)]
-        lg:-m-6 lg:h-[calc(100%+3rem)] lg:w-[calc(100%+3rem)]"
+      data-slot="monitoring-frame"
+      className="block size-full border-0"
       allowFullScreen
       referrerPolicy="no-referrer"
     />

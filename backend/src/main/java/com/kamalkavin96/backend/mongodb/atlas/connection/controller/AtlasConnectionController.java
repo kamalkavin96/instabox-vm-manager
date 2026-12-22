@@ -37,6 +37,13 @@ public class AtlasConnectionController {
     // ==================================================
     // LIST CONNECTIONS
     // ==================================================
+    @GetMapping("/clusters/{clusterId}/connection-tests")
+    public List<AtlasConnectionTestResponse> history(@PathVariable UUID clusterId) {
+        var profiles = connectionService.getConnections(clusterId).stream()
+                .map(AtlasConnectionResponse::id).collect(java.util.stream.Collectors.toSet());
+        return connectionTestService.history(clusterId, profiles);
+    }
+
     @GetMapping("/clusters/{clusterId}/connections")
     @Operation(summary = "List cluster connection profiles")
     public ResponseEntity<List<AtlasConnectionResponse>> getConnections(
