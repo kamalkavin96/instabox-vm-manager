@@ -18,6 +18,10 @@ public record AivenErrorResponse(
             return from(errorCode, path, Map.of());
         }
 
+        public static AivenErrorResponse from(AivenErrorCode errorCode, String path, String errMsg) {
+            return from(errorCode, path, errMsg, Map.of());
+        }
+
         public static AivenErrorResponse from(
                 AivenErrorCode errorCode,
                 String path,
@@ -27,6 +31,21 @@ public record AivenErrorResponse(
                     errorCode.getHttpStatus().value(),
                     errorCode.name(),
                     errorCode.getMessage(),
+                    path,
+                    Instant.now(),
+                    Map.copyOf(validationErrors));
+        }
+
+        public static AivenErrorResponse from(
+                AivenErrorCode errorCode,
+                String path,
+                String errMsg,
+                Map<String, String> validationErrors
+        ) {
+            return new AivenErrorResponse(
+                    errorCode.getHttpStatus().value(),
+                    errorCode.name(),
+                    errMsg,
                     path,
                     Instant.now(),
                     Map.copyOf(validationErrors));

@@ -120,7 +120,7 @@ public class AivenGlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<AivenErrorResponse> handleUnexpectedError(Exception exception, HttpServletRequest request) {
         log.error("Unexpected Aiven error. Type: {}", exception.getClass().getSimpleName());
-        return buildResponse(AivenErrorCode.INTERNAL_ERROR, request);
+        return buildResponse(AivenErrorCode.INTERNAL_ERROR, request, exception.getMessage());
     }
 
     // =========================================================
@@ -129,5 +129,10 @@ public class AivenGlobalExceptionHandler {
     private ResponseEntity<AivenErrorResponse> buildResponse(AivenErrorCode errorCode, HttpServletRequest request) {
         return ResponseEntity.status(errorCode.getHttpStatus())
                 .body(AivenErrorResponse.from(errorCode, request.getRequestURI()));
+    }
+
+    private ResponseEntity<AivenErrorResponse> buildResponse(AivenErrorCode errorCode, HttpServletRequest request, String errMsg) {
+        return ResponseEntity.status(errorCode.getHttpStatus())
+                .body(AivenErrorResponse.from(errorCode, request.getRequestURI(), errMsg));
     }
 }

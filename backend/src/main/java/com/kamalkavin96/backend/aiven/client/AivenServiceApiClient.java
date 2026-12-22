@@ -180,7 +180,7 @@ public class AivenServiceApiClient {
                     serviceName,
                     status);
 
-            throw mapProviderError(status);
+            throw mapProviderError(status, exception.getMessage());
 
         } catch (ResourceAccessException exception) {
             log.warn(
@@ -238,7 +238,7 @@ public class AivenServiceApiClient {
     // PROVIDER HTTP ERROR MAPPING
     // ==================================================
 
-    private ResponseStatusException mapProviderError(int status) {
+    private ResponseStatusException mapProviderError(int status, String errString) {
         return switch (status) {
             case 400, 422 -> new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
@@ -250,7 +250,7 @@ public class AivenServiceApiClient {
 
             case 403 -> new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "The Aiven account cannot perform this operation");
+                    "The Aiven account cannot perform this operation: "+ errString);
 
             case 404 -> new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
