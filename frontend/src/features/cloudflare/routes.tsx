@@ -12,6 +12,8 @@ import { cloudflareDnsRecordRoutes } from './dns-records';
 
 import { cloudflareMeshRoutes } from './mesh';
 
+import { cloudflareR2Routes } from './r2';
+
 export const cloudflareRoutes: RouteObject[] = [
   ...cloudflareAccountRoutes,
   ...cloudflareWorkerRoutes,
@@ -19,5 +21,5 @@ export const cloudflareRoutes: RouteObject[] = [
   ...cloudflareZoneRoutes,
   ...cloudflareDnsRecordRoutes,
   ...cloudflareMeshRoutes,
-  ...cloudflareDnsRecordRoutes,
+  ...cloudflareR2Routes,
 ];
