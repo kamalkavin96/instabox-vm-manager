@@ -20,7 +20,7 @@ import { useGetOracleTenanciesQuery } from '../api/oracleTenancyApi';
 
 import { getErrorMessage, getRegionLabel } from '../utils/tenancy.utils';
 
-import TenancyCard from '../components/TenancyCard';
+import TenancyTable from '../components/TenancyTable';
 import TenancyStats from '../components/TenancyStats';
 import TenancyFormModal from '../components/TenancyFormModal';
 
@@ -213,11 +213,7 @@ export default function OracleTenanciesPage() {
           </Button>
         </div>
       ) : (
-        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {filteredTenancies.map((tenancy) => (
-            <TenancyCard key={tenancy.tenancyId} tenancy={tenancy} />
-          ))}
-        </div>
+        <TenancyTable tenancies={filteredTenancies} />
       )}
 
       <TenancyFormModal open={createOpen} onOpenChange={setCreateOpen} />

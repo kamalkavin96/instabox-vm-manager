@@ -40,11 +40,10 @@ import type {
 } from '../types/compartment.types';
 
 import {
-  getCompartmentPath,
   getErrorMessage,
 } from '../utils/compartment.utils';
 
-import CompartmentCard from '../components/CompartmentCard';
+import CompartmentTable from '../components/CompartmentTable';
 import CompartmentTree from '../components/CompartmentTree';
 import CompartmentFormModal from '../components/CompartmentFormModal';
 import SyncCompartmentsButton from '../components/SyncCompartmentsButton';
@@ -337,36 +336,19 @@ export default function OracleCompartmentsPage() {
           </p>
         </div>
       ) : (
-        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {filtered.map((item) => (
-            <CompartmentCard
-              key={`${item.tenancyId}:${item.compartmentId}`}
-              compartment={item}
-
-              tenancyName={
-                tenancies.find(
-                  (tenancy) => tenancy.tenancyId === item.tenancyId
-                )?.accountName
+        <CompartmentTable
+          compartments={filtered}
+          childCounts={useMemo(() => {
+            const map = new Map<string, number>();
+            compartments.forEach((c) => {
+              if (c.parentCompartmentId && c.lifecycleState !== 'DELETED') {
+                map.set(c.parentCompartmentId, (map.get(c.parentCompartmentId) ?? 0) + 1);
               }
-
-              path={getCompartmentPath(
-                item,
-                compartments.filter(
-                  (candidate) => candidate.tenancyId === item.tenancyId
-                )
-              )}
-
-              childCount={
-                compartments.filter(
-                  (child) =>
-                    child.tenancyId === item.tenancyId &&
-                    child.parentCompartmentId === item.compartmentId &&
-                    child.lifecycleState !== 'DELETED'
-                ).length
-              }
-            />
-          ))}
-        </div>
+            });
+            return map;
+          }, [compartments])}
+          tenancyNames={new Map(tenancies.map((t) => [t.tenancyId, t.accountName]))}
+        />
       )}
 
       {selectedTenancy && (

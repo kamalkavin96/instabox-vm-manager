@@ -20,6 +20,7 @@ import {
 
 import { toast } from 'sonner';
 
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import AppPageHeader from '@/components/common/AppPageHeader';
 
 import { Button } from '@/components/ui/button';
@@ -416,9 +417,7 @@ export default function TailscaleAccountDetailsPage() {
         </TabsContent>
 
         <TabsContent value="raw">
-          <pre className="bg-muted overflow-auto rounded-lg border p-4 text-xs">
-            {JSON.stringify(account, null, 2)}
-          </pre>
+          <AppJsonViewer data={account} title="Tailscale Account JSON" copyable />
         </TabsContent>
       </Tabs>
 

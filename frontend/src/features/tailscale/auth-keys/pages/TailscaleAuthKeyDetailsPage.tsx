@@ -6,6 +6,7 @@ import { ArrowLeft, KeyRound, RefreshCw, Trash2, Copy } from 'lucide-react';
 
 import { toast } from 'sonner';
 
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import AppPageHeader from '@/components/common/AppPageHeader';
 
 import { Button } from '@/components/ui/button';
@@ -259,22 +260,12 @@ export default function TailscaleAuthKeyDetailsPage() {
           ) : liveError ? (
             <p>Unable to retrieve live key metadata.</p>
           ) : (
-            <pre
-              className="bg-muted max-h-[600px] overflow-auto rounded-lg border
-                p-4 text-xs"
-            >
-              {JSON.stringify(liveDetails, null, 2)}
-            </pre>
+            <AppJsonViewer data={liveDetails} title="Live Auth Key JSON" copyable />
           )}
         </TabsContent>
 
         <TabsContent value="raw">
-          <pre
-            className="bg-muted max-h-[600px] overflow-auto rounded-lg border
-              p-4 text-xs"
-          >
-            {JSON.stringify(authKey, null, 2)}
-          </pre>
+          <AppJsonViewer data={authKey} title="Auth Key JSON" copyable />
         </TabsContent>
       </Tabs>
 

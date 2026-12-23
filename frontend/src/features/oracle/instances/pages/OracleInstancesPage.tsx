@@ -33,7 +33,7 @@ import { useGetOracleInstancesQuery } from '../api/oracleInstanceApi';
 
 import { getErrorMessage } from '../../tenancies/utils/tenancy.utils';
 
-import InstanceCard from '../components/InstanceCard';
+import InstanceTable from '../components/InstanceTable';
 import InstanceFormModal from '../components/InstanceFormModal';
 import SyncInstancesButton from '../components/SyncInstancesButton';
 
@@ -345,14 +345,7 @@ export default function OracleInstancesPage() {
           </p>
         </div>
       ) : (
-        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {filtered.map((instance) => (
-            <InstanceCard
-              key={`${instance.tenancyId}:${instance.instanceId}`}
-              instance={instance}
-            />
-          ))}
-        </div>
+        <InstanceTable instances={filtered} />
       )}
 
       {validScope && (

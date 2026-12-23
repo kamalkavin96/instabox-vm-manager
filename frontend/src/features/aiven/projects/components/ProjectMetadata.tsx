@@ -1,5 +1,5 @@
 import { Tags, Mail, type LucideIcon } from 'lucide-react';
-
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import { hasProjectMetadata } from '../utils/project.utils';
 
 function formatValue(value: unknown): string {
@@ -14,16 +14,9 @@ function formatValue(value: unknown): string {
   return String(value);
 }
 
-function MetadataValue({ value }: { value: unknown }) {
+function MetadataValue({ value }: { readonly value: unknown }) {
   if (typeof value === 'object' && value !== null) {
-    return (
-      <pre
-        className="bg-muted max-w-full overflow-auto rounded-md p-3 font-mono
-          text-xs break-all whitespace-pre-wrap"
-      >
-        {formatValue(value)}
-      </pre>
-    );
+    return <AppJsonViewer data={value} copyable={false} className="max-w-full" />;
   }
 
   return <span className="text-sm break-all">{formatValue(value)}</span>;

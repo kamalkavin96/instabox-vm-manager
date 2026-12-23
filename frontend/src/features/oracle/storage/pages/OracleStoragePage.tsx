@@ -32,7 +32,7 @@ import { useGetOracleStorageQuery } from '../api/oracleStorageApi';
 
 import { useGetOracleTenanciesQuery } from '../../tenancies';
 
-import StorageCard from '../components/StorageCard';
+import StorageTable from '../components/StorageTable';
 
 import SyncStorageButton from '../components/SyncStorageButton';
 
@@ -328,21 +328,10 @@ export default function OracleStoragePage() {
           <SyncStorageButton />
         </div>
       ) : (
-        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {filtered.map((resource) => (
-            <StorageCard
-              key={`${resource.tenancyId}:${resource.resourceId}`}
-
-              resource={resource}
-
-              tenancyName={
-                tenancies.find(
-                  (tenancy) => tenancy.tenancyId === resource.tenancyId
-                )?.accountName
-              }
-            />
-          ))}
-        </div>
+        <StorageTable
+          resources={filtered}
+          tenancyNames={new Map(tenancies.map((t) => [t.tenancyId, t.accountName]))}
+        />
       )}
     </div>
   );
