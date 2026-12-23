@@ -8,7 +8,10 @@ import DockerResourceTable, {
 
 import type { DockerNetwork } from '../../types/docker.types';
 
+import type { DockerManagementTarget } from "../../types/docker.types";
+
 interface Props {
+  onAction: (target: DockerManagementTarget) => void;
   networks: DockerNetwork[];
   loading?: boolean;
   hideMachineColumn?: boolean;
@@ -88,6 +91,7 @@ export default function DockerNetworksTable({
   loading,
   hideMachineColumn = false,
   hasActiveFilters,
+  onAction,
 }: Readonly<Props>) {
   const columns = COLUMNS.filter(
     (column) => !hideMachineColumn || column.key !== 'machine'
@@ -100,6 +104,7 @@ export default function DockerNetworksTable({
       loading={loading}
       resourceName="networks"
       hasActiveFilters={hasActiveFilters}
+      onAction={onAction}
       getRowKey={(network, index) =>
         JSON.stringify([
           network.machineId,

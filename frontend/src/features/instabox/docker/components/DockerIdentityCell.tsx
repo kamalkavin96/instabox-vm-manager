@@ -54,14 +54,14 @@ export default function DockerIdentityCell({
   const Icon = config.icon;
 
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex min-w-0 items-center gap-1.5">
       <div
         className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-md border',
+          'flex size-7 shrink-0 items-center justify-center rounded-md border',
           config.color
         )}
       >
-        <Icon className="size-4" />
+        <Icon className="size-3.5" />
       </div>
 
       <div className="min-w-0">

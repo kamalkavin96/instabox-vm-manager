@@ -107,8 +107,10 @@ public class DockerController {
                 || !java.util.Set.of("start", "stop", "restart", "pause", "unpause", "kill").contains(operation)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid container action");
         }
-        client.execute(machineId, "POST", "/containers/" + containerId + "/" + operation);
-        return sync.sync(machineId);
+        return sync.mutate(machineId, () -> {
+            client.execute(machineId, "POST", "/containers/" + containerId + "/" + operation);
+            return null;
+        }).syncStatus();
     }
 
     private void require(String id) {

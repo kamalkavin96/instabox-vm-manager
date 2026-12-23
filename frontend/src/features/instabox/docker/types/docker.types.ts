@@ -250,3 +250,55 @@ export interface DockerContainerActionRequest {
 
   action: DockerContainerAction;
 }
+
+export type DockerManagementKind = DockerResourceType | 'engine';
+export type DockerManagementAction =
+  | 'inspect' | 'workspace' | 'files' | 'logs' | 'terminal' | 'stats' | 'top' | 'overview' | 'usage'
+  | 'start' | 'stop' | 'restart' | 'pause' | 'unpause' | 'kill'
+  | 'rename' | 'update' | 'delete' | 'tag' | 'untag'
+  | 'connect' | 'disconnect' | 'create' | 'pull';
+
+export interface DockerManagementTarget {
+  kind: DockerManagementKind;
+  action: DockerManagementAction;
+  machineId?: string;
+  machineName?: string | null;
+  resourceId?: string;
+  initialPath?: string;
+  label?: string;
+  name?: string;
+  repository?: string;
+  tag?: string;
+}
+
+export interface DockerManagementBody {
+  resourceId?: string;
+  name?: string;
+  image?: string;
+  repository?: string;
+  tag?: string;
+  containerId?: string;
+  restartPolicy?: string;
+  memoryMiB?: number;
+  cpuMillicores?: number;
+  hostPort?: number;
+  containerPort?: number;
+  network?: string;
+  volume?: string;
+  mountPath?: string;
+  internal?: boolean;
+  confirmed?: boolean;
+}
+
+export interface DockerManagementRequest {
+  machineId: string;
+  kind: DockerManagementKind;
+  action: DockerManagementAction;
+  body: DockerManagementBody;
+}
+
+export interface DockerManagementResult {
+  message: string;
+  data: unknown;
+  syncStatus?: DockerSyncStatus | null;
+}

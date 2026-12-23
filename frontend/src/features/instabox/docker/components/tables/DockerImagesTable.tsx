@@ -15,7 +15,10 @@ import {
   formatDockerTimestamp,
 } from '../../utils/docker.utils';
 
+import type { DockerManagementTarget } from "../../types/docker.types";
+
 interface Props {
+  onAction: (target: DockerManagementTarget) => void;
   images: DockerImage[];
   loading?: boolean;
   hideMachineColumn?: boolean;
@@ -108,6 +111,7 @@ export default function DockerImagesTable({
   loading,
   hideMachineColumn = false,
   hasActiveFilters,
+  onAction,
 }: Readonly<Props>) {
   const columns = COLUMNS.filter(
     (column) => !hideMachineColumn || column.key !== 'machine'
@@ -124,6 +128,7 @@ export default function DockerImagesTable({
       resourceName="images"
 
       hasActiveFilters={hasActiveFilters}
+      onAction={onAction}
 
       getRowKey={(image, index) =>
         JSON.stringify([

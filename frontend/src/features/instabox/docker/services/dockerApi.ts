@@ -9,6 +9,8 @@ import type {
   DockerSyncStatus,
   DockerMachineSyncResult,
   DockerContainerActionRequest,
+  DockerManagementRequest,
+  DockerManagementResult,
 } from '../types/docker.types';
 
 import { normalizeDockerFleet, scopeDockerFleet } from '../utils/docker.utils';
@@ -113,6 +115,15 @@ export const dockerApi = baseApi.injectEndpoints({
       providesTags: [dockerTag()],
     }),
 
+    executeDockerManagement: builder.mutation<DockerManagementResult, DockerManagementRequest>({
+      query: ({ machineId, kind, action, body }) => ({
+        url: `${machineDockerPath(machineId)}/management/${kind}/${action}`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_result, error, { machineId }) => error ? [] : invalidateDocker(machineId),
+    }),
+
     // =================================================
     // CONTAINER LIFECYCLE OPERATIONS
     // =================================================
@@ -159,4 +170,5 @@ export const {
   useLazyGetDockerFleetStatusQuery,
 
   useExecuteDockerContainerActionMutation,
+  useExecuteDockerManagementMutation,
 } = dockerApi;

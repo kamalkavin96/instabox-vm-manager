@@ -14,9 +14,9 @@ export default function DockerResourceTabs({
   loading = false,
 }: Readonly<Props>) {
   return (
-    <div className="border-border shrink-0 overflow-x-auto border-b">
+    <div className="shrink-0 overflow-x-auto">
       <TabsList
-        className="h-11 w-max justify-start gap-5 rounded-none bg-transparent
+        className="h-8 w-full min-w-max justify-stretch gap-1 rounded-none bg-transparent
           p-0"
       >
         {DOCKER_TABS.map((tab) => {
@@ -28,15 +28,15 @@ export default function DockerResourceTabs({
               value={tab.value}
               className="group text-muted-foreground
                 data-[state=active]:text-primary
-                data-[state=active]:after:bg-primary relative h-full flex-none
-                gap-2 rounded-none border-0 bg-transparent px-2 text-xs
+                data-[state=active]:after:bg-primary relative h-full flex-1
+                gap-1.5 rounded-none border-0 bg-transparent px-2 text-xs
                 font-medium shadow-none after:absolute after:inset-x-0
                 after:bottom-0 after:h-0.5 after:bg-transparent
                 data-[state=active]:bg-transparent
                 data-[state=active]:shadow-none
                 dark:data-[state=active]:bg-transparent"
             >
-              <Icon className="size-4" />
+              <Icon className="size-3.5" />
 
               {tab.label}
 

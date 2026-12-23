@@ -43,8 +43,8 @@ export default function DockerFilters({
   onReset,
 }: Readonly<Props>) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
-      <div className="relative min-w-48 flex-1">
+    <div className="flex shrink-0 flex-wrap items-center gap-1">
+      <div className="relative min-w-36 flex-1">
         <Search
           className="text-muted-foreground absolute top-1/2 left-3 size-4
             -translate-y-1/2"
@@ -55,7 +55,7 @@ export default function DockerFilters({
           placeholder={`Search ${activeTab}...`}
           value={filters.searchQuery}
           onChange={(event) => onChange('searchQuery', event.target.value)}
-          className="h-9 pr-9 pl-9 text-xs"
+          className="h-7 pr-9 pl-9 text-xs"
         />
 
         {filters.searchQuery && (
@@ -78,7 +78,7 @@ export default function DockerFilters({
         >
           <SelectTrigger
             aria-label="Filter by machine"
-            className="h-9 w-56 text-xs"
+            className="h-7 w-36 text-xs"
           >
             <SelectValue placeholder="All Machines" />
           </SelectTrigger>
@@ -104,7 +104,7 @@ export default function DockerFilters({
         >
           <SelectTrigger
             aria-label="Filter by container state"
-            className="h-9 w-40 text-xs"
+            className="h-7 w-36 text-xs"
           >
             <SelectValue placeholder="All States" />
           </SelectTrigger>
@@ -127,11 +127,11 @@ export default function DockerFilters({
         <Button
           variant="ghost"
           size="sm"
-          className="text-destructive hover:text-destructive h-9 text-xs"
+          className="text-destructive hover:text-destructive h-7 text-xs"
           onClick={onReset}
         >
           <RotateCcw className="size-3.5" />
-          Reset Filters
+          Reset
         </Button>
       )}
     </div>

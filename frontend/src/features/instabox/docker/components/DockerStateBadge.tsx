@@ -80,11 +80,11 @@ export default function DockerStateBadge({ container }: Readonly<Props>) {
   const Icon = config.icon;
 
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-col items-start gap-0.5">
       <span
         className={cn(
           'inline-flex items-center gap-1.5 whitespace-nowrap',
-          'rounded-sm px-2 py-1 text-[10px] font-semibold uppercase',
+          'rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase',
           config.color
         )}
       >

@@ -10,9 +10,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
 import java.util.Set;
+import java.util.function.Supplier;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
@@ -23,6 +27,7 @@ public class DockerSyncService {
     private final DockerInventoryWriter writer;
     private final InstaboxMachineRepository machines;
     private final SshSessionManager ssh;
+    private final ObjectMapper mapper;
     private final ConcurrentHashMap<String, Status> statuses = new ConcurrentHashMap<>();
     private final Set<String> running = ConcurrentHashMap.newKeySet();
 
@@ -48,6 +53,29 @@ public class DockerSyncService {
             Status previousStatus = status(id);
             return new Status("SYNCING", previousStatus.lastSuccess(), Instant.now());
         }
+        try {
+            return syncLocked(id);
+        } finally {
+            running.remove(id);
+        }
+    }
+
+    public record MutationResult<T>(T result, Status syncStatus) {}
+
+    /** Prevent scheduled inventory reads from racing a management write. */
+    public <T> MutationResult<T> mutate(String id, Supplier<T> operation) {
+        if (!running.add(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Docker sync or another operation is running for this VM; retry shortly");
+        }
+        try {
+            T result = operation.get();
+            return new MutationResult<>(result, syncLocked(id));
+        } finally {
+            running.remove(id);
+        }
+    }
+
+    private Status syncLocked(String id) {
         Instant attempt = Instant.now();
         Instant previous = status(id).lastSuccess();
         try {
@@ -61,15 +89,14 @@ public class DockerSyncService {
                 JsonNode containers = array(client.get(id, "/containers/json?all=true"));
                 JsonNode images = array(client.get(id, "/images/json?all=true"));
                 JsonNode networks = array(client.get(id, "/networks"));
-                JsonNode volumes = array(client.get(id, "/volumes").path("Volumes"));
+                JsonNode volumeList = client.get(id, "/volumes").path("Volumes");
+                JsonNode volumes = volumeList.isNull() ? mapper.createArrayNode() : array(volumeList);
                 writer.save(id, containers, images, networks, volumes);
                 statuses.put(id, new Status("SYNCED", Instant.now(), attempt));
             }
         } catch (Exception exception) {
             statuses.put(id, new Status("FAILED", previous, attempt));
-            log.warn("Docker sync failed for {}: {}", id, exception);
-        } finally {
-            running.remove(id);
+            log.warn("Docker sync failed for {}: {}", id, exception.getClass().getSimpleName());
         }
         return status(id);
     }

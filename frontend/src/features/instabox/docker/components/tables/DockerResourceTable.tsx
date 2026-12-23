@@ -12,6 +12,8 @@ import {
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import DockerRowActions from '../DockerRowActions';
+import type { DockerResource, DockerResourceType, DockerManagementTarget } from '../../types/docker.types';
 
 export interface DockerTableColumn<T> {
   key: string;
@@ -21,22 +23,24 @@ export interface DockerTableColumn<T> {
   render: (item: T) => ReactNode;
 }
 
-interface Props<T> {
+interface Props<T extends DockerResource> {
   items: T[];
   columns: DockerTableColumn<T>[];
   loading?: boolean;
-  resourceName: string;
+  resourceName: DockerResourceType;
+  onAction: (target: DockerManagementTarget) => void;
   hasActiveFilters?: boolean;
   getRowKey: (item: T, index: number) => string;
 }
 
-export default function DockerResourceTable<T>({
+export default function DockerResourceTable<T extends DockerResource>({
   items,
   columns,
   loading = false,
   resourceName,
   hasActiveFilters = false,
   getRowKey,
+  onAction,
 }: Readonly<Props<T>>) {
   return (
     <div
@@ -53,7 +57,7 @@ export default function DockerResourceTable<T>({
                 <TableHead
                   key={column.key}
                   className={cn(
-                    'h-10 text-xs font-semibold whitespace-nowrap',
+                    'h-8 px-2 text-xs font-semibold whitespace-nowrap',
                     column.className
                   )}
                 >
@@ -67,6 +71,7 @@ export default function DockerResourceTable<T>({
                 </TableHead>
               );
             })}
+            <TableHead className={cn("h-8 px-2 text-right text-xs font-semibold whitespace-nowrap", resourceName === "containers" ? "min-w-60" : "min-w-44")}>Actions</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -76,9 +81,10 @@ export default function DockerResourceTable<T>({
               <TableRow key={index}>
                 {columns.map((column) => (
                   <TableCell key={column.key}>
-                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-6 w-full" />
                   </TableCell>
                 ))}
+                <TableCell><Skeleton className="ml-auto h-6 w-28" /></TableCell>
               </TableRow>
             ))}
 
@@ -89,18 +95,21 @@ export default function DockerResourceTable<T>({
                 className="hover:bg-muted/40"
               >
                 {columns.map((column) => (
-                  <TableCell key={column.key} className="py-2">
+                  <TableCell key={column.key} className="px-2 py-1">
                     {column.render(item)}
                   </TableCell>
                 ))}
+                <TableCell className="px-2 py-1">
+                  <DockerRowActions kind={resourceName} resource={item} onAction={onAction} />
+                </TableCell>
               </TableRow>
             ))}
 
           {!loading && items.length === 0 && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columns.length}>
+              <TableCell colSpan={columns.length + 1}>
                 <div
-                  className="flex min-h-56 flex-col items-center justify-center
+                  className="flex min-h-32 flex-col items-center justify-center
                     gap-2"
                 >
                   <div

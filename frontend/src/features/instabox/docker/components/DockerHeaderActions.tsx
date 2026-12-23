@@ -19,19 +19,19 @@ export default function DockerHeaderActions({
   const busy = fetching || syncing;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="sm" disabled={busy} onClick={onRefresh}>
+    <div className="flex flex-wrap items-center gap-1">
+      <Button variant="outline" size="sm" className="h-7 px-2 text-xs" disabled={busy} onClick={onRefresh}>
         <RefreshCw
           className={cn('text-primary size-3.5', fetching && 'animate-spin')}
         />
 
-        {fetching ? 'Reloading...' : 'Reload'}
+        Reload
       </Button>
 
-      <Button size="sm" disabled={busy} onClick={onSync}>
+      <Button size="sm" className="h-7 px-2 text-xs" disabled={busy} onClick={onSync}>
         <RefreshCcw className={cn('size-3.5', syncing && 'animate-spin')} />
 
-        {syncing ? 'Syncing...' : 'Sync Now'}
+        Sync
       </Button>
     </div>
   );

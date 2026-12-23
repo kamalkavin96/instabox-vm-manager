@@ -9,7 +9,10 @@ import DockerResourceTable, {
 
 import type { DockerVolume } from '../../types/docker.types';
 
+import type { DockerManagementTarget } from "../../types/docker.types";
+
 interface Props {
+  onAction: (target: DockerManagementTarget) => void;
   volumes: DockerVolume[];
   loading?: boolean;
   hideMachineColumn?: boolean;
@@ -82,6 +85,7 @@ export default function DockerVolumesTable({
   loading,
   hideMachineColumn = false,
   hasActiveFilters,
+  onAction,
 }: Readonly<Props>) {
   const columns = COLUMNS.filter(
     (column) => !hideMachineColumn || column.key !== 'machine'
@@ -94,6 +98,7 @@ export default function DockerVolumesTable({
       loading={loading}
       resourceName="volumes"
       hasActiveFilters={hasActiveFilters}
+      onAction={onAction}
       getRowKey={(volume, index) =>
         JSON.stringify([
           volume.machineId,

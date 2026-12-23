@@ -17,7 +17,10 @@ import DockerResourceTable, {
 
 import type { DockerContainer } from '../../types/docker.types';
 
+import type { DockerManagementTarget } from "../../types/docker.types";
+
 interface Props {
+  onAction: (target: DockerManagementTarget) => void;
   containers: DockerContainer[];
   loading?: boolean;
   hideMachineColumn?: boolean;
@@ -94,41 +97,12 @@ const COLUMNS: DockerTableColumn<DockerContainer>[] = [
     icon: Network,
     className: 'min-w-48',
 
-    render: (container) => (
-      <div className="flex flex-col gap-1">
-        {container.portMappings.length > 0 ? (
-          container.portMappings.map((port, index) => (
-            <div
-              key={port.id ?? index}
-              className="flex flex-wrap items-center gap-1 font-mono text-xs
-                whitespace-nowrap"
-            >
-              {port.publicPort != null && (
-                <>
-                  <span className="text-foreground font-semibold">
-                    {port.publicPort}
-                  </span>
-
-                  <span className="text-muted-foreground">→</span>
-                </>
-              )}
-
-              <span className="text-muted-foreground">
-                {port.privatePort ?? '-'}/{port.portType || 'tcp'}
-              </span>
-
-              {port.ipAddress && (
-                <span className="text-muted-foreground text-[10px]">
-                  ({port.ipAddress})
-                </span>
-              )}
-            </div>
-          ))
-        ) : (
-          <span className="text-muted-foreground text-xs">-</span>
-        )}
-      </div>
-    ),
+    render: (container) => {
+      const mappings = container.portMappings.map(port => (port.publicPort != null ? port.publicPort + ' → ' : '') + (port.privatePort ?? '-') + '/' + (port.portType || 'tcp') + (port.ipAddress ? ' (' + port.ipAddress + ')' : ''));
+      return <div className="flex items-center gap-1 whitespace-nowrap font-mono text-[11px]" title={mappings.join('\n')}>
+        {mappings.length ? <><span className="max-w-44 truncate rounded border px-1 py-0.5">{mappings[0]}</span>{mappings.length>1&&<span className="rounded bg-muted px-1.5 text-muted-foreground">+{mappings.length-1}</span>}</> : <span className="text-muted-foreground">—</span>}
+      </div>;
+    },
   },
 ];
 
@@ -137,6 +111,7 @@ export default function DockerContainersTable({
   loading,
   hideMachineColumn = false,
   hasActiveFilters,
+  onAction,
 }: Readonly<Props>) {
   const columns = COLUMNS.filter(
     (column) => !hideMachineColumn || column.key !== 'machine'
@@ -153,6 +128,7 @@ export default function DockerContainersTable({
       resourceName="containers"
 
       hasActiveFilters={hasActiveFilters}
+      onAction={onAction}
 
       getRowKey={(container, index) =>
         JSON.stringify([

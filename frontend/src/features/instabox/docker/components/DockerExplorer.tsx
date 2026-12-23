@@ -1,16 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   Container,
-  Layers,
   HardDrive,
-  Network,
   AlertCircle,
+  Plus,
+  Gauge,
+  Activity,
+  List,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
-
-import AppPageHeader from '@/components/common/AppPageHeader';
 
 import { Button } from '@/components/ui/button';
 
@@ -19,6 +19,10 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import DockerResourceTabs from './DockerResourceTabs';
 import DockerFilters from './DockerFilters';
 import DockerHeaderActions from './DockerHeaderActions';
+import DockerManagementDialog from './DockerManagementDialog';
+import DockerContainerConsole from './DockerContainerConsole';
+import DockerResourceWorkspace from './workspace/DockerResourceWorkspace';
+import DockerLiveDashboard from './workspace/DockerLiveDashboard';
 
 import DockerContainersTable from './tables/DockerContainersTable';
 import DockerImagesTable from './tables/DockerImagesTable';
@@ -34,7 +38,6 @@ import { useDockerFilters } from '../hooks/useDockerFilters';
 
 import {
   EMPTY_DOCKER_FLEET,
-  DOCKER_RESOURCE_LABELS,
 } from '../constants/docker.constants';
 
 import {
@@ -43,7 +46,7 @@ import {
   getContainerState,
 } from '../utils/docker.utils';
 
-import type { DockerResourceType } from '../types/docker.types';
+import type { DockerResourceType, DockerManagementTarget } from '../types/docker.types';
 
 interface Props {
   machineId?: string;
@@ -54,6 +57,8 @@ export default function DockerExplorer({
   machineId,
   embedded = false,
 }: Readonly<Props>) {
+  const [containerView, setContainerView] = useState<'inventory' | 'dashboard'>('inventory');
+  const [managementTarget, setManagementTarget] = useState<DockerManagementTarget | null>(null);
   const { currentData, error, isLoading, isFetching, isError, refetch } =
     useGetDockerFleetQuery(machineId, {
       pollingInterval: 30000,
@@ -186,175 +191,76 @@ export default function DockerExplorer({
   }
 
   const headerActions = (
+    <div className="flex flex-wrap items-center gap-1">
     <DockerHeaderActions
       fetching={isFetching}
       syncing={isSyncing}
       onRefresh={() => void refetch()}
       onSync={() => void handleSync()}
     />
+    <Button type="button" size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setManagementTarget({ kind: 'engine', action: 'overview' })}>
+      <Gauge className="size-3.5 text-primary" /> Engine
+    </Button>
+    <Button type="button" size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={() => setManagementTarget({ kind: 'engine', action: 'usage' })}>
+      <HardDrive className="size-3.5 text-primary" /> Disk
+    </Button>
+    <Button type="button" size="sm" className="h-7 px-2 text-xs" onClick={() => setManagementTarget({ kind: activeTab, action: activeTab === 'images' ? 'pull' : 'create' })}>
+      <Plus className="size-4" />{activeTab === 'images' ? 'Pull' : activeTab === 'containers' ? 'Create' : activeTab === 'networks' ? 'Create' : 'Create'}
+    </Button>
+    </div>
   );
 
   const tableProps = {
     loading,
     hideMachineColumn: Boolean(machineId),
     hasActiveFilters,
+    onAction: setManagementTarget,
   };
 
   const showTables = !isError || Boolean(currentData);
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      {/* Fleet header */}
-      {!embedded ? (
-        <AppPageHeader
-          title="Docker Explorer"
-          icon={<Container className="text-primary size-6" />}
-          className="mb-3 shrink-0 pb-3"
-          metadata={
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="inline-flex items-center gap-1.5">
-                <Container className="text-muted-foreground size-3.5" />
-                <strong className="text-foreground">
-                  {loading ? '-' : counts.containers}
-                </strong>
-                Containers
-              </span>
-
-              <span className="inline-flex items-center gap-1.5">
-                <Layers className="text-muted-foreground size-3.5" />
-                <strong className="text-foreground">
-                  {loading ? '-' : counts.images}
-                </strong>
-                Images
-              </span>
-
-              <span className="inline-flex items-center gap-1.5">
-                <HardDrive className="text-muted-foreground size-3.5" />
-                <strong className="text-foreground">
-                  {loading ? '-' : counts.volumes}
-                </strong>
-                Volumes
-              </span>
-
-              <span className="inline-flex items-center gap-1.5">
-                <Network className="text-muted-foreground size-3.5" />
-                <strong className="text-foreground">
-                  {loading ? '-' : counts.networks}
-                </strong>
-                Networks
-              </span>
-            </div>
-          }
-          actions={headerActions}
-        />
-      ) : (
-        /* Embedded machine header */
-        <div
-          className="mb-3 flex shrink-0 flex-wrap items-center justify-between
-            gap-2"
-        >
-          <div className="flex items-center gap-2">
-            <Container className="text-primary size-4" />
-
-            <h2 className="text-sm font-semibold">Docker Resources</h2>
-          </div>
-
-          {headerActions}
+      <div className="mb-1.5 flex shrink-0 flex-wrap items-center justify-between gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <Container className="size-5 shrink-0 text-primary" />
+          <h2 className={embedded ? 'text-sm font-semibold' : 'text-lg font-semibold'}>{embedded ? 'Docker resources' : 'Docker'}</h2>
         </div>
-      )}
-
+        {headerActions}
+      </div>
       <Tabs
         value={activeTab}
         onValueChange={(value) => changeTab(value as DockerResourceType)}
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-0"
       >
-        {/* Resource tabs */}
-        <DockerResourceTabs counts={counts} loading={loading} />
-
-        {/* Filters */}
-        <div className="shrink-0 pt-3">
-          <DockerFilters
-            activeTab={activeTab}
-            filters={filters}
-            machines={machineOptions}
-            hideMachineFilter={Boolean(machineId)}
-            hasActiveFilters={hasActiveFilters}
-            onChange={updateFilter}
-            onReset={resetFilters}
-          />
+        <div className="flex shrink-0 min-w-0 items-center gap-2 border-b">
+          <div className="min-w-0 flex-1"><DockerResourceTabs counts={counts} loading={loading} /></div>
+          {activeTab === 'containers' && <div className="flex shrink-0 items-center gap-0.5 rounded-md border p-0.5">
+            <Button size="sm" className="h-6 px-2 text-[11px]" variant={containerView === 'inventory' ? 'secondary' : 'ghost'} onClick={() => setContainerView('inventory')} title="Container inventory"><List className="size-3.5" /><span className="hidden sm:inline">List</span></Button>
+            <Button size="sm" className="h-6 px-2 text-[11px]" variant={containerView === 'dashboard' ? 'secondary' : 'ghost'} onClick={() => setContainerView('dashboard')} title="Live dashboard"><Activity className="size-3.5" /><span className="hidden sm:inline">Live</span></Button>
+          </div>}
         </div>
-
-        {/* Result count and container statistics */}
-        <div
-          className="flex shrink-0 flex-wrap items-center justify-between gap-2
-            py-3"
-        >
-          <p className="text-muted-foreground text-xs">
-            Showing{' '}
-            <strong className="text-foreground">
-              {loading ? '-' : visibleCount}
-            </strong>{' '}
-            of{' '}
-            <strong className="text-foreground">
-              {loading ? '-' : totalCount}
-            </strong>{' '}
-            {DOCKER_RESOURCE_LABELS[activeTab].toLowerCase()}
-          </p>
-
-          {activeTab === 'containers' && (
-            <div
-              className="text-muted-foreground flex flex-wrap items-center gap-4
-                text-xs"
-            >
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-emerald-500" />
-                <strong className="text-foreground">
-                  {statistics.running}
-                </strong>
-                Running
-              </span>
-
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-red-500" />
-                <strong className="text-foreground">
-                  {statistics.stopped}
-                </strong>
-                Stopped
-              </span>
-
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-amber-500" />
-                <strong className="text-foreground">{statistics.paused}</strong>
-                Paused
-              </span>
-
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-blue-500" />
-                <strong className="text-foreground">
-                  {statistics.restarting}
-                </strong>
-                Restarting
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Background progress */}
-        {(isFetching || isSyncing) && (
-          <div
-            className="bg-primary/10 mb-2 h-0.5 shrink-0 overflow-hidden
-              rounded-full"
-          >
-            <div className="bg-primary h-full w-1/3 animate-pulse rounded-full" />
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+          <div className="min-w-0 flex-1"><DockerFilters activeTab={activeTab} filters={filters} machines={machineOptions} hideMachineFilter={Boolean(machineId)} hasActiveFilters={hasActiveFilters} onChange={updateFilter} onReset={resetFilters} /></div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="whitespace-nowrap tabular-nums"><strong className="text-foreground">{loading ? '—' : visibleCount}</strong> / {loading ? '—' : totalCount}</span>
+            {activeTab === 'containers' && <>
+              <span title="Running" className="flex items-center gap-1 whitespace-nowrap"><span className="size-1.5 rounded-full bg-emerald-500"/>{statistics.running} Running</span>
+              <span title="Stopped" className="flex items-center gap-1 whitespace-nowrap"><span className="size-1.5 rounded-full bg-red-500"/>{statistics.stopped} Stopped</span>
+              {statistics.paused>0&&<span className="flex items-center gap-1 whitespace-nowrap"><span className="size-1.5 rounded-full bg-amber-500"/>{statistics.paused} Paused</span>}
+              {statistics.restarting>0&&<span className="flex items-center gap-1 whitespace-nowrap"><span className="size-1.5 rounded-full bg-blue-500"/>{statistics.restarting} Restarting</span>}
+            </>}
           </div>
-        )}
-
+        </div>
+        <div className="h-0.5 shrink-0 overflow-hidden rounded-full">
+          {(isFetching || isSyncing) && <div className="h-full w-1/3 animate-pulse bg-primary"/>}
+        </div>
         {/* Error state */}
         {isError && (
           <div
             role="alert"
-            className="border-destructive/20 bg-destructive/5 mb-3 flex shrink-0
-              items-center gap-3 rounded-md border p-3"
+            className="border-destructive/20 bg-destructive/5 mb-1.5 flex shrink-0
+              items-center gap-2 rounded-md border p-2"
           >
             <AlertCircle className="text-destructive size-5 shrink-0" />
 
@@ -389,10 +295,13 @@ export default function DockerExplorer({
               className="mt-0 flex min-h-0 min-w-0 flex-1 flex-col
                 overflow-hidden"
             >
-              <DockerContainersTable
-                containers={filteredFleet.containers}
-                {...tableProps}
-              />
+              {containerView === 'dashboard' && activeTab === 'containers' ? (
+                <DockerLiveDashboard containers={scopedFleet.containers} fixedMachineId={selectedMachineId}
+                  allowedContainerKeys={filters.searchQuery.trim() || filters.stateFilter !== 'ALL' ? filteredFleet.containers.map(c => c.machineId + ':' + c.containerId) : undefined}
+                  onAction={setManagementTarget} />
+              ) : (
+                <DockerContainersTable containers={filteredFleet.containers} {...tableProps} />
+              )}
             </TabsContent>
 
             <TabsContent
@@ -430,6 +339,16 @@ export default function DockerExplorer({
           </>
         )}
       </Tabs>
+      {managementTarget && (managementTarget.kind !== 'engine' && ['workspace', 'files', 'stats'].includes(managementTarget.action) ? (
+        <DockerResourceWorkspace key={managementTarget.machineId + ':' + managementTarget.resourceId + ':' + managementTarget.action + ':' + (managementTarget.initialPath ?? '')}
+          target={managementTarget} fleet={fleet} onAction={setManagementTarget} onClose={() => setManagementTarget(null)} />
+      ) : managementTarget.kind === 'containers' && ['logs', 'terminal'].includes(managementTarget.action) ? (
+        <DockerContainerConsole key={managementTarget.machineId + ':' + managementTarget.resourceId + ':' + managementTarget.action}
+          target={managementTarget} onClose={() => setManagementTarget(null)} />
+      ) : (
+        <DockerManagementDialog target={managementTarget} fixedMachineId={machineId}
+          initialMachineId={selectedMachineId} fleet={fleet} onClose={() => setManagementTarget(null)} />
+      ))}
     </div>
   );
 }
