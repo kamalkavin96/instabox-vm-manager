@@ -1,0 +1,16 @@
+[
+  {
+    "path": "/Users/css169336/development/python/instabox-vm-manager/backend/src/main/java/com/kamalkavin96/backend/vercel/inventory/VercelAccount.java",
+    "backup": "0.bak",
+    "before": "c9f9024ed0eb5454204bb84903a2a8cdbe7a8f5a12ded54c44ac96846990f60c",
+    "after": "5a099c5569abddd892f94ce41cd75001cee5ead3737d131b1e13f57cfb0372ff",
+    "mode": 420
+  },
+  {
+    "path": "/Users/css169336/development/python/instabox-vm-manager/backend/src/main/java/com/kamalkavin96/backend/vercel/inventory/VercelInventory.java",
+    "backup": "1.bak",
+    "before": "e4ed08d5b0b3357b4756f283c870f90339a66b160ae6dad03248230fda900b4c",
+    "after": "d6ea9ee3897f49e7e833d8d3aab1ce1333040c9285953ebe9e02540c04575701",
+    "mode": 420
+  }
+]

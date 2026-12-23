@@ -10,6 +10,7 @@ import { awsNavigation } from '@/features/aws';
 import { aivenNavigation } from '@/features/aiven/aiven.navigation';
 import { mongodbAtlasNavigation } from '@/features/mongodb-atlas/navigation';
 import { renderNavigation } from '@/features/render/navigation';
+import { vercelNavigation } from '@/features/vercel/navigation';
 
 export const navigationGroups: NavigationGroup[] = [
   instaboxNavigation,
@@ -22,4 +23,5 @@ export const navigationGroups: NavigationGroup[] = [
   aivenNavigation,
   mongodbAtlasNavigation,
   renderNavigation,
+  vercelNavigation,
 ];

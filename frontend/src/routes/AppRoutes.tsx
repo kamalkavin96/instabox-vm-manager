@@ -25,6 +25,7 @@ import { aivenRoutes } from '@/features/aiven';
 import MonitoringPage from '@/features/instabox/pages/MonitoringPage';
 import { mongodbAtlasRoutes } from '@/features/mongodb-atlas/routes';
 import { renderRoutes } from '@/features/render/routes';
+import { vercelRoutes } from '@/features/vercel/routes';
 
 // Lazy-loaded pages
 
@@ -201,6 +202,7 @@ const applicationRoutes: RouteObject[] = [
 
   ...mongodbAtlasRoutes,
   ...renderRoutes,
+  ...vercelRoutes,
 
   {
     path: 'settings',
