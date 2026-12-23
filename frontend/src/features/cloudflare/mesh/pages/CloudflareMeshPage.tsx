@@ -31,6 +31,7 @@ import {
 } from '../api/cloudflareMeshApi';
 
 import { MeshNodeCard } from '../components/MeshNodeCard';
+import { MeshStats } from '../components/MeshStats';
 import { MeshNodeFormModal } from '../components/MeshNodeFormModal';
 import { SyncMeshNodesButton } from '../components/SyncMeshNodesButton';
 
@@ -77,37 +78,6 @@ export default function CloudflareMeshPage() {
     return matchesSearch && matchesStatus;
   });
 
-  const stats = [
-    {
-      title: 'Total Nodes',
-      value: nodes.length,
-      color: 'text-blue-500',
-    },
-
-    {
-      title: 'Online',
-      value: nodes.filter((node) => node.status === 'healthy').length,
-      color: 'text-green-500',
-    },
-
-    {
-      title: 'Offline',
-      value: nodes.filter((node) => node.status === 'down').length,
-      color: 'text-red-500',
-    },
-
-    {
-      title: 'Inactive',
-      value: nodes.filter((node) => node.status === 'inactive').length,
-      color: 'text-muted-foreground',
-    },
-
-    {
-      title: 'Degraded',
-      value: nodes.filter((node) => node.status === 'degraded').length,
-      color: 'text-amber-500',
-    },
-  ];
 
   const handleSyncAll = async () => {
     setSyncingAll(true);
@@ -188,19 +158,7 @@ export default function CloudflareMeshPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {stats.map((stat) => (
-          <Card key={stat.title}>
-            <CardContent>
-              <p className="text-muted-foreground text-sm">{stat.title}</p>
-
-              <p className={`mt-2 text-2xl font-semibold ${stat.color}`}>
-                {stat.value}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <MeshStats nodes={nodes} />
 
       <div className="flex flex-wrap gap-3">
         <Select

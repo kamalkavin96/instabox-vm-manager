@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -45,23 +45,7 @@ import type { CloudflareWorker, WorkerIdentifier } from '../types/worker.types';
 
 import { formatDate, copyToClipboard } from '../utils/worker.utils';
 
-interface DetailRowProps {
-  label: string;
-  children: ReactNode;
-}
-
-function DetailRow({ label, children }: DetailRowProps) {
-  return (
-    <div
-      className="flex flex-wrap items-center justify-between gap-2 border-b py-3
-        last:border-b-0"
-    >
-      <span className="text-muted-foreground text-sm">{label}</span>
-
-      <div className="text-sm font-medium break-all">{children}</div>
-    </div>
-  );
-}
+import { DetailRow, LabelIcon, tabListClass, tabClass } from '../../common/shared';
 
 function WorkerOverview({ worker }: { worker: CloudflareWorker }) {
   return (
@@ -312,27 +296,27 @@ export default function CloudflareWorkerDetailsPage() {
         onValueChange={setActiveTab}
         className="space-y-4"
       >
-        <div className="overflow-x-auto">
-          <TabsList className="w-max">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
+        <div className="border-border shrink-0 overflow-x-auto border-b">
+          <TabsList className={tabListClass}>
+            <TabsTrigger value="overview" className={tabClass}><LabelIcon label="Overview" />Overview</TabsTrigger>
 
-            <TabsTrigger value="source">Source Code</TabsTrigger>
+            <TabsTrigger value="source" className={tabClass}><LabelIcon label="Source Code" />Source Code</TabsTrigger>
 
-            <TabsTrigger value="bindings">Variables & Bindings</TabsTrigger>
+            <TabsTrigger value="bindings" className={tabClass}><LabelIcon label="Variables & Bindings" />Variables & Bindings</TabsTrigger>
 
-            <TabsTrigger value="secrets">Secrets</TabsTrigger>
+            <TabsTrigger value="secrets" className={tabClass}><LabelIcon label="Secrets" />Secrets</TabsTrigger>
 
-            <TabsTrigger value="versions">Versions</TabsTrigger>
+            <TabsTrigger value="versions" className={tabClass}><LabelIcon label="Versions" />Versions</TabsTrigger>
 
-            <TabsTrigger value="deployments">Deployments</TabsTrigger>
+            <TabsTrigger value="deployments" className={tabClass}><LabelIcon label="Deployments" />Deployments</TabsTrigger>
 
-            <TabsTrigger value="domains">Domains</TabsTrigger>
+            <TabsTrigger value="domains" className={tabClass}><LabelIcon label="Domains" />Domains</TabsTrigger>
 
-            <TabsTrigger value="triggers">Triggers</TabsTrigger>
+            <TabsTrigger value="triggers" className={tabClass}><LabelIcon label="Triggers" />Triggers</TabsTrigger>
 
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsTrigger value="settings" className={tabClass}><LabelIcon label="Settings" />Settings</TabsTrigger>
 
-            <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+            <TabsTrigger value="raw" className={tabClass}><LabelIcon label="Raw JSON" />Raw JSON</TabsTrigger>
           </TabsList>
         </div>
 

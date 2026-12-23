@@ -1,11 +1,8 @@
-import { Copy, RefreshCw, AlertCircle } from 'lucide-react';
-
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
+import { RefreshCw, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-import { copyToClipboard } from '../utils/worker.utils';
 
 interface WorkerJsonPanelProps {
   title: string;
@@ -22,39 +19,22 @@ export function WorkerJsonPanel({
   error = false,
   onRefresh,
 }: WorkerJsonPanelProps) {
-  const json = JSON.stringify(data ?? null, null, 2);
-
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
           <CardTitle>{title}</CardTitle>
-
-          <div className="flex gap-2">
-            {onRefresh && (
-              <Button
-                variant="outline"
-                size="icon"
-                disabled={loading}
-                onClick={onRefresh}
-                aria-label="Refresh"
-              >
-                <RefreshCw
-                  className={`size-4 ${loading ? 'animate-spin' : ''}`}
-                />
-              </Button>
-            )}
-
+          {onRefresh && (
             <Button
               variant="outline"
-              size="sm"
-              disabled={data == null}
-              onClick={() => copyToClipboard(json, 'jsonb')}
+              size="icon"
+              disabled={loading}
+              onClick={onRefresh}
+              aria-label="Refresh"
             >
-              <Copy className="size-4" />
-              Copy
+              <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
-          </div>
+          )}
         </div>
       </CardHeader>
 
@@ -70,12 +50,7 @@ export function WorkerJsonPanel({
             Unable to load resource.
           </div>
         ) : (
-          <pre
-            className="bg-muted/40 max-h-[600px] overflow-auto rounded-lg border
-              p-4 text-xs leading-relaxed"
-          >
-            {json}
-          </pre>
+          <AppJsonViewer data={data} title={title} copyable />
         )}
       </CardContent>
     </Card>

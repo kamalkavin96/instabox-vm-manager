@@ -1,3 +1,4 @@
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import { DetailIcon } from "../../shared/components/OracleDashboard";
 import OracleTerminal from '../../workspace/OracleTerminal';
 import OracleFiles from '../../workspace/OracleFiles';
@@ -389,12 +390,7 @@ export default function OracleInstanceDetailsPage() {
                 Unable to load instance metadata.
               </p>
             ) : (
-              <pre
-                className="bg-muted max-h-[600px] overflow-auto rounded-lg p-3
-                  text-xs"
-              >
-                {JSON.stringify(detailsQuery.currentData ?? {}, null, 2)}
-              </pre>
+              <AppJsonViewer data={detailsQuery.currentData ?? {}} title="Instance JSON" copyable />
             )}
           </InfoCard>
         </TabsContent>

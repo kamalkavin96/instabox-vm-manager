@@ -7,9 +7,6 @@ import {
   Plus,
   Search,
   RefreshCw,
-  Activity,
-  AlertTriangle,
-  CircleOff,
   AlertCircle,
   Loader2,
 } from 'lucide-react';
@@ -41,33 +38,9 @@ import {
 } from '../api/cloudflareTunnelApi';
 
 import { TunnelCard } from '../components/TunnelCard';
-
+import { TunnelStats } from '../components/TunnelStats';
 import { CreateTunnelModal } from '../components/CreateTunnelModal';
-
 import { SyncTunnelsButton } from '../components/SyncTunnelsButton';
-
-interface StatCardProps {
-  label: string;
-  value: number;
-  icon: typeof Network;
-  color: string;
-}
-
-function StatCard({ label, value, icon: Icon, color }: StatCardProps) {
-  return (
-    <Card className="gap-0 py-0">
-      <CardContent className="flex items-center justify-between p-4">
-        <div>
-          <p className="text-muted-foreground text-sm">{label}</p>
-
-          <p className="mt-1 text-2xl font-semibold">{value}</p>
-        </div>
-
-        <Icon className={`size-7 ${color}`} />
-      </CardContent>
-    </Card>
-  );
-}
 
 export default function CloudflareTunnelsPage() {
   const navigate = useNavigate();
@@ -129,20 +102,6 @@ export default function CloudflareTunnelsPage() {
     });
   }, [tunnels, search, statusFilter, accountNames]);
 
-  const stats = useMemo(
-    () => ({
-      total: tunnels.length,
-
-      healthy: tunnels.filter((tunnel) => tunnel.status === 'healthy').length,
-
-      degraded: tunnels.filter((tunnel) => tunnel.status === 'degraded').length,
-
-      unavailable: tunnels.filter(
-        (tunnel) => tunnel.status === 'down' || tunnel.status === 'inactive'
-      ).length,
-    }),
-    [tunnels]
-  );
 
   const changeAccount = (value: string) => {
     setSearchParams((previous) => {
@@ -247,36 +206,7 @@ export default function CloudflareTunnelsPage() {
       />
 
       {/* STATISTICS */}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total Tunnels"
-          value={stats.total}
-          icon={Network}
-          color="text-orange-500"
-        />
-
-        <StatCard
-          label="Healthy"
-          value={stats.healthy}
-          icon={Activity}
-          color="text-green-500"
-        />
-
-        <StatCard
-          label="Degraded"
-          value={stats.degraded}
-          icon={AlertTriangle}
-          color="text-amber-500"
-        />
-
-        <StatCard
-          label="Down / Inactive"
-          value={stats.unavailable}
-          icon={CircleOff}
-          color="text-red-500"
-        />
-      </div>
+      <TunnelStats tunnels={tunnels} />
 
       {/* FILTERS */}
 

@@ -22,6 +22,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { toast } from 'sonner';
 
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import AppPageHeader from '@/components/common/AppPageHeader';
 
 import { Button } from '@/components/ui/button';
@@ -579,9 +580,7 @@ export default function GcpProjectDetailsPage() {
             ) : raw.isError ? (
               'Unable to retrieve live details.'
             ) : (
-              <pre className="max-h-[600px] overflow-auto text-xs">
-                {JSON.stringify(raw.data, null, 2)}
-              </pre>
+              <AppJsonViewer data={raw.data} title="GCP Project JSON" copyable />
             )}
           </div>
         </TabsContent>

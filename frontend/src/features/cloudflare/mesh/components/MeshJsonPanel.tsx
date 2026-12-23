@@ -1,32 +1,21 @@
-import { Copy, RefreshCw } from 'lucide-react';
-
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
 import { Skeleton } from '@/components/ui/skeleton';
-
-import { copyToClipboard } from '../../accounts/utils/account.utils';
 
 interface Props {
   title: string;
-
   data: unknown;
-
   loading: boolean;
-
   error: boolean;
-
   onRefresh: () => void;
 }
 
 export function MeshJsonPanel({
   title,
-
   data,
-
   loading,
-
   error,
-
   onRefresh,
 }: Props) {
   return (
@@ -34,33 +23,15 @@ export function MeshJsonPanel({
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-semibold">{title}</h3>
 
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loading}
-            onClick={onRefresh}
-          >
-            <RefreshCw className="size-4" />
-            Refresh
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={data == null}
-            onClick={() =>
-              copyToClipboard(
-                JSON.stringify(data, null, 2),
-
-                title
-              )
-            }
-          >
-            <Copy className="size-4" />
-            Copy
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={loading}
+          onClick={onRefresh}
+        >
+          <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
 
       {loading ? (
@@ -70,12 +41,7 @@ export function MeshJsonPanel({
           Unable to retrieve {title.toLowerCase()}.
         </p>
       ) : (
-        <pre
-          className="bg-muted max-h-[500px] overflow-auto rounded-lg p-4
-            text-xs"
-        >
-          {JSON.stringify(data, null, 2) ?? 'No data'}
-        </pre>
+        <AppJsonViewer data={data} title={title} copyable />
       )}
     </div>
   );

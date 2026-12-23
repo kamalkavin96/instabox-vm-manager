@@ -15,6 +15,7 @@ import {
 
 import { toast } from 'sonner';
 
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import AppPageHeader from '@/components/common/AppPageHeader';
 
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,8 @@ import {
 } from '../api/cloudflareDomainApi';
 
 import { useGetCloudflareZonesByAccountQuery } from '../../zones/api/cloudflareZoneApi';
+
+import { DetailRow, LabelIcon, tabListClass, tabClass, CopyText } from '../../common/shared';
 
 import {
   formatDate,
@@ -260,56 +263,30 @@ export default function CloudflareDomainDetailsPage() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex h-auto flex-wrap">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+      <div className="border-border shrink-0 overflow-x-auto border-b">
+        <TabsList className={tabListClass}>
+          <TabsTrigger value="overview" className={tabClass}><LabelIcon label="Overview" />Overview</TabsTrigger>
 
-          <TabsTrigger value="zone">Zone & DNS</TabsTrigger>
+          <TabsTrigger value="zone" className={tabClass}><LabelIcon label="Zone & DNS" />Zone & DNS</TabsTrigger>
 
-          <TabsTrigger value="renewal">Renewal</TabsTrigger>
+          <TabsTrigger value="renewal" className={tabClass}><LabelIcon label="Renewal" />Renewal</TabsTrigger>
 
-          <TabsTrigger value="workflows">Workflows</TabsTrigger>
+          <TabsTrigger value="workflows" className={tabClass}><LabelIcon label="Workflows" />Workflows</TabsTrigger>
 
-          <TabsTrigger value="transfer">Transfer Status</TabsTrigger>
+          <TabsTrigger value="transfer" className={tabClass}><LabelIcon label="Transfer Status" />Transfer Status</TabsTrigger>
 
-          <TabsTrigger value="jsonb">Raw JSON</TabsTrigger>
+          <TabsTrigger value="jsonb" className={tabClass}><LabelIcon label="Raw JSON" />Raw JSON</TabsTrigger>
         </TabsList>
+      </div>
 
         <TabsContent value="overview">
-          <Card>
-            <CardHeader>
-              <CardTitle>Domain Information</CardTitle>
-            </CardHeader>
-
-            <CardContent className="space-y-3">
-              {rows.map(([label, value]) => (
-                <div
-                  key={label}
-                  className="flex flex-wrap items-center justify-between gap-3
-                    border-b py-3 last:border-0"
-                >
-                  <span className="text-muted-foreground text-sm">{label}</span>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium break-all">
-                      {value ?? '—'}
-                    </span>
-
-                    {label === 'Domain Name' && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() =>
-                          copyToClipboard(domain.domainName, 'Domain Name')
-                        }
-                      >
-                        <Copy className="size-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <div className="rounded-md border bg-card">
+            {rows.map(([label, value]) => (
+              <DetailRow key={label} label={label}>
+                {label === 'Domain Name' ? <CopyText value={domain.domainName} /> : (value ?? '—')}
+              </DetailRow>
+            ))}
+          </div>
         </TabsContent>
 
         <TabsContent value="zone">
@@ -502,12 +479,7 @@ export default function CloudflareDomainDetailsPage() {
                   Unable to load domain details.
                 </p>
               ) : (
-                <pre
-                  className="bg-muted max-h-[500px] overflow-auto rounded-lg p-4
-                    text-xs"
-                >
-                  {JSON.stringify(detailsQuery.currentData, null, 2)}
-                </pre>
+                <AppJsonViewer data={detailsQuery.currentData} title="Domain JSON" copyable />
               )}
             </CardContent>
           </Card>

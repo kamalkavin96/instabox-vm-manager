@@ -14,6 +14,7 @@ import {
 
 import { toast } from 'sonner';
 
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import AppPageHeader from '@/components/common/AppPageHeader';
 
 import { Button } from '@/components/ui/button';
@@ -857,12 +858,7 @@ export default function GcpOrganizationDetailsPage() {
               )}
 
               {raw.currentData && !raw.isError && (
-                <pre
-                  className="bg-muted max-h-[600px] max-w-full overflow-auto
-                    rounded-md p-4 font-mono text-xs"
-                >
-                  {JSON.stringify(raw.currentData, null, 2)}
-                </pre>
+                <AppJsonViewer data={raw.currentData} title="GCP Organization JSON" copyable />
               )}
             </CardContent>
           </Card>

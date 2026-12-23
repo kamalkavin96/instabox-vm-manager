@@ -1,3 +1,4 @@
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import { Copy, RefreshCw } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -172,12 +173,7 @@ export function DnsRecordDetailsModal({
               Retry Metadata
             </Button>
           ) : (
-            <pre
-              className="bg-muted/40 max-h-[350px] overflow-auto rounded-lg
-                border p-4 text-xs"
-            >
-              {JSON.stringify(detailsQuery.currentData, null, 2)}
-            </pre>
+            <AppJsonViewer data={detailsQuery.currentData} title="DNS Record JSON" copyable />
           )}
         </div>
       </DialogContent>

@@ -1,7 +1,4 @@
-import { Code2, Activity, Globe, Rocket } from 'lucide-react';
-
-import { Card, CardContent } from '@/components/ui/card';
-
+import { Stat } from '../../common/shared';
 import type { CloudflareWorker } from '../types/worker.types';
 
 interface WorkerStatsProps {
@@ -9,48 +6,16 @@ interface WorkerStatsProps {
 }
 
 export function WorkerStats({ workers }: WorkerStatsProps) {
-  const stats = [
-    {
-      label: 'Total Workers',
-      value: workers.length,
-      icon: Code2,
-      color: 'text-orange-500',
-    },
-    {
-      label: 'Deployed',
-      value: workers.filter((worker) => worker.workerDeployedAt).length,
-      icon: Rocket,
-      color: 'text-emerald-500',
-    },
-    {
-      label: 'Observability Enabled',
-      value: workers.filter((worker) => worker.observabilityEnabled).length,
-      icon: Activity,
-      color: 'text-blue-500',
-    },
-    {
-      label: 'Subdomain Enabled',
-      value: workers.filter((worker) => worker.subdomainEnabled).length,
-      icon: Globe,
-      color: 'text-purple-500',
-    },
-  ];
+  const deployedCount = workers.filter((worker) => worker.workerDeployedAt).length;
+  const observabilityCount = workers.filter((worker) => worker.observabilityEnabled).length;
+  const subdomainCount = workers.filter((worker) => worker.subdomainEnabled).length;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map(({ label, value, icon: Icon, color }) => (
-        <Card key={label} className="gap-0 py-0">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-muted-foreground text-sm">{label}</p>
-
-              <Icon className={`size-5 ${color}`} />
-            </div>
-
-            <p className="mt-3 text-3xl font-semibold">{value}</p>
-          </CardContent>
-        </Card>
-      ))}
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Stat label="Total Workers" value={workers.length} />
+      <Stat label="Deployed" value={deployedCount} />
+      <Stat label="Observability Enabled" value={observabilityCount} />
+      <Stat label="Subdomain Enabled" value={subdomainCount} />
     </div>
   );
 }

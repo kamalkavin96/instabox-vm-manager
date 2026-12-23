@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -10,17 +10,12 @@ import {
   Settings2,
   Trash2,
   AlertCircle,
-  ShieldCheck,
-  Network,
-  Database,
-  Server,
-  Code2,
-  Info,
   ArrowUpRight,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
 
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import AppPageHeader from '@/components/common/AppPageHeader';
 
 import { Button } from '@/components/ui/button';
@@ -53,24 +48,7 @@ import {
   getErrorMessage,
 } from '../utils/zone.utils';
 
-interface DetailRowProps {
-  label: string;
-
-  children: ReactNode;
-}
-
-function DetailRow({ label, children }: DetailRowProps) {
-  return (
-    <div
-      className="flex flex-wrap items-center justify-between gap-2 border-b py-3
-        last:border-b-0"
-    >
-      <span className="text-muted-foreground text-sm">{label}</span>
-
-      <div className="text-sm font-medium break-all">{children}</div>
-    </div>
-  );
-}
+import { DetailRow, LabelIcon, tabListClass, tabClass } from '../../common/shared';
 
 export default function CloudflareZoneDetailsPage() {
   const navigate = useNavigate();
@@ -267,40 +245,40 @@ export default function CloudflareZoneDetailsPage() {
         onValueChange={setActiveTab}
         className="space-y-4"
       >
-        <div className="overflow-x-auto">
-          <TabsList>
-            <TabsTrigger value="overview">
-              <Info className="size-4" />
+        <div className="border-border shrink-0 overflow-x-auto border-b">
+          <TabsList className={tabListClass}>
+            <TabsTrigger value="overview" className={tabClass}>
+              <LabelIcon label="Overview" />
               Overview
             </TabsTrigger>
 
-            <TabsTrigger value="nameservers">
-              <Server className="size-4" />
+            <TabsTrigger value="nameservers" className={tabClass}>
+              <LabelIcon label="Nameservers" />
               Nameservers
             </TabsTrigger>
 
-            <TabsTrigger value="dns">
-              <Globe className="size-4" />
+            <TabsTrigger value="dns" className={tabClass}>
+              <LabelIcon label="DNS Records" />
               DNS Records
             </TabsTrigger>
 
-            <TabsTrigger value="ssl">
-              <ShieldCheck className="size-4" />
+            <TabsTrigger value="ssl" className={tabClass}>
+              <LabelIcon label="SSL/TLS" />
               SSL/TLS
             </TabsTrigger>
 
-            <TabsTrigger value="network">
-              <Network className="size-4" />
+            <TabsTrigger value="network" className={tabClass}>
+              <LabelIcon label="Network" />
               Network
             </TabsTrigger>
 
-            <TabsTrigger value="caching">
-              <Database className="size-4" />
+            <TabsTrigger value="caching" className={tabClass}>
+              <LabelIcon label="Caching" />
               Caching
             </TabsTrigger>
 
-            <TabsTrigger value="raw">
-              <Code2 className="size-4" />
+            <TabsTrigger value="raw" className={tabClass}>
+              <LabelIcon label="Raw JSON" />
               Raw JSON
             </TabsTrigger>
           </TabsList>
@@ -483,12 +461,7 @@ export default function CloudflareZoneDetailsPage() {
                   </Button>
                 </div>
               ) : (
-                <pre
-                  className="bg-muted/40 max-h-[600px] overflow-auto rounded-lg
-                    border p-4 text-xs leading-relaxed"
-                >
-                  {JSON.stringify(detailsQuery.currentData, null, 2)}
-                </pre>
+                <AppJsonViewer data={detailsQuery.currentData} title="Zone JSON" copyable />
               )}
             </CardContent>
           </Card>

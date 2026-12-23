@@ -7,12 +7,8 @@ import {
   Plus,
   Search,
   RefreshCw,
-  CheckCircle2,
-  Clock,
-  PauseCircle,
   AlertCircle,
   Loader2,
-  type LucideIcon,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -42,34 +38,9 @@ import {
 } from '../api/cloudflareZoneApi';
 
 import { ZoneCard } from '../components/ZoneCard';
+import { ZoneStats } from '../components/ZoneStats';
 import { CreateZoneModal } from '../components/CreateZoneModal';
 import { SyncZonesButton } from '../components/SyncZonesButton';
-
-interface StatCardProps {
-  label: string;
-
-  value: number;
-
-  icon: LucideIcon;
-
-  color: string;
-}
-
-function StatCard({ label, value, icon: Icon, color }: StatCardProps) {
-  return (
-    <Card className="gap-0 py-0">
-      <CardContent className="flex items-center justify-between p-4">
-        <div>
-          <p className="text-muted-foreground text-sm">{label}</p>
-
-          <p className="mt-1 text-2xl font-semibold">{value}</p>
-        </div>
-
-        <Icon className={`size-7 ${color}`} />
-      </CardContent>
-    </Card>
-  );
-}
 
 export default function CloudflareZonesPage() {
   const navigate = useNavigate();
@@ -136,22 +107,6 @@ export default function CloudflareZonesPage() {
     });
   }, [zones, search, statusFilter, typeFilter, accountNames]);
 
-  const stats = useMemo(
-    () => ({
-      total: zones.length,
-
-      active: zones.filter(
-        (zone) => zone.status === 'active' && zone.paused !== true
-      ).length,
-
-      pending: zones.filter(
-        (zone) => zone.status === 'pending' || zone.status === 'initializing'
-      ).length,
-
-      paused: zones.filter((zone) => zone.paused === true).length,
-    }),
-    [zones]
-  );
 
   const changeAccount = (value: string) => {
     setSearchParams((previous) => {
@@ -254,36 +209,7 @@ export default function CloudflareZonesPage() {
       />
 
       {/* STATISTICS */}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total Zones"
-          value={stats.total}
-          icon={Globe}
-          color="text-orange-500"
-        />
-
-        <StatCard
-          label="Active"
-          value={stats.active}
-          icon={CheckCircle2}
-          color="text-green-500"
-        />
-
-        <StatCard
-          label="Pending / Initializing"
-          value={stats.pending}
-          icon={Clock}
-          color="text-amber-500"
-        />
-
-        <StatCard
-          label="Paused"
-          value={stats.paused}
-          icon={PauseCircle}
-          color="text-slate-500"
-        />
-      </div>
+      <ZoneStats zones={zones} />
 
       {/* FILTERS */}
 

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -10,15 +10,11 @@ import {
   Pencil,
   Trash2,
   AlertCircle,
-  Activity,
-  Globe,
-  Terminal,
-  Code2,
-  Info,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
 
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import AppPageHeader from '@/components/common/AppPageHeader';
 
 import { Button } from '@/components/ui/button';
@@ -57,23 +53,7 @@ import {
   getErrorMessage,
 } from '../utils/tunnel.utils';
 
-interface DetailRowProps {
-  label: string;
-  children: ReactNode;
-}
-
-function DetailRow({ label, children }: DetailRowProps) {
-  return (
-    <div
-      className="flex flex-wrap items-center justify-between gap-2 border-b py-3
-        last:border-b-0"
-    >
-      <span className="text-muted-foreground text-sm">{label}</span>
-
-      <div className="text-sm font-medium break-all">{children}</div>
-    </div>
-  );
-}
+import { DetailRow, LabelIcon, tabListClass, tabClass } from '../../common/shared';
 
 export default function CloudflareTunnelDetailsPage() {
   const navigate = useNavigate();
@@ -264,30 +244,30 @@ export default function CloudflareTunnelDetailsPage() {
         onValueChange={setActiveTab}
         className="space-y-4"
       >
-        <div className="overflow-x-auto">
-          <TabsList>
-            <TabsTrigger value="overview">
-              <Info className="size-4" />
+        <div className="border-border shrink-0 overflow-x-auto border-b">
+          <TabsList className={tabListClass}>
+            <TabsTrigger value="overview" className={tabClass}>
+              <LabelIcon label="Overview" />
               Overview
             </TabsTrigger>
 
-            <TabsTrigger value="configuration">
-              <Globe className="size-4" />
+            <TabsTrigger value="configuration" className={tabClass}>
+              <LabelIcon label="Configuration" />
               Configuration
             </TabsTrigger>
 
-            <TabsTrigger value="connections">
-              <Activity className="size-4" />
+            <TabsTrigger value="connections" className={tabClass}>
+              <LabelIcon label="Connections" />
               Connections
             </TabsTrigger>
 
-            <TabsTrigger value="installation">
-              <Terminal className="size-4" />
+            <TabsTrigger value="installation" className={tabClass}>
+              <LabelIcon label="Installation" />
               Installation
             </TabsTrigger>
 
-            <TabsTrigger value="raw">
-              <Code2 className="size-4" />
+            <TabsTrigger value="raw" className={tabClass}>
+              <LabelIcon label="Raw JSON" />
               Raw JSON
             </TabsTrigger>
           </TabsList>
@@ -470,12 +450,7 @@ export default function CloudflareTunnelDetailsPage() {
                   </Button>
                 </div>
               ) : (
-                <pre
-                  className="bg-muted/40 max-h-[600px] overflow-auto rounded-lg
-                    border p-4 text-xs leading-relaxed"
-                >
-                  {JSON.stringify(details.currentData, null, 2)}
-                </pre>
+                <AppJsonViewer data={details.currentData} title="Tunnel JSON" copyable />
               )}
             </CardContent>
           </Card>

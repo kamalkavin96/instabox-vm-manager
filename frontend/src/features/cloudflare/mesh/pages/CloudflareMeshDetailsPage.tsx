@@ -4,13 +4,17 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import {
   ArrowLeft,
-  Copy,
   Network,
   Pencil,
   RefreshCw,
   Terminal,
   Trash2,
 } from 'lucide-react';
+
+import {
+  formatDate,
+  getErrorMessage,
+} from '../../accounts/utils/account.utils';
 
 import { toast } from 'sonner';
 
@@ -32,11 +36,7 @@ import {
   useSyncCloudflareMeshNodeMutation,
 } from '../api/cloudflareMeshApi';
 
-import {
-  formatDate,
-  copyToClipboard,
-  getErrorMessage,
-} from '../../accounts/utils/account.utils';
+import { DetailRow, LabelIcon, tabListClass, tabClass, CopyText } from '../../common/shared';
 
 import { MeshStatusBadge } from '../components/MeshStatusBadge';
 import { MeshNodeFormModal } from '../components/MeshNodeFormModal';
@@ -142,7 +142,7 @@ export default function CloudflareMeshDetailsPage() {
     );
   }
 
-  const overviewRows = [
+  const overviewRows: [string, string | null][] = [
     ['Node Name', node.name],
 
     ['Node ID', node.nodeId],
@@ -200,52 +200,28 @@ export default function CloudflareMeshDetailsPage() {
       />
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex h-auto flex-wrap">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+      <div className="border-border shrink-0 overflow-x-auto border-b">
+        <TabsList className={tabListClass}>
+          <TabsTrigger value="overview" className={tabClass}><LabelIcon label="Overview" />Overview</TabsTrigger>
 
-          <TabsTrigger value="connections">Connections</TabsTrigger>
+          <TabsTrigger value="connections" className={tabClass}><LabelIcon label="Connections" />Connections</TabsTrigger>
 
-          <TabsTrigger value="configuration">HA Configuration</TabsTrigger>
+          <TabsTrigger value="configuration" className={tabClass}><LabelIcon label="HA Configuration" />HA Configuration</TabsTrigger>
 
-          <TabsTrigger value="installation">Installation</TabsTrigger>
+          <TabsTrigger value="installation" className={tabClass}><LabelIcon label="Installation" />Installation</TabsTrigger>
 
-          <TabsTrigger value="jsonb">Raw JSON</TabsTrigger>
+          <TabsTrigger value="jsonb" className={tabClass}><LabelIcon label="Raw JSON" />Raw JSON</TabsTrigger>
         </TabsList>
+      </div>
 
         <TabsContent value="overview">
-          <Card>
-            <CardHeader>
-              <CardTitle>Node Information</CardTitle>
-            </CardHeader>
-
-            <CardContent className="space-y-3">
-              {overviewRows.map(([label, value]) => (
-                <div
-                  key={label}
-                  className="flex flex-wrap items-center justify-between gap-3
-                    border-b py-2 last:border-b-0"
-                >
-                  <span className="text-muted-foreground text-sm">{label}</span>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium break-all">
-                      {value ?? '—'}
-                    </span>
-
-                    {label === 'Node ID' && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => copyToClipboard(node.nodeId, 'Node ID')}
-                      >
-                        <Copy className="size-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <div className="rounded-md border bg-card">
+            {overviewRows.map(([label, value]) => (
+              <DetailRow key={label} label={label}>
+                {label === 'Node ID' && value ? <CopyText value={value} /> : (value ?? '—')}
+              </DetailRow>
+            ))}
+          </div>
         </TabsContent>
 
         <TabsContent value="connections">

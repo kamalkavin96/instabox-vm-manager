@@ -38,6 +38,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
+import { AppJsonViewer } from '@/components/common/AppJsonViewer';
 import AppPageHeader from '@/components/common/AppPageHeader';
 
 // Account APIs
@@ -94,23 +95,7 @@ import { SyncDomainsButton } from '../../domains/components/SyncDomainsButton';
    DETAIL ROW
    ========================================================= */
 
-interface DetailRowProps {
-  label: string;
-  children: ReactNode;
-}
-
-function DetailRow({ label, children }: DetailRowProps) {
-  return (
-    <div
-      className="flex flex-wrap items-center justify-between gap-2 border-b py-3
-        last:border-b-0"
-    >
-      <span className="text-muted-foreground text-sm">{label}</span>
-
-      <div className="text-sm font-medium break-all">{children}</div>
-    </div>
-  );
-}
+import { DetailRow, LabelIcon, tabListClass, tabClass } from '../../common/shared';
 
 /* =========================================================
    REUSABLE RESOURCE CARD
@@ -140,14 +125,25 @@ function ResourceCard({
   actions,
   onClick,
 }: ResourceCardProps) {
+  const colorMap: Record<string, string> = {
+    'Workers': 'bg-amber-500/10 text-amber-500',
+    'Tunnels': 'bg-blue-500/10 text-blue-500',
+    'Zones': 'bg-teal-500/10 text-teal-500',
+    'DNS Records': 'bg-indigo-500/10 text-indigo-500',
+    'Mesh Nodes': 'bg-violet-500/10 text-violet-500',
+    'Domains': 'bg-cyan-500/10 text-cyan-500',
+  };
+  const iconColor = colorMap[title] || 'bg-orange-500/10 text-orange-500';
+  const [bgClass, textClass] = iconColor.split(' ');
+
   return (
     <Card className="hover:border-primary/40 gap-0 py-0 transition-colors">
       <CardContent className="flex h-full flex-col p-4">
         {/* RESOURCE HEADER */}
 
         <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-orange-500/10 p-2.5">
-            <Icon className="size-5 text-orange-500" />
+          <div className={`rounded-lg p-2.5 ${bgClass}`}>
+            <Icon className={`size-5 ${textClass}`} />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -615,19 +611,19 @@ export default function CloudflareAccountDetailsPage() {
         onValueChange={setActiveTab}
         className="space-y-4"
       >
-        <div className="overflow-x-auto">
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
+        <div className="border-border shrink-0 overflow-x-auto border-b">
+          <TabsList className={tabListClass}>
+            <TabsTrigger value="overview" className={tabClass}><LabelIcon label="Overview" />Overview</TabsTrigger>
 
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsTrigger value="settings" className={tabClass}><LabelIcon label="Settings" />Settings</TabsTrigger>
 
-            <TabsTrigger value="members">Members</TabsTrigger>
+            <TabsTrigger value="members" className={tabClass}><LabelIcon label="Members" />Members</TabsTrigger>
 
-            <TabsTrigger value="roles">Roles</TabsTrigger>
+            <TabsTrigger value="roles" className={tabClass}><LabelIcon label="Roles" />Roles</TabsTrigger>
 
-            <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
+            <TabsTrigger value="subscriptions" className={tabClass}><LabelIcon label="Subscriptions" />Subscriptions</TabsTrigger>
 
-            <TabsTrigger value="raw">Raw JSON</TabsTrigger>
+            <TabsTrigger value="raw" className={tabClass}><LabelIcon label="Raw JSON" />Raw JSON</TabsTrigger>
           </TabsList>
         </div>
 
@@ -965,12 +961,7 @@ export default function CloudflareAccountDetailsPage() {
                 empty={!details.data}
                 onRetry={() => details.refetch()}
               >
-                <pre
-                  className="bg-muted/40 max-h-[600px] overflow-auto rounded-lg
-                    border p-4 text-xs leading-relaxed"
-                >
-                  {JSON.stringify(details.data, null, 2)}
-                </pre>
+                <AppJsonViewer data={details.data} title="Account JSON" copyable />
               </QueryState>
             </CardContent>
           </Card>
