@@ -33,7 +33,7 @@ import { useGetOracleBucketsQuery } from '../api/oracleObjectStorageApi';
 
 import { useGetOracleTenanciesQuery } from '../../tenancies';
 
-import BucketCard from '../components/BucketCard';
+import BucketTable from '../components/BucketTable';
 
 import BucketFormModal from '../components/BucketFormModal';
 
@@ -285,20 +285,10 @@ export default function OracleObjectStoragePage() {
           </Button>
         </div>
       ) : (
-        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {filtered.map((bucket) => (
-            <BucketCard
-              key={bucket.id}
-
-              bucket={bucket}
-
-              tenancyName={
-                tenancies.find((item) => item.tenancyId === bucket.tenancyId)
-                  ?.accountName
-              }
-            />
-          ))}
-        </div>
+        <BucketTable
+          buckets={filtered}
+          tenancyNames={new Map(tenancies.map((t) => [t.tenancyId, t.accountName]))}
+        />
       )}
 
       {createOpen && (
