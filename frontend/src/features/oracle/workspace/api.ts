@@ -8,7 +8,8 @@ export const url = (path: string) => API_BASE_URL + path;
 export function withQuery(path: string, params: Record<string,string>) {
   return path + '?' + new URLSearchParams(params).toString();
 }
-export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export class WorkspaceHttpError extends Error { constructor(readonly status:number,message:string){super(message);this.name="WorkspaceHttpError";} }
+export async function requestResponse(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set('X-Oracle-Workspace', 'oracle-workspace');
   if (typeof init.body === 'string') headers.set('Content-Type','application/json');
@@ -18,8 +19,12 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   const response = await fetch(url(path), { ...init, headers, credentials:'same-origin', cache:'no-store' });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as {message?:string;detail?:string} | null;
-    throw new Error(body?.message || body?.detail || `Request failed (${response.status})`);
+    throw new WorkspaceHttpError(response.status, body?.message || body?.detail || `Request failed (${response.status})`);
   }
+  return response;
+}
+export async function request<T>(path:string,init:RequestInit={}):Promise<T>{
+  const response=await requestResponse(path,init);
   if (response.status === 204 || !response.headers.get('content-type')?.includes('json')) return undefined as T;
   return response.json() as Promise<T>;
 }

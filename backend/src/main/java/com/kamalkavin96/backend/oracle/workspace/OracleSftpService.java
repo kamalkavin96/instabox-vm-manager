@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OracleSftpService {
     private final OracleSshService ssh;
-    public record Entry(String name,String path,boolean directory,boolean symbolicLink,long size,long modified) {}
+    public record Entry(String name,String path,boolean directory,boolean symbolicLink,long size,long modified,String type,String permission,int uid,int gid) {}
     public record Listing(String path,List<Entry> entries) {}
     public record Operation(String action,String path,String target) {}
     private static final long MAX_UPLOAD=100L*1024*1024;
@@ -26,7 +26,8 @@ public class OracleSftpService {
         String real=sftp.canonicalize(valid(path));
         List<Entry> rows=sftp.ls(real).stream().filter(x->!Set.of(".","..").contains(x.getName()))
             .map(x->new Entry(x.getName(), x.getPath(), x.isDirectory(),
-                x.getAttributes().getType()==FileMode.Type.SYMLINK, x.getAttributes().getSize(),x.getAttributes().getMtime()))
+                x.getAttributes().getType()==FileMode.Type.SYMLINK, x.getAttributes().getSize(),x.getAttributes().getMtime(),
+                x.getAttributes().getType().name(),String.format("%04o",x.getAttributes().getMode().getMask()&07777),x.getAttributes().getUID(),x.getAttributes().getGID()))
             .sorted(Comparator.comparing(Entry::directory).reversed().thenComparing(Entry::name,String.CASE_INSENSITIVE_ORDER))
             .limit(10001).collect(Collectors.toList());
         if(rows.size()>10000) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"Directory contains more than 10000 entries");

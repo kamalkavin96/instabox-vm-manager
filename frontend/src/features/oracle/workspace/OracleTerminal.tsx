@@ -37,16 +37,16 @@ function TerminalSession({tenancyId,instanceId}:{tenancyId:string;instanceId:str
     setStatus('Connecting');
     return ()=>{ws.onmessage=null;ws.onerror=null;ws.onclose=null;ws.close();observer.disconnect();input.dispose();binary.dispose();terminalRef.current=null;socketRef.current=null;terminal.dispose();};
   },[tenancyId,instanceId,connected,attempt]);
-  return <div ref={root} className="oracle-terminal group rounded-lg border bg-[#101216] text-gray-200">
-    <div className="flex items-center gap-2 border-b border-white/10 p-2"><TerminalIcon className="size-4 text-sky-400"/><span className="mr-auto text-xs flex items-center gap-2"><span className={`size-2 rounded-full ${connected&&status==='Connected'?'bg-emerald-400':status==='Error'?'bg-red-400':'bg-amber-400'}`}/>{connected?status:'Disconnected'}</span>
+  return <div ref={root} className="oracle-terminal group flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-[#101216] text-gray-200 fullscreen:h-screen">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 p-1"><TerminalIcon className="size-4 text-sky-400"/><span className="mr-auto text-xs flex items-center gap-2"><span className={`size-2 rounded-full ${connected&&status==='Connected'?'bg-emerald-400':status==='Error'?'bg-red-400':'bg-amber-400'}`}/>{connected?status:'Disconnected'}</span>
       <Button size="icon-sm" variant="ghost" aria-label="Copy selection" onClick={()=>{const selection=terminalRef.current?.getSelection();if(selection)void navigator.clipboard.writeText(selection).catch(()=>undefined);}}><Copy className="size-4"/></Button>
       <Button size="icon-sm" variant="ghost" aria-label="Paste into terminal" disabled={status!=='Connected'||!connected} onClick={()=>void navigator.clipboard.readText().then(value=>{if(value&&(!/[\r\n]/.test(value)||window.confirm('Paste multiline text into the active terminal?'))&&socketRef.current?.readyState===WebSocket.OPEN){if(value.length<=16000)socketRef.current.send(new TextEncoder().encode(value));}}).catch(()=>undefined)}><ClipboardPaste className="size-4"/></Button>
       <Button size="icon-sm" variant="ghost" aria-label="Clear terminal view" onClick={()=>terminalRef.current?.clear()}><Trash2 className="size-4"/></Button>
       <Button size="sm" variant="ghost" onClick={()=>{setConnected(true);setAttempt(x=>x+1)}}><RefreshCw className="size-3.5"/>Reconnect</Button>
       <Button size="sm" variant="ghost" onClick={()=>setConnected(false)}><Unplug className="size-3.5"/>Disconnect</Button>
       <Button size="icon-sm" variant="ghost" aria-label="Toggle fullscreen" onClick={()=>void (document.fullscreenElement?document.exitFullscreen():root.current?.requestFullscreen())}><Maximize2 className="size-4"/></Button>
-    </div><div ref={container} className="h-[min(65vh,640px)] min-h-80 p-2 group-fullscreen:h-[calc(100vh-48px)]"/></div>;
+    </div><div ref={container} className="min-h-0 flex-1 p-1"/></div>;
 }
 export default function OracleTerminal(props:{tenancyId:string;instanceId:string}) {
-  return <SshAccess {...props}><TerminalSession key={props.instanceId} {...props}/></SshAccess>;
+  return <SshAccess {...props} compact><TerminalSession key={props.instanceId} {...props}/></SshAccess>;
 }
