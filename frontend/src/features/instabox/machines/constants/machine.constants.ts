@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Activity,
   Settings,
+  KeyRound,
 } from 'lucide-react';
 
 export const MACHINE_TABS = [
@@ -49,6 +50,13 @@ export const MACHINE_TABS = [
     label: 'Monitoring',
     icon: Activity,
     color: 'text-cyan-600 dark:text-cyan-400',
+  },
+
+  {
+    value: 'secrets',
+    label: 'Secrets',
+    icon: KeyRound,
+    color: 'text-amber-600 dark:text-amber-400',
   },
 
   {

@@ -18,6 +18,7 @@ import MachinePortsTab from './tabs/MachinePortsTab';
 import MachineFilesTab from './tabs/MachineFilesTab';
 import MachineMonitoringTab from './tabs/MachineMonitoringTab';
 import MachineSettingsTab from './tabs/MachineSettingsTab';
+import MachineSecretsTab from './tabs/MachineSecretsTab';
 
 interface Props {
   machine: Machine;
@@ -115,6 +116,12 @@ export default function MachineWorkspaceTabs({
 
       <TabsContent value="monitoring" className={MACHINE_SCROLLABLE_TAB_CLASS}>
         <MachineMonitoringTab machine={machine} />
+      </TabsContent>
+
+      {/* Secrets */}
+
+      <TabsContent value="secrets" className={MACHINE_SCROLLABLE_TAB_CLASS}>
+        <MachineSecretsTab machine={machine} />
       </TabsContent>
 
       {/* Settings */}

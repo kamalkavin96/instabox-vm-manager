@@ -124,6 +124,8 @@ instabox:
     max-preview-size: 10MB
   ssh-library:
     single-user-mode: true
+  secrets:
+    enabled: true
 
 huggingface:
   api:
