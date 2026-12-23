@@ -6,11 +6,15 @@ export {
   portApi,
   useGetAllMachinePortsQuery,
   useRenameMachinePortMutation,
+  useAddMachinePortMutation,
+  useDeleteMachinePortMutation,
 } from './services/portApi';
 
 export type {
   MachinePort,
   RenamePortRequest,
+  AddPortRequest,
+  DeletePortRequest,
   PortFiltersState,
   PortSort,
   PortSortField,

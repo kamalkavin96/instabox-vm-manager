@@ -1,4 +1,4 @@
-import { Pencil, ExternalLink } from 'lucide-react';
+import { Pencil, ExternalLink, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import AppCopyButton from '@/components/common/AppCopyButton';
@@ -15,9 +15,10 @@ import { getSafePortUrl } from '../utils/port.utils';
 interface Props {
   port: MachinePort;
   onRename: (port: MachinePort) => void;
+  onDelete: (port: MachinePort) => void;
 }
 
-export default function PortRowActions({ port, onRename }: Readonly<Props>) {
+export default function PortRowActions({ port, onRename, onDelete }: Readonly<Props>) {
   const safeUrl = getSafePortUrl(port.url);
 
   return (
@@ -37,6 +38,22 @@ export default function PortRowActions({ port, onRename }: Readonly<Props>) {
         </TooltipTrigger>
 
         <TooltipContent>Rename Port</TooltipContent>
+      </Tooltip>
+
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7 text-destructive hover:text-destructive"
+            aria-label="Delete port"
+            disabled={!port.machineId || !port.portId || port.portNumber == null}
+            onClick={() => onDelete(port)}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Delete Port</TooltipContent>
       </Tooltip>
 
       {port.url && <AppCopyButton value={port.url} label="Port URL" />}

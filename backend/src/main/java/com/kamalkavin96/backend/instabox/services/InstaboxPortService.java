@@ -2,6 +2,7 @@ package com.kamalkavin96.backend.instabox.services;
 
 import com.kamalkavin96.backend.instabox.client.InstaboxPortsApiClient;
 import com.kamalkavin96.backend.instabox.dto.client.request.AddMachinePortRequest;
+import com.kamalkavin96.backend.instabox.dto.client.response.ports.InstaboxPortListResponseDto.Port;
 import com.kamalkavin96.backend.instabox.dto.response.port.InstaboxPortsResponseDto;
 import com.kamalkavin96.backend.instabox.dto.response.sync.MachineSyncResponse;
 import com.kamalkavin96.backend.instabox.entity.InstaboxMachineEntity;
@@ -22,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,16 +31,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Service responsible for managing Instabox machine ports.
- *
- * Responsibilities:
- * - Retrieve registered machine ports.
- * - Rename remote machine ports and update local records.
- * - Delete individual or multiple local ports.
- * - Synchronize remote ports with the local database.
- * - Remove local ports that no longer exist in Instabox.
- */
+/** Remote Instabox ports are authoritative; the database is a local inventory. */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -48,158 +41,185 @@ public class InstaboxPortService {
     private final InstaboxOrganizationRepository instaboxOrganizationRepository;
     private final InstaboxPortsApiClient instaboxPortsApiClient;
     private final ObjectMapper objectMapper;
-    private static final String MACHINE_NOT_FOUND = "Machine not found: %s";
-    private static final String ORG_NOT_FOUND = "Organization not found: %s";
-    private static final String PORT_NOT_FOUND = "Port not found: %s";
-    private static final String INVALID_PORT_LIST = "Invalid remote port list";
-    private static final String INVALID_PORT_IDENTITY = "Invalid remote port identity";
 
-    // ###################################################
-    // Retrieve Ports
-    // ###################################################
-    /**
-     * Retrieves all registered machine ports.
-     *
-     * @return list of existing port response DTOs
-     */
     public List<InstaboxPortsResponseDto> getAllmachinePorts() {
         return instaboxPortsRepository.findAllMachinesPorts();
     }
 
-    /**
-     * Retrieves all locally registered ports of a machine.
-     *
-     * @param machineId Instabox machine ID
-     * @return list of machine port entities
-     */
     public List<InstaboxPortsEntity> getAllPortByMachineId(String machineId) {
         return instaboxPortsRepository.findAllByMachineId(machineId);
     }
 
-    // ###################################################
-    // Update Port
-    // ###################################################
-    /**
-     * Renames a machine port using the Instabox API and updates
-     * the corresponding local database record.
-     *
-     * @param machineId Instabox machine ID
-     * @param addMachinePortRequest port update request
-     * @return updated port entity
-     */
-    public InstaboxPortsEntity renameMachinePort(String machineId, AddMachinePortRequest addMachinePortRequest) {
-        InstaboxMachineEntity instaboxMachine =
-                instaboxMachineRepository
-                        .findByMachineId(machineId)
-                        .orElseThrow(() ->
-                                new ResponseStatusException(
-                                        HttpStatus.NOT_FOUND, MACHINE_NOT_FOUND.formatted(machineId)));
-        InstaboxOrganizationEntity instaboxOrganization =
-                instaboxOrganizationRepository
-                        .findByOrganizationId(instaboxMachine.getOrganizationId())
-                        .orElseThrow(() ->
-                                new ResponseStatusException(
-                                        HttpStatus.NOT_FOUND,
-                                        ORG_NOT_FOUND.formatted(instaboxMachine.getOrganizationId())));
-        String apiKey = instaboxOrganization.getApiKey();
-        JsonNode data = instaboxPortsApiClient.addMachinePort(machineId, apiKey, addMachinePortRequest);
-        return updatePortDetails(data);
+    @Transactional
+    public InstaboxPortsEntity addMachinePort(String machineId, AddMachinePortRequest request) {
+        validateRequest(request, true);
+        String apiKey = apiKeyFor(lockMachine(machineId));
+        List<Port> remote = readRemotePorts(machineId, apiKey);
+        if (remote.stream().anyMatch(port -> port.portNumber().longValue() == request.getPort())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This port is already published on the selected machine");
+        }
+        if (remote.size() >= 16) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This machine already has 16 published ports");
+        }
+        // New ports use Instabox's documented public default. Do not rotate a token.
+        request.setRotateToken(false);
+        JsonNode response = instaboxPortsApiClient.addMachinePort(machineId, apiKey, request);
+        return savePublishedPort(machineId, request.getPort(), remote, response);
     }
 
-    // ###################################################
-    // Delete Ports
-    // ###################################################
+    @Transactional
+    public InstaboxPortsEntity renameMachinePort(String machineId, AddMachinePortRequest request) {
+        validateRequest(request, false);
+        String apiKey = apiKeyFor(lockMachine(machineId));
+        List<Port> remote = readRemotePorts(machineId, apiKey);
+        if (remote.stream().noneMatch(port -> port.portNumber().longValue() == request.getPort())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Port is no longer published; synchronize the machine");
+        }
+        // Preserve access mode by not supplying the access field to the publish API.
+        JsonNode response = instaboxPortsApiClient.renameMachinePort(machineId, apiKey, request);
+        return savePublishedPort(machineId, request.getPort(), remote, response);
+    }
+
     /**
-     * Deletes all local ports belonging to the specified machines.
-     *
-     * Used during machine and organization cascading deletion.
-     *
-     * @param machineIds list of Instabox machine IDs
-     * @return number of affected port records
+     * Local cascade cleanup only. Deleting an organization or machine inventory
+     * must not revoke its remote links.
      */
     @Transactional
     public int deleteByMachineIds(List<String> machineIds) {
-        if (machineIds == null || machineIds.isEmpty()) {
-            return 0;
-        }
+        if (machineIds == null || machineIds.isEmpty()) return 0;
+        machineIds.stream().distinct().sorted()
+                .forEach(instaboxMachineRepository::findForPortUpdate);
         int deleted = instaboxPortsRepository.deleteAllByMachineIds(machineIds);
-        log.info("Deleted {} port records for {} machines", deleted, machineIds.size());
+        log.info("Deleted {} local port records for {} machines", deleted, machineIds.size());
         return deleted;
     }
 
     /**
-     * Deletes a specific local port belonging to a machine.
-     *
-     * Both machine ID and port ID are used because the ports
-     * table has a composite unique constraint.
-     *
-     * This operation does not delete the remote Instabox port.
-     *
-     * @param machineId Instabox machine ID
-     * @param portId Instabox port ID
+     * The public controller accepts a port ID (our existing contract), whereas
+     * InstaBox's DELETE endpoint accepts the numeric TCP port. Resolve it from
+     * the current remote inventory to avoid deleting an unrelated/stale row.
      */
     @Transactional
     public void deletePort(String machineId, String portId) {
-        int deleted = instaboxPortsRepository.deleteMachinePort(machineId, portId);
-        if (deleted == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, PORT_NOT_FOUND.formatted(portId));
+        if (portId == null || portId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Port ID is required");
         }
-        log.info("Port deleted: {}, machine: {}", portId, machineId);
+        String apiKey = apiKeyFor(lockMachine(machineId));
+        List<Port> remote = readRemotePorts(machineId, apiKey);
+        Port target = remote.stream()
+                .filter(port -> portId.equals(port.portId()))
+                .findFirst().orElse(null);
+        if (target != null) {
+            // Never delete the database row if the provider rejects DELETE.
+            instaboxPortsApiClient.removeMachinePort(machineId, target.portNumber().longValue(), apiKey);
+            remote.remove(target);
+        }
+        // An already absent ID is a successful no-op. Reconcile stale rows, but
+        // do not unpublish a different port that now uses the same number.
+        reconcile(machineId, remote);
+        log.info("Port removal reconciled: machine={}, portId={}", machineId, portId);
     }
 
-    // ###################################################
-    // Synchronize Ports
-    // ###################################################
-    /**
-     * Synchronizes all remote ports of a machine with the
-     * local database.
-     *
-     * Instabox is treated as the source of truth.
-     *
-     * Synchronization rules:
-     * - Remote port not present locally: INSERT.
-     * - Remote port already present locally: UPDATE.
-     * - Local port not present remotely: DELETE.
-     *
-     * A null or invalid remote response is rejected to prevent
-     * accidental deletion of local port records.
-     *
-     * A valid empty remote port list removes all local ports
-     * belonging to the selected machine.
-     *
-     * @param machineId Instabox machine ID
-     * @param apiKey owning organization API key
-     * @return internal synchronization summary
-     */
     @Transactional
     public MachineSyncResponse syncPorts(String machineId, String apiKey) {
-        log.info("Starting port synchronization for machine: {}", machineId);
-        // Step 1: Fetch remote ports from Instabox.
+        lockMachine(machineId);
+        return reconcile(machineId, readRemotePorts(machineId, apiKey));
+    }
+
+    private InstaboxMachineEntity lockMachine(String machineId) {
+        return instaboxMachineRepository.findForPortUpdate(machineId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Machine not found: " + machineId));
+    }
+
+    private String apiKeyFor(InstaboxMachineEntity machine) {
+        InstaboxOrganizationEntity organization = instaboxOrganizationRepository
+                .findByOrganizationId(machine.getOrganizationId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Owning organization not found"));
+        String key = organization.getApiKey();
+        if (key == null || key.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Owning organization has no Instabox API key");
+        }
+        return key;
+    }
+
+    private static void validateRequest(AddMachinePortRequest request, boolean create) {
+        if (request == null || request.getPort() == null
+                || request.getPort() < 1024 || request.getPort() > 65535) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Port must be between 1024 and 65535");
+        }
+        if (create && (request.getPort() == 5901 || request.getPort() == 6768)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Port is reserved by Instabox");
+        }
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Port name is required");
+        }
+        request.setName(request.getName().trim());
+    }
+
+    private List<Port> readRemotePorts(String machineId, String apiKey) {
         var response = instaboxPortsApiClient.getSandboxPorts(machineId, apiKey);
         if (response == null || response.ports() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, INVALID_PORT_LIST);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid remote port list");
         }
-        // Step 2: Validate remote port identities.
-        Set<String> remoteIds = new HashSet<>();
-        for (var port : response.ports()) {
-            if (port == null
-                    || port.portId() == null
-                    || port.portId().isBlank()
-                    || !remoteIds.add(port.portId())
+        List<Port> ports = new ArrayList<>(response.ports());
+        validateRemotePorts(machineId, ports);
+        return ports;
+    }
+
+    private static void validateRemotePorts(String machineId, List<Port> ports) {
+        Set<String> ids = new HashSet<>();
+        Set<Integer> numbers = new HashSet<>();
+        for (Port port : ports) {
+            if (port == null || port.portId() == null || port.portId().isBlank()
+                    || !ids.add(port.portId())
+                    || port.portNumber() == null || port.portNumber() < 1 || port.portNumber() > 65535
+                    || !numbers.add(port.portNumber())
                     || (port.machineId() != null && !machineId.equals(port.machineId()))) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, INVALID_PORT_IDENTITY);
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid remote port identity");
             }
         }
-        // Step 3: Retrieve existing local ports.
-        List<InstaboxPortsEntity> localPorts = instaboxPortsRepository.findAllByMachineId(machineId);
-        // Convert existing ports into a lookup map.
-        Map<String, InstaboxPortsEntity> existingPorts =
-                localPorts.stream().collect(Collectors.toMap(InstaboxPortsEntity::getPortId, Function.identity()));
+    }
+
+    private InstaboxPortsEntity savePublishedPort(String machineId, long portNumber, List<Port> previous, JsonNode response) {
+        Port published;
+        try {
+            published = response == null ? null : objectMapper.treeToValue(response, Port.class);
+            if (published == null || published.portNumber() == null
+                    || published.portNumber().longValue() != portNumber) {
+                throw new IllegalArgumentException("Unexpected published port");
+            }
+            validateRemotePorts(machineId, List.of(published));
+            previous.removeIf(port -> port.portNumber().longValue() == portNumber);
+            previous.add(published);
+            validateRemotePorts(machineId, previous);
+        } catch (RuntimeException exception) {
+            // The remote command may already have succeeded. Do not silently
+            // retry publishing; the next regular synchronization can recover.
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Instabox accepted the request but returned unexpected port metadata; synchronize the machine before retrying");
+        }
+        reconcile(machineId, previous);
+        return instaboxPortsRepository.findAllByMachineId(machineId).stream()
+                .filter(port -> published.portId().equals(port.getPortId()))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Port was published but inventory could not be read; synchronize the machine"));
+    }
+
+    private MachineSyncResponse reconcile(String machineId, List<Port> remote) {
+        validateRemotePorts(machineId, remote);
+        List<InstaboxPortsEntity> local = instaboxPortsRepository.findAllByMachineId(machineId);
+        Map<String, InstaboxPortsEntity> existing = local.stream()
+                .collect(Collectors.toMap(InstaboxPortsEntity::getPortId, Function.identity()));
+        Set<String> remoteIds = remote.stream().map(Port::portId).collect(Collectors.toSet());
+        List<InstaboxPortsEntity> stale = local.stream()
+                .filter(port -> !remoteIds.contains(port.getPortId())).toList();
+        if (!stale.isEmpty()) instaboxPortsRepository.deleteAll(stale);
+
         int inserted = 0;
         int updated = 0;
-        // Step 4: Insert or update remote ports.
-        for (var port : response.ports()) {
-            InstaboxPortsEntity entity = existingPorts.get(port.portId());
+        for (Port port : remote) {
+            InstaboxPortsEntity entity = existing.get(port.portId());
             if (entity == null) {
                 entity = new InstaboxPortsEntity();
                 inserted++;
@@ -217,46 +237,8 @@ public class InstaboxPortService {
             entity.setAccess(port.access());
             instaboxPortsRepository.save(entity);
         }
-        // Step 5: Identify stale local ports.
-        List<InstaboxPortsEntity> stalePorts =
-                localPorts.stream().filter(port -> !remoteIds.contains(port.getPortId())).toList();
-        // Step 6: Delete stale local ports.
-        if (!stalePorts.isEmpty()) {
-            instaboxPortsRepository.deleteAll(stalePorts);
-        }
-        int deleted = stalePorts.size();
-        log.info(
-                "Port synchronization completed. "
-                        + "Machine: {}, inserted: {}, updated: {}, "
-                        + "deleted: {}, total: {}",
-                machineId,
-                inserted,
-                updated,
-                deleted,
-                remoteIds.size());
-        // Step 7: Return internal synchronization summary.
-        return new MachineSyncResponse(machineId, inserted, updated, deleted, remoteIds.size());
-    }
-
-    // ###################################################
-    // Helper Methods
-    // ###################################################
-    /**
-     * Converts the remote JSON port response into an entity
-     * and updates the existing local port record.
-     *
-     * @param port remote JSON port response
-     * @return mapped port entity
-     */
-    private InstaboxPortsEntity updatePortDetails(JsonNode port) {
-        InstaboxPortsEntity portEntity = objectMapper.treeToValue(port, InstaboxPortsEntity.class);
-        portEntity.setPortId(port.path("id").asString());
-        int updatedRows = instaboxPortsRepository.updatePort(portEntity);
-        log.info(
-                "Updated {} port records for machineId: {}, portId: {}",
-                updatedRows,
-                portEntity.getMachineId(),
-                portEntity.getPortId());
-        return portEntity;
+        log.info("Ports reconciled: machine={}, inserted={}, updated={}, deleted={}, total={}",
+                machineId, inserted, updated, stale.size(), remote.size());
+        return new MachineSyncResponse(machineId, inserted, updated, stale.size(), remote.size());
     }
 }

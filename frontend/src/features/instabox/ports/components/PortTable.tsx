@@ -80,6 +80,7 @@ interface Props {
   hideMachineColumn?: boolean;
   onSort: (field: PortSortField) => void;
   onRename: (port: MachinePort) => void;
+  onDelete: (port: MachinePort) => void;
 }
 
 export default function PortTable({
@@ -90,6 +91,7 @@ export default function PortTable({
   hideMachineColumn = false,
   onSort,
   onRename,
+  onDelete,
 }: Readonly<Props>) {
   const columns = COLUMNS.filter(
     (column) => !hideMachineColumn || column.field !== 'machineName'
@@ -148,7 +150,7 @@ export default function PortTable({
               );
             })}
 
-            <TableHead className="h-10 text-right text-xs font-semibold">
+            <TableHead className="h-10 min-w-36 whitespace-nowrap text-right text-xs font-semibold">
               Actions
             </TableHead>
           </TableRow>
@@ -177,6 +179,7 @@ export default function PortTable({
                 port={port}
                 hideMachineColumn={hideMachineColumn}
                 onRename={onRename}
+                onDelete={onDelete}
               />
             ))}
 

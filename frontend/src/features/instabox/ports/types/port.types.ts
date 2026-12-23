@@ -12,6 +12,17 @@ export interface MachinePort {
   expiresAt?: string | null;
 }
 
+export interface AddPortRequest {
+  machineId: string;
+  portNumber: number;
+  name: string;
+}
+
+export interface DeletePortRequest {
+  machineId: string;
+  portId: string;
+}
+
 export interface RenamePortRequest {
   machineId: string;
   portNumber: number;

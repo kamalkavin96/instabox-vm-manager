@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   AlertCircle,
   Radio,
+  Plus,
 } from 'lucide-react';
 
 import AppPageHeader from '@/components/common/AppPageHeader';
@@ -17,6 +18,8 @@ import { cn } from '@/lib/utils';
 import PortFilters from './PortFilters';
 import PortTable from './PortTable';
 import RenamePortDialog from './RenamePortDialog';
+import AddPortDialog from './AddPortDialog';
+import DeletePortDialog from './DeletePortDialog';
 
 import { useGetAllMachinePortsQuery } from '../services/portApi';
 import { usePortFilters } from '../hooks/usePortFilters';
@@ -36,6 +39,8 @@ export default function PortExplorer({
   embedded = false,
 }: Readonly<Props>) {
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showAddPort, setShowAddPort] = useState(false);
+  const [portToDelete, setPortToDelete] = useState<MachinePort | null>(null);
 
   const [selectedPort, setSelectedPort] = useState<MachinePort | null>(null);
 
@@ -114,6 +119,11 @@ export default function PortExplorer({
           className={cn('text-primary size-3.5', isFetching && 'animate-spin')}
         />
         Refresh
+      </Button>
+
+      <Button size="sm" onClick={() => setShowAddPort(true)}>
+        <Plus className="size-4" />
+        Add Port
       </Button>
     </>
   );
@@ -290,7 +300,15 @@ export default function PortExplorer({
           hideMachineColumn={Boolean(machineId)}
           onSort={handleSort}
           onRename={setSelectedPort}
+          onDelete={setPortToDelete}
         />
+      )}
+
+      {showAddPort && (
+        <AddPortDialog machineId={machineId} onClose={() => setShowAddPort(false)} />
+      )}
+      {portToDelete && (
+        <DeletePortDialog port={portToDelete} onClose={() => setPortToDelete(null)} />
       )}
 
       {/* Rename dialog */}

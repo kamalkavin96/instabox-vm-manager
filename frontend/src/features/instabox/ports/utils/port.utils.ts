@@ -71,6 +71,11 @@ export function getPortError(
     if (typeof data === 'string') return data;
 
     if (typeof data === 'object' && data !== null) {
+      if ('error' in data && typeof data.error === 'object' && data.error !== null
+          && 'message' in data.error && typeof data.error.message === 'string') {
+        return data.error.message;
+      }
+
       if ('message' in data && typeof data.message === 'string') {
         return data.message;
       }

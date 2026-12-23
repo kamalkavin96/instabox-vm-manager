@@ -7,7 +7,11 @@ import com.kamalkavin96.backend.instabox.services.InstaboxPortService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/machines")
@@ -27,6 +32,15 @@ public class InstaboxPortController {
     @GetMapping("ports")
     public ResponseEntity<List<InstaboxPortsResponseDto>> getAllPorts() {
         return ResponseEntity.ok(instaboxPortService.getAllmachinePorts());
+    }
+
+    @PostMapping("/{machineId}/ports")
+    public ResponseEntity<InstaboxPortsEntity> addMachinePort(
+            @PathVariable String machineId,
+            @RequestBody AddMachinePortRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(instaboxPortService.addMachinePort(machineId, request));
     }
 
     @PutMapping("/{machineId}/ports")
@@ -48,5 +62,12 @@ public class InstaboxPortController {
     ) {
         instaboxPortService.deletePort(machineId, portId);
         return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> handlePortError(ResponseStatusException exception) {
+        String reason = exception.getReason();
+        return ResponseEntity.status(exception.getStatusCode())
+                .body(Map.of("message", reason == null ? "Port operation failed" : reason));
     }
 }

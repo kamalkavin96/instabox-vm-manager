@@ -14,12 +14,14 @@ interface Props {
   port: MachinePort;
   hideMachineColumn?: boolean;
   onRename: (port: MachinePort) => void;
+  onDelete: (port: MachinePort) => void;
 }
 
 export default function PortTableRow({
   port,
   hideMachineColumn = false,
   onRename,
+  onDelete,
 }: Readonly<Props>) {
   const safeUrl = getSafePortUrl(port.url);
 
@@ -103,7 +105,7 @@ export default function PortTableRow({
 
       {/* Actions */}
       <TableCell>
-        <PortRowActions port={port} onRename={onRename} />
+        <PortRowActions port={port} onRename={onRename} onDelete={onDelete} />
       </TableCell>
     </TableRow>
   );

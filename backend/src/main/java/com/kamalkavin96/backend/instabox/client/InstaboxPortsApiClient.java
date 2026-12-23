@@ -1,7 +1,6 @@
 package com.kamalkavin96.backend.instabox.client;
 
 import com.kamalkavin96.backend.instabox.dto.client.request.AddMachinePortRequest;
-import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto;
 import com.kamalkavin96.backend.instabox.dto.client.response.ports.InstaboxPortListResponseDto;
 
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -10,6 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import tools.jackson.databind.JsonNode;
+
+import java.util.UUID;
 
 @Component
 public class InstaboxPortsApiClient {
@@ -26,31 +27,26 @@ public class InstaboxPortsApiClient {
         return instaboxRestClient
                 .post()
                 .uri("/machines/{id}/ports", machineId)
-                .header("Authorization", "Bearer " + apiKey)
+                .header("X-API-Key", apiKey)
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()
                 .body(JsonNode.class);
     }
 
-    public JsonNode removeMachinePort(String machineId, Long port, String apiKey) {
-        return instaboxRestClient
+    public void removeMachinePort(String machineId, Long port, String apiKey) {
+        instaboxRestClient
                 .delete()
                 .uri("/machines/{id}/ports/{port}", machineId, port)
-                .header("Authorization", "Bearer " + apiKey)
+                .header("X-API-Key", apiKey)
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .retrieve()
-                .body(JsonNode.class);
+                .toBodilessEntity();
     }
 
     public JsonNode renameMachinePort(String machineId, String apiKey, AddMachinePortRequest request) {
-        return instaboxRestClient
-                .post()
-                .uri("/machines/{id}/ports", machineId)
-                .header("Authorization", "Bearer " + apiKey)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(request)
-                .retrieve()
-                .body(JsonNode.class);
+        return addMachinePort(machineId, apiKey, request);
     }
 
     public InstaboxPortListResponseDto getSandboxPorts(String machineId, String apiKey) {
