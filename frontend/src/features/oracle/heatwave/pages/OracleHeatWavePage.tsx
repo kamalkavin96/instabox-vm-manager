@@ -24,7 +24,7 @@ import { useGetOracleHeatWaveSystemsQuery } from '../api/oracleHeatWaveApi';
 
 import { useGetOracleTenanciesQuery } from '../../tenancies';
 
-import HeatWaveCard from '../components/HeatWaveCard';
+import HeatWaveTable from '../components/HeatWaveTable';
 
 import SyncHeatWaveButton from '../components/SyncHeatWaveButton';
 
@@ -334,17 +334,10 @@ export default function OracleHeatWavePage() {
           </div>
         </div>
       ) : (
-        <div className="oracle-resource-grid grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {filteredSystems.map((db) => (
-            <HeatWaveCard
-              key={`${db.tenancyId}:${db.dbSystemId}`}
-
-              db={db}
-
-              tenancyName={tenancyNames.get(db.tenancyId)}
-            />
-          ))}
-        </div>
+        <HeatWaveTable
+          systems={filteredSystems}
+          tenancyNames={tenancyNames}
+        />
       )}
     </div>
   );
