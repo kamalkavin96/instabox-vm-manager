@@ -5,7 +5,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  LayoutGrid,
   AlertCircle,
 } from 'lucide-react';
 
@@ -17,13 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 import { Card, CardContent } from '@/components/ui/card';
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+
 
 import AppPageHeader from '@/components/common/AppPageHeader';
 
@@ -32,22 +25,12 @@ import {
   useSyncCloudflareAccountMutation,
 } from '../api/cloudflareAccountApi';
 
-import { AccountCard } from '../components/AccountCard';
+import AccountTable from '../components/AccountTable';
 import { AccountStats } from '../components/AccountStats';
 import { AddAccountModal } from '../components/AddAccountModal';
 
-type GridSize = '2' | '3' | '4';
-
-const GRID_CLASSES: Record<GridSize, string> = {
-  '2': 'grid-cols-1 md:grid-cols-2',
-  '3': 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
-  '4': 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
-};
-
 export default function CloudflareAccountsPage() {
   const [search, setSearch] = useState('');
-
-  const [gridSize, setGridSize] = useState<GridSize>('3');
 
   const [addOpen, setAddOpen] = useState(false);
 
@@ -171,36 +154,13 @@ export default function CloudflareAccountsPage() {
 
         <div className="flex items-center gap-3">
           <span className="text-muted-foreground text-sm">
-            {filteredAccounts.length} of {accounts.length}
+            {filteredAccounts.length} of {accounts.length} accounts
           </span>
-
-          <Select
-            value={gridSize}
-            onValueChange={(value) => setGridSize(value as GridSize)}
-          >
-            <SelectTrigger className="w-32">
-              <LayoutGrid className="size-4" />
-
-              <SelectValue />
-            </SelectTrigger>
-
-            <SelectContent>
-              <SelectItem value="2">2 Columns</SelectItem>
-
-              <SelectItem value="3">3 Columns</SelectItem>
-
-              <SelectItem value="4">4 Columns</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
       </div>
 
       {isLoading ? (
-        <div className={`grid gap-4 ${GRID_CLASSES[gridSize]}`}>
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-64 rounded-xl" />
-          ))}
-        </div>
+        <Skeleton className="h-64 w-full" />
       ) : isError ? (
         <Card>
           <CardContent className="flex flex-col items-center py-12">
@@ -255,11 +215,7 @@ export default function CloudflareAccountsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className={`grid gap-4 ${GRID_CLASSES[gridSize]}`}>
-          {filteredAccounts.map((account) => (
-            <AccountCard key={account.accountId} account={account} />
-          ))}
-        </div>
+        <AccountTable accounts={filteredAccounts} />
       )}
 
       <AddAccountModal

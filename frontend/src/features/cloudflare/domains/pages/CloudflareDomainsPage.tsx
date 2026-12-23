@@ -30,7 +30,7 @@ import {
   useSyncCloudflareDomainsMutation,
 } from '../api/cloudflareDomainApi';
 
-import { DomainCard } from '../components/DomainCard';
+import DomainTable from '../components/DomainTable';
 import { DomainStats } from '../components/DomainStats';
 import { DomainSearchModal } from '../components/DomainSearchModal';
 import { SyncDomainsButton } from '../components/SyncDomainsButton';
@@ -290,21 +290,7 @@ export default function CloudflareDomainsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div
-          className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-        >
-          {filteredDomains.map((domain) => (
-            <DomainCard
-              key={`${domain.accountId}:${domain.domainName}`}
-              domain={domain}
-              accountName={
-                accounts.find(
-                  (account) => account.accountId === domain.accountId
-                )?.name
-              }
-            />
-          ))}
-        </div>
+        <DomainTable domains={filteredDomains} accounts={accounts} />
       )}
 
       {searchOpen && accountId !== 'all' && (

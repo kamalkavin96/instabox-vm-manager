@@ -37,7 +37,7 @@ import {
   useSyncCloudflareTunnelsMutation,
 } from '../api/cloudflareTunnelApi';
 
-import { TunnelCard } from '../components/TunnelCard';
+import TunnelTable from '../components/TunnelTable';
 import { TunnelStats } from '../components/TunnelStats';
 import { CreateTunnelModal } from '../components/CreateTunnelModal';
 import { SyncTunnelsButton } from '../components/SyncTunnelsButton';
@@ -322,15 +322,7 @@ export default function CloudflareTunnelsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredTunnels.map((tunnel) => (
-            <TunnelCard
-              key={`${tunnel.accountId}:${tunnel.tunnelId}`}
-              tunnel={tunnel}
-              accountName={accountNames.get(tunnel.accountId)}
-            />
-          ))}
-        </div>
+        <TunnelTable tunnels={filteredTunnels} accountNames={accountNames} />
       )}
 
       <CreateTunnelModal

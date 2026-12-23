@@ -37,7 +37,7 @@ import {
   useSyncCloudflareZonesMutation,
 } from '../api/cloudflareZoneApi';
 
-import { ZoneCard } from '../components/ZoneCard';
+import ZoneTable from '../components/ZoneTable';
 import { ZoneStats } from '../components/ZoneStats';
 import { CreateZoneModal } from '../components/CreateZoneModal';
 import { SyncZonesButton } from '../components/SyncZonesButton';
@@ -347,15 +347,7 @@ export default function CloudflareZonesPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredZones.map((zone) => (
-            <ZoneCard
-              key={`${zone.accountId}:${zone.zoneId}`}
-              zone={zone}
-              accountName={accountNames.get(zone.accountId)}
-            />
-          ))}
-        </div>
+        <ZoneTable zones={filteredZones} accountNames={accountNames} />
       )}
 
       <CreateZoneModal

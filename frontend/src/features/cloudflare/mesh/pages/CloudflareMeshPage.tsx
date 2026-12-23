@@ -30,7 +30,7 @@ import {
   useSyncCloudflareMeshNodesMutation,
 } from '../api/cloudflareMeshApi';
 
-import { MeshNodeCard } from '../components/MeshNodeCard';
+import MeshTable from '../components/MeshTable';
 import { MeshStats } from '../components/MeshStats';
 import { MeshNodeFormModal } from '../components/MeshNodeFormModal';
 import { SyncMeshNodesButton } from '../components/SyncMeshNodesButton';
@@ -258,20 +258,7 @@ export default function CloudflareMeshPage() {
           </CardContent>
         </Card>
       ) : (
-        <div
-          className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-        >
-          {filteredNodes.map((node) => (
-            <MeshNodeCard
-              key={`${node.accountId}:${node.nodeId}`}
-              node={node}
-              accountName={
-                accounts.find((account) => account.accountId === node.accountId)
-                  ?.name
-              }
-            />
-          ))}
-        </div>
+        <MeshTable nodes={filteredNodes} accounts={accounts} />
       )}
 
       {accountId !== 'all' && (

@@ -30,20 +30,13 @@ import {
   useSyncCloudflareWorkersMutation,
 } from '../api/cloudflareWorkerApi';
 
-import { WorkerCard } from '../components/WorkerCard';
+import WorkerTable from '../components/WorkerTable';
 import { WorkerStats } from '../components/WorkerStats';
 import { CreateWorkerModal } from '../components/CreateWorkerModal';
 import { SyncWorkersButton } from '../components/SyncWorkersButton';
 
 import { getWorkerRoute } from '../utils/worker.utils';
 
-const GRID_CLASSES = {
-  '2': 'grid-cols-1 md:grid-cols-2',
-  '3': 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
-  '4': 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
-};
-
-type GridSize = keyof typeof GRID_CLASSES;
 
 export default function CloudflareWorkersPage() {
   const navigate = useNavigate();
@@ -53,8 +46,6 @@ export default function CloudflareWorkersPage() {
   const accountId = params.get('accountId') ?? 'all';
 
   const [search, setSearch] = useState('');
-
-  const [gridSize, setGridSize] = useState<GridSize>('3');
 
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -228,32 +219,13 @@ export default function CloudflareWorkersPage() {
           />
         </div>
 
-        <Select
-          value={gridSize}
-          onValueChange={(value) => setGridSize(value as GridSize)}
-        >
-          <SelectTrigger className="w-32">
-            <SelectValue />
-          </SelectTrigger>
-
-          <SelectContent>
-            <SelectItem value="2">2 Columns</SelectItem>
-            <SelectItem value="3">3 Columns</SelectItem>
-            <SelectItem value="4">4 Columns</SelectItem>
-          </SelectContent>
-        </Select>
-
         <span className="text-muted-foreground text-sm">
-          {filteredWorkers.length} of {workers.length}
+          {filteredWorkers.length} of {workers.length} workers
         </span>
       </div>
 
       {query.isFetching && !query.currentData ? (
-        <div className={`grid gap-4 ${GRID_CLASSES[gridSize]}`}>
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-72 rounded-xl" />
-          ))}
-        </div>
+        <Skeleton className="h-64 w-full" />
       ) : query.isError ? (
         <Card>
           <CardContent className="flex flex-col items-center py-12">
@@ -303,15 +275,7 @@ export default function CloudflareWorkersPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className={`grid gap-4 ${GRID_CLASSES[gridSize]}`}>
-          {filteredWorkers.map((worker) => (
-            <WorkerCard
-              key={`${worker.accountId}:${worker.workerId}`}
-              worker={worker}
-              accountName={accountNames.get(worker.accountId)}
-            />
-          ))}
-        </div>
+        <WorkerTable workers={filteredWorkers} accountNames={accountNames} />
       )}
 
       <CreateWorkerModal
