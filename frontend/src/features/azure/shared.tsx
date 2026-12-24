@@ -1,0 +1,37 @@
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {Cloud,KeyRound,Building2,FolderTree,Box,Server,Globe,Database,HardDrive,Layers,Activity,ArrowLeft,RefreshCw,Loader2,Copy,FileJson} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {Badge} from '@/components/ui/badge';
+import {Skeleton} from '@/components/ui/skeleton';
+import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
+import Editor from '@monaco-editor/react';
+import {toast} from 'sonner';
+import {useAppDispatch} from '@/store/hooks';
+import {azureApi,request,message,useAzureTasksQuery} from './api';
+import {date,type Task} from './types';
+export const control='h-8 min-w-0 rounded-md border border-input bg-background px-2 text-sm';
+export const icons:Record<string,typeof Cloud>={account:KeyRound,subscription:Building2,group:FolderTree,resource:Box,deployment:Layers,'virtual-machines':Server,'web-apps':Globe,'function-apps':Activity,'static-web-apps':Globe,'container-apps':Box,'kubernetes-registries':Layers,storage:HardDrive,'blob-containers':Box,databases:Database,networking:Globe,'key-vaults':KeyRound,compute:Server,'app-service-plans':Layers,other:Box};
+export function Status({value}:{value?:string|null}){const s=(value||'UNKNOWN').toUpperCase();return <Badge variant="outline" className={'whitespace-nowrap '+(/FAIL|ERROR|MISSING|CANCELED/.test(s)?'border-red-500/40 text-red-600 dark:text-red-400':/^(SYNCED|SUCCEEDED|RUNNING|ENABLED|READY|ACTIVE|PRESENT)$/.test(s)?'border-emerald-500/40 text-emerald-600 dark:text-emerald-400':'text-muted-foreground')}>{s.replaceAll('_',' ')}</Badge>;}
+export function Loading(){return <div aria-busy="true" className="space-y-2"><Skeleton className="h-16 w-full"/><Skeleton className="h-52 w-full"/></div>;}
+export function Failure({error,retry}:{error:unknown;retry?:()=>void}){return <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/30 p-3 text-sm text-destructive">{message(error)}{retry&&<Button variant="outline" size="sm" onClick={retry}>Retry</Button>}</div>;}
+export function Empty({children}:{children:ReactNode}){return <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{children}</div>;}
+export function Header({title,subtitle,kind,status,synced,actions,back}:{title:string;subtitle?:string;kind?:string;status?:string|null;synced?:string|null;actions?:ReactNode;back?:()=>void}){
+ const Icon=icons[kind??'account']??Cloud;
+ return <header className="min-w-0 rounded-lg border bg-card"><div className="flex items-center gap-3 px-3 py-2 min-w-0">{back&&<Button variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Back" onClick={back}><ArrowLeft className="size-4"/></Button>}<div className="grid size-9 shrink-0 place-items-center rounded-md border bg-blue-500/10 text-blue-600 dark:text-blue-400"><Icon className="size-5"/></div><div className="min-w-0 flex-1"><h1 className="truncate font-semibold text-lg" title={title}>{title}</h1>{subtitle&&<p className="truncate text-xs text-muted-foreground" title={subtitle}>{subtitle}</p>}</div><div className="flex shrink-0 flex-col items-end gap-1">{status&&<Status value={status}/>} {synced!==undefined&&<span className="text-[11px] text-muted-foreground whitespace-nowrap">Synced: {date(synced)}</span>}</div></div>{actions&&<div className="border-t px-3 py-2 overflow-x-auto"><div className="flex min-w-max justify-end items-center gap-2">{actions}</div></div>}</header>;
+}
+export function useRefresh(){const d=useAppDispatch();return (inventory=true)=>d(azureApi.util.invalidateTags(inventory?['AzureInventory','AzureTasks']:['AzureTasks']));}
+export function TaskWatcher(){const q=useAzureTasksQuery(undefined,{pollingInterval:4000});const d=useAppDispatch();const last=useRef<string|null>(null);
+ useEffect(()=>{if(!q.data)return;const key=q.data.filter(t=>t.completedAt).map(t=>t.id+':'+t.completedAt).join('|');if(last.current!==null&&last.current!==key)d(azureApi.util.invalidateTags(['AzureInventory']));last.current=key;},[q.data,d]);return null;
+}
+export function SyncButton({accountId,nodeId}:{accountId?:string;nodeId?:string}){const q=useAzureTasksQuery();const refresh=useRefresh();const [busy,setBusy]=useState(false);
+ const current=q.data?.find(t=>t.kind==='SYNC'&&!t.completedAt&&(!accountId||!t.accountId||t.accountId===accountId));
+ async function start(){setBusy(true);try{await request<Task>('/sync','POST',{accountId,nodeId});refresh(false);toast.success('Sync queued');}catch(e){toast.error(message(e));}finally{setBusy(false);}}
+ return <Button size="sm" disabled={busy||!!current} onClick={()=>void start()}>{busy||current?<Loader2 className="size-4 animate-spin"/>:<RefreshCw className="size-4"/>}{current?current.completed+'/'+current.total:accountId||nodeId?'Sync':'Sync all'}</Button>;
+}
+export function Fields({rows}:{rows:[string,ReactNode][]}){return <dl className="rounded-lg border bg-card divide-y">{rows.map(([name,v])=><div key={name} className="grid grid-cols-[minmax(8rem,1fr)_minmax(0,3fr)] gap-2 items-start px-3 py-2 text-sm"><dt className="text-muted-foreground">{name}</dt><dd className="min-w-0 break-all">{v??'—'}</dd></div>)}</dl>;}
+export function CopyValue({value}:{value:string}){return <Button variant="ghost" size="icon" className="size-7" aria-label="Copy" onClick={()=>navigator.clipboard.writeText(value).then(()=>toast.success('Copied')).catch(()=>toast.error('Clipboard unavailable'))}><Copy className="size-3.5"/></Button>;}
+export function TabView({tabs}:{tabs:{key:string;label:string;content:ReactNode}[]}){return <Tabs defaultValue={tabs[0]?.key} className="min-w-0 w-full"><div className="overflow-x-auto w-full"><TabsList className="w-full min-w-max flex justify-start h-10">{tabs.map(t=><TabsTrigger className="flex-1 whitespace-nowrap gap-1" value={t.key} key={t.key}>{t.label}</TabsTrigger>)}</TabsList></div>{tabs.map(t=><TabsContent className="mt-2 min-w-0" value={t.key} key={t.key}>{t.content}</TabsContent>)}</Tabs>;}
+export function Table({headers,children}:{headers:string[];children:ReactNode}){return <div className="max-h-[66dvh] overflow-auto rounded-lg border"><table className="w-full whitespace-nowrap text-sm"><thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground"><tr>{headers.map(h=><th key={h} className="font-medium px-3 py-2">{h}</th>)}</tr></thead><tbody className="[&_td]:px-3 [&_td]:py-2 [&_tr]:border-t [&_tr:hover]:bg-muted/30">{children}</tbody></table></div>;}
+export function JsonPanel({value}:{value:unknown}){const [dark,setDark]=useState(true),[plain,setPlain]=useState(false);const text=JSON.stringify(value,null,2)??'';
+ return <div className="rounded-lg overflow-hidden border min-w-0"><div className="flex justify-end gap-1 items-center border-b px-2 py-1"><FileJson className="size-4 mr-auto text-muted-foreground"/><Button size="sm" variant="ghost" onClick={()=>setPlain(v=>!v)}>{plain?'Editor':'Plain text'}</Button><Button variant="ghost" size="sm" onClick={()=>setDark(v=>!v)}>{dark?'Light':'Dark'}</Button><CopyValue value={text}/></div>{plain?<pre className={'p-3 h-[52dvh] overflow-auto text-xs '+(dark?'bg-[#1e1e1e] text-[#ddd]':'bg-white text-black')}>{text}</pre>:<Editor height="52dvh" language="json" theme={dark?'vs-dark':'light'} value={text} options={{readOnly:true,automaticLayout:true,minimap:{enabled:false},scrollBeyondLastLine:false,wordWrap:'on',fontSize:12}}/>}</div>;
+}

@@ -11,6 +11,7 @@ import { aivenNavigation } from '@/features/aiven/aiven.navigation';
 import { mongodbAtlasNavigation } from '@/features/mongodb-atlas/navigation';
 import { renderNavigation } from '@/features/render/navigation';
 import { vercelNavigation } from '@/features/vercel/navigation';
+import { azureNavigation } from '@/features/azure/navigation';
 import { amplifyNavigation } from '@/features/amplify/navigation';
 import { koyebNavigation } from '@/features/koyeb/navigation';
 
@@ -26,6 +27,7 @@ export const navigationGroups: NavigationGroup[] = [
   mongodbAtlasNavigation,
   renderNavigation,
   vercelNavigation,
+  azureNavigation,
   amplifyNavigation,
   koyebNavigation,
 ];
