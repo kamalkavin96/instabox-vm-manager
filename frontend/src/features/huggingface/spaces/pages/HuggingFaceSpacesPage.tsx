@@ -33,6 +33,7 @@ export default function HuggingFaceSpacesPage({ accountId, embedded = false }: {
   const setAccount = (id: string) => { if (batch.progress) return; const p = new URLSearchParams(params); if (id === 'all') p.delete('accountId'); else p.set('accountId', id); setParams(p); };
   const [search, setSearch] = useState('');
   const [stage, setStage] = useState('all');
+  const [sdk, setSdk] = useState('all');
   const aq = useGetHuggingFaceAccountsQuery();
   const accounts = (aq.data ?? []).filter(a => !accountId || a.accountId === accountId);
   const account = accountId ?? (accounts.some(a => a.accountId === requested) ? requested : 'all');
@@ -47,20 +48,30 @@ export default function HuggingFaceSpacesPage({ accountId, embedded = false }: {
     ]));
   });
   const scope = (q.data ?? []).filter(s => account === 'all' || s.accountId === account);
-  const rows = scope.filter(s => (stage === 'all' || (s.stage ?? 'UNKNOWN').toUpperCase() === stage) &&
-    [s.spaceId, s.title, s.sdk, s.currentHardware, s.managerAlias].some(v => v?.toLowerCase().includes(search.trim().toLowerCase()))).sort((a,b) => a.spaceId.localeCompare(b.spaceId));
+  const rows = scope
+    .filter(s =>
+      (stage === 'all' || (s.stage ?? 'UNKNOWN').toUpperCase() === stage) &&
+      (sdk === 'all' || (s.sdk?.trim() || 'UNKNOWN').toUpperCase() === sdk) &&
+      [s.spaceId, s.title, s.sdk, s.currentHardware, s.managerAlias].some(v =>
+        v?.toLowerCase().includes(search.trim().toLowerCase())
+      )
+    )
+    .sort((a, b) => a.spaceId.localeCompare(b.spaceId));
   const stages = [...new Set(scope.map(s => (s.stage ?? 'UNKNOWN').toUpperCase()))].sort();
+  const sdks = [...new Set(scope.map(s => (s.sdk?.trim() || 'UNKNOWN').toUpperCase()))].sort();
   const columns: Column<HuggingFaceSpace>[] = [
     { title: 'Space', render: s => <ResourceName name={s.title || s.spaceName} id={s.spaceId} to={getSpaceDetailsPath(s)} icon={Boxes} /> },
-    { title: 'Alias name', render: s => <ManagerAlias resource={{kind:'spaces',accountId:s.accountId,owner:getSpaceIdentifier(s).owner,name:s.spaceName}} alias={s.managerAlias} description={s.managerDescription} disabled={!!batch.progress} /> },
+    { title: 'Alias name', render: s => <ManagerAlias resource={{ kind: 'spaces', accountId: s.accountId, owner: getSpaceIdentifier(s).owner, name: s.spaceName }} alias={s.managerAlias} description={s.managerDescription} disabled={!!batch.progress} /> },
     { title: 'Status', render: s => <SpaceStatusBadge stage={s.sdk === 'static' ? 'STATIC' : s.stage} /> },
     { title: 'SDK', render: s => s.sdk ?? '—' },
     { title: 'Hardware', render: s => s.currentHardware ?? '—' },
     { title: 'Visibility', render: s => <Visibility value={s.privateSpace} /> },
-    { title: 'Application', render: s => {
-      const url = getSpaceAppUrl(s.host);
-      return url ? <a href={url} target="_blank" rel="noreferrer" title={url} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline whitespace-nowrap"><ExternalLink className="size-3.5" /> Open app</a> : <span className="text-xs text-muted-foreground">—</span>;
-    } },
+    {
+      title: 'Application', render: s => {
+        const url = getSpaceAppUrl(s.host);
+        return url ? <a href={url} target="_blank" rel="noreferrer" title={url} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline whitespace-nowrap"><ExternalLink className="size-3.5" /> Open app</a> : <span className="text-xs text-muted-foreground">—</span>;
+      }
+    },
     { title: 'Synced', render: s => s.syncedAt ? new Date(s.syncedAt).toLocaleString() : '—', className: 'whitespace-nowrap text-xs' },
     { title: 'Actions', render: s => <SpaceRowActions space={s} disabled={!!batch.progress} />, className: 'text-right' },
   ];
@@ -73,9 +84,28 @@ export default function HuggingFaceSpacesPage({ accountId, embedded = false }: {
       <CreateRepositoryDialog kind="spaces" accounts={accounts} accountId={account} disabled={!!batch.progress} />
     </div>} />
     {aq.isError && <p role="alert" className="text-sm text-destructive">Could not load accounts. Refresh to retry.</p>}
-    <div className="flex flex-wrap gap-2"><SearchField value={search} onChange={setSearch} />{!embedded && <AccountFilter accounts={accounts} value={account} onChange={setAccount} disabled={!!batch.progress}/>}
-      <Select value={stage} onValueChange={setStage}><SelectTrigger className="w-40" aria-label="Runtime status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All states</SelectItem>{stages.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+    <div className="flex flex-wrap gap-2">
+      <SearchField value={search} onChange={setSearch} />
+      {!embedded && <AccountFilter accounts={accounts} value={account} onChange={setAccount} disabled={!!batch.progress} />}
+      <Select value={stage} onValueChange={setStage}>
+        <SelectTrigger className="w-40" aria-label="Runtime status">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper" side="bottom" align="start" sideOffset={4} avoidCollisions={false}>
+          <SelectItem value="all">All states</SelectItem>
+          {stages.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <Select value={sdk} onValueChange={setSdk}>
+        <SelectTrigger className="w-40" aria-label="SDK">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper" side="bottom" align="start" sideOffset={4} avoidCollisions={false}>
+          <SelectItem value="all">All SDKs</SelectItem>
+          {sdks.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+        </SelectContent>
+      </Select>
     </div>
-    <InventoryTable key={account + search + stage} rows={rows} columns={columns} rowKey={s => s.id} loading={q.isLoading} fetching={q.isFetching} error={q.isError} onRetry={() => void q.refetch()} empty="No Spaces in the local inventory. Sync the account or create a Space." />
+    <InventoryTable key={`${account}|${search}|${stage}|${sdk}`} rows={rows} columns={columns} rowKey={s => s.id} loading={q.isLoading} fetching={q.isFetching} error={q.isError} onRetry={() => void q.refetch()} empty="No Spaces in the local inventory. Sync the account or create a Space." />
   </div>;
 }
