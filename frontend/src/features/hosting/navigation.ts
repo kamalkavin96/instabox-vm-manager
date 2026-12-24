@@ -1,0 +1,7 @@
+import {Cloud,KeyRound,Globe,Box,GitBranch,Activity,Webhook,Database,FolderTree,Server,Layers,HardDrive,Building2} from 'lucide-react';
+import type {NavigationGroup} from '@/components/layout/sidebar/sidebar.types';
+import {providerTitle,scopeLabel,kinds,names,type Provider} from './types';
+export function kindPath(k:string){return ({app:'apps',branch:'branches',job:'jobs',domain:'domains',webhook:'webhooks','backend-environment':'backend-environments',project:'projects',service:'services',deployment:'deployments','regional-deployment':'regional-deployments',instance:'instances',secret:'secrets',volume:'volumes',snapshot:'snapshots'} as Record<string,string>)[k]??k;}
+export const scopePath=(p:Provider)=>p==='amplify'?'regions':'organizations';
+const icons:Record<string,typeof Cloud>={app:Box,branch:GitBranch,job:Activity,domain:Globe,webhook:Webhook,'backend-environment':Database,project:FolderTree,service:Server,deployment:Layers,'regional-deployment':Globe,instance:Server,secret:KeyRound,volume:HardDrive,snapshot:Database};
+export function makeNavigation(p:Provider):NavigationGroup{return {id:p,title:providerTitle(p),icon:p==='amplify'?Cloud:Layers,basePath:'/'+p,items:[{id:p+'-accounts',title:'Accounts',path:'/'+p+'/accounts',icon:KeyRound},{id:p+'-scopes',title:scopeLabel(p),path:'/'+p+'/'+scopePath(p),icon:p==='amplify'?Globe:Building2},...kinds(p).map(k=>({id:p+'-'+k,title:names[k],path:'/'+p+'/'+kindPath(k),icon:icons[k]})),{id:p+'-activity',title:'Sync activity',path:'/'+p+'/activity',icon:Activity}]};}

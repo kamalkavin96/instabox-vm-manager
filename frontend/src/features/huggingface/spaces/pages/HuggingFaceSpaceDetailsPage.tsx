@@ -1,6 +1,5 @@
 import ManagerAlias from '../../shared/ManagerAlias';
 import { RepositoryFiles } from '../../repositories/pages/HuggingFaceRepositoryDetailsPage';
-import { CompactStats } from '../../shared/InventoryTable';
 import ResourceActions from '../../shared/ResourceActions';
 import WorkspaceTabs from '../../shared/WorkspaceTabs';
 import HfJsonViewer from '../../shared/HfJsonViewer';
@@ -14,7 +13,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { skipToken } from '@reduxjs/toolkit/query';
 
 import {
-  Activity,
+  Activity, Clock,
   LayoutDashboard, FolderGit2, FolderOpen, FileJson, Terminal as TerminalIcon,
   ArrowLeft,
   ExternalLink,
@@ -36,8 +35,6 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-
-import ResourceDetailHeader from '../../shared/ResourceDetailHeader';
 
 import SpaceStatusBadge from '../components/SpaceStatusBadge';
 
@@ -100,8 +97,10 @@ function DetailSection({ title, description, children }: DetailSectionProps) {
 
 // Formatting utilities
 
-const formatDate = (value: string | null) =>
-  value ? new Date(value).toLocaleString() : 'Not available';
+const formatDate = (value: string | null) => {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : 'Not available';
+};
 
 const formatBoolean = (value: boolean | null) =>
   value == null ? 'Unknown' : value ? 'Yes' : 'No';
@@ -305,71 +304,94 @@ export default function HuggingFaceSpaceDetailsPage() {
     <div className="w-full min-w-0 space-y-4">
       {/* Page Header */}
 
-      <ResourceDetailHeader
-        title={space.title || space.spaceName}
-        subtitle={space.spaceId}
-        icon={space.emoji || <Box className="size-5" />}
-        description={space.description}
-        syncedAt={space.syncedAt}
-        badges={
-          <>
-            <SpaceStatusBadge stage={space.stage} />
-            <span className="inline-flex items-center gap-1 rounded-md border px-1.5 text-xs"><span className="text-muted-foreground">Alias:</span><ManagerAlias resource={{kind:'spaces',accountId:identifier.accountId,owner:identifier.owner,name:identifier.spaceName}} alias={space.managerAlias} description={space.managerDescription} disabled={isSyncing||isFetching}/></span>
-            <Badge variant="secondary" className="capitalize">
-              {space.sdk || 'Unknown SDK'}
-            </Badge>
-            <Badge variant="outline">
-              {space.privateSpace === true ? <Lock className="size-3" /> : <Globe className="size-3" />}
-              {space.visibility ?? (space.privateSpace == null ? 'Unknown' : space.privateSpace ? 'Private' : 'Public')}
-            </Badge>
-          </>
-        }
-        actions={
-          <>
-            <Button variant="outline" onClick={handleBack}>
-              <ArrowLeft className="size-4" />
-              Spaces
-            </Button>
+      <header className="min-w-0 rounded-lg border bg-card">
+        <div data-slot="space-detail-title-row" className="min-w-0 overflow-x-auto overscroll-x-contain px-3 py-2">
+          <div className="flex min-w-max flex-nowrap items-center gap-4">
+            <div className="flex shrink-0 items-center gap-2.5">
+              <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-primary/5 text-xl text-primary">
+                {space.emoji || <Box className="size-5" />}
+              </div>
+              <div className="min-w-0 max-w-[20rem]">
+                <h1 className="truncate text-lg font-semibold leading-tight" title={space.title || space.spaceName}>{space.title || space.spaceName}</h1>
+                <p className="truncate font-mono text-xs leading-relaxed text-muted-foreground" title={space.spaceId}>{space.spaceId}</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-col items-start gap-0.5">
+              <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
+                <SpaceStatusBadge stage={space.stage} />
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 text-xs"><span className="text-muted-foreground">Alias:</span><ManagerAlias resource={{kind:'spaces',accountId:identifier.accountId,owner:identifier.owner,name:identifier.spaceName}} alias={space.managerAlias} description={space.managerDescription} disabled={isSyncing||isFetching}/></span>
+                <Badge variant="secondary" className="capitalize">
+                  {space.sdk || 'Unknown SDK'}
+                </Badge>
+                <Badge variant="outline">
+                  {space.privateSpace === true ? <Lock className="size-3" /> : <Globe className="size-3" />}
+                  {space.visibility ?? (space.privateSpace == null ? 'Unknown' : space.privateSpace ? 'Private' : 'Public')}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground" title={space.syncedAt ?? undefined}>
+                <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>Last synced:</span>
+                <span className="tabular-nums">{formatDate(space.syncedAt)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-slot="space-detail-action-row" className="min-w-0 overflow-x-auto overscroll-x-contain border-t px-3 py-2">
+          <div className="flex min-w-max flex-nowrap items-center gap-4">
+            {!['terminal', 'file-manager'].includes(activeTab) && (
+              <dl className="flex shrink-0 flex-nowrap items-center gap-x-4 whitespace-nowrap text-xs sm:text-sm">
+                {resourceCards.map(({label, value, icon: Icon, color}) => (
+                  <div key={label} className="flex shrink-0 items-center gap-1.5" title={label}>
+                    <Icon aria-hidden="true" className={'size-4 shrink-0 ' + color} />
+                    <dt className="text-muted-foreground">{label === 'Current Hardware' ? 'Hardware' : label === 'Repository Storage' ? 'Storage' : label}</dt>
+                    <dd className="font-semibold tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 [&_button]:h-8 [&_button]:whitespace-nowrap">
+              <Button size="sm" variant="outline" onClick={handleBack}>
+                <ArrowLeft className="size-4" />
+                Spaces
+              </Button>
 
-            <Button
-              variant="outline"
-              disabled={isFetching || isSyncing || applicationQuery.isFetching}
-              onClick={handleRefresh}
-            >
-              <RefreshCw
-                className={`size-4 ${isFetching || applicationQuery.isFetching ? 'animate-spin' : ''}`}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isFetching || isSyncing || applicationQuery.isFetching}
+                onClick={handleRefresh}
+              >
+                <RefreshCw
+                  className={`size-4 ${isFetching || applicationQuery.isFetching ? 'animate-spin' : ''}`}
+                />
+                Refresh
+              </Button>
+
+              <Button size="sm" disabled={isSyncing} onClick={handleSyncSpace}>
+                {isSyncing ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-4" />
+                )}
+
+                {isSyncing ? 'Syncing...' : 'Sync'}
+              </Button>
+              {appUrl && <Button size="sm" variant="outline" asChild><a href={appUrl} target="_blank" rel="noreferrer" title={appUrl}><ExternalLink className="size-4" /> Open app</a></Button>}
+              <ResourceActions mode="detail" appUrl={appUrl}
+                resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }}
+                privateValue={space.privateSpace}
+                sdk={space.sdk}
+                stage={space.stage}
+                disabled={isSyncing || isFetching || isError}
+                onDeleted={handleBack}
+                onRenamed={(name) => navigate(`/huggingface/spaces/${encodeURIComponent(identifier.accountId)}/${encodeURIComponent(identifier.owner)}/${encodeURIComponent(name)}`, { replace: true })}
               />
-              Refresh
-            </Button>
-
-            <Button disabled={isSyncing} onClick={handleSyncSpace}>
-              {isSyncing ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <RefreshCw className="size-4" />
-              )}
-
-              {isSyncing ? 'Syncing...' : 'Sync'}
-            </Button>
-            {appUrl && <Button variant="outline" asChild><a href={appUrl} target="_blank" rel="noreferrer" title={appUrl}><ExternalLink className="size-4" /> Open app</a></Button>}
-            <ResourceActions mode="detail" appUrl={appUrl}
-              resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }}
-              privateValue={space.privateSpace}
-              sdk={space.sdk}
-              stage={space.stage}
-              disabled={isSyncing || isFetching || isError}
-              onDeleted={handleBack}
-              onRenamed={(name) => navigate(`/huggingface/spaces/${encodeURIComponent(identifier.accountId)}/${encodeURIComponent(identifier.owner)}/${encodeURIComponent(name)}`, { replace: true })}
-            />
-
-          </>
-        }
-      />
+            </div>
+          </div>
+        </div>
+      </header>
 
       {isError && <p role="alert" className="text-sm text-destructive">Refresh failed; showing last loaded Space information.</p>}
-      {/* Resource Cards */}
-
-      {!['terminal','file-manager'].includes(activeTab)&&<CompactStats items={resourceCards} />}
 
       {/* Tabs */}
 
@@ -398,6 +420,12 @@ export default function HuggingFaceSpaceDetailsPage() {
             <DetailItem label="Space ID" value={space.spaceId} />
 
             <DetailItem label="Space Name" value={space.spaceName} />
+
+            {space.description?.trim() && (
+              <div className="min-w-0 md:col-span-2 xl:col-span-3">
+                <DetailItem label="Description" value={space.description} />
+              </div>
+            )}
 
             <DetailItem label="Author" value={space.author} />
 

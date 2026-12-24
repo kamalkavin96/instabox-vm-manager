@@ -1,6 +1,5 @@
 import ManagerAlias from '../../shared/ManagerAlias';
 import HfJsonViewer from '../../shared/HfJsonViewer';
-import { CompactStats } from '../../shared/InventoryTable';
 import BucketActions from '../components/BucketActions';
 import WorkspaceTabs from '../../shared/WorkspaceTabs';
 import { useState } from 'react';
@@ -22,7 +21,7 @@ import {
   Check,
   Cloud,
   AlertCircle,
-  LayoutDashboard, FolderOpen, FileJson,
+  Clock, LayoutDashboard, FolderOpen, FileJson,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -32,8 +31,6 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { Tabs, TabsContent } from '@/components/ui/tabs';
-
-import ResourceDetailHeader from '../../shared/ResourceDetailHeader';
 
 import {
   useGetHuggingFaceBucketQuery,
@@ -332,70 +329,79 @@ const HuggingFaceBucketDetailsPage = () => {
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <ResourceDetailHeader
-        title={bucket.bucketName}
-        subtitle={bucket.bucketId}
-        icon={<Database className="size-5" />}
-        syncedAt={bucket.syncedAt}
-        badges={
-          <>
-            <BucketVisibilityBadge privateBucket={bucket.privateBucket} />
-            <Badge variant="secondary">Storage Bucket</Badge>
-            <span className="inline-flex items-center gap-1 rounded-md border px-1.5 text-xs"><span className="text-muted-foreground">Alias:</span><ManagerAlias resource={{kind:'buckets',accountId:identifier.accountId,owner:identifier.owner,name:identifier.bucketName}} alias={bucket.managerAlias} description={bucket.managerDescription} disabled={isActionBusy}/></span>
-          </>
-        }
-        actions={
-          <>
-            {/* Back Button */}
-
-            <Button variant="outline" onClick={handleBack}>
-              <ArrowLeft className="size-4" />
-              Buckets
-            </Button>
-
-            {/* Refresh Button */}
-
-            <Button
-              variant="outline"
-              onClick={handleRefresh}
-              disabled={isActionBusy}
-            >
-              <RefreshCw
-                className={`size-4 ${isFetching ? 'animate-spin' : ''}`}
+      <header className="min-w-0 rounded-lg border bg-card">
+        <div data-slot="bucket-detail-title-row" className="min-w-0 overflow-x-auto overscroll-x-contain px-3 py-2">
+          <div className="flex min-w-max flex-nowrap items-center gap-4">
+            <div className="flex shrink-0 items-center gap-2.5">
+              <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-primary/5 text-primary">
+                <Database className="size-5" />
+              </div>
+              <div className="min-w-0 max-w-[20rem]">
+                <h1 className="truncate text-lg font-semibold leading-tight" title={bucket.bucketName}>{bucket.bucketName}</h1>
+                <p className="truncate font-mono text-xs leading-relaxed text-muted-foreground" title={bucket.bucketId}>{bucket.bucketId}</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-col items-start gap-0.5">
+              <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
+                <BucketVisibilityBadge privateBucket={bucket.privateBucket} />
+                <Badge variant="secondary">Storage Bucket</Badge>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 text-xs">
+                  <span className="text-muted-foreground">Alias:</span>
+                  <ManagerAlias resource={{kind:'buckets',accountId:identifier.accountId,owner:identifier.owner,name:identifier.bucketName}} alias={bucket.managerAlias} description={bucket.managerDescription} disabled={isActionBusy}/>
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground" title={bucket.syncedAt ?? undefined}>
+                <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>Last synced:</span>
+                <span className="tabular-nums">{formatDate(bucket.syncedAt)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-slot="bucket-detail-action-row" className="min-w-0 overflow-x-auto overscroll-x-contain border-t px-3 py-2">
+          <div className="flex min-w-max flex-nowrap items-center gap-4">
+            {activeTab !== 'files' && (
+              <dl className="flex shrink-0 flex-nowrap items-center gap-x-4 whitespace-nowrap text-xs sm:text-sm">
+                {stats.map(({label, value, icon: Icon}) => (
+                  <div key={label} className="flex shrink-0 items-center gap-1.5">
+                    <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-semibold tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 [&_button]:h-8 [&_button]:whitespace-nowrap">
+              <Button size="sm" variant="outline" onClick={handleBack}>
+                <ArrowLeft className="size-4" />
+                Buckets
+              </Button>
+              <Button size="sm" variant="outline" onClick={handleRefresh} disabled={isActionBusy}>
+                <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+              <Button size="sm" onClick={handleSync} disabled={isActionBusy}>
+                <RefreshCw className={`size-4 ${syncing ? 'animate-spin' : ''}`} />
+                {syncing ? 'Syncing...' : 'Sync'}
+              </Button>
+              <BucketActions
+                key={bucket.bucketId}
+                bucket={bucket}
+                mode="detail"
+                disabled={isActionBusy || isError}
+                showSync={false}
+                onDeleted={handleBack}
+                onRenamed={renamed => {
+                  setActiveTab('overview');
+                  navigate(getBucketDetailsPath(renamed), { replace: true });
+                }}
               />
-              Refresh
-            </Button>
-
-            {/* Sync Button */}
-
-            <Button onClick={handleSync} disabled={isActionBusy}>
-              <RefreshCw
-                className={`size-4 ${syncing ? 'animate-spin' : ''}`}
-              />
-
-              {syncing ? 'Syncing...' : 'Sync'}
-            </Button>
-            <BucketActions
-              key={bucket.bucketId}
-              bucket={bucket}
-              mode="detail"
-              disabled={isActionBusy || isError}
-              showSync={false}
-              onDeleted={handleBack}
-              onRenamed={renamed => {
-                setActiveTab('overview');
-                navigate(getBucketDetailsPath(renamed), { replace: true });
-              }}
-            />
-
-          </>
-        }
-      />
+            </div>
+          </div>
+        </div>
+      </header>
 
       {isError && <p role="alert" className="text-sm text-destructive">Refresh failed; showing last loaded bucket information.</p>}
-      {/* Statistics */}
-
-      {activeTab!=='files'&&<CompactStats items={stats} />}
 
       {/* Tabs */}
 

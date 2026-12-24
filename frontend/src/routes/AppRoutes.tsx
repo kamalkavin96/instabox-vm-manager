@@ -26,6 +26,8 @@ import MonitoringPage from '@/features/instabox/pages/MonitoringPage';
 import { mongodbAtlasRoutes } from '@/features/mongodb-atlas/routes';
 import { renderRoutes } from '@/features/render/routes';
 import { vercelRoutes } from '@/features/vercel/routes';
+import { amplifyRoutes } from '@/features/amplify/routes';
+import { koyebRoutes } from '@/features/koyeb/routes';
 
 // Lazy-loaded pages
 
@@ -203,6 +205,8 @@ const applicationRoutes: RouteObject[] = [
   ...mongodbAtlasRoutes,
   ...renderRoutes,
   ...vercelRoutes,
+  ...amplifyRoutes,
+  ...koyebRoutes,
 
   {
     path: 'settings',
