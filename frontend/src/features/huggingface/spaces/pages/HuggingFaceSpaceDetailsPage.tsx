@@ -2,6 +2,8 @@ import { RepositoryFiles } from '../../repositories/pages/HuggingFaceRepositoryD
 import { CompactStats } from '../../shared/InventoryTable';
 import ResourceActions from '../../shared/ResourceActions';
 import WorkspaceTabs from '../../shared/WorkspaceTabs';
+import HfJsonViewer from '../../shared/HfJsonViewer';
+import SpaceBucketFiles from '../components/SpaceBucketFiles';
 import SpaceTerminalTab from '../components/SpaceTerminalTab';
 import { getSpaceAppUrl } from '../utils/spaceAppUrl';
 import { useState, type ReactNode } from 'react';
@@ -12,12 +14,10 @@ import { skipToken } from '@reduxjs/toolkit/query';
 
 import {
   Activity,
-  LayoutDashboard, FolderGit2, FileJson, Terminal as TerminalIcon,
+  LayoutDashboard, FolderGit2, FolderOpen, FileJson, Terminal as TerminalIcon,
   ArrowLeft,
   ExternalLink,
   Box,
-  Check,
-  Copy,
   Cpu,
   Database,
   Globe,
@@ -49,7 +49,6 @@ import {
 
 import type {
   HuggingFaceSpaceIdentifier,
-  SpaceMetadata,
 } from '../types/space.types';
 
 // Reusable information field
@@ -93,92 +92,6 @@ function DetailSection({ title, description, children }: DetailSectionProps) {
       <div className="grid grid-cols-1 gap-6 p-5 md:grid-cols-2 xl:grid-cols-3">
         {children}
       </div>
-    </div>
-  );
-}
-
-// Reusable JSON viewer
-
-interface JsonViewerProps {
-  title: string;
-  data: SpaceMetadata | null | undefined;
-  isLoading: boolean;
-  isError: boolean;
-  onRetry: () => void;
-}
-
-function JsonViewer({
-  title,
-  data,
-  isLoading,
-  isError,
-  onRetry,
-}: JsonViewerProps) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (data == null) return;
-
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
-
-      setCopied(true);
-
-      toast.success('JSON copied to clipboard');
-
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error('Unable to copy JSON');
-    }
-  };
-
-  return (
-    <div className="bg-card rounded-xl border">
-      <div className="flex items-center justify-between border-b p-4">
-        <h3 className="font-semibold">{title}</h3>
-
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={data == null || isLoading}
-          onClick={handleCopy}
-        >
-          {copied ? (
-            <Check className="size-4 text-emerald-500" />
-          ) : (
-            <Copy className="size-4" />
-          )}
-
-          {copied ? 'Copied' : 'Copy JSON'}
-        </Button>
-      </div>
-
-      {isLoading ? (
-        <div className="space-y-3 p-5">
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
-      ) : isError ? (
-        <div className="space-y-3 p-8 text-center">
-          <p className="text-destructive text-sm">Unable to load metadata.</p>
-
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            Try Again
-          </Button>
-        </div>
-      ) : data == null ? (
-        <div className="text-muted-foreground p-10 text-center text-sm">
-          No metadata available.
-        </div>
-      ) : (
-        <pre
-          className="bg-muted/40 max-h-[650px] overflow-auto rounded-b-xl p-5
-            font-mono text-xs leading-relaxed"
-        >
-          {JSON.stringify(data, null, 2)}
-        </pre>
-      )}
     </div>
   );
 }
@@ -232,6 +145,11 @@ export default function HuggingFaceSpaceDetailsPage() {
   }>();
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [visited, setVisited] = useState<string[]>([]);
+  const changeTab = (tab:string) => {
+    setActiveTab(tab);
+    if (tab==='terminal'||tab==='file-manager') setVisited(old=>old.includes(tab)?old:[...old,tab]);
+  };
 
   const identifier: HuggingFaceSpaceIdentifier | null =
     accountId && owner && spaceName
@@ -434,13 +352,13 @@ export default function HuggingFaceSpaceDetailsPage() {
       {isError && <p role="alert" className="text-sm text-destructive">Refresh failed; showing last loaded Space information.</p>}
       {/* Resource Cards */}
 
-      <CompactStats items={resourceCards} />
+      {!['terminal','file-manager'].includes(activeTab)&&<CompactStats items={resourceCards} />}
 
       {/* Tabs */}
 
       <Tabs
         value={activeTab}
-        onValueChange={setActiveTab}
+        onValueChange={changeTab}
         className="w-full min-w-0 space-y-4"
       >
         <WorkspaceTabs tabs={[
@@ -448,6 +366,7 @@ export default function HuggingFaceSpaceDetailsPage() {
           { value: 'runtime', label: 'Runtime', icon: Activity },
           { value: 'terminal', label: 'Terminal', icon: TerminalIcon },
           { value: 'files', label: 'Files & revisions', icon: FolderGit2 },
+          { value: 'file-manager', label: 'File Manager', icon: FolderOpen },
           { value: 'space-json', label: 'Space JSON', icon: FileJson },
           { value: 'runtime-json', label: 'Runtime JSON', icon: FileJson },
         ]} />
@@ -624,14 +543,17 @@ export default function HuggingFaceSpaceDetailsPage() {
 
         {/* Complete Space Metadata */}
 
-        <TabsContent value="terminal" className="mt-0 min-w-0">
-          {activeTab === 'terminal' && <SpaceTerminalTab key={JSON.stringify([identifier.accountId, identifier.owner, identifier.spaceName])} accountId={identifier.accountId} owner={identifier.owner} spaceName={identifier.spaceName} appUrl={appUrl} />}
+        <TabsContent value="terminal" forceMount hidden={activeTab!=='terminal'} className={activeTab==='terminal'?'mt-0 min-w-0':'hidden'}>
+          {(activeTab === 'terminal'||visited.includes('terminal')) && <SpaceTerminalTab key={JSON.stringify([identifier.accountId, identifier.owner, identifier.spaceName])} accountId={identifier.accountId} owner={identifier.owner} spaceName={identifier.spaceName} appUrl={appUrl} active={activeTab==='terminal'} />}
         </TabsContent>
         <TabsContent value="files">
           {activeTab === 'files' && <RepositoryFiles key={space.spaceId} resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }} />}
         </TabsContent>
+        <TabsContent value="file-manager" forceMount hidden={activeTab!=='file-manager'} className={activeTab==='file-manager'?'min-w-0':'hidden'}>
+          {(activeTab==='file-manager'||visited.includes('file-manager'))&&<SpaceBucketFiles key={JSON.stringify(identifier)} accountId={identifier.accountId} owner={identifier.owner} spaceName={identifier.spaceName}/>}
+        </TabsContent>
         <TabsContent value="space-json">
-          <JsonViewer
+          <HfJsonViewer
             title="Complete Space Metadata"
             data={metadataQuery.data}
             isLoading={metadataQuery.isLoading || metadataQuery.isFetching}
@@ -643,7 +565,7 @@ export default function HuggingFaceSpaceDetailsPage() {
         {/* Complete Runtime Metadata */}
 
         <TabsContent value="runtime-json">
-          <JsonViewer
+          <HfJsonViewer
             title="Complete Runtime Metadata"
             data={runtimeQuery.data}
             isLoading={runtimeQuery.isLoading || runtimeQuery.isFetching}

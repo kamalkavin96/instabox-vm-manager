@@ -1,3 +1,4 @@
+import HfJsonViewer from '../../shared/HfJsonViewer';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, RefreshCw, Trash2, Loader2, LayoutDashboard, FolderGit2, FileJson, GitBranch, FilePlus, Box, Database } from 'lucide-react';
@@ -135,7 +136,7 @@ function RepositoryDetails({ resource }: { resource: Resource }) {
       ]} />
         <TabsContent value="overview"><div className="border rounded-md p-4"><dl className="grid gap-3 sm:grid-cols-2 text-sm">{[['Repository', resource.owner+'/'+resource.name], ['Task', repo.pipeline_tag], ['Gated', String(repo.gated ?? 'Unknown')], ['Created', repo.createdAt], ['Last modified', repo.lastModified], ['Commit', repo.sha], ['Tags', repo.tags?.join(', ')]].map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-muted-foreground text-xs">{label}</dt><dd className="break-all">{value || '—'}</dd></div>)}</dl></div></TabsContent>
         <TabsContent value="files">{tab === 'files' && <RepositoryFiles resource={resource} />}</TabsContent>
-        <TabsContent value="metadata"><pre className="overflow-auto rounded border bg-muted/30 p-4 text-xs max-h-[65vh]">{JSON.stringify(repo, null, 2)}</pre></TabsContent>
+        <TabsContent value="metadata"><HfJsonViewer title="Repository metadata" data={repo}/></TabsContent>
       </Tabs></>}
   </div>;
 }

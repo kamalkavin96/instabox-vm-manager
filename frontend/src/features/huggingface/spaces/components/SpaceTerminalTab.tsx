@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Terminal as TerminalIcon, ExternalLink, RefreshCw, Settings2, Trash2, Plus, Maximize2, Minimize2 } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Terminal as TerminalIcon, ExternalLink, RefreshCw, Settings2, Trash2, Plus, Maximize2, Minimize2, MousePointer2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useAvailablePanelHeight } from '../../shared/useAvailablePanelHeight';
 import { normalizeTerminalUrl, terminalStorageKey, readTerminalConfig } from '../utils/terminalConnection';
 
-export default function SpaceTerminalTab({ accountId, owner, spaceName, appUrl }: { accountId: string; owner: string; spaceName: string; appUrl?: string | null }) {
+export default function SpaceTerminalTab({ accountId, owner, spaceName, appUrl, active = true }: { accountId: string; owner: string; spaceName: string; appUrl?: string | null; active?: boolean }) {
   const storageKey = terminalStorageKey(accountId, owner, spaceName);
   const [url, setUrl] = useState<string | null>(() => {
     const saved = readTerminalConfig(storageKey);
@@ -19,7 +19,29 @@ export default function SpaceTerminalTab({ accountId, owner, spaceName, appUrl }
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [expanded, setExpanded] = useState(false);
-  const { ref: panelRef, height } = useAvailablePanelHeight(750, !expanded);
+  const { ref: panelRef, height } = useAvailablePanelHeight(280, active && !expanded);
+
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [loading, setLoading] = useState(true);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!url || !loading) return;
+    const timer = window.setTimeout(() => setSlow(true), 12000);
+    return () => window.clearTimeout(timer);
+  }, [url, revision, loading]);
+  useEffect(() => {
+    if (!active) { setExpanded(false); setDialogOpen(false); }
+  }, [active]);
+  useEffect(() => {
+    if (!expanded) return;
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setExpanded(false); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [expanded]);
+  function reload() {
+    if (!window.confirm('Reload FastTerm? This may disconnect the current terminal.')) return;
+    setLoading(true); setSlow(false); setRevision(value => value + 1);
+  }
 
   function openSettings() {
     setDraftUrl(url ?? appUrl ?? '');
@@ -31,9 +53,10 @@ export default function SpaceTerminalTab({ accountId, owner, spaceName, appUrl }
     event.preventDefault();
     try {
       const next = normalizeTerminalUrl(draftUrl, 'web', window.location.origin);
+      if (url && next !== url && !window.confirm('Change terminal URL and disconnect the current session?')) return;
       localStorage.setItem(storageKey, JSON.stringify({ mode: 'web', url: next }));
       setUrl(next);
-      setRevision(value => value + 1);
+      if (next !== url) { setLoading(true); setSlow(false); setRevision(value => value + 1); }
       setDialogOpen(false);
       toast.success('Terminal URL saved');
     } catch (err) {
@@ -42,6 +65,7 @@ export default function SpaceTerminalTab({ accountId, owner, spaceName, appUrl }
   }
 
   function remove() {
+    if (!window.confirm('Remove the saved FastTerm URL and close the session?')) return;
     try {
       localStorage.removeItem(storageKey);
       setUrl(null);
@@ -55,7 +79,7 @@ export default function SpaceTerminalTab({ accountId, owner, spaceName, appUrl }
   return (
     <div
       ref={panelRef}
-      style={expanded ? undefined : { height: height ?? 'min(70dvh, 720px)' }}
+      style={expanded ? undefined : { height: height ?? 'min(76dvh, 820px)', overflowAnchor: 'none' }}
       className={expanded
         ? 'fixed inset-3 z-50 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-xl'
         : 'flex min-h-0 min-w-0 w-full flex-col overflow-hidden rounded-lg border bg-card'}
@@ -66,12 +90,13 @@ export default function SpaceTerminalTab({ accountId, owner, spaceName, appUrl }
           <span className="font-medium text-sm">FastTerm</span>
           <span className="min-w-0 truncate text-xs text-muted-foreground" title={url}>{new URL(url).host}</span>
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <Button size="sm" variant="outline" onClick={() => setRevision(value => value + 1)} title="Reload FastTerm (may disconnect the terminal)">
+            <Button size="sm" variant="outline" onClick={reload} title="Reload FastTerm (may disconnect the terminal)">
               <RefreshCw className="size-4" /> Reload
             </Button>
             <Button size="sm" variant="outline" asChild>
               <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" /> Open in new tab</a>
             </Button>
+            <Button size="icon" variant="ghost" title="Focus terminal" aria-label="Focus terminal" onClick={()=>frame.current?.focus()}><MousePointer2 className="size-4"/></Button>
             <Button size="sm" variant="outline" onClick={openSettings}><Settings2 className="size-4" /> Edit URL</Button>
             <Button size="icon" variant="ghost" aria-label={expanded ? 'Restore terminal size' : 'Expand terminal'} title={expanded ? 'Restore terminal size' : 'Expand terminal'} onClick={() => setExpanded(value => !value)}>
               {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -84,16 +109,22 @@ export default function SpaceTerminalTab({ accountId, owner, spaceName, appUrl }
 
         <div className="min-h-0 flex-1 overflow-hidden w-full">
           <iframe
+            ref={frame}
             key={revision}
+            onLoad={()=>{setLoading(false);setSlow(false);}}
+            loading="eager"
+            allow="clipboard-read; clipboard-write; fullscreen"
+            allowFullScreen
+            tabIndex={0}
             src={url}
             title={`FastTerm terminal for ${owner}/${spaceName}`}
             className="block h-full w-full border-0 bg-background"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox allow-modals allow-pointer-lock allow-storage-access-by-user-activation"
             referrerPolicy="no-referrer"
           />
         </div>
         <div className="shrink-0 border-t px-3 py-2 text-xs text-muted-foreground">
-          Sign in inside FastTerm. If the page refuses to load, check its framing policy or use Open in new tab.
+          {loading ? <span className="flex items-center gap-2"><Loader2 className="size-3 animate-spin"/>{slow?'Still loading. If sign-in is blocked, open FastTerm in a new tab.':'Loading FastTerm…'}</span> : 'Sign in inside FastTerm. Click inside the terminal for keyboard focus. If embedding or login fails, use Open in new tab.'}
         </div>
       </> : (
         <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-6 text-center">

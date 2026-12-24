@@ -1,3 +1,4 @@
+import HfJsonViewer from '../../shared/HfJsonViewer';
 import { CompactStats } from '../../shared/InventoryTable';
 import BucketActions from '../components/BucketActions';
 import WorkspaceTabs from '../../shared/WorkspaceTabs';
@@ -133,6 +134,7 @@ const HuggingFaceBucketDetailsPage = () => {
   }>();
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [filesVisited,setFilesVisited]=useState(false);
 
   // --------------------------------------------------
   // Bucket identifier
@@ -222,18 +224,9 @@ const HuggingFaceBucketDetailsPage = () => {
   };
 
   // --------------------------------------------------
-  // Copy raw JSON
   // --------------------------------------------------
 
-  const handleCopyJson = async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(metadata, null, 2));
 
-      toast.success('JSON copied');
-    } catch {
-      toast.error('Unable to copy JSON');
-    }
-  };
 
   // --------------------------------------------------
   // Invalid identifier
@@ -400,13 +393,13 @@ const HuggingFaceBucketDetailsPage = () => {
       {isError && <p role="alert" className="text-sm text-destructive">Refresh failed; showing last loaded bucket information.</p>}
       {/* Statistics */}
 
-      <CompactStats items={stats} />
+      {activeTab!=='files'&&<CompactStats items={stats} />}
 
       {/* Tabs */}
 
       <Tabs
         value={activeTab}
-        onValueChange={setActiveTab}
+        onValueChange={tab=>{setActiveTab(tab);if(tab==='files')setFilesVisited(true);}}
         className="w-full min-w-0 space-y-4"
       >
         <WorkspaceTabs tabs={[
@@ -491,8 +484,8 @@ const HuggingFaceBucketDetailsPage = () => {
 
         {/* File Explorer */}
 
-        <TabsContent value="files">
-          {activeTab === 'files' && (
+        <TabsContent value="files" forceMount hidden={activeTab!=='files'} className={activeTab==='files'?'min-w-0':'hidden'}>
+          {(activeTab === 'files'||filesVisited) && (
             <BucketFileExplorer
               key={bucket.bucketId}
               identifier={identifier}
@@ -560,59 +553,7 @@ const HuggingFaceBucketDetailsPage = () => {
         {/* Raw JSON */}
 
         <TabsContent value="jsonb">
-          <div className="bg-card overflow-hidden rounded-xl border">
-            <div className="flex items-center justify-between border-b p-4">
-              <h3 className="font-semibold">Bucket Source Metadata</h3>
-
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={metadataFetching}
-                  onClick={() => refetchMetadata()}
-                >
-                  <RefreshCw
-                    className={`size-4
-                      ${metadataFetching ? 'animate-spin' : ''}`}
-                  />
-                  Refresh
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!metadata}
-                  onClick={handleCopyJson}
-                >
-                  <Copy className="size-4" />
-                  Copy
-                </Button>
-              </div>
-            </div>
-
-            {metadataLoading || (metadataFetching && !metadata) ? (
-              <div className="p-4">
-                <Skeleton className="h-64 w-full" />
-              </div>
-            ) : metadataError ? (
-              <div className="flex flex-col items-center gap-3 p-10">
-                <p>Unable to load metadata</p>
-
-                <Button variant="outline" onClick={() => refetchMetadata()}>
-                  Retry
-                </Button>
-              </div>
-            ) : (
-              <pre
-                className="bg-muted/30 max-h-[600px] overflow-auto p-5 text-xs
-                  leading-relaxed"
-              >
-                {metadata
-                  ? JSON.stringify(metadata, null, 2)
-                  : 'No metadata available'}
-              </pre>
-            )}
-          </div>
+          <HfJsonViewer title="Bucket source metadata" data={metadata} isLoading={metadataLoading||metadataFetching} isError={metadataError} onRetry={()=>void refetchMetadata()}/>
         </TabsContent>
       </Tabs>
     </div>

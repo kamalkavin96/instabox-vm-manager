@@ -2,3 +2,4 @@
 *.log
 
 .oracle-upgrade-*
+logs
