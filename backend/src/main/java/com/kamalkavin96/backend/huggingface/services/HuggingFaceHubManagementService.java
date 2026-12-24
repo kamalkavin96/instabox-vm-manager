@@ -21,6 +21,7 @@ public class HuggingFaceHubManagementService {
     private final HuggingFaceSpaceRepository spaces;
     private final HuggingFaceSpaceService spaceService;
     private final HuggingFaceBucketService bucketService;
+    private final HuggingFaceManagerInfoService managerInfoService;
 
     public record CreateRequest(String name, Boolean privateRepository, String sdk) {}
     public record RenameRequest(String newName) {}
@@ -127,7 +128,7 @@ public class HuggingFaceHubManagementService {
         if (kind.equals("spaces")) {
             Receipt receipt = synchronize(id, kind, owner, newName);
             if (!receipt.synced()) return receipt;
-            try { spaces.deleteByAccountIdAndSpaceId(id, owner + "/" + name); }
+            try { managerInfoService.reconcileSpaceRename(id, owner + "/" + name, owner + "/" + newName); }
             catch (RuntimeException ex) { log.warn("Space renamed remotely; local cache cleanup failed for {}", id); return new Receipt(true, false); }
         }
         return new Receipt(true, true);

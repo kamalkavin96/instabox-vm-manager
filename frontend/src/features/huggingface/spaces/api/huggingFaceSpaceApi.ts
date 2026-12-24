@@ -138,6 +138,21 @@ export const huggingFaceSpaceApi = baseApi
               ],
       }),
 
+      // Live application host from the provider; no local inventory mutation.
+      getHuggingFaceSpaceApplicationUrl: builder.query<
+        { host: string | null },
+        HuggingFaceSpaceIdentifier
+      >({
+        query: (args) => ({
+          url: `${spacePath(args)}/application-url`,
+          cache: 'no-store',
+        }),
+        providesTags: (_result, _error, args) => [
+          { type: 'HuggingFaceSpace', id: spaceTag(args) },
+          { type: 'HuggingFaceSpace', id: accountTag(args.accountId) },
+        ],
+      }),
+
       // Complete repository metadata
 
       getHuggingFaceSpaceMetadata: builder.query<
@@ -189,6 +204,7 @@ export const {
   useSyncHuggingFaceSpacesMutation,
   useSyncHuggingFaceSpacesQuietMutation,
   useSyncHuggingFaceSpaceMutation,
+  useGetHuggingFaceSpaceApplicationUrlQuery,
   useGetHuggingFaceSpaceMetadataQuery,
   useGetHuggingFaceSpaceRuntimeQuery,
 } = huggingFaceSpaceApi;

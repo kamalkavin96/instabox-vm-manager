@@ -22,5 +22,7 @@ public record HuggingFaceBucketResponse(
         String bucketUri,
         OffsetDateTime bucketCreatedAt,
         OffsetDateTime bucketUpdatedAt,
-        OffsetDateTime syncedAt
+        OffsetDateTime syncedAt,
+        String managerAlias,
+        String managerDescription
     ) {}

@@ -67,4 +67,14 @@ public class HuggingFaceSpaceApiClient {
                 .retrieve()
                 .body(JsonNode.class);
     }
+    public JsonNode getSpaceDetailsWithRuntime(String apiKey,String owner,String spaceName) {
+        return restClient.get()
+                .uri(builder->builder.path("/api/spaces/{owner}/{spaceName}").queryParam("expand[]","runtime").build(owner,spaceName))
+                .headers(headers->headers.setBearerAuth(apiKey)).retrieve().body(JsonNode.class);
+    }
+
+    public JsonNode getSpaceVolumes(String apiKey,String owner,String spaceName) {
+        return restClient.get().uri("/api/spaces/{owner}/{spaceName}/volumes",owner,spaceName)
+                .headers(headers->headers.setBearerAuth(apiKey)).retrieve().body(JsonNode.class);
+    }
 }

@@ -69,7 +69,9 @@ public final class HuggingFaceBucketMapper {
                 "hf://buckets/" + entity.getBucketId(),
                 entity.getBucketCreatedAt(),
                 entity.getBucketUpdatedAt(),
-                entity.getSyncedAt());
+                entity.getSyncedAt(),
+                entity.getManagerAlias(),
+                entity.getManagerDescription());
     }
 
     public static List<HuggingFaceBucketResponse> toResponseList(List<HuggingFaceBucketEntity> entities) {

@@ -1,3 +1,4 @@
+import ManagerAlias from '../../shared/ManagerAlias';
 import HfJsonViewer from '../../shared/HfJsonViewer';
 import { CompactStats } from '../../shared/InventoryTable';
 import BucketActions from '../components/BucketActions';
@@ -340,6 +341,7 @@ const HuggingFaceBucketDetailsPage = () => {
           <>
             <BucketVisibilityBadge privateBucket={bucket.privateBucket} />
             <Badge variant="secondary">Storage Bucket</Badge>
+            <span className="inline-flex items-center gap-1 rounded-md border px-1.5 text-xs"><span className="text-muted-foreground">Alias:</span><ManagerAlias resource={{kind:'buckets',accountId:identifier.accountId,owner:identifier.owner,name:identifier.bucketName}} alias={bucket.managerAlias} description={bucket.managerDescription} disabled={isActionBusy}/></span>
           </>
         }
         actions={

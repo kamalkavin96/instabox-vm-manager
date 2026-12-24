@@ -1,229 +1,155 @@
 package com.kamalkavin96.backend.huggingface.workspace;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.kamalkavin96.backend.huggingface.client.HuggingFaceBucketApiClient;
+import com.kamalkavin96.backend.huggingface.dto.response.bucket.HuggingFaceBucketFileResponseDto;
+import com.kamalkavin96.backend.huggingface.exception.HuggingFaceApiException;
+import com.kamalkavin96.backend.huggingface.s3.HuggingFaceS3CredentialsService;
+import com.kamalkavin96.backend.huggingface.s3.HuggingFaceS3RestClient;
+import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Comparator;
-import java.util.Map;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+import static com.kamalkavin96.backend.huggingface.client.HuggingFaceBucketApiClient.normalizeBucketPath;
 
-@Component
+/** Java REST operations. Historical class name retained for compatibility; no Python or child processes. */
+@Service
 public class HuggingFaceWorkspaceSdk {
-    private static final long MAX_UPLOAD = 64L * 1024 * 1024;
-    private final Semaphore slots = new Semaphore(3);
+    private final HuggingFaceBucketApiClient api;
+    private final HuggingFaceS3RestClient s3;
+    private final HuggingFaceS3CredentialsService credentials;
     private final ObjectMapper mapper;
-    @Value("${huggingface.bucket.python-command:python3}")
-    private String python;
-    public HuggingFaceWorkspaceSdk(ObjectMapper mapper) { this.mapper = mapper; }
-    private static final String SCRIPT = """
-        import os, sys, json, base64, stat
-        from pathlib import Path
-        
-        class Failure(Exception):
-            def __init__(self, status, message):
-                self.status, self.message = status, message
-        
-        def fail(status, message):
-            raise Failure(status, message)
-        
-        def key(s):
-            if not isinstance(s, str) or not s or len(s.encode("utf-8")) > 4096 or any(ord(c)<32 or 127<=ord(c)<=159 for c in s) or any(p in ("", ".", "..") for p in s.split("/")):
-                fail(400, "Invalid bucket object key")
-            return s
-        
-        def run(api, req, work):
-            bucket = req["bucket"]
-            op = req["op"]
-            path = key(req["path"])
-            def infos(paths):
-                return {f.path: f for f in api.get_bucket_paths_info(bucket, paths)}
-            def one(p):
-                f = infos([p]).get(p)
-                if f is None: fail(404, "File no longer exists")
-                return f
-            def version(f):
-                return [f.xet_hash, f.size, str(getattr(f, "mtime", None)), getattr(f, "mode", None)]
-            def equal(f,g):
-                return version(f)==version(g)
-            def tree(p):
-                out = []
-                for f in api.list_bucket_tree(bucket, prefix=p+"/", recursive=True):
-                    if getattr(f,"type",None) != "file": continue
-                    if not f.path.startswith(p+"/"): fail(502,"Unexpected tree response")
-                    key(f.path)
-                    out.append(f)
-                    if len(out)>1000: fail(413,"Folder operation limited to 1000 files")
-                return out
-            def no_collision(paths):
-                if infos(paths): fail(409,"Destination already exists")
-            def read_local(f, limit):
-                if stat.S_ISLNK(getattr(f,"mode",None) or 0): fail(415,"Symbolic link preview is not supported")
-                if f.size is None or f.size > limit: fail(413,"File is too large for inline preview; use Download")
-                local=work/"preview"
-                api.download_bucket_files(bucket, [(f,local)], raise_on_missing_files=True)
-                if local.is_symlink(): fail(415,"Symbolic link preview is not supported")
-                if local.stat().st_size > limit: fail(413,"File exceeds preview limit")
-                return local.read_bytes()
-            if op=="read":
-                f=one(path)
-                data=read_local(f, 8*1024*1024)
-                result={"version":json.dumps(version(f), separators=(",",":")), "size":f.size, "mode":getattr(f,"mode",None)}
-                mime=None
-                if data.startswith(bytes([137,80,78,71,13,10,26,10])): mime="image/png"
-                elif data.startswith(bytes([255,216,255])): mime="image/jpeg"
-                elif data[:6] in (b"GIF87a",b"GIF89a"): mime="image/gif"
-                elif data[:4]==b"RIFF" and data[8:12]==b"WEBP": mime="image/webp"
-                if mime: return dict(result,kind="image",mime=mime,content=base64.b64encode(data).decode("ascii"))
-                if len(data)>1024*1024: return dict(result,kind="binary")
-                try:
-                    content=data.decode("utf-8")
-                    if any(ord(c)<32 and ord(c) not in (9,10,12,13) for c in content): return dict(result,kind="binary")
-                    return dict(result,kind="text",content=content)
-                except UnicodeDecodeError:
-                    return dict(result,kind="binary")
-            if op=="save":
-                f=one(path)
-                if stat.S_ISLNK(getattr(f,"mode",None) or 0): fail(415,"Symbolic link editing is not supported")
-                if req.get("version") != json.dumps(version(f), separators=(",",":")):
-                    fail(409,"File changed remotely. Reload before saving.")
-                data=req["content"].encode("utf-8")
-                if len(data)>1024*1024: fail(413,"Text editor limit is 1 MiB")
-                local=work/"edit"
-                local.write_bytes(data)
-                mode=getattr(f,"mode",None)
-                if isinstance(mode,int): local.chmod(mode & 0o777)
-                api.batch_bucket_files(bucket, add=[(local,path)])
-                return {"version":json.dumps(version(one(path)), separators=(",",":"))}
-            if op=="upload":
-                if not req.get("replace"): no_collision([path])
-                api.batch_bucket_files(bucket, add=[(work/"upload",path)])
-                return {}
-            if op in ("create","mkdir"):
-                if op=="mkdir":
-                    if tree(path): fail(409,"Folder already exists")
-                    path=key(path+"/.keep")
-                no_collision([path])
-                api.batch_bucket_files(bucket,add=[(b"",path)])
-                return {}
-            if op not in ("copy","move","delete"): fail(400,"Unknown operation")
-            files=tree(path) if req.get("directory") else [one(path)]
-            if not files: fail(404,"Folder does not exist")
-            if op=="delete":
-                api.batch_bucket_files(bucket,delete=[f.path for f in files])
-                return {"count":len(files)}
-            dest=key(req.get("destination"))
-            if dest==path or (req.get("directory") and dest.startswith(path+"/")):
-                fail(400,"Choose a different destination outside the source folder")
-            mapping={dest+f.path[len(path):]:f for f in files}
-            if req.get("directory") and tree(dest): fail(409,"Destination folder already exists")
-            no_collision(list(mapping))
-            if any(not f.xet_hash for f in files): fail(409,"Missing source hash")
-            api.batch_bucket_files(bucket,copy=[("bucket",bucket,f.xet_hash,d) for d,f in mapping.items()])
-            actual=infos(list(mapping))
-            if any(d not in actual or actual[d].xet_hash!=f.xet_hash for d,f in mapping.items()):
-                fail(409,"Copy could not be verified; source retained. Refresh to inspect destination.")
-            if op=="move":
-                current=infos([f.path for f in files])
-                if any(f.path not in current or not equal(f,current[f.path]) for f in files):
-                    fail(409,"Source changed during copy; source retained. Inspect both paths.")
-                api.batch_bucket_files(bucket,delete=[f.path for f in files])
-            return {"count":len(files)}
-        
-        def main():
-            work=Path(sys.argv[1])
-            try:
-                from huggingface_hub import HfApi
-                import hf_xet
-                if not all(hasattr(HfApi,n) for n in ("batch_bucket_files","get_bucket_paths_info","download_bucket_files","list_bucket_tree")):
-                    raise ImportError()
-                req=json.loads((work/"request").read_text(encoding="utf-8"))
-                api=HfApi(endpoint="https://huggingface.co", token=os.environ["HF_TOKEN"])
-                result={"status":200,"result":run(api,req,work)}
-            except Failure as e:
-                result={"status":e.status,"message":e.message}
-            except ImportError:
-                result={"status":503,"message":"Install or upgrade huggingface_hub and hf_xet in the backend Python environment"}
-            except Exception as e:
-                status=getattr(getattr(e,"response",None),"status_code",None)
-                status=status if status in (400,401,403,404,409,413,429,507) else 502
-                if status in (401,403): message="Hugging Face token lacks bucket access"
-                elif status==429: message="Hugging Face rate limit; retry later"
-                elif status==404: message="Bucket or file not found"
-                else: message="Bucket operation failed. A batch may have partially completed; refresh before retrying."
-                result={"status":status,"message":message}
-            (work/"result").write_text(json.dumps(result,ensure_ascii=True),encoding="utf-8")
-        
-        if __name__=="__main__":
-            main()
-        """;
-
-    public JsonNode execute(String token, Map<String,Object> request, MultipartFile upload) {
-        if (upload != null && upload.getSize() > MAX_UPLOAD)
-            throw error(413,"Maximum upload size: 64 MiB");
-        if (!slots.tryAcquire()) throw error(429,"Other bucket operations are running; retry shortly");
-        Path dir = null;
-        Process process = null;
-        try {
-            dir = Files.createTempDirectory("hf-workspace-");
-            Files.write(dir.resolve("request"), mapper.writeValueAsBytes(request));
-            if (upload != null) {
-                try (var in = upload.getInputStream(); var out = Files.newOutputStream(dir.resolve("upload"))) {
-                    byte[] buffer = new byte[65536];
-                    long total = 0;
-                    for (int n; (n = in.read(buffer)) != -1;) {
-                        total += n;
-                        if (total > MAX_UPLOAD) throw error(413,"Maximum upload size: 64 MiB");
-                        out.write(buffer, 0, n);
-                    }
-                }
-            }
-            var builder = new ProcessBuilder(python, "-I", "-c", SCRIPT, dir.toAbsolutePath().toString());
-            builder.environment().keySet().removeIf(k -> k.startsWith("HF_") || k.startsWith("HUGGINGFACE_"));
-            builder.environment().put("HF_TOKEN",token);
-            builder.environment().put("HF_HOME",dir.resolve("cache").toString());
-            builder.environment().put("HF_HUB_DISABLE_TELEMETRY","1");
-            builder.environment().put("HF_HUB_DISABLE_PROGRESS_BARS","1");
-            builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-            builder.redirectError(ProcessBuilder.Redirect.DISCARD);
-            try { process = builder.start(); }
-            catch (IOException e) { throw error(503,"Configured backend Python executable is unavailable"); }
-            if (!process.waitFor(180,TimeUnit.SECONDS)) throw error(504,"Bucket operation timed out; refresh before retrying");
-            var result = dir.resolve("result");
-            if (process.exitValue()!=0 || !Files.isRegularFile(result) || Files.size(result)>16L*1024*1024)
-                throw error(502,"Bucket SDK returned no valid result");
-            JsonNode json = mapper.readTree(Files.readAllBytes(result));
-            int status = json.path("status").asInt(502);
-            if (status != 200) throw error(status >= 400 && status <= 599 ? status : 502,
-                    json.path("message").asText("Bucket operation failed"));
-            return json.path("result");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw error(503,"Bucket operation interrupted; refresh before retrying");
-        } catch (IOException e) {
-            throw error(500,"Unable to stage bucket operation");
-        } finally {
-            if (process != null && process.isAlive()) {
-                process.destroyForcibly();
-                try { process.waitFor(5,TimeUnit.SECONDS); }
-                catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-            }
-            if (dir != null) try (var paths=Files.walk(dir)) {
-                for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(p);
-            } catch (IOException ignored) { /* Temp directory is private. */ }
-            slots.release();
+    private final HuggingFaceBucketPreviewService previews;
+    private final Semaphore slots=new Semaphore(4);
+    private final ReentrantLock[] locks=new ReentrantLock[64];
+    public HuggingFaceWorkspaceSdk(HuggingFaceBucketApiClient api,HuggingFaceS3RestClient s3,
+                                  HuggingFaceS3CredentialsService credentials,ObjectMapper mapper,HuggingFaceBucketPreviewService previews){
+        this.api=api;this.s3=s3;this.credentials=credentials;this.mapper=mapper;this.previews=previews;
+        for(int i=0;i<locks.length;i++)locks[i]=new ReentrantLock();
+    }
+    private record Bucket(String token,String owner,String name){
+        String id(){return owner+"/"+name;}
+    }
+    public JsonNode execute(String accountId,String token,Map<String,Object> request,MultipartFile upload){
+        String[] parts=String.valueOf(request.get("bucket")).split("/",-1);
+        if(parts.length!=2||parts[0].isBlank()||parts[1].isBlank())throw error(400,"Invalid bucket identifier");
+        Bucket b=new Bucket(token,parts[0],parts[1]);
+        String op=String.valueOf(request.get("op")),path=normalizeBucketPath((String)request.get("path"),false);
+        if(!slots.tryAcquire())throw error(429,"Other file operations are running; retry shortly");
+        ReentrantLock lock=locks[Math.floorMod(b.id().toLowerCase(Locale.ROOT).hashCode(),locks.length)];
+        if(!lock.tryLock()){slots.release();throw error(429,"Another bucket modification is running. Retry shortly.");}
+        try{
+            return mapper.valueToTree(switch(op){
+                case "create","mkdir" -> create(accountId,b,path,op.equals("mkdir"));
+                case "save" -> save(accountId,b,path,(String)request.get("content"),(String)request.get("version"));
+                case "upload" -> upload(accountId,b,path,upload,Boolean.TRUE.equals(request.get("replace")));
+                case "copy","move","delete" -> batch(b,path,op,
+                        (String)request.get("destination"),Boolean.TRUE.equals(request.get("directory")));
+                default -> throw error(400,"Unknown bucket operation");
+            });
+        }finally{lock.unlock();slots.release();}
+    }
+    private Map<String,HuggingFaceBucketFileResponseDto> infos(Bucket b,List<String> keys){
+        return api.getBucketFileInfos(b.token(),b.owner(),b.name(),keys);
+    }
+    private HuggingFaceBucketFileResponseDto one(Bucket b,String path){return api.getBucketFileInfo(b.token(),b.owner(),b.name(),path);}
+    private List<HuggingFaceBucketFileResponseDto> tree(Bucket b,String path){
+        List<HuggingFaceBucketFileResponseDto> files;
+        try{
+            files=api.getBucketFiles(b.token(),b.owner(),b.name(),path,true,1000).stream()
+                    .filter(f->"file".equalsIgnoreCase(f.type())).toList();
+        }catch(HuggingFaceApiException ex){
+            if(ex.getStatusCode()==404)return List.of();
+            throw ex;
         }
+        if(files.size()>1000)throw error(413,"Folder operations are limited to 1000 files");
+        if(files.stream().anyMatch(f->!f.path().startsWith(path+"/")))throw error(502,"Unexpected bucket tree response");
+        return files;
     }
-
-    static ResponseStatusException error(int status,String message) {
-        return new ResponseStatusException(HttpStatusCode.valueOf(status),message);
+    private void noCollision(Bucket b,List<String> keys){if(!infos(b,keys).isEmpty())throw error(409,"Destination already exists");}
+    private void noFolder(Bucket b,String path){if(!tree(b,path).isEmpty())throw error(409,"Destination folder already exists");}
+    private Map<String,Object> create(String accountId,Bucket b,String path,boolean directory){
+        var key=credentials.require(accountId);
+        noCollision(b,List.of(path));noFolder(b,path);
+        String dest=directory?normalizeBucketPath(path+"/.keep",false):path;
+        s3.put(key,b.owner(),b.name(),dest,new byte[0],"application/octet-stream",false,null);
+        return Map.of("created",true);
     }
+    private Map<String,Object> save(String accountId,Bucket b,String path,String content,String version){
+        if(content==null||version==null||content.getBytes(StandardCharsets.UTF_8).length>1024*1024)
+            throw error(400,"Save requires a version and at most 1 MiB of UTF-8 text");
+        var key=credentials.require(accountId);
+        // Capture the S3 version first, then check the Hub preview version. Conditional PUT
+        // protects the S3 object against changes between HEAD and the write.
+        String etag=s3.etag(key,b.owner(),b.name(),path);
+        var old=one(b,path);
+        if(old.mode()!=null&&(old.mode()&0170000)==0120000)throw error(415,"Symbolic link editing is not supported");
+        if(!version.equals(HuggingFaceBucketPreviewService.version(old)))throw error(409,"File changed remotely. Reload before saving.");
+        String mime=old.contentType()==null||old.contentType().isBlank()?"text/plain; charset=utf-8":old.contentType();
+        s3.put(key,b.owner(),b.name(),path,content.getBytes(StandardCharsets.UTF_8),mime,true,etag);
+        // Read back the text using the current Hub metadata to avoid returning a stale version.
+        // A failed verification never retries PUT (the data may already be saved).
+        try{
+            JsonNode updated=previews.read(b.token(),b.owner(),b.name(),path);
+            if("text".equals(updated.path("kind").asText(""))&&content.equals(updated.path("content").asText(null)))
+                return Map.of("version",updated.path("version").asText());
+        }catch(RuntimeException ignored){/* Report ambiguous write result without issuing another mutation. */}
+        throw error(409,"S3 accepted the save, but the new contents could not be verified. Reload the file before retrying.");
+    }
+    private Map<String,Object> upload(String accountId,Bucket b,String path,MultipartFile file,boolean replace){
+        var key=credentials.require(accountId);
+        noFolder(b,path);
+        s3.upload(key,b.owner(),b.name(),path,file,replace);
+        return Map.of("uploaded",true);
+    }
+    private Map<String,Object> batch(Bucket b,String path,String op,String destination,boolean directory){
+        List<HuggingFaceBucketFileResponseDto> files=directory?tree(b,path):List.of(one(b,path));
+        if(files.isEmpty())throw error(404,"Folder no longer exists");
+        if(op.equals("delete")){
+            delete(b,files);return Map.of("count",files.size());
+        }
+        String dest=normalizeBucketPath(destination,false);
+        if(dest.equals(path)||directory&&dest.startsWith(path+"/"))throw error(400,"Choose a destination outside the source folder");
+        if(directory){noCollision(b,List.of(dest));noFolder(b,dest);}else noFolder(b,dest);
+        Map<String,HuggingFaceBucketFileResponseDto> mapping=new LinkedHashMap<>();
+        for(var f:files){
+            if(f.xetHash()==null||f.xetHash().isBlank())throw error(409,"Source file has no Xet hash");
+            mapping.put(normalizeBucketPath(dest+f.path().substring(path.length()),false),f);
+        }
+        noCollision(b,new ArrayList<>(mapping.keySet()));
+        List<Map<String,Object>> copies=new ArrayList<>();
+        for(var entry:mapping.entrySet()){
+            copies.add(Map.of("type","copyFile","path",entry.getKey(),"xetHash",entry.getValue().xetHash(),
+                    "mtime",System.currentTimeMillis(),"sourceRepoType","bucket","sourceRepoId",b.id()));
+        }
+        api.batchBucketFiles(b.token(),b.owner(),b.name(),copies);
+        var actual=infos(b,new ArrayList<>(mapping.keySet()));
+        if(mapping.entrySet().stream().anyMatch(e->!sameContent(e.getValue(),actual.get(e.getKey()))))
+            throw error(409,"Copy could not be verified. Source retained; refresh destination.");
+        if(op.equals("move")){
+            var current=infos(b,files.stream().map(HuggingFaceBucketFileResponseDto::path).toList());
+            if(files.stream().anyMatch(f->!sameVersion(f,current.get(f.path()))))
+                throw error(409,"Source changed while copying; source retained. Inspect both locations.");
+            delete(b,files);
+        }
+        return Map.of("count",files.size());
+    }
+    private void delete(Bucket b,List<HuggingFaceBucketFileResponseDto> files){
+        List<Map<String,Object>> operations=new ArrayList<>();
+        for(var f:files)operations.add(Map.of("type","deleteFile","path",f.path()));
+        api.batchBucketFiles(b.token(),b.owner(),b.name(),operations);
+    }
+    private static boolean sameContent(HuggingFaceBucketFileResponseDto a,HuggingFaceBucketFileResponseDto b){
+        return b!=null&&Objects.equals(a.xetHash(),b.xetHash())&&Objects.equals(a.size(),b.size());
+    }
+    private static boolean sameVersion(HuggingFaceBucketFileResponseDto a,HuggingFaceBucketFileResponseDto b){
+        return sameContent(a,b)&&Objects.equals(a.mode(),b.mode())&&Objects.equals(a.mtime(),b.mtime())&&Objects.equals(a.mtimeNanos(),b.mtimeNanos());
+    }
+    static ResponseStatusException error(int code,String message){return new ResponseStatusException(HttpStatusCode.valueOf(code),message);}
 }

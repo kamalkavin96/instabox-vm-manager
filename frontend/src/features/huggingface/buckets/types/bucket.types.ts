@@ -4,6 +4,8 @@ export interface CdnRegion {
 }
 
 export interface HuggingFaceBucket {
+  managerAlias?: string | null;
+  managerDescription?: string | null;
   id: number;
   accountId: string;
   internalId: string | null;

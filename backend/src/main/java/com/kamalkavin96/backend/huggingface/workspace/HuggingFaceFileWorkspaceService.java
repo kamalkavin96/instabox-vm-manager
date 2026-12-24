@@ -1,7 +1,7 @@
 package com.kamalkavin96.backend.huggingface.workspace;
 
 import com.kamalkavin96.backend.huggingface.client.HuggingFaceBucketApiClient;
-import com.kamalkavin96.backend.huggingface.client.HuggingFaceSpaceApiClient;
+import com.kamalkavin96.backend.huggingface.workspace.HuggingFaceSpaceMountDiscovery.Mount;
 import com.kamalkavin96.backend.huggingface.dto.response.bucket.HuggingFaceBucketFileResponseDto;
 import com.kamalkavin96.backend.huggingface.entity.HuggingFaceAccountEntity;
 import com.kamalkavin96.backend.huggingface.repository.HuggingFaceAccountRepository;
@@ -11,22 +11,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.JsonNode;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Set;
-import java.util.concurrent.locks.ReentrantLock;
 
 import static com.kamalkavin96.backend.huggingface.workspace.HuggingFaceWorkspaceSdk.error;
 import static com.kamalkavin96.backend.huggingface.client.HuggingFaceBucketApiClient.normalizeBucketPath;
 
 @Service
 public class HuggingFaceFileWorkspaceService {
-    public record Mount(String bucketId,String mountPath,String root,boolean readOnly,boolean available) {}
     public record Operation(String op,String path,String destination,boolean directory,String content,String version) {}
     public record Selection(String scope,String accountId,String owner,String name,String mount,String bucket,String root) {}
-    private record Target(String token,String bucket,String root,boolean readOnly) {
+    private record Target(String accountId,String token,String bucket,String root,boolean readOnly) {
         String owner() { return bucket.split("/",2)[0]; }
         String name() { return bucket.split("/",2)[1]; }
         String key(String path, boolean folder) {
@@ -39,18 +36,14 @@ public class HuggingFaceFileWorkspaceService {
     private final HuggingFaceBucketRepository buckets;
     private final HuggingFaceSpaceRepository spaces;
     private final HuggingFaceBucketApiClient bucketApi;
-    private final HuggingFaceSpaceApiClient spaceApi;
+    private final HuggingFaceSpaceMountDiscovery discovery;
     private final HuggingFaceWorkspaceSdk sdk;
-    // Bounded striped locks avoid unbounded per-bucket state. Concurrent external writers
-    // remain possible because the provider batch API does not offer conditional commits.
-    private final ReentrantLock[] locks = new ReentrantLock[64];
-
+    private final HuggingFaceBucketPreviewService previews;
     public HuggingFaceFileWorkspaceService(HuggingFaceAccountRepository accounts, HuggingFaceBucketRepository buckets,
             HuggingFaceSpaceRepository spaces,HuggingFaceBucketApiClient bucketApi,
-            HuggingFaceSpaceApiClient spaceApi,HuggingFaceWorkspaceSdk sdk) {
+            HuggingFaceSpaceMountDiscovery discovery,HuggingFaceWorkspaceSdk sdk,HuggingFaceBucketPreviewService previews) {
         this.accounts=accounts; this.buckets=buckets; this.spaces=spaces;
-        this.bucketApi=bucketApi; this.spaceApi=spaceApi; this.sdk=sdk;
-        for (int i=0;i<locks.length;i++) locks[i]=new ReentrantLock();
+        this.bucketApi=bucketApi; this.discovery=discovery; this.sdk=sdk; this.previews=previews;
     }
     private HuggingFaceAccountEntity account(String id) {
         return accounts.findByAccountId(id).orElseThrow(()->error(404,"Hugging Face account not found"));
@@ -61,25 +54,7 @@ public class HuggingFaceFileWorkspaceService {
     private List<Mount> mounts(HuggingFaceAccountEntity a,String owner,String name) {
         spaces.findByAccountIdAndSpaceId(a.getAccountId(),owner+"/"+name)
                 .orElseThrow(()->error(404,"Space not found in this account"));
-        JsonNode runtime = spaceApi.getSpaceRuntimeDetails(a.getApiKey(),owner,name);
-        if (runtime==null || !runtime.isObject()) throw error(502,"Invalid Space runtime response");
-        JsonNode volumes=runtime.path("volumes");
-        if (volumes.isMissingNode() || volumes.isNull()) return List.of();
-        if (!volumes.isArray()) throw error(502,"Invalid Space volume response");
-        List<Mount> result=new ArrayList<>();
-        for (JsonNode v:volumes) {
-            if (!"bucket".equals(v.path("type").asText())) continue;
-            String source=v.path("source").asText("");
-            String mount=v.path("mountPath").asText(v.path("mount_path").asText(""));
-            String root=v.path("path").asText("");
-            JsonNode ro=v.hasNonNull("readOnly") ? v.path("readOnly") : v.path("read_only");
-            boolean readOnly=ro.isBoolean() ? ro.asBoolean() : !ro.isNull() && !ro.isMissingNode();
-            boolean available=source.matches("[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
-                    && mount.startsWith("/") && !mount.isBlank();
-            try { root=normalizeBucketPath(root,true); } catch (RuntimeException ex) { available=false; }
-            result.add(new Mount(available?source:"",mount,available?root:"",readOnly||!available,available));
-        }
-        return List.copyOf(result);
+        return discovery.discover(a.getApiKey(),owner,name);
     }
     private Target target(Selection s, boolean write) {
         HuggingFaceAccountEntity a=account(s.accountId());
@@ -88,7 +63,7 @@ public class HuggingFaceFileWorkspaceService {
             String id=s.owner()+"/"+s.name();
             buckets.findByAccountIdAndBucketId(s.accountId(),id)
                     .orElseThrow(()->error(404,"Bucket not found in this account"));
-            return new Target(a.getApiKey(),id,"",false);
+            return new Target(a.getAccountId(),a.getApiKey(),id,"",false);
         }
         if (!"space".equals(s.scope())) throw error(400,"Invalid workspace scope");
         List<Mount> matches=mounts(a,s.owner(),s.name()).stream()
@@ -98,7 +73,7 @@ public class HuggingFaceFileWorkspaceService {
         if (!m.bucketId().equals(s.bucket()) || !m.root().equals(s.root()))
             throw error(409,"Bucket mount changed. Refresh mounts.");
         if (write && m.readOnly()) throw error(403,"This Space bucket mount is read-only");
-        return new Target(a.getApiKey(),m.bucketId(),m.root(),m.readOnly());
+        return new Target(a.getAccountId(),a.getApiKey(),m.bucketId(),m.root(),m.readOnly());
     }
     public List<HuggingFaceBucketFileResponseDto> files(Selection s,String prefix) {
         Target t=target(s,false);
@@ -119,6 +94,7 @@ public class HuggingFaceFileWorkspaceService {
             throw error(400,"Unknown bucket operation");
         boolean write=!"read".equals(op.op());
         Target t=target(s,write);
+        if (!write) return previews.read(t.token(), t.owner(), t.name(), t.key(normalizeBucketPath(op.path(),false),false));
         Map<String,Object> request=new HashMap<>();
         request.put("bucket",t.bucket()); request.put("op",op.op()); request.put("path",t.key(normalizeBucketPath(op.path(),false),false));
         request.put("directory",op.directory());
@@ -128,17 +104,10 @@ public class HuggingFaceFileWorkspaceService {
                 throw error(400,"Save requires a version and at most 1 MiB of UTF-8 text");
             request.put("content",op.content()); request.put("version",op.version());
         }
-        return execute(t,request,null,write);
+        return sdk.execute(t.accountId(),t.token(),request,null);
     }
     public JsonNode upload(Selection s,String path,boolean replace,MultipartFile file) {
         Target t=target(s,true);
-        return execute(t,Map.of("bucket",t.bucket(),"op","upload","path",t.key(normalizeBucketPath(path,false),false),"replace",replace),file,true);
-    }
-    private JsonNode execute(Target t,Map<String,Object> request,MultipartFile file,boolean write) {
-        if (!write) return sdk.execute(t.token(),request,file);
-        ReentrantLock lock=locks[Math.floorMod(t.bucket().toLowerCase(java.util.Locale.ROOT).hashCode(),locks.length)];
-        if (!lock.tryLock()) throw error(429,"Another bucket modification is running. Retry shortly.");
-        try { return sdk.execute(t.token(),request,file); }
-        finally { lock.unlock(); }
+        return sdk.execute(t.accountId(),t.token(),Map.of("bucket",t.bucket(),"op","upload","path",t.key(normalizeBucketPath(path,false),false),"replace",replace),file);
     }
 }

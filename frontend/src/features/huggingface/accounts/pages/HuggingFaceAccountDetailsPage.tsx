@@ -1,5 +1,5 @@
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, RefreshCw, UserRound, Brain, Database, Boxes, HardDrive, ExternalLink, Trash2 } from 'lucide-react';
+import { ArrowLeft, Loader2, RefreshCw, UserRound, Brain, Database, Boxes, HardDrive, ExternalLink, Trash2, KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { errorMessage } from '../../shared/hubManagementApi';
@@ -13,6 +13,7 @@ import { useGetHuggingFaceAccountQuery, useSyncHuggingFaceAccountMutation } from
 import { PlanBadge, AccessBadge, VerificationBadge, BillingBadge } from '../components/AccountBadges';
 import DeleteAccountModal from '../components/DeleteAccountModal';
 import WorkspaceTabs, { type WorkspaceTab } from '../../shared/WorkspaceTabs';
+import S3CredentialsPanel from '../../shared/S3CredentialsPanel';
 import HuggingFaceSpacesPage from '../../spaces/pages/HuggingFaceSpacesPage';
 import HuggingFaceBucketsPage from '../../buckets/pages/HuggingFaceBucketsPage';
 import HuggingFaceRepositoriesPage from '../../repositories/pages/HuggingFaceRepositoriesPage';
@@ -23,6 +24,7 @@ const tabs: WorkspaceTab[] = [
   { value: 'datasets', label: 'Datasets', icon: Database },
   { value: 'spaces', label: 'Spaces', icon: Boxes },
   { value: 'buckets', label: 'Buckets', icon: HardDrive },
+  { value: 's3', label: 'S3 credentials', icon: KeyRound },
 ];
 export default function HuggingFaceAccountDetailsPage() {
   const { accountId } = useParams<{ accountId: string }>();
@@ -77,6 +79,7 @@ export default function HuggingFaceAccountDetailsPage() {
       <TabsContent value="datasets" className="mt-0">{tab === 'datasets' && <HuggingFaceRepositoriesPage key={account.accountId+'datasets'} kind="datasets" accountId={account.accountId} embedded/>}</TabsContent>
       <TabsContent value="spaces" className="mt-0">{tab === 'spaces' && <HuggingFaceSpacesPage key={account.accountId} accountId={account.accountId} embedded/>}</TabsContent>
       <TabsContent value="buckets" className="mt-0">{tab === 'buckets' && <HuggingFaceBucketsPage key={account.accountId} accountId={account.accountId} embedded/>}</TabsContent>
+      <TabsContent value="s3" className="mt-0">{tab==='s3'&&<S3CredentialsPanel key={account.accountId} accountId={account.accountId}/>}</TabsContent>
     </Tabs>
     <DeleteAccountModal account={remove ? account : null} onClose={() => setRemove(false)} onRemoved={() => navigate('/huggingface/accounts')}/>
   </div>;

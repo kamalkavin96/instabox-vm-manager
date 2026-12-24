@@ -106,7 +106,9 @@ public final class HuggingFaceSpaceMapper {
                 entity.getSpaceCreatedAt(),
                 entity.getSpaceUpdatedAt(),
                 entity.getSyncedAt(),
-                entity.getSubdomain());
+                entity.getSubdomain(),
+                entity.getManagerAlias(),
+                entity.getManagerDescription());
     }
 
     public static List<HuggingFaceSpaceResponse> toResponseList(List<HuggingFaceSpaceEntity> entities) {

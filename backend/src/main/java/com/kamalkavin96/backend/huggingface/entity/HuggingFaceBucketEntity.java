@@ -82,6 +82,14 @@ public class HuggingFaceBucketEntity {
     @Column(name = "bucket_updated_at")
     private OffsetDateTime bucketUpdatedAt;
 
+    // Cloud Manager metadata is independent of upstream and never overwritten by sync.
+    // Dedicated local-info updates use an explicit native UPDATE statement.
+    @Column(name = "manager_alias", length = 120, updatable = false)
+    private String managerAlias;
+
+    @Column(name = "manager_description", columnDefinition = "TEXT", updatable = false)
+    private String managerDescription;
+
     @Column(name = "synced_at")
     private OffsetDateTime syncedAt;
 }

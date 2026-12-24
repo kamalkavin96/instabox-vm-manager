@@ -1,4 +1,6 @@
 export interface HuggingFaceSpace {
+  managerAlias?: string | null;
+  managerDescription?: string | null;
   id: number;
   accountId: string;
   spaceId: string;

@@ -1,3 +1,4 @@
+import ManagerAlias from '../../shared/ManagerAlias';
 import { RepositoryFiles } from '../../repositories/pages/HuggingFaceRepositoryDetailsPage';
 import { CompactStats } from '../../shared/InventoryTable';
 import ResourceActions from '../../shared/ResourceActions';
@@ -43,6 +44,7 @@ import SpaceStatusBadge from '../components/SpaceStatusBadge';
 import {
   useGetHuggingFaceSpaceQuery,
   useSyncHuggingFaceSpaceMutation,
+  useGetHuggingFaceSpaceApplicationUrlQuery,
   useGetHuggingFaceSpaceMetadataQuery,
   useGetHuggingFaceSpaceRuntimeQuery,
 } from '../api/huggingFaceSpaceApi';
@@ -170,6 +172,12 @@ export default function HuggingFaceSpaceDetailsPage() {
     refetch,
   } = useGetHuggingFaceSpaceQuery(identifier ?? skipToken);
 
+  // Resolve the actual application URL when opening this page and after synchronization.
+  const applicationQuery = useGetHuggingFaceSpaceApplicationUrlQuery(
+    identifier ?? skipToken,
+    { refetchOnMountOrArgChange: true }
+  );
+
   // Fetch metadata only when its tab is selected
 
   const metadataQuery = useGetHuggingFaceSpaceMetadataQuery(
@@ -203,6 +211,7 @@ export default function HuggingFaceSpaceDetailsPage() {
 
   const handleRefresh = () => {
     refetch();
+    if (identifier) void applicationQuery.refetch();
 
     if (activeTab === 'space-json') {
       metadataQuery.refetch();
@@ -250,7 +259,14 @@ export default function HuggingFaceSpaceDetailsPage() {
     );
   }
 
-  const appUrl = getSpaceAppUrl(space.host, space.subdomain);
+  // Use currentData (not data) so changing Space cannot display the previous Space's URL.
+  // Only fall back to provider metadata saved during sync on a failed live request.
+  const liveApplication = applicationQuery.currentData;
+  const appUrl = liveApplication
+    ? getSpaceAppUrl(liveApplication.host)
+    : applicationQuery.isError ? getSpaceAppUrl(space.host) : null;
+  const applicationLoading = applicationQuery.isFetching && !liveApplication;
+  const applicationStale = applicationQuery.isError && !!appUrl;
 
   // Resource cards
 
@@ -298,6 +314,7 @@ export default function HuggingFaceSpaceDetailsPage() {
         badges={
           <>
             <SpaceStatusBadge stage={space.stage} />
+            <span className="inline-flex items-center gap-1 rounded-md border px-1.5 text-xs"><span className="text-muted-foreground">Alias:</span><ManagerAlias resource={{kind:'spaces',accountId:identifier.accountId,owner:identifier.owner,name:identifier.spaceName}} alias={space.managerAlias} description={space.managerDescription} disabled={isSyncing||isFetching}/></span>
             <Badge variant="secondary" className="capitalize">
               {space.sdk || 'Unknown SDK'}
             </Badge>
@@ -316,11 +333,11 @@ export default function HuggingFaceSpaceDetailsPage() {
 
             <Button
               variant="outline"
-              disabled={isFetching || isSyncing}
+              disabled={isFetching || isSyncing || applicationQuery.isFetching}
               onClick={handleRefresh}
             >
               <RefreshCw
-                className={`size-4 ${isFetching ? 'animate-spin' : ''}`}
+                className={`size-4 ${isFetching || applicationQuery.isFetching ? 'animate-spin' : ''}`}
               />
               Refresh
             </Button>
@@ -402,7 +419,14 @@ export default function HuggingFaceSpaceDetailsPage() {
               value={formatBoolean(space.disabled)}
             />
 
-            <DetailItem label="Application URL" value={appUrl ? <a className="text-primary break-all hover:underline" href={appUrl} target="_blank" rel="noreferrer">{appUrl}</a> : 'Not available; sync Space metadata'} />
+            <DetailItem label="Application URL" value={
+              appUrl ? <div className="space-y-1">
+                <a className="text-primary break-all hover:underline" href={appUrl} target="_blank" rel="noreferrer">{appUrl}</a>
+                {applicationStale && <p className="text-xs font-normal text-amber-600 dark:text-amber-400">Live lookup failed; showing the last known provider URL.</p>}
+              </div> : applicationLoading ? <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-3.5 animate-spin"/>Checking Hugging Face…</span>
+                : applicationQuery.isError ? <span className="text-muted-foreground">Unable to retrieve application URL. Refresh to retry.</span>
+                : <span className="text-muted-foreground">Hugging Face did not report an application URL.</span>
+            } />
 
             <DetailItem
               label="Repository URL"
@@ -550,7 +574,7 @@ export default function HuggingFaceSpaceDetailsPage() {
           {activeTab === 'files' && <RepositoryFiles key={space.spaceId} resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }} />}
         </TabsContent>
         <TabsContent value="file-manager" forceMount hidden={activeTab!=='file-manager'} className={activeTab==='file-manager'?'min-w-0':'hidden'}>
-          {(activeTab==='file-manager'||visited.includes('file-manager'))&&<SpaceBucketFiles key={JSON.stringify(identifier)} accountId={identifier.accountId} owner={identifier.owner} spaceName={identifier.spaceName}/>}
+          {(activeTab==='file-manager'||visited.includes('file-manager'))&&<SpaceBucketFiles key={JSON.stringify(identifier)} accountId={identifier.accountId} owner={identifier.owner} spaceName={identifier.spaceName} active={activeTab==='file-manager'}/>}
         </TabsContent>
         <TabsContent value="space-json">
           <HfJsonViewer

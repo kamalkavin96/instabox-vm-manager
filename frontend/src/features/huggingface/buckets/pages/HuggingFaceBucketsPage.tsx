@@ -1,3 +1,4 @@
+import ManagerAlias from '../../shared/ManagerAlias';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { HardDrive, Plus, RefreshCw, Globe } from 'lucide-react';
@@ -39,9 +40,10 @@ export default function HuggingFaceBucketsPage({ accountId, embedded = false }: 
   });
   const scope = (q.data ?? []).filter(b => account === 'all' || b.accountId === account);
   const rows = scope.filter(b => (visibility === 'all' || (b.privateBucket == null ? 'unknown' : b.privateBucket ? 'private' : 'public') === visibility)
-    && b.bucketId.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b) => a.bucketId.localeCompare(b.bucketId));
+    && [b.bucketId,b.managerAlias].some(value=>value?.toLowerCase().includes(search.trim().toLowerCase()))).sort((a,b) => a.bucketId.localeCompare(b.bucketId));
   const columns: Column<HuggingFaceBucket>[] = [
     { title: 'Bucket', render: b => <ResourceName name={b.bucketName} id={b.bucketId} to={getBucketDetailsPath(b)} icon={HardDrive} /> },
+    { title: 'Alias name', render: b => <ManagerAlias resource={{kind:'buckets',accountId:b.accountId,owner:b.owner,name:b.bucketName}} alias={b.managerAlias} description={b.managerDescription} disabled={!!batch.progress} /> },
     { title: 'Visibility', render: b => <Visibility value={b.privateBucket} /> },
     { title: 'Storage', render: b => formatBytes(b.size) },
     { title: 'Files', render: b => b.totalFiles?.toLocaleString() ?? '—' },

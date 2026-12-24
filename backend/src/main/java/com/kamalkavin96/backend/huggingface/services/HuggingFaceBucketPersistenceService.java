@@ -66,17 +66,29 @@ public class HuggingFaceBucketPersistenceService {
         // Insert or update buckets
         for (HuggingFaceBucketEntity source : sourceBuckets) {
             HuggingFaceBucketEntity existing = existingBucketMap.get(source.getBucketId());
+            if (existing == null && source.getInternalId() != null && !source.getInternalId().isBlank()) {
+                var matches = existingBuckets.stream()
+                        .filter(row -> source.getInternalId().equals(row.getInternalId())
+                                && !sourceBucketIds.contains(row.getBucketId())).toList();
+                if (matches.size() == 1) existing = matches.getFirst();
+            }
             if (existing != null) {
-                source.setId(existing.getId());
+                preserveManagerInfo(source, existing);
                 updatedCount++;
             } else {
                 insertedCount++;
             }
             bucketsToSave.add(source);
         }
-        // Find buckets that no longer exist at the source
+        // Preserve the existing local row through a rename when upstream's stable ID matches.
+        Set<Long> retainedIds = bucketsToSave.stream().map(HuggingFaceBucketEntity::getId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        long matchedRows = bucketsToSave.stream().filter(row -> row.getId() != null).count();
+        if (retainedIds.size() != matchedRows)
+            throw new IllegalArgumentException("Multiple remote buckets matched one local record");
         List<HuggingFaceBucketEntity> deletedBuckets =
-                existingBuckets.stream().filter(bucket -> !sourceBucketIds.contains(bucket.getBucketId())).toList();
+                existingBuckets.stream().filter(bucket -> !sourceBucketIds.contains(bucket.getBucketId())
+                        && !retainedIds.contains(bucket.getId())).toList();
         // Save new and updated records
         List<HuggingFaceBucketEntity> savedBuckets = huggingFaceBucketRepository.saveAll(bucketsToSave);
         // Delete stale local records
@@ -98,9 +110,12 @@ public class HuggingFaceBucketPersistenceService {
     @Transactional
     public HuggingFaceBucketResponse upsertBucket(HuggingFaceBucketEntity entity) {
         validateAccount(entity.getAccountId());
-        huggingFaceBucketRepository
-                .findByAccountIdAndBucketId(entity.getAccountId(), entity.getBucketId())
-                .ifPresent(existing -> entity.setId(existing.getId()));
+        var existing = huggingFaceBucketRepository.findByAccountIdAndBucketId(entity.getAccountId(), entity.getBucketId());
+        if (existing.isEmpty() && entity.getInternalId() != null && !entity.getInternalId().isBlank()) {
+            var matches = huggingFaceBucketRepository.findByAccountIdAndInternalId(entity.getAccountId(), entity.getInternalId());
+            if (matches.size() == 1) existing = java.util.Optional.of(matches.getFirst());
+        }
+        existing.ifPresent(row -> preserveManagerInfo(entity, row));
         HuggingFaceBucketEntity savedEntity = huggingFaceBucketRepository.save(entity);
         log.info("Hugging Face bucket synchronized: {}", entity.getBucketId());
         return HuggingFaceBucketMapper.toResponse(savedEntity);
@@ -132,8 +147,30 @@ public class HuggingFaceBucketPersistenceService {
             String oldBucketId,
             HuggingFaceBucketEntity renamedBucket
     ) {
+        validateAccount(accountId);
+        var old = huggingFaceBucketRepository.findByAccountIdAndBucketId(accountId, oldBucketId);
+        var next = huggingFaceBucketRepository.findByAccountIdAndBucketId(accountId, renamedBucket.getBucketId());
+        if (old.isPresent() && next.isEmpty()) {
+            // Reuse the row rather than delete/reinsert; keeps local metadata even without a remote internal ID.
+            preserveManagerInfo(renamedBucket, old.get());
+            return HuggingFaceBucketMapper.toResponse(huggingFaceBucketRepository.save(renamedBucket));
+        }
         HuggingFaceBucketResponse savedBucket = upsertBucket(renamedBucket);
-        deleteLocalBucket(accountId, oldBucketId);
+        if (old.isPresent() && !oldBucketId.equals(renamedBucket.getBucketId())) {
+            if (savedBucket.managerAlias() == null && savedBucket.managerDescription() == null) {
+                huggingFaceBucketRepository.updateManagerInfo(accountId, renamedBucket.getBucketId(),
+                        old.get().getManagerAlias(), old.get().getManagerDescription());
+                savedBucket = HuggingFaceBucketMapper.toResponse(huggingFaceBucketRepository
+                        .findByAccountIdAndBucketId(accountId, renamedBucket.getBucketId()).orElseThrow());
+            }
+            deleteLocalBucket(accountId, oldBucketId);
+        }
         return savedBucket;
+    }
+
+    private static void preserveManagerInfo(HuggingFaceBucketEntity target, HuggingFaceBucketEntity existing) {
+        target.setId(existing.getId());
+        target.setManagerAlias(existing.getManagerAlias());
+        target.setManagerDescription(existing.getManagerDescription());
     }
 }

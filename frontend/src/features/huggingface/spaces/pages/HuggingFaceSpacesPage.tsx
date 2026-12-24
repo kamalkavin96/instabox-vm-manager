@@ -1,3 +1,4 @@
+import ManagerAlias from '../../shared/ManagerAlias';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Boxes, RefreshCw, ExternalLink } from 'lucide-react';
@@ -22,7 +23,7 @@ function SpaceRowActions({ space, disabled }: { space: HuggingFaceSpace; disable
   const [sync, { isLoading }] = useSyncHuggingFaceSpaceMutation();
   const refresh = async () => { try { await sync(identifier).unwrap(); toast.success('Space synchronized'); } catch (e) { toast.error(errorMessage(e)); } };
   return <ResourceActions resource={{ kind: 'spaces', accountId: identifier.accountId, owner: identifier.owner, name: identifier.spaceName }}
-    appUrl={getSpaceAppUrl(space.host, space.subdomain)} privateValue={space.privateSpace} stage={space.stage} sdk={space.sdk} disabled={isLoading || disabled}
+    appUrl={getSpaceAppUrl(space.host)} privateValue={space.privateSpace} stage={space.stage} sdk={space.sdk} disabled={isLoading || disabled}
     extraActions={[{ label: 'Sync status', icon: RefreshCw, onClick: () => void refresh() }]} />;
 }
 
@@ -47,16 +48,17 @@ export default function HuggingFaceSpacesPage({ accountId, embedded = false }: {
   });
   const scope = (q.data ?? []).filter(s => account === 'all' || s.accountId === account);
   const rows = scope.filter(s => (stage === 'all' || (s.stage ?? 'UNKNOWN').toUpperCase() === stage) &&
-    [s.spaceId, s.title, s.sdk, s.currentHardware].some(v => v?.toLowerCase().includes(search.trim().toLowerCase()))).sort((a,b) => a.spaceId.localeCompare(b.spaceId));
+    [s.spaceId, s.title, s.sdk, s.currentHardware, s.managerAlias].some(v => v?.toLowerCase().includes(search.trim().toLowerCase()))).sort((a,b) => a.spaceId.localeCompare(b.spaceId));
   const stages = [...new Set(scope.map(s => (s.stage ?? 'UNKNOWN').toUpperCase()))].sort();
   const columns: Column<HuggingFaceSpace>[] = [
     { title: 'Space', render: s => <ResourceName name={s.title || s.spaceName} id={s.spaceId} to={getSpaceDetailsPath(s)} icon={Boxes} /> },
+    { title: 'Alias name', render: s => <ManagerAlias resource={{kind:'spaces',accountId:s.accountId,owner:getSpaceIdentifier(s).owner,name:s.spaceName}} alias={s.managerAlias} description={s.managerDescription} disabled={!!batch.progress} /> },
     { title: 'Status', render: s => <SpaceStatusBadge stage={s.sdk === 'static' ? 'STATIC' : s.stage} /> },
     { title: 'SDK', render: s => s.sdk ?? '—' },
     { title: 'Hardware', render: s => s.currentHardware ?? '—' },
     { title: 'Visibility', render: s => <Visibility value={s.privateSpace} /> },
     { title: 'Application', render: s => {
-      const url = getSpaceAppUrl(s.host, s.subdomain);
+      const url = getSpaceAppUrl(s.host);
       return url ? <a href={url} target="_blank" rel="noreferrer" title={url} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline whitespace-nowrap"><ExternalLink className="size-3.5" /> Open app</a> : <span className="text-xs text-muted-foreground">—</span>;
     } },
     { title: 'Synced', render: s => s.syncedAt ? new Date(s.syncedAt).toLocaleString() : '—', className: 'whitespace-nowrap text-xs' },

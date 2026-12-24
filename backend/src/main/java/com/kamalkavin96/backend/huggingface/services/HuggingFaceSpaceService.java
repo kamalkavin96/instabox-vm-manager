@@ -102,13 +102,20 @@ public class HuggingFaceSpaceService {
             }
             HuggingFaceSpaceEntity entity = fetchSpaceEntity(account, parts[0], parts[1]);
             entities.add(entity);
-            upstreamSpaceIds.add(spaceId);
+            if (!upstreamSpaceIds.add(entity.getSpaceId()))
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Duplicate Space identifier in upstream response");
         }
         // 2. Fetch existing database Spaces
         List<HuggingFaceSpaceEntity> existingEntities = huggingFaceSpaceRepository.findByAccountId(accountId);
         // 3. Identify Spaces that no longer exist upstream
+        Set<Long> retainedIds = new HashSet<>();
+        for (var entity : entities) {
+            if (entity.getId() != null && !retainedIds.add(entity.getId()))
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Multiple Spaces matched one local record");
+        }
         List<HuggingFaceSpaceEntity> staleEntities =
-                existingEntities.stream().filter(entity -> !upstreamSpaceIds.contains(entity.getSpaceId())).toList();
+                existingEntities.stream().filter(entity -> !upstreamSpaceIds.contains(entity.getSpaceId())
+                        && !retainedIds.contains(entity.getId())).toList();
         // 4. Delete stale Spaces
         if (!staleEntities.isEmpty()) {
             huggingFaceSpaceRepository.deleteAll(staleEntities);
@@ -161,9 +168,16 @@ public class HuggingFaceSpaceService {
                 HuggingFaceSpaceMapper.toEntity(
                         account.getAccountId(), space, runtime, toMap(spaceDetails), toMap(runtimeDetails));
         // Check if exists, then update or insert
-        huggingFaceSpaceRepository
-                .findByAccountIdAndSpaceId(account.getAccountId(), entity.getSpaceId())
-                .ifPresent(existing -> entity.setId(existing.getId()));
+        var existing = huggingFaceSpaceRepository.findByAccountIdAndSpaceId(account.getAccountId(), entity.getSpaceId());
+        if (existing.isEmpty() && entity.getInternalId() != null && !entity.getInternalId().isBlank()) {
+            var matches = huggingFaceSpaceRepository.findByAccountIdAndInternalId(account.getAccountId(), entity.getInternalId());
+            if (matches.size() == 1) existing = java.util.Optional.of(matches.getFirst());
+        }
+        existing.ifPresent(row -> {
+            entity.setId(row.getId());
+            entity.setManagerAlias(row.getManagerAlias());
+            entity.setManagerDescription(row.getManagerDescription());
+        });
         return entity;
     }
 
@@ -192,6 +206,19 @@ public class HuggingFaceSpaceService {
     @Transactional(readOnly = true)
     public HuggingFaceSpaceResponse getSpace(String accountId, String owner, String spaceName) {
         return HuggingFaceSpaceMapper.toResponse(getSpaceEntity(accountId, owner, spaceName));
+    }
+
+    // Resolve the application host from a fresh provider API response, not the local inventory.
+    // Only the host is returned; the registered account token stays on the backend.
+    public Map<String, String> getSpaceApplicationUrl(String accountId, String owner, String spaceName) {
+        getSpaceEntity(accountId, owner, spaceName);
+        HuggingFaceAccountEntity account = getAccount(accountId);
+        JsonNode metadata = huggingFaceSpaceApiClient.getSpaceDetails(account.getApiKey(), owner, spaceName);
+        if (metadata == null || !metadata.isObject()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid Space details response from Hugging Face");
+        }
+        JsonNode host = metadata.path("host");
+        return java.util.Collections.singletonMap("host", host.isString() ? host.asText() : null);
     }
 
     // Get complete Space details

@@ -10,6 +10,7 @@ import { useAvailablePanelHeight } from '../../shared/useAvailablePanelHeight';
 import { downloadFile, fileOperation, joinKey, listFiles, parentKey, uploadFile, validKey, type FileTarget } from '../../shared/fileWorkspaceApi';
 import type { HuggingFaceBucketFile, HuggingFaceBucketIdentifier } from '../types/bucket.types';
 import { formatBytes, formatDate, getFileName, isDirectory } from '../utils/bucket.utils';
+import { S3CredentialsButton } from '../../shared/S3CredentialsPanel';
 import BucketWorkspaceEditor from './BucketWorkspaceEditor';
 
 interface Props { identifier:HuggingFaceBucketIdentifier; bucketUri:string; target?:FileTarget; onLockedChange?:(locked:boolean)=>void }
@@ -38,6 +39,7 @@ export default function BucketFileExplorer({identifier,bucketUri,target:provided
   const [selected,setSelected]=useState<Set<string>>(new Set());
   const [clipboard,setClipboard]=useState<{move:boolean;entries:HuggingFaceBucketFile[]}|null>(null);
   const [dialog,setDialog]=useState<ActionDialog|null>(null);
+  const [dialogError,setDialogError]=useState('');
   const [input,setInput]=useState('');
   const [files,setFiles]=useState<File[]>([]);
   const [replace,setReplace]=useState(false);
@@ -86,17 +88,24 @@ export default function BucketFileExplorer({identifier,bucketUri,target:provided
   const copyPath=(f:HuggingFaceBucketFile)=>void navigator.clipboard.writeText(bucketUri.replace(/\/$/,'')+'/'+clean(f)).then(()=>toast.success('Path copied'),()=>toast.error('Unable to copy path'));
   const toggle=(f:HuggingFaceBucketFile)=>setSelected(old=>{const next=new Set(old);if(next.has(id(f)))next.delete(id(f));else next.add(id(f));return next;});
   const show=(action:DialogAction,items:HuggingFaceBucketFile[]=[])=>{
-    setInput(action==='rename'&&items[0]?getFileName(items[0].path):'');setFiles([]);setReplace(false);setDialog({action,entries:items});
+    setDialogError('');setInput(action==='rename'&&items[0]?getFileName(items[0].path):'');setFiles([]);setReplace(false);setDialog({action,entries:items});
   };
   const perform=async(tasks:(()=>Promise<unknown>)[],label:string)=>{
-    if(running.current||readOnly)return;
-    if(tasks.length>100){toast.error('Select at most 100 entries at a time');return;}
-    running.current=true;setBusy(true);let done=0;
+    if(running.current||readOnly)return 0;
+    if(tasks.length>100){toast.error('Select at most 100 entries at a time');return 0;}
+    running.current=true;setBusy(true);setDialogError('');let done=0;
     try{
       for(const task of tasks){setProgress((done+1)+'/'+tasks.length);await task();done++;}
       if(active.current){toast.success(label);setDialog(null);setSelected(new Set());}
-    }catch(err){if(active.current){toast.error((done?done+' completed. ':'')+errorText(err));setDialog(null);}}
+    }catch(err){if(active.current){
+      const message=(done?done+' completed. ':'')+errorText(err);
+      toast.error(message);
+      // Keep creation input available on failure, but don't automatically retry.
+      if(!done&&(dialog?.action==='mkdir'||dialog?.action==='create'))setDialogError(message);
+      else setDialog(null);
+    }}
     finally{running.current=false;if(active.current){setBusy(false);setProgress('');refresh();}}
+    return done;
   };
   const submit=()=>{
     if(!dialog||busy||readOnly)return;
@@ -121,7 +130,9 @@ export default function BucketFileExplorer({identifier,bucketUri,target:provided
     if(!clipboard||readOnly||busy)return;
     const clip=clipboard;const tasks=clip.entries.map(f=>()=>fileOperation(target,{op:clip.move?'move':'copy',path:clean(f),destination:joinKey(prefix,getFileName(f.path)),directory:isDirectory(f.type)}));
     if(clip.move&&!window.confirm('Move '+clip.entries.length+' item(s) here? Source files will be removed after copy verification.'))return;
-    setClipboard(null);void perform(tasks,clip.move?'Move complete':'Copy complete');
+    void perform(tasks,clip.move?'Move complete':'Copy complete').then(done=>{
+      if(clip.move&&done>0&&active.current)setClipboard(old=>old===clip?(done===clip.entries.length?null:{...clip,entries:clip.entries.slice(done)}):old);
+    });
   };
   const download=(f:HuggingFaceBucketFile)=>void downloadFile(target,f.path).catch(err=>toast.error(errorText(err)));
   const actions=(f:HuggingFaceBucketFile)=><DropdownMenu>
@@ -151,7 +162,7 @@ export default function BucketFileExplorer({identifier,bucketUri,target:provided
           {readOnly?<Badge variant="outline">Read only</Badge>:<>
             <Button size="sm" variant="outline" disabled={busy} onClick={()=>show('create')}><FilePlus className="size-4"/>File</Button>
             <Button size="sm" variant="outline" disabled={busy} onClick={()=>show('mkdir')}><FolderPlus className="size-4"/>Folder</Button>
-            <Button size="sm" disabled={busy} onClick={()=>show('upload')}><Upload className="size-4"/>Upload</Button>
+            <S3CredentialsButton accountId={target.accountId} disabled={busy}/><Button size="sm" disabled={busy} onClick={()=>show('upload')}><Upload className="size-4"/>Upload</Button>
           </>}
           <Button size="icon" variant="ghost" className="size-8" title="Refresh" aria-label="Refresh" disabled={loading||busy} onClick={refresh}><RefreshCw className={'size-4 '+(loading?'animate-spin':'')}/></Button>
         </div>
@@ -179,6 +190,7 @@ export default function BucketFileExplorer({identifier,bucketUri,target:provided
       {dialog?.action==='properties'?<div className="space-y-2 text-sm break-all">{dialog.entries.map(f=><div key={id(f)}><p className="font-medium">{f.path}</p><p>Type: {f.type}</p><p>Size: {formatBytes(f.size)}</p><p>Modified: {formatDate(f.mtime||f.uploadedAt)}</p><p>Hash: {f.xetHash||'Not available'}</p><p>Mode: {f.mode==null?'Not available':(f.mode&0o777).toString(8)}</p></div>)}</div>:
       dialog?.action==='upload'?<div className="space-y-3"><Input type="file" multiple disabled={busy} onChange={e=>setFiles(Array.from(e.target.files??[]))}/><div className="max-h-36 overflow-auto text-xs text-muted-foreground">{files.map((f,i)=><p key={i}>{f.name} · {formatBytes(f.size)}</p>)}</div><label className="flex gap-2 text-sm"><input type="checkbox" checked={replace} disabled={busy} onChange={e=>setReplace(e.target.checked)}/>Replace existing files</label></div>:
       <Input autoFocus disabled={busy} value={input} onChange={e=>setInput(e.target.value)} placeholder={dialog?.action==='delete'?'DELETE':'Name or relative path'} onKeyDown={e=>{if(e.key==='Enter')submit();}}/>}
+      {dialogError&&<div role="alert" className="max-h-36 overflow-auto rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">{dialogError}</div>}
       <DialogFooter><Button variant="outline" disabled={busy} onClick={()=>setDialog(null)}>{dialog?.action==='properties'?'Close':'Cancel'}</Button>{dialog?.action!=='properties'&&<Button variant={dialog?.action==='delete'?'destructive':'default'} disabled={busy||readOnly||(dialog?.action==='upload'?!files.length:dialog?.action==='delete'?input!=='DELETE':!input)} onClick={submit}>{busy?<><Loader2 className="size-4 animate-spin"/>{progress}</>:dialog?.action==='delete'?'Delete':dialog?.action==='upload'?'Upload':'Confirm'}</Button>}</DialogFooter>
     </DialogContent></Dialog>
   </div>;

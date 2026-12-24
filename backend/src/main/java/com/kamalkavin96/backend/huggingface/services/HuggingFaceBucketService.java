@@ -157,7 +157,7 @@ public class HuggingFaceBucketService {
         validateOwner(account, owner);
         getBucketEntity(accountId, owner, bucketName);
         String key = HuggingFaceBucketApiClient.normalizeBucketPath(path, false);
-        bucketUploadService.upload(account.getApiKey(), owner + "/" + bucketName, key, file);
+        bucketUploadService.upload(accountId,account.getApiKey(), owner + "/" + bucketName, key, file);
     }
 
     // --------------------------------------------------

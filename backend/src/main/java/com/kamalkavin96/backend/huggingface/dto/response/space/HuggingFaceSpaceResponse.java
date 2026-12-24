@@ -33,5 +33,7 @@ public record HuggingFaceSpaceResponse(
         OffsetDateTime spaceCreatedAt,
         OffsetDateTime spaceUpdatedAt,
         OffsetDateTime syncedAt,
-        String subdomain
+        String subdomain,
+        String managerAlias,
+        String managerDescription
     ) {}

@@ -118,6 +118,11 @@ public class HuggingFaceBucketApiClient {
             String prefix,
             boolean recursive
     ) {
+        return getBucketFiles(apiKey,owner,bucketName,prefix,recursive,Integer.MAX_VALUE);
+    }
+
+    public List<HuggingFaceBucketFileResponseDto> getBucketFiles(String apiKey,String owner,String bucketName,
+            String prefix,boolean recursive,int maxEntries) {
         // HF bucket trees use an object-key prefix, not a sequence of URL segments.
         // Match huggingface_hub: quote(prefix, safe="") with a trailing slash.
         String folder = normalizeBucketPath(prefix, true);
@@ -131,7 +136,7 @@ public class HuggingFaceBucketApiClient {
                         : Map.of("owner", owner, "bucket", bucketName, "prefix", folder + "/"))
                 .toUri();
 
-        return projectBucketFiles(getAllPages(apiKey, uri).stream()
+        return projectBucketFiles(getAllPages(apiKey, uri,maxEntries).stream()
                 .map(node -> objectMapper.treeToValue(node, HuggingFaceBucketFileResponseDto.class))
                 .toList(), folder, recursive);
     }
@@ -186,7 +191,7 @@ public class HuggingFaceBucketApiClient {
             }
         }
         if (folder && value.isEmpty()) return "";
-        if (value.isEmpty() || value.startsWith("/") || value.length() > 4096
+        if (value.isEmpty() || value.startsWith("/") || value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 4096 || value.contains("\\")
                 || value.codePoints().anyMatch(Character::isISOControl)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid bucket file path");
         }
@@ -196,6 +201,64 @@ public class HuggingFaceBucketApiClient {
             }
         }
         return value;
+    }
+
+    /** Exact object metadata, batched without walking the whole bucket. Missing paths are omitted. */
+    public Map<String,HuggingFaceBucketFileResponseDto> getBucketFileInfos(String apiKey,String owner,String bucketName,List<String> paths) {
+        Map<String,HuggingFaceBucketFileResponseDto> results=new LinkedHashMap<>();
+        if(paths.size()>1000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"At most 1000 objects per operation");
+        URI uri=UriComponentsBuilder.fromUriString(BASE_URL)
+                .pathSegment("api","buckets","{owner}","{bucket}","paths-info")
+                .encode().buildAndExpand(Map.of("owner",owner,"bucket",bucketName)).toUri();
+        for(int i=0;i<paths.size();i+=100){
+            var keys=paths.subList(i,Math.min(i+100,paths.size())).stream().map(p->normalizeBucketPath(p,false)).toList();
+            JsonNode response=restClient.post().uri(uri).headers(h->h.setBearerAuth(apiKey))
+                    .contentType(MediaType.APPLICATION_JSON).body(Map.of("paths",keys)).retrieve().body(JsonNode.class);
+            if(response==null||!response.isArray())throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"Invalid bucket object metadata response");
+            for(JsonNode node:response){
+                String key=node.path("path").asText("");
+                String type=node.path("type").asText("");
+                if(!keys.contains(key))throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"Unexpected bucket object metadata");
+                if("file".equalsIgnoreCase(type)||(type.isEmpty()&&!node.path("xetHash").asText("").isBlank())){
+                    results.put(key,objectMapper.treeToValue(node,HuggingFaceBucketFileResponseDto.class));
+                }
+            }
+        }
+        return results;
+    }
+    public HuggingFaceBucketFileResponseDto getBucketFileInfo(String apiKey,String owner,String bucketName,String path) {
+        var file=getBucketFileInfos(apiKey,owner,bucketName,List.of(path)).get(path);
+        if(file==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"File no longer exists");
+        return file;
+    }
+
+    /** Official Hub SDK uses this NDJSON batch API for server-side copy and delete. */
+    public void batchBucketFiles(String apiKey,String owner,String bucketName,List<Map<String,Object>> operations){
+        if(operations.isEmpty())return;
+        if(operations.size()>1000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"At most 1000 objects per operation");
+        URI uri=UriComponentsBuilder.fromUriString(BASE_URL).pathSegment("api","buckets","{owner}","{bucket}","batch")
+                .encode().buildAndExpand(Map.of("owner",owner,"bucket",bucketName)).toUri();
+        for(int i=0;i<operations.size();i+=100){
+            StringBuilder ndjson=new StringBuilder();
+            for(var operation:operations.subList(i,Math.min(i+100,operations.size()))){
+                ndjson.append(objectMapper.writeValueAsString(operation)).append('\n');
+            }
+            restClient.post().uri(uri).headers(h->h.setBearerAuth(apiKey))
+                    .contentType(MediaType.parseMediaType("application/x-ndjson"))
+                    .body(ndjson.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                    .exchange((request,response)->{
+                        int status=response.getStatusCode().value();
+                        if(status!=200&&status!=422)throw new ResponseStatusException(response.getStatusCode(),
+                                "Hugging Face batch failed (HTTP "+status+"). Refresh before retrying; earlier operations may have completed.");
+                        JsonNode value=objectMapper.readTree(response.getBody());
+                        if(value==null||!value.isObject())throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"Invalid bucket batch response; refresh before retrying");
+                        JsonNode failed=value.path("failed");
+                        if(status==422||(!failed.isMissingNode()&&!failed.isNull()&&(!failed.isArray()||!failed.isEmpty())))
+                            throw new ResponseStatusException(org.springframework.http.HttpStatusCode.valueOf(409),
+                                    "Some bucket batch operations failed. Refresh to check which objects completed.");
+                        return Boolean.TRUE;
+                    });
+        }
     }
 
     // Ask the Hub for a short-lived Xet bridge URL using the registered account token.
@@ -341,6 +404,9 @@ public class HuggingFaceBucketApiClient {
     // Common pagination handler
     // --------------------------------------------------
     private List<JsonNode> getAllPages(String apiKey, URI initialUri) {
+        return getAllPages(apiKey,initialUri,Integer.MAX_VALUE);
+    }
+    private List<JsonNode> getAllPages(String apiKey, URI initialUri,int maxEntries) {
         List<JsonNode> results = new ArrayList<>();
         Set<URI> visitedPages = new HashSet<>();
         URI nextUri = initialUri;
@@ -364,6 +430,7 @@ public class HuggingFaceBucketApiClient {
                 if (!item.isObject()) {
                     throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid Hugging Face list item");
                 }
+                if(results.size()>=maxEntries)throw new ResponseStatusException(org.springframework.http.HttpStatusCode.valueOf(413),"Folder contains too many entries for one operation");
                 results.add(item);
             }
             nextUri = getNextPage(response.getHeaders(), nextUri);

@@ -62,6 +62,17 @@ public class HuggingFaceSpaceController {
         return ResponseEntity.ok(huggingFaceSpaceService.syncSpace(accountId, owner, spaceName));
     }
 
+    @GetMapping("/account/{accountId}/{owner}/{spaceName}/application-url")
+    public ResponseEntity<Map<String, String>> getSpaceApplicationUrl(
+            @PathVariable String accountId,
+            @PathVariable String owner,
+            @PathVariable String spaceName
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(huggingFaceSpaceService.getSpaceApplicationUrl(accountId, owner, spaceName));
+    }
+
     @GetMapping("/account/{accountId}/{owner}/{spaceName}/details")
     public ResponseEntity<Map<String, Object>> getSpaceDetails(
             @PathVariable

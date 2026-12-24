@@ -27,6 +27,7 @@ public class HuggingFaceAccountService {
     private final HuggingFaceAccountRepository huggingFaceAccountRepository;
     private final HuggingFaceSpaceRepository huggingFaceSpaceRepository;
     private final HuggingFaceBucketRepository huggingFaceBucketRepository;
+    private final com.kamalkavin96.backend.huggingface.s3.HuggingFaceS3CredentialsRepository s3CredentialsRepository;
 
     @Transactional
     public HuggingFaceAccountResponse addAccount(String apiKey) {
@@ -85,6 +86,7 @@ public class HuggingFaceAccountService {
         }
         long deletedSpaces = huggingFaceSpaceRepository.deleteByAccountId(accountId);
         long deletedBuckets = huggingFaceBucketRepository.deleteByAccountId(accountId);
+        s3CredentialsRepository.deleteById(accountId);
         long deletedAccounts = huggingFaceAccountRepository.deleteByAccountId(accountId);
         if (deletedAccounts == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Hugging Face account not found: " + accountId);
