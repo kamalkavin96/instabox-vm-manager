@@ -61,6 +61,7 @@ interface ServiceFiltersProps {
   activeFilterCount: number;
   hasFilters: boolean;
 
+  quickStateFilters?: boolean;
   loading?: boolean;
   accountsUnavailable?: boolean;
 
@@ -212,6 +213,7 @@ export function ServiceFilters({
   activeFilterCount,
   hasFilters,
 
+  quickStateFilters = false,
   loading = false,
   accountsUnavailable = false,
 
@@ -444,6 +446,24 @@ export function ServiceFilters({
               </>
             )}
           </p>
+
+          {quickStateFilters && (
+            <div className="flex items-center gap-1 rounded-md border p-0.5" aria-label="Quick power-state filters">
+              {[
+                { value: '', label: 'All states' },
+                { value: 'RUNNING', label: 'Running' },
+                { value: 'POWEROFF', label: 'Powered off' },
+              ].map(option => (
+                <Button key={option.value} size="sm" variant={filters.state === option.value ? 'secondary' : 'ghost'}
+                  className="h-6 px-2 text-xs whitespace-nowrap"
+                  aria-pressed={filters.state === option.value}
+                  disabled={loading}
+                  onClick={() => onChange('state', option.value)}>
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          )}
 
           {activeFilterCount > 0 && (
             <span

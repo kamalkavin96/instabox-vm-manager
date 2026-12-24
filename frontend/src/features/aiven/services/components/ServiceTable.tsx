@@ -2,6 +2,11 @@ import { useMemo, useState } from 'react';
 
 import {
   MoreHorizontal,
+  Power,
+  PowerOff,
+  RefreshCw,
+  ListChecks,
+  X,
   ExternalLink,
   Copy,
   Trash2,
@@ -42,6 +47,8 @@ import { ServiceStatusBadge } from './ServiceStatusBadge';
 import { DeleteServiceDialog } from './DeleteServiceDialog';
 import { ServicePowerDialog } from './ServicePowerDialog';
 import { ServicePowerMenuItems } from './ServicePowerMenuItems';
+import { BulkServiceDialog } from './BulkServiceDialog';
+import { bulkCandidates, serviceIdentity, uniqueServices, type BulkServiceAction } from '../utils/bulkServiceOperations';
 
 import type { AivenPowerAction } from '../types/aivenServiceLifecycle.types';
 
@@ -72,6 +79,8 @@ interface ServiceTableProps {
 
   showToolbar?: boolean;
 
+  enableBulkActions?: boolean;
+  preferredAccountId?: string;
   externalFiltersActive?: boolean;
   onClearExternalFilters?: () => void;
 }
@@ -416,6 +425,8 @@ export function ServiceTable({
 
   showToolbar = true,
 
+  enableBulkActions = false,
+  preferredAccountId,
   externalFiltersActive = false,
   onClearExternalFilters,
 }: ServiceTableProps) {
@@ -432,6 +443,12 @@ export function ServiceTable({
   const [page, setPage] = useState(1);
 
   const [pageSize, setPageSize] = useState(10);
+
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const [bulkSelection, setBulkSelection] = useState<{
+    action: BulkServiceAction;
+    services: AivenService[];
+  } | null>(null);
 
   const [deletingService, setDeletingService] = useState<AivenService | null>(
     null
@@ -521,6 +538,37 @@ export function ServiceTable({
     return filteredServices.slice(start, start + pageSize);
   }, [filteredServices, currentPage, pageSize]);
 
+  // Bulk selection is scoped to the current filter, not just the current page.
+  // Snapshot the exact targets when opening confirmation.
+  const allMatching = useMemo(() => uniqueServices(filteredServices), [filteredServices]);
+  const selectedServices = allMatching.filter(service => selectedKeys.has(serviceIdentity(service)));
+  const hasSelection = selectedKeys.size > 0;
+  const bulkScope = hasSelection ? selectedServices : allMatching;
+  const offCount = bulkCandidates(bulkScope, 'power-on').length;
+  const runningCount = bulkCandidates(bulkScope, 'power-off').length;
+  const bulkDisabled = isLoading || isFetching || isError || Boolean(bulkSelection) ||
+    Boolean(deletingService) || Boolean(powerSelection);
+  const rowSelectionDisabled = bulkDisabled;
+  function toggleRows(rows: AivenService[], checked: boolean) {
+    setSelectedKeys(previous => {
+      const next = new Set(previous);
+      rows.forEach(service => {
+        const key = serviceIdentity(service);
+        if (checked) next.add(key);
+        else next.delete(key);
+      });
+      return next;
+    });
+  }
+  const allPageSelected = visibleServices.length > 0 && visibleServices.every(service => selectedKeys.has(serviceIdentity(service)));
+  const anyPageSelected = visibleServices.some(service => selectedKeys.has(serviceIdentity(service)));
+  function openBulk(action: BulkServiceAction) {
+    if (bulkDisabled) return;
+    const targets = bulkCandidates(bulkScope, action);
+    if (!targets.length) return;
+    setBulkSelection({ action, services: targets });
+  }
+
   // ========================================================
   // FILTER STATE
   // ========================================================
@@ -531,6 +579,7 @@ export function ServiceTable({
   const hasFilters = externalFiltersActive || hasInternalFilters;
 
   function clearFilters() {
+    setSelectedKeys(new Set());
     setSearch('');
 
     setTypeFilter('');
@@ -567,6 +616,33 @@ export function ServiceTable({
       cell: (service) => <ServiceTypeCell serviceType={service.serviceType} />,
     },
   ];
+
+  if (enableBulkActions) {
+    columns.unshift({
+      id: 'selection',
+      headerClassName: 'w-10',
+      className: 'w-10',
+      align: 'center',
+      header: (
+        <input type="checkbox"
+          aria-label="Select all services on this page"
+          title="Select this page"
+          className="size-4 accent-primary cursor-pointer"
+          checked={allPageSelected}
+          ref={element => { if (element) element.indeterminate = anyPageSelected && !allPageSelected; }}
+          disabled={rowSelectionDisabled || !visibleServices.length}
+          onChange={event => toggleRows(visibleServices, event.target.checked)} />
+      ),
+      cell: service => (
+        <input type="checkbox"
+          aria-label={`Select ${service.serviceName} in ${service.projectId}`}
+          className="size-4 accent-primary cursor-pointer"
+          checked={selectedKeys.has(serviceIdentity(service))}
+          disabled={rowSelectionDisabled}
+          onChange={event => toggleRows([service], event.target.checked)} />
+      ),
+    });
+  }
 
   // PROJECT COLUMN
 
@@ -683,7 +759,7 @@ export function ServiceTable({
           allowDelete={allowDelete}
 
           disabled={
-            isError || isFetching || Boolean(deletingService) || Boolean(powerSelection)
+            isError || isFetching || Boolean(deletingService) || Boolean(powerSelection) || Boolean(bulkSelection)
           }
 
           onDelete={setDeletingService}
@@ -778,6 +854,58 @@ export function ServiceTable({
         </div>
       )}
 
+      {enableBulkActions && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <ListChecks className="size-4 text-muted-foreground" />
+            <span className="font-medium tabular-nums">
+              {hasSelection ? `${selectedServices.length} selected` : `${allMatching.length} matching`}
+            </span>
+            <Button variant="ghost" size="sm" className="h-7 text-xs" disabled={rowSelectionDisabled || !allMatching.length || selectedServices.length === allMatching.length}
+              onClick={() => toggleRows(allMatching, true)}>Select all {allMatching.length}</Button>
+            {hasSelection && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={rowSelectionDisabled} onClick={() => setSelectedKeys(new Set())}>
+              <X className="size-3"/>Clear selection
+            </Button>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] text-muted-foreground">{hasSelection ? 'Selected services' : 'All matching services'}</span>
+            <Button size="sm" variant="outline" className="h-8 text-green-700 dark:text-green-400"
+              disabled={bulkDisabled || offCount === 0} onClick={() => openBulk('power-on')}>
+              <Power className="size-4"/>Power On ({offCount})
+            </Button>
+            <Button size="sm" variant="outline" className="h-8 text-destructive"
+              disabled={bulkDisabled || runningCount === 0} onClick={() => openBulk('power-off')}>
+              <PowerOff className="size-4"/>Power Off ({runningCount})
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="h-8" disabled={bulkDisabled || !bulkScope.length}>
+                  More Actions <ChevronDown className="size-3.5"/>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuItem onSelect={() => openBulk('refresh-status')} className="whitespace-nowrap">
+                  <RefreshCw className="size-4"/>Refresh Live State ({bulkScope.length})
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void copyToClipboard(bulkScope.map(s => s.projectId + '/' + s.serviceName).join('\n'), 'Service names')} className="whitespace-nowrap">
+                  <Copy className="size-4"/>Copy Service Names
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={!bulkScope.some(s => s.host && s.port != null)}
+                  onSelect={() => void copyToClipboard(bulkScope.filter(s => s.host && s.port != null).map(s => s.host + ':' + s.port).join('\n'), 'Endpoints')} className="whitespace-nowrap">
+                  <Copy className="size-4"/>Copy Endpoints
+                </DropdownMenuItem>
+                {allowDelete && <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => openBulk('remove-local')} className="text-destructive whitespace-nowrap">
+                    <Trash2 className="size-4"/>Remove Local Records ({bulkScope.length})
+                  </DropdownMenuItem>
+                </>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      )}
+
       {/* DATA TABLE */}
 
       <AppDataTable
@@ -838,6 +966,18 @@ export function ServiceTable({
             setPageSize(size);
 
             setPage(1);
+          }}
+        />
+      )}
+
+      {bulkSelection && (
+        <BulkServiceDialog
+          action={bulkSelection.action}
+          services={bulkSelection.services}
+          preferredAccountId={preferredAccountId}
+          onClose={completed => {
+            setBulkSelection(null);
+            if (completed) setSelectedKeys(new Set());
           }}
         />
       )}

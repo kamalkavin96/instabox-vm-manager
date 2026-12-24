@@ -89,6 +89,17 @@ export default function OracleCompartmentsPage() {
     [compartments, tenancyId]
   );
 
+  // Compute child counts on every render path. Never call hooks inside JSX.
+  const childCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    compartments.forEach((c) => {
+      if (c.parentCompartmentId && c.lifecycleState !== 'DELETED') {
+        map.set(c.parentCompartmentId, (map.get(c.parentCompartmentId) ?? 0) + 1);
+      }
+    });
+    return map;
+  }, [compartments]);
+
   const filtered = scoped.filter((item) => {
     const term = search.trim().toLowerCase();
 
@@ -338,15 +349,7 @@ export default function OracleCompartmentsPage() {
       ) : (
         <CompartmentTable
           compartments={filtered}
-          childCounts={useMemo(() => {
-            const map = new Map<string, number>();
-            compartments.forEach((c) => {
-              if (c.parentCompartmentId && c.lifecycleState !== 'DELETED') {
-                map.set(c.parentCompartmentId, (map.get(c.parentCompartmentId) ?? 0) + 1);
-              }
-            });
-            return map;
-          }, [compartments])}
+          childCounts={childCounts}
           tenancyNames={new Map(tenancies.map((t) => [t.tenancyId, t.accountName]))}
         />
       )}

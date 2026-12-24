@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 
 import type { AivenService } from '../types/aivenService.types';
 import type { AccountOrganizationMapping } from '../services/aivenServiceApi';
+import { normalizeServiceState } from '../utils/bulkServiceOperations';
 
 export interface ServiceFilterValues {
   search: string;
@@ -106,7 +107,7 @@ export function useServiceFilters(
       ),
 
       states: uniqueValues(
-        projectServices.map((service) => service.state || 'UNKNOWN')
+        projectServices.map((service) => normalizeServiceState(service.state))
       ),
 
       clouds: uniqueValues(projectServices.map((service) => service.cloudName)),
@@ -125,7 +126,7 @@ export function useServiceFilters(
       if (filters.serviceType && service.serviceType !== filters.serviceType)
         return false;
 
-      if (filters.state && (service.state || 'UNKNOWN') !== filters.state)
+      if (filters.state && normalizeServiceState(service.state) !== filters.state)
         return false;
 
       if (filters.cloud && service.cloudName !== filters.cloud) return false;

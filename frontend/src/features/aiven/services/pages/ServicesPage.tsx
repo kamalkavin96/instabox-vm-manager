@@ -179,6 +179,7 @@ export default function ServicesPage() {
         totalCount={services.length}
         filteredCount={filteredServices.length}
 
+        quickStateFilters={true}
         activeFilterCount={activeFilterCount}
         hasFilters={hasFilters}
 
@@ -210,6 +211,8 @@ export default function ServicesPage() {
         showProject={true}
         showOrganization={false}
         showToolbar={false}
+        enableBulkActions={true}
+        preferredAccountId={filters.account || undefined}
 
         externalFiltersActive={hasFilters}
         onClearExternalFilters={resetFilters}
