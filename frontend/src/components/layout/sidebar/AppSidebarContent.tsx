@@ -20,6 +20,7 @@ import {
 } from '@/store/slices/layoutSlice';
 
 import { navigationGroups } from './sidebar.config';
+import ProviderBrandIcon from './ProviderBrandIcon';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -102,8 +103,6 @@ export default function AppSidebarContent({ mobile = false }: Props) {
       )}
 
       {navigationGroups.map((group) => {
-        const GroupIcon = group.icon;
-
         const isExpanded = expandedProvider === group.id;
 
         const isActiveProvider = activeProvider?.id === group.id;
@@ -122,7 +121,7 @@ export default function AppSidebarContent({ mobile = false }: Props) {
                       'bg-sidebar-accent text-sidebar-accent-foreground'
                   )}
                 >
-                  <GroupIcon size={19} />
+                  <ProviderBrandIcon group={group} collapsed />
                 </button>
               </DropdownMenuTrigger>
 
@@ -156,7 +155,7 @@ export default function AppSidebarContent({ mobile = false }: Props) {
                 isActiveProvider && 'text-sidebar-accent-foreground'
               )}
             >
-              <GroupIcon size={17} />
+              <ProviderBrandIcon group={group} />
 
               <span className="flex-1 text-left">{group.title}</span>
 
