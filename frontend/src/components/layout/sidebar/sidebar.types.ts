@@ -13,5 +13,6 @@ export interface NavigationGroup {
   title: string;
   icon: LucideIcon;
   basePath?: string;
+  kind?: 'provider' | 'workspace';
   items: NavigationItem[];
 }

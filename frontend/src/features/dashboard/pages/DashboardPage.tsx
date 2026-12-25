@@ -3,6 +3,7 @@ import { shallowEqual } from 'react-redux';
 import { Activity, AlertCircle, ArrowDownRight, ArrowUpRight, Box, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock, Database, Layers, RefreshCw, Search, Server, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AppPageHeader from '@/components/common/AppPageHeader';
+import ToolsDashboardWidget from '@/features/tools/apps/components/ToolsDashboardWidget';
 import { Button } from '@/components/ui/button';
 import { useAppDispatch,useAppSelector } from '@/store/hooks';
 import { navigationGroups } from '@/components/layout/sidebar/sidebar.config';
@@ -88,7 +89,7 @@ export default function DashboardPage(){
   const selectCategory=(c:string)=>{setRole('resource');setCategory(c);setStatus('all');setSearch('');setRegion('all');focusExplorer();};
   const refresh=()=>dispatch(dashboardApi.util.invalidateTags(['DashboardInventory']));
   const toggle=(id:string)=>setExpanded(prev=>prev.includes(id)?prev.filter(p=>p!==id):[...prev,id]);
-  const navMissing=navigationGroups.filter(g=>!providerAdapters.some(a=>a.id===g.id));
+  const navMissing=navigationGroups.filter(g=>g.kind!=='workspace'&&!providerAdapters.some(a=>a.id===g.id));
 
   // Actual completed snapshots from this browser visit only, never fabricated time series.
   const [history,setHistory]=useState<{time:number;ready:number;attention:number;total:number}[]>([]);
@@ -120,6 +121,7 @@ export default function DashboardPage(){
       <Kpi label="Inventory coverage" value={allSources?Math.round(completed/allSources*100)+'%':'—'} sub={completed+'/'+allSources+' complete · '+errors+' failed'} icon={Database} color="text-amber-500"/>
     </div>
     {(incomplete||navMissing.length>0)&&<div role="status" className="flex flex-wrap items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-300"><CircleHelp size={16} className="shrink-0"/><div className="flex-1">{busy||refreshing?'Inventory is loading independently by provider. ':''}{errors>0?errors+' sources could not be read. ':''}{sampled>0?sampled+' sources have capped or incomplete record coverage. ':''}{incomplete?'Counts reflect available data only; charts use the analyzed records. ':''}{navMissing.length>0?'Some navigation providers do not yet have adapters.':''}</div><button type="button" onClick={()=>{setExpanded(selection.map(p=>p.adapter.id));requestAnimationFrame(()=>document.getElementById('dashboard-provider-overview')?.scrollIntoView({behavior:'smooth',block:'start'}));}} className="underline">Inspect sources</button></div>}
+    <ToolsDashboardWidget/>
     <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
       <Panel title="Resource state" subtitle="Latest reported state, not a synthetic uptime check"><StatusChart counts={states} onSelect={selectStatus}/></Panel>
       <Panel title="Resource distribution" subtitle="Inventory counts by category"><div className="max-h-64 overflow-y-auto"><BarChart items={categories} onSelect={selectCategory} label="Resource category distribution"/></div></Panel>

@@ -14,6 +14,7 @@ import { vercelNavigation } from '@/features/vercel/navigation';
 import { azureNavigation } from '@/features/azure/navigation';
 import { amplifyNavigation } from '@/features/amplify/navigation';
 import { koyebNavigation } from '@/features/koyeb/navigation';
+import { toolsNavigation } from '@/features/tools/navigation';
 
 export const navigationGroups: NavigationGroup[] = [
   instaboxNavigation,
@@ -30,4 +31,5 @@ export const navigationGroups: NavigationGroup[] = [
   azureNavigation,
   amplifyNavigation,
   koyebNavigation,
+  toolsNavigation,
 ];

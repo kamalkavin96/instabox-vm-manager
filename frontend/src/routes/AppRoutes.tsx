@@ -29,6 +29,7 @@ import { vercelRoutes } from '@/features/vercel/routes';
 import { azureRoutes } from '@/features/azure/routes';
 import { amplifyRoutes } from '@/features/amplify/routes';
 import { koyebRoutes } from '@/features/koyeb/routes';
+import { toolsRoutes } from '@/features/tools/routes';
 
 // Lazy-loaded pages
 
@@ -209,6 +210,7 @@ const applicationRoutes: RouteObject[] = [
   ...azureRoutes,
   ...amplifyRoutes,
   ...koyebRoutes,
+  ...toolsRoutes,
 
   {
     path: 'settings',
