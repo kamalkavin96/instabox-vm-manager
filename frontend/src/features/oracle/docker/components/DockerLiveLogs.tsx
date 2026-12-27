@@ -10,6 +10,7 @@ import type { LogLine, LogLevel, LogSource } from '../utils/dockerLogBuffer';
 import { saveFileBlob } from '@/features/instabox/filemanager/utils/fileManager.utils';
 
 const colors: Record<LogLevel,string> = { TRACE:'#a5adb9', DEBUG:'#93a8f3', INFO:'#86cf91', WARN:'#e7bd71', ERROR:'#ff8585', FATAL:'#f79cc5', OTHER:'#93a1b3' };
+const tokenColors: Partial<Record<string, string>> = { ...colors, WARNING: colors.WARN, CRITICAL: colors.FATAL };
 const tokens = /(\b(?:TRACE|DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL|CRITICAL)\b|\b\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?|\b(?:true|false|null)\b|\b\d+(?:\.\d+)?\b)/gi;
 function highlight(value:string, query:string) {
   if (!query) return value;
@@ -21,8 +22,7 @@ function highlight(value:string, query:string) {
 function LogText({line,query}:{line:LogLine;query:string}){
   return <>{line.spans.map((span,index)=><span key={index} style={{color:span.color,fontWeight:span.bold?'bold':undefined,fontStyle:span.italic?'italic':undefined,textDecoration:span.underline?'underline':undefined}}>
     {span.color?highlight(span.text,query):span.text.split(tokens).map((part,i)=>{
-      const level=part.toUpperCase() as LogLevel;
-      const color=i%2===0?undefined:colors[level]??(level==='WARNING'?colors.WARN:level==='CRITICAL'?colors.FATAL:/^\d{4}-/.test(part)?'#7eb3c9':'#d6acec');
+      const color=i%2===0?undefined:tokenColors[part.toUpperCase()]??(/^\d{4}-/.test(part)?'#7eb3c9':'#d6acec');
       return <span key={i} style={{color}}>{highlight(part,query)}</span>;
     })}
   </span>)}{line.clipped&&<span className="text-amber-300"> [line truncated]</span>}</>;

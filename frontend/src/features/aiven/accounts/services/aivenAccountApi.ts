@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 import { aivenApi } from '../../api/aivenApi';
 
@@ -114,7 +115,7 @@ async function executeTokenRequest(
   request: AivenAddAccountRequest | AivenUpdateTokenRequest
 ): Promise<AivenResourceCount> {
 
-  const response = await fetch(
+  const response = await authFetch(
     `${API_BASE_URL}/${path}`,
 
     {

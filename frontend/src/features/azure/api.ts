@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import {baseApi} from '@/store/api/baseApi';
 import {API_BASE_URL} from '@/config/apiConfig';
 import type {Account,Query,Page,Detail,Operation,Task} from './types';
@@ -15,7 +16,7 @@ export const azureApi=baseApi.enhanceEndpoints({addTagTypes:['AzureInventory','A
 export const {useAzureAccountsQuery,useAzureAccountQuery,useAzureNodesQuery,useAzureNodeQuery,useAzureOperationsQuery,useAzureTasksQuery}=azureApi;
 // Credential and template payloads are intentionally not Redux mutations.
 export async function request<T>(path:string,method='GET',body?:unknown):Promise<T>{
- const response=await fetch(API_BASE_URL+BASE+path,{method,cache:'no-store',headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const response=await authFetch(API_BASE_URL+BASE+path,{method,cache:'no-store',headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const raw=await response.text();let value:unknown;try{value=raw?JSON.parse(raw):null;}catch{value=null;}
  if(!response.ok)throw new Error(value&&typeof value==='object'&&'message' in value?String(value.message):'Request failed (HTTP '+response.status+')');
  return value as T;

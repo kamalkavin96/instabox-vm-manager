@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import {baseApi} from '@/store/api/baseApi';
 import {API_BASE_URL} from '@/config/apiConfig';
 import type {Account,Resource,GridPage,Query,Summary,SyncRun} from './types';
@@ -18,7 +19,7 @@ export const {useGetVercelAccountsQuery,useGetVercelAccountQuery,useGetVercelRes
 
 // Secret inputs and potentially sensitive build logs deliberately bypass Redux action payloads.
 export async function request<T>(path:string,method='GET',body?:unknown,signal?:AbortSignal):Promise<T>{
-  const response=await fetch(API_BASE_URL+'/vercel'+path,{method,cache:'no-store',signal,headers:{Accept:'application/json','Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const response=await authFetch(API_BASE_URL+'/vercel'+path,{method,cache:'no-store',signal,headers:{Accept:'application/json','Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const raw=await response.text();let data:unknown;
   try{data=raw?JSON.parse(raw):null;}catch{data=null;}
   if(!response.ok)throw new Error(typeof data==='object'&&data!==null&&'message' in data?String(data.message):'Vercel request failed (HTTP '+response.status+')');

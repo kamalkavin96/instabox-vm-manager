@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { useEffect, useState } from 'react';
 
 import { Copy, Eye, EyeOff, Loader2, Terminal } from 'lucide-react';
@@ -59,7 +60,7 @@ export function MeshInstallationModal({
       setLoading(true);
 
       try {
-        const response = await fetch(
+        const response = await authFetch(
           `${API_BASE_URL}/cloudflare/mesh/account/` +
             `${encodeURIComponent(node.accountId)}/` +
             `${encodeURIComponent(node.nodeId)}/token`,

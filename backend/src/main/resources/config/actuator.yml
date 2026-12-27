@@ -1,4 +1,7 @@
 management:
+  httpexchanges:
+    recording:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -10,7 +13,6 @@ management:
           - loggers
           - logfile
           - threaddump
-          - heapdump
           - scheduledtasks
           - mappings
           - beans
@@ -18,7 +20,6 @@ management:
           - conditions
           - configprops
           - env
-          - httpexchanges
           - flyway
           - liquibase
 

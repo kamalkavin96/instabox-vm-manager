@@ -5,7 +5,7 @@ import { providerAdapters } from './providerAdapters';
 // Limit aggregate network concurrency across all provider queries, not per provider.
 const request=createRequestLimiter(4);
 
-export const dashboardApi=baseApi.enhanceEndpoints({addTagTypes:['DashboardInventory']}).injectEndpoints({
+export const dashboardApi=baseApi.injectEndpoints({
   endpoints: builder=>({
     getDashboardProvider:builder.query<Snapshot,string>({
       async queryFn(id,api,_options,baseQuery){

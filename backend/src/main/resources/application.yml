@@ -12,6 +12,23 @@ spring:
     async:
       request-timeout: 600000
 
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: [openid, email, profile]
+            redirect-uri: ${APP_GOOGLE_REDIRECT_URI:${APP_PUBLIC_ORIGIN:http://localhost:8080}/login/oauth2/code/google}
+
+  session:
+    timeout: ${APP_SESSION_TIMEOUT:30m}
+    jdbc:
+      table-name: security.spring_session
+      initialize-schema: ${APP_AUTH_SCHEMA_INIT:always}
+      schema: classpath:db/security/001__auth_schema.sql
+
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/instabox_db
     username: ${POSTGRES_USER}
@@ -49,6 +66,22 @@ spring:
 server:
   port: 8080
   address: 0.0.0.0
+  forward-headers-strategy: ${APP_FORWARD_HEADERS_STRATEGY:none}
+  servlet:
+    session:
+      cookie:
+        name: IM_SESSION
+        http-only: true
+        secure: ${APP_COOKIE_SECURE:true}
+        same-site: lax
+        path: /
+
+app:
+  auth:
+    allowed-email: ${APP_ALLOWED_EMAIL}
+    allowed-google-sub: ${APP_ALLOWED_GOOGLE_SUB:}
+    public-origin: ${APP_PUBLIC_ORIGIN:http://localhost:8080}
+
 
 ssh:
   enabled: true
@@ -150,7 +183,7 @@ oracle:
 
   workspace:
     enabled: true
-    local-only: true
+    local-only: false
     admin-role: ADMIN
 
 tailscale:

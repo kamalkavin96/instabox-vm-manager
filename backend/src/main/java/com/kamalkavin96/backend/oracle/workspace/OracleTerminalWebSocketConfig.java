@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.oracle.workspace;
 
 import lombok.RequiredArgsConstructor;
+import com.kamalkavin96.backend.security.websocket.SessionWebSocketGuard;
 import com.kamalkavin96.backend.oracle.docker.OracleDockerConsoleWebSocketHandler;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.server.*;
@@ -16,13 +17,12 @@ public class OracleTerminalWebSocketConfig implements WebSocketConfigurer {
     private final OracleTerminalHandler handler;
     private final OracleDockerConsoleWebSocketHandler docker;
     private final OracleWorkspaceAccess access;
+    private final SessionWebSocketGuard guard;
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(handler, "/ws/oracle/terminal")
-                .setAllowedOrigins(
-                        "http://localhost:5173",
-                        "http://127.0.0.1:5173")
+        registry.addHandler(guard.wrap(handler), "/ws/oracle/terminal")
+                .setAllowedOrigins(guard.origin()).addInterceptors(guard)
                 .addInterceptors(new HandshakeInterceptor() {
                     @Override
                     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
@@ -45,8 +45,8 @@ public class OracleTerminalWebSocketConfig implements WebSocketConfigurer {
                             Exception e) {
                     }
                 }); // Spring's same-origin restriction remains enabled.
-        registry.addHandler(docker, "/ws/oracle/docker")
-                .setAllowedOrigins("http://localhost:5173","http://127.0.0.1:5173")
+        registry.addHandler(guard.wrap(docker), "/ws/oracle/docker")
+                .setAllowedOrigins(guard.origin()).addInterceptors(guard)
                 .addInterceptors(new HandshakeInterceptor() {
                     @Override public boolean beforeHandshake(ServerHttpRequest request,ServerHttpResponse response,
                             WebSocketHandler handler,Map<String,Object> attributes) {

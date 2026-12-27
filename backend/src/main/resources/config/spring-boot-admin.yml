@@ -11,7 +11,7 @@ spring:
         brand: Cloud Manager
 
       client:
-        enabled: true
+        enabled: false
 
         url: http://localhost:${server.port:8080}/admin
 

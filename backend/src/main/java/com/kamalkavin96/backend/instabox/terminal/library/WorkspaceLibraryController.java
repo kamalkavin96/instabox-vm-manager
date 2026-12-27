@@ -35,6 +35,8 @@ public class WorkspaceLibraryController {
     private String owner(Principal principal) {
 
         if (principal != null) {
+            // Keep existing single-owner data visible after authentication is added.
+            if (singleUserMode) return DEFAULT_OWNER;
 
             String username = principal.getName();
 
@@ -44,11 +46,6 @@ public class WorkspaceLibraryController {
 
                 return username;
             }
-        }
-
-        // Temporary single-user mode for local development
-        if (singleUserMode) {
-            return DEFAULT_OWNER;
         }
 
         throw new ResponseStatusException(

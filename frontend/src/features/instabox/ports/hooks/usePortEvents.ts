@@ -1,3 +1,4 @@
+import { backendUrl } from '@/features/auth/api/authTransport';
 import { useEffect, useState } from 'react';
 
 import { useAppDispatch } from '@/store/hooks';
@@ -29,7 +30,7 @@ export function usePortEvents() {
   const [status, setStatus] = useState<PortEventStatus>('connecting');
 
   useEffect(() => {
-    const eventSource = new EventSource('/api/events/ports/stream');
+    const eventSource = new EventSource(backendUrl('/api/events/ports/stream'), { withCredentials: true });
 
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 

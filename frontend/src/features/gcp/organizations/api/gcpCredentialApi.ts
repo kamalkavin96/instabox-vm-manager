@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 import type {
   GcpAccount,
@@ -12,7 +13,7 @@ async function credentialRequest<T>(
   method: string,
   body: GcpAccountRequest
 ): Promise<T> {
-  const response = await fetch(url, {
+  const response = await authFetch(url, {
     method,
     credentials: 'include',
     cache: 'no-store',

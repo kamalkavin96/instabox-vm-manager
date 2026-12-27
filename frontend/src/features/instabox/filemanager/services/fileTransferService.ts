@@ -1,3 +1,4 @@
+import { configureAuthenticatedAxios } from '@/features/auth/api/authTransport';
 import axios, { type AxiosProgressEvent } from 'axios';
 
 import {
@@ -52,13 +53,13 @@ interface DownloadOptions {
 // HTTP CLIENT
 // ============================================================
 
-export const fileTransferHttpClient = axios.create({
+export const fileTransferHttpClient = configureAuthenticatedAxios(axios.create({
   baseURL: API_BASE_URL,
 
   timeout: FILE_TRANSFER_CONFIG.REQUEST_TIMEOUT_MS,
 
   withCredentials: true,
-});
+}));
 
 // ============================================================
 // PROGRESS CONVERSION

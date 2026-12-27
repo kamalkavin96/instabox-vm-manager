@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -122,7 +123,7 @@ export function TunnelInstallationPanel({
       encodeURIComponent(tunnelId);
 
     try {
-      const response = await fetch(
+      const response = await authFetch(
         type === 'installation'
           ? `${basePath}/token`
           : `${basePath}/management`,

@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -55,7 +56,7 @@ export default function AtlasExplorer({ clusterId }: { clusterId: string }) {
       );
       if (!window.isSecureContext || !isPrivateTransport(url))
         throw new Error('Use HTTPS or localhost.');
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method: 'POST',
         cache: 'no-store',
         redirect: 'error',

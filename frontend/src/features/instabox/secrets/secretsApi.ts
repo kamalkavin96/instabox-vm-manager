@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { baseApi } from '@/store/api/baseApi';
 import { API_BASE_URL } from '@/config/apiConfig';
 import { isRecord } from './secretUtils';
@@ -46,7 +47,7 @@ async function write<T>(path: string, method: string, body?: unknown): Promise<T
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 65000);
   try {
-    const response = await fetch(API_BASE_URL + '/' + path, {
+    const response = await authFetch(API_BASE_URL + '/' + path, {
       method,
       cache: 'no-store',
       credentials: 'same-origin',

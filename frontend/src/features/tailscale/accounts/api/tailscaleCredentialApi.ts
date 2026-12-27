@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 import type {
   TailscaleAccount,
@@ -12,7 +13,7 @@ async function request<T>(
   method: string,
   body: TailscaleAccountRequest
 ): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`, {
+  const response = await authFetch(`${BASE_URL}${path}`, {
     method,
 
     credentials: 'include',

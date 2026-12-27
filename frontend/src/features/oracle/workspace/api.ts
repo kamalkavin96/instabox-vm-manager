@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 
 const segment = encodeURIComponent;
@@ -8,7 +9,14 @@ export const url = (path: string) => API_BASE_URL + path;
 export function withQuery(path: string, params: Record<string,string>) {
   return path + '?' + new URLSearchParams(params).toString();
 }
-export class WorkspaceHttpError extends Error { constructor(readonly status:number,message:string){super(message);this.name="WorkspaceHttpError";} }
+export class WorkspaceHttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+    this.name = 'WorkspaceHttpError';
+  }
+}
 export async function requestResponse(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set('X-Oracle-Workspace', 'oracle-workspace');
@@ -16,7 +24,7 @@ export async function requestResponse(path: string, init: RequestInit = {}): Pro
   // Support standard Spring Security XSRF cookie integration when configured.
   const token = document.cookie.split('; ').find(x => x.startsWith('XSRF-TOKEN='));
   if (token) headers.set('X-XSRF-TOKEN', decodeURIComponent(token.slice(11)));
-  const response = await fetch(url(path), { ...init, headers, credentials:'same-origin', cache:'no-store' });
+  const response = await authFetch(url(path), { ...init, headers, credentials:'same-origin', cache:'no-store' });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as {message?:string;detail?:string} | null;
     throw new WorkspaceHttpError(response.status, body?.message || body?.detail || `Request failed (${response.status})`);

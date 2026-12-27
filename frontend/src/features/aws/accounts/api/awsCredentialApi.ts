@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 import type {
   AwsAccount,
@@ -14,7 +15,7 @@ async function credentialRequest<T>(
 
   request: AwsAccountRequest
 ): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await authFetch(`${BASE}${path}`, {
     method,
 
     credentials: 'include',

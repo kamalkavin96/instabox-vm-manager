@@ -1,8 +1,9 @@
+import { configureAuthenticatedAxios } from '@/features/auth/api/authTransport';
 import axios from 'axios';
 import type { LibraryDraft, LibraryItem } from '../types/library.types';
 
 const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
-const client = axios.create({baseURL: base + '/instabox/ssh-library', withCredentials: true, timeout: 20000});
+const client = configureAuthenticatedAxios(axios.create({baseURL: base + '/instabox/ssh-library', withCredentials: true, timeout: 20000}));
 
 export const workspaceLibraryApi = {
   async load(signal?: AbortSignal): Promise<LibraryItem[]> {
