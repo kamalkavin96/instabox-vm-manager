@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { useMemo, useRef, useState } from 'react';
 import { Folder, File, Grid2X2, List, ArrowUp, RefreshCw, Upload, FolderPlus, FilePlus, Download, Eye, Pencil, Trash2, Copy, ArrowRightLeft, Shield, Home, ChevronRight, CheckSquare, Search, Archive } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -89,7 +90,7 @@ export function FileExplorer({base,root='.',extra={},readOnly=false}:{base:strin
     if(entry.size>1024*1024){toast.error('Preview limit is 1 MiB');return;}
     setBusy('Loading preview…');
     try{
-      const response=await fetch(download(entry),{credentials:'same-origin'});
+      const response=await authFetch(download(entry),{credentials:'same-origin'});
       if(!response.ok||!response.body)throw new Error('Unable to preview file');
       const reader=response.body.getReader();const chunks:Uint8Array[]=[];let total=0;
       try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>1024*1024)throw new Error('Preview limit exceeded');chunks.push(value);}}finally{await reader.cancel().catch(()=>undefined);}

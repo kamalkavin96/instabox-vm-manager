@@ -1,3 +1,4 @@
+import AuthProvider from '@/features/auth/context/AuthProvider';
 import type { ReactNode } from 'react';
 
 import { Provider } from 'react-redux';
@@ -20,7 +21,7 @@ export default function AppProviders({ children }: AppProvidersProps) {
       <BrowserRouter basename='/app'>
         <ThemeProvider>
           <TooltipProvider delayDuration={200}>
-            {children}
+            <AuthProvider>{children}</AuthProvider>
 
             <Toaster position="bottom-right" richColors />
           </TooltipProvider>

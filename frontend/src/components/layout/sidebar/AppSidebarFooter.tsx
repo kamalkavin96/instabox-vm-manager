@@ -1,3 +1,6 @@
+import { useAuth } from '@/features/auth/context/AuthContext';
+import { toast } from 'sonner';
+import { useState } from 'react';
 import {
   Settings,
   Sun,
@@ -5,6 +8,7 @@ import {
   Monitor,
   ChevronsUpDown,
   User,
+  LogOut,
 } from 'lucide-react';
 
 import { NavLink } from 'react-router-dom';
@@ -34,6 +38,15 @@ export default function AppSidebarFooter({ mobile = false }: Props) {
     useAppSelector((state) => state.layout.sidebarCollapsed) && !mobile;
 
   const { theme, setTheme } = useTheme();
+  const { state, logout } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const user = state.status === 'authenticated' ? state.user : null;
+  const initials = (user?.name ?? 'Admin').split(/\s+/).slice(0,2).map((part) => part.charAt(0)).join('').toUpperCase();
+  async function signOut() {
+    setSigningOut(true);
+    try { await logout(); }
+    catch { toast.error('Unable to sign out. Please try again.'); setSigningOut(false); }
+  }
 
   return (
     <div className="border-sidebar-border shrink-0 space-y-1 border-t p-2">
@@ -110,14 +123,14 @@ export default function AppSidebarFooter({ mobile = false }: Props) {
               <AvatarFallback
                 className="bg-primary text-primary-foreground text-xs"
               >
-                AD
+                {initials}
               </AvatarFallback>
             </Avatar>
 
             {!collapsed && (
               <>
                 <div className="min-w-0 flex-1 text-left">
-                  <div className="truncate text-sm font-medium">Admin</div>
+                  <div className="truncate text-sm font-medium">{user?.name}</div>
 
                   <div className="text-muted-foreground text-xs">
                     Administrator
@@ -133,7 +146,7 @@ export default function AppSidebarFooter({ mobile = false }: Props) {
         <DropdownMenuContent side="right" align="end" className="w-44">
           <DropdownMenuItem disabled>
             <User size={16} />
-            Demo Profile
+            <span className="truncate" title={user?.email}>{user?.email}</span>
           </DropdownMenuItem>
 
           <DropdownMenuItem asChild>
@@ -144,6 +157,10 @@ export default function AppSidebarFooter({ mobile = false }: Props) {
               <Settings size={16} />
               Settings
             </NavLink>
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={signingOut} onClick={() => void signOut()}>
+            <LogOut size={16} />
+            {signingOut ? 'Signing out…' : 'Sign out'}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

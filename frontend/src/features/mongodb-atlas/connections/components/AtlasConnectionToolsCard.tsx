@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { useEffect, useRef, useState } from 'react';
 import {
   Copy,
@@ -107,7 +108,7 @@ function ConnectionUriRow({
           'Use HTTPS or localhost to reveal saved connection credentials.'
         );
       }
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method: 'POST',
         signal: controller.signal,
         headers: { 'X-Atlas-Export-Key': exportKey },
@@ -253,7 +254,7 @@ export default function AtlasConnectionToolsCard({
 
     const load = async () => {
       try {
-        const response = await fetch(apiUrl('/connection-tools/compooss'), {
+        const response = await authFetch(apiUrl('/connection-tools/compooss'), {
           signal: controller.signal,
           cache: 'no-store',
           credentials: 'same-origin',

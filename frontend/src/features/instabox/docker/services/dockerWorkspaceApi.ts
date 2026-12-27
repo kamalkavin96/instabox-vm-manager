@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 
 export type DockerFileKind = 'containers' | 'volumes';
@@ -12,7 +13,7 @@ function url(machine: string, sub: string, params?: Record<string, string>) {
   return root(machine) + sub + (params ? '?' + new URLSearchParams(params).toString() : '');
 }
 async function request(input: string, options?: RequestInit) {
-  const response = await fetch(input, { credentials: 'same-origin', cache: 'no-store', ...options });
+  const response = await authFetch(input, { credentials: 'same-origin', cache: 'no-store', ...options });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     throw { status: response.status, data: data ?? { message: 'Docker workspace returned HTTP ' + response.status } };

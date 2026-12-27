@@ -1,3 +1,4 @@
+import { csrfHeaders, notifyUnauthorized } from '@/features/auth/api/authTransport';
 import { baseApi } from '@/store/api/baseApi';
 import { API_BASE_URL } from '@/config/apiConfig';
 import { resourcePath, type Resource } from './hubManagementApi';
@@ -53,10 +54,13 @@ export function uploadRepositoryFile(r: Revision, path:string, parentCommit:stri
   const promise = new Promise<Job>((resolve,reject)=>{
     const params = new URLSearchParams({revision:r.revision,path,parentCommit,message,size:String(file.size)});
     xhr.open('POST', API_BASE_URL + url(r) + '/upload?' + params);
+    xhr.withCredentials = true;
+    Object.entries(csrfHeaders('POST')).forEach(([key,value]) => xhr.setRequestHeader(key,value));
     xhr.setRequestHeader('Content-Type','application/octet-stream');
     xhr.responseType='json';
     xhr.upload.onprogress = e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100));};
     xhr.onload = ()=>{
+      notifyUnauthorized(xhr.status);
       if(xhr.status>=200&&xhr.status<300&&xhr.response?.id)resolve(xhr.response as Job);
       else reject(new Error(xhr.response?.message || xhr.response?.detail || 'Upload failed (HTTP '+xhr.status+')'));
     };

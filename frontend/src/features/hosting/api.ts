@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import {baseApi} from '@/store/api/baseApi';
 import {API_BASE_URL} from '@/config/apiConfig';
 import type {Provider,Account,Scope,ResourcePage,ResourceDetail,Query,Operation,Run} from './types';
@@ -17,7 +18,7 @@ export const hostingApi=baseApi.enhanceEndpoints({addTagTypes:['HostingInventory
 export const {useHostingAccountsQuery,useHostingAccountQuery,useHostingScopesQuery,useHostingScopeQuery,useHostingResourcesQuery,useHostingResourceQuery,useHostingOperationsQuery,useHostingRunsQuery}=hostingApi;
 // Do not store request payloads containing tokens, environment variables or secrets in Redux.
 export async function request<T>(p:Provider,path:string,method='GET',body?:unknown,signal?:AbortSignal):Promise<T>{
- const res=await fetch(API_BASE_URL+'/'+p+path,{method,cache:'no-store',signal,headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const res=await authFetch(API_BASE_URL+'/'+p+path,{method,cache:'no-store',signal,headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const raw=await res.text();let data:unknown;
  try{data=raw?JSON.parse(raw):null;}catch{data=null;}
  if(!res.ok)throw new Error(data&&typeof data==='object'&&'message' in data?String(data.message):'Request failed (HTTP '+res.status+')');

@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 import type { DockerManagementRequest, DockerManagementResult } from '../types/docker.types';
 
@@ -6,7 +7,7 @@ export async function readDockerManagement(
   { machineId, kind, action, body }: DockerManagementRequest,
   signal?: AbortSignal
 ): Promise<DockerManagementResult> {
-  const response = await fetch(
+  const response = await authFetch(
     `${API_BASE_URL}/instabox/machines/${encodeURIComponent(machineId)}/docker/management/${kind}/${action}`,
     {
       method: 'POST',

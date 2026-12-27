@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 import type { HuggingFaceBucketFile } from '../buckets/types/bucket.types';
 
@@ -17,7 +18,7 @@ function endpoint(target:FileTarget, action:string, params:Record<string,string>
   return base+'/'+[target.scope,target.accountId,target.owner,target.name,action].map(encode).join('/')+'?'+q;
 }
 async function request<T>(url:string,init?:RequestInit):Promise<T> {
-  const response=await fetch(url,{...init,cache:'no-store'});
+  const response=await authFetch(url,{...init,cache:'no-store'});
   const value=await response.json().catch(()=>null);
   if(!response.ok) throw new Error(value?.message || value?.detail || 'Request failed (HTTP '+response.status+')');
   if(value===null) throw new Error('Invalid response from Cloud Manager');

@@ -1,3 +1,7 @@
+import AuthScreen from '@/features/auth/components/AuthScreen';
+import ProtectedRoute from '@/features/auth/components/ProtectedRoute';
+import LoginPage from '@/features/auth/pages/LoginPage';
+import { useAuth } from '@/features/auth/context/AuthContext';
 import { lazy, Suspense } from 'react';
 
 import { Routes, Route, type RouteObject } from 'react-router-dom';
@@ -281,9 +285,14 @@ function renderRoute(route: RouteObject, index: number) {
 }
 
 export default function AppRoutes() {
+  const { state } = useAuth();
+  if (state.status === 'checking' || state.status === 'error') return <AuthScreen />;
   return (
     <Routes>
-      <Route element={<AppLayout />}>{routes.map(renderRoute)}</Route>
+      <Route path="login" element={<LoginPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>{routes.map(renderRoute)}</Route>
+      </Route>
     </Routes>
   );
 }

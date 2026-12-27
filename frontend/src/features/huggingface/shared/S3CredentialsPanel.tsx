@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { useEffect, useState } from 'react';
 import { ExternalLink, KeyRound, Loader2, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 interface Status { configured:boolean; encryptionReady:boolean; accessKeyHint?:string; updatedAt?:string }
 async function request<T>(accountId:string,method='GET',action='',body?:unknown,signal?:AbortSignal):Promise<T>{
-  const response=await fetch(API_BASE_URL+'/huggingface/accounts/'+encodeURIComponent(accountId)+'/s3-credentials'+action,
+  const response=await authFetch(API_BASE_URL+'/huggingface/accounts/'+encodeURIComponent(accountId)+'/s3-credentials'+action,
     {method,cache:'no-store',signal,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
   const result=await response.json().catch(()=>null);
   if(!response.ok)throw new Error(result?.message||result?.detail||'S3 request failed (HTTP '+response.status+')');

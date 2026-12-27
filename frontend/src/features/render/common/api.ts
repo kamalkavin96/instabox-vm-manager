@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { baseApi } from '@/store/api/baseApi';
 import { API_BASE_URL } from '@/config/apiConfig';
 import type { RenderAccount, RenderResource, RenderOption, InventoryParams, InventoryPage, SyncRun, Operation, Credential } from './types';
@@ -21,7 +22,7 @@ export const {useGetRenderAccountsQuery,useGetRenderAccountQuery,useGetRenderRes
 
 // Credentials, log lines and secret values are intentionally not sent through Redux actions or RTK Query cache.
 export async function renderRequest<T>(path:string,method='GET',body?:unknown,signal?:AbortSignal):Promise<T>{
-  const response=await fetch(API_BASE_URL+'/render'+path,{
+  const response=await authFetch(API_BASE_URL+'/render'+path,{
     method,headers:{'Content-Type':'application/json',Accept:'application/json'},
     ...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store',signal,
   });

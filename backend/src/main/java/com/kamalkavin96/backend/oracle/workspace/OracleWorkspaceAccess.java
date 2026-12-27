@@ -28,14 +28,9 @@ public class OracleWorkspaceAccess {
             return false;
         }
 
-        // Local development without Spring Security
-        if (localOnly) {
-            return isLoopback(request.getRemoteAddr());
-        }
-
-        // Future Spring Security integration
         return request.getUserPrincipal() != null
-                && request.isUserInRole(role);
+                && request.isUserInRole(role)
+                && (!localOnly || isLoopback(request.getRemoteAddr()));
     }
 
     public void require(HttpServletRequest request) {

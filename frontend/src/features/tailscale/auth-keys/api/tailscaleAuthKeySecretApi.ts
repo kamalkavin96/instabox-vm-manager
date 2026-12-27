@@ -1,3 +1,4 @@
+import { authFetch } from '@/features/auth/api/authTransport';
 import { API_BASE_URL } from '@/config/apiConfig';
 import type {
   AuthKeyCreateRequest,
@@ -10,7 +11,7 @@ export async function createTailscaleAuthKey(
   accountId: number,
   body: AuthKeyCreateRequest
 ): Promise<AuthKeyCreatedResponse> {
-  const response = await fetch(`${BASE_URL}/account/${accountId}`, {
+  const response = await authFetch(`${BASE_URL}/account/${accountId}`, {
     method: 'POST',
 
     headers: {

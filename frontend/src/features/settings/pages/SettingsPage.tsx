@@ -1,3 +1,5 @@
+import ApiKeysSection from '../components/ApiKeysSection';
+import { useAuth } from '@/features/auth/context/AuthContext';
 import { Settings } from 'lucide-react';
 
 import AppPageHeader from '@/components/common/AppPageHeader';
@@ -8,6 +10,7 @@ import { APP_CONFIG } from '@/config/appConfig';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
+  const { state } = useAuth();
 
   return (
     <>
@@ -27,6 +30,18 @@ export default function SettingsPage() {
             <div>Version: {APP_CONFIG.version}</div>
           </div>
         </section>
+
+        {state.status === 'authenticated' && (
+          <section className="rounded-md border p-5">
+            <h2 className="mb-3 font-semibold">Account</h2>
+            <div className="space-y-1 text-sm">
+              <div>{state.user.name}</div>
+              <div className="text-muted-foreground break-all">{state.user.email}</div>
+              <div className="text-muted-foreground text-xs">Administrator · Google account</div>
+            </div>
+          </section>
+        )}
+        <ApiKeysSection />
 
         <section className="rounded-md border p-5">
           <h2 className="font-semibold">Appearance</h2>

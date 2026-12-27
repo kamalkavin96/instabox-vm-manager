@@ -63,7 +63,12 @@ export class DockerLogBuffer {
   private chars=0;
   private dropped=0;
   private lost=false;
-  constructor(private readonly maxChars=500000,private readonly maxLines=5000){}
+  private readonly maxChars: number;
+  private readonly maxLines: number;
+  constructor(maxChars=500000,maxLines=5000){
+    this.maxChars=maxChars;
+    this.maxLines=maxLines;
+  }
   reset(){this.streams={stdout:channel(),stderr:channel()};this.complete=[];this.chars=0;this.dropped=0;this.lost=false;}
   private current(source:LogSource,s:StreamState){
     if(!s.line)s.line={id:++this.serial,source,text:'',spans:[]};
