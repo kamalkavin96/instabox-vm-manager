@@ -1,3 +1,5 @@
+import type { AppFilterOption,CatalogSearchQuery } from "../../apps/api/types";
+
 export interface UsefulAppInput {
   name:string;
   url:string;
@@ -22,9 +24,9 @@ export interface Category {
   group:string;
   count:number;
 }
-export interface Catalog {categories:Category[];total:number;pinned:number}
+export interface Catalog {categories:Category[];total:number;pinned:number;tags:AppFilterOption[];withDescription:number;withLogo:number}
 export type UsefulSort='name'|'updated'|'created'|'category';
-export interface UsefulQuery {
+export interface UsefulQuery extends CatalogSearchQuery {
   search?:string;
   category?:string;
   tag?:string;

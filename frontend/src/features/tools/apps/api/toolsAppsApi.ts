@@ -1,5 +1,5 @@
 import { baseApi } from '@/store/api/baseApi';
-import type { AppInput, ToolApp, Page, ListQuery, Summary, History } from './types';
+import type { AppInput, ToolApp, Page, ListQuery, Summary, History, AppFilters } from './types';
 
 const BASE='/tools/apps';
 const appPath=(id:string)=>BASE+'/'+encodeURIComponent(id);
@@ -12,6 +12,9 @@ export const toolsAppsApi=baseApi.enhanceEndpoints({addTagTypes:['ToolsApps','To
   endpoints:builder=>({
     getToolApps:builder.query<Page<ToolApp>,ListQuery>({
       query:params=>({url:BASE,params}),providesTags:[listTag],
+    }),
+    getToolAppsFilters:builder.query<AppFilters,void>({
+      query:()=>BASE+'/filters',providesTags:[listTag],
     }),
     getToolAppsSummary:builder.query<Summary,void>({
       query:()=>BASE+'/summary',providesTags:[listTag],
@@ -40,7 +43,7 @@ export const toolsAppsApi=baseApi.enhanceEndpoints({addTagTypes:['ToolsApps','To
   }),
 });
 export const {
-  useGetToolAppsQuery,useGetToolAppsSummaryQuery,useGetToolAppQuery,useCreateToolAppMutation,
+  useGetToolAppsQuery,useGetToolAppsSummaryQuery,useGetToolAppsFiltersQuery,useGetToolAppQuery,useCreateToolAppMutation,
   useUpdateToolAppMutation,usePinToolAppMutation,useDeleteToolAppMutation,useGetToolAppHistoryQuery,useCheckToolAppMutation,
 }=toolsAppsApi;
 

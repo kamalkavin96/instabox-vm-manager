@@ -2,6 +2,7 @@ package com.kamalkavin96.backend.tools.useful.controller;
 
 import com.kamalkavin96.backend.tools.useful.dto.UsefulAppDtos;
 import com.kamalkavin96.backend.tools.useful.service.UsefulAppService;
+import com.kamalkavin96.backend.tools.apps.service.AppCatalogSearch;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -17,9 +18,15 @@ public class UsefulAppController {
     @GetMapping
     public UsefulAppDtos.Page list(@RequestParam(name="search",required=false) String search,
         @RequestParam(name="category",required=false) String category,@RequestParam(name="tag",required=false) String tag,
+        @RequestParam(name="searchField",required=false) String searchField,
+        @RequestParam(name="searchMatch",required=false) String searchMatch,
+        @RequestParam(name="favorite",required=false) String favorite,
+        @RequestParam(name="hasDescription",required=false) Boolean hasDescription,
+        @RequestParam(name="hasLogo",required=false) Boolean hasLogo,
         @RequestParam(name="pinned",defaultValue="false") boolean pinned,@RequestParam(name="sort",defaultValue="name") String sort,
         @RequestParam(name="page",defaultValue="0") int page,@RequestParam(name="size",defaultValue="60") int size){
-        return apps.list(search,category,tag,pinned,sort,page,size);
+        return apps.list(search,category,tag,pinned,sort,page,size,
+            new AppCatalogSearch.Advanced(searchField,searchMatch,favorite,hasDescription,hasLogo));
     }
     @GetMapping("/catalog") public UsefulAppDtos.Catalog catalog(){return apps.catalog();}
     @GetMapping("/{id}") public UsefulAppDtos.App get(@PathVariable("id") UUID id){return apps.get(id);}

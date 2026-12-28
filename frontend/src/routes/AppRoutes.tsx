@@ -4,7 +4,7 @@ import LoginPage from '@/features/auth/pages/LoginPage';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { lazy, Suspense } from 'react';
 
-import { Routes, Route, type RouteObject } from 'react-router-dom';
+import { Routes, Route, type RouteObject, Navigate } from 'react-router-dom';
 
 import { Loader2 } from 'lucide-react';
 
@@ -289,6 +289,7 @@ export default function AppRoutes() {
   if (state.status === 'checking' || state.status === 'error') return <AuthScreen />;
   return (
     <Routes>
+      <Route path="/" element={<Navigate to="/app/" replace />} />
       <Route path="login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>{routes.map(renderRoute)}</Route>

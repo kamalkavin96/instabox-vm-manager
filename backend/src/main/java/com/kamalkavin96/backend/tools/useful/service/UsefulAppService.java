@@ -4,6 +4,9 @@ import com.kamalkavin96.backend.tools.useful.dto.UsefulAppDtos;
 import com.kamalkavin96.backend.tools.useful.entity.*;
 import com.kamalkavin96.backend.tools.useful.repository.*;
 import com.kamalkavin96.backend.tools.apps.service.ToolAppLogoCodec;
+import com.kamalkavin96.backend.tools.apps.service.AppCatalogFacets;
+import com.kamalkavin96.backend.tools.apps.service.AppCatalogSearch;
+import com.kamalkavin96.backend.tools.apps.service.AppCatalogCriteria;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
@@ -37,29 +40,27 @@ public class UsefulAppService {
         for(Object[] row:apps.categoryCounts()){
             long count=((Number)row[1]).longValue();counts.put((String)row[0],count);total+=count;
         }
-        return new UsefulAppDtos.Catalog(ALL.stream().map(c->new UsefulAppDtos.Category(c.id(),c.label(),c.group(),counts.getOrDefault(c.id(),0L))).toList(),total,apps.countByPinnedTrue());
+        return new UsefulAppDtos.Catalog(ALL.stream().map(c->new UsefulAppDtos.Category(c.id(),c.label(),c.group(),counts.getOrDefault(c.id(),0L))).toList(),total,apps.countByPinnedTrue(),AppCatalogFacets.tags(apps.tagCounts()),apps.countWithDescription(),apps.countWithLogo());
     }
-    private static Specification<UsefulApp> filters(String search,String category,String tag,boolean pinned){
-        String q=text(search,160,"Search",false);
+    private static Specification<UsefulApp> filters(String search,String category,String tag,boolean pinned,AppCatalogSearch.Advanced advanced){
+        AppCatalogSearch.Term term=AppCatalogSearch.term(search,advanced,false);
+        Boolean favorite=AppCatalogSearch.favorite(pinned,advanced.favorite());
         String c=UsefulAppCategories.filter(category);
         String t=tagFilter(tag);
         return (root,query,cb)->{
             List<Predicate> list=new ArrayList<>();
-            if(!q.isEmpty()){
-                String pattern="%"+likePattern(q)+"%";
-                list.add(cb.or(cb.like(cb.lower(root.get("name")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("url")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("description")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("tags")),pattern,'\\')));
-            }
+            AppCatalogCriteria.add(list,root,cb,term,favorite,advanced);
             if(!c.isEmpty())list.add(cb.equal(root.get("category"),c));
             if(!t.isEmpty())list.add(cb.like(cb.concat(cb.concat(",",cb.lower(root.<String>get("tags"))),","),"%,"+likePattern(t)+",%",'\\'));
-            if(pinned)list.add(cb.isTrue(root.get("pinned")));
             return cb.and(list.toArray(Predicate[]::new));
         };
     }
     @Transactional(readOnly=true)
     public UsefulAppDtos.Page list(String search,String category,String tag,boolean pinned,String order,int page,int size){
+        return list(search,category,tag,pinned,order,page,size,AppCatalogSearch.Advanced.defaults());
+    }
+    @Transactional(readOnly=true)
+    public UsefulAppDtos.Page list(String search,String category,String tag,boolean pinned,String order,int page,int size,AppCatalogSearch.Advanced advanced){
         if(page<0||page>100000||size<1||size>100)throw new IllegalArgumentException("Invalid page or size (maximum 100 rows).");
         Sort sort=switch(order==null?"name":order){
             case "name" -> Sort.by(Sort.Order.asc("name").ignoreCase(),Sort.Order.asc("id"));
@@ -68,7 +69,7 @@ public class UsefulAppService {
             case "category" -> Sort.by(Sort.Order.asc("category"),Sort.Order.asc("name").ignoreCase(),Sort.Order.asc("id"));
             default -> throw new IllegalArgumentException("Unknown sort.");
         };
-        var result=apps.findAll(filters(search,category,tag,pinned),PageRequest.of(page,size,Sort.by(Sort.Order.desc("pinned")).and(sort)));
+        var result=apps.findAll(filters(search,category,tag,pinned,advanced),PageRequest.of(page,size,Sort.by(Sort.Order.desc("pinned")).and(sort)));
         return new UsefulAppDtos.Page(result.getContent().stream().map(UsefulAppService::view).toList(),result.getTotalElements(),result.getNumber(),result.getSize(),result.getTotalPages());
     }
     @Transactional(readOnly=true)

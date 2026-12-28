@@ -14,5 +14,14 @@ public interface UsefulAppRepository extends JpaRepository<UsefulApp,UUID>, JpaS
     @Query("select a.category, count(a) from UsefulApp a group by a.category")
     List<Object[]> categoryCounts();
 
+    @Query("select a.tags, count(a) from UsefulApp a group by a.tags")
+    List<Object[]> tagCounts();
+
+    @Query("select count(a) from UsefulApp a where a.description <> ''")
+    long countWithDescription();
+
+    @Query("select count(a) from UsefulApp a where a.logoVersion is not null")
+    long countWithLogo();
+
     long countByPinnedTrue();
 }

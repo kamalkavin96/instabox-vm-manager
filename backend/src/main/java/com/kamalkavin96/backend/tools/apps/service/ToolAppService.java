@@ -48,30 +48,34 @@ public class ToolAppService {
     }
     @Transactional(readOnly=true)
     public ToolAppDtos.App get(UUID id){return view(find(id));}
-    private static String escapedLike(String value){
-        return "%"+value.toLowerCase(Locale.ROOT).replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%";
-    }
     private Specification<ToolApp> specification(String search,String provider,boolean pinned,String state) {
-        String q=text(search,160,"Search",false);
+        return specification(search,provider,pinned,state,null,null,null,null,null,null,null,AppCatalogSearch.Advanced.defaults());
+    }
+    private Specification<ToolApp> specification(String search,String provider,boolean pinned,String state,
+            String category,String tag,String environment,String region,String account,String resource,Boolean monitor,AppCatalogSearch.Advanced advanced) {
+        AppCatalogSearch.Term term=AppCatalogSearch.term(search,advanced,true);
+        Boolean favorite=AppCatalogSearch.favorite(pinned,advanced.favorite());
         String p=provider==null||provider.isBlank()?"":ToolAppValidation.provider(provider);
         String health=state==null?"":state.strip().toUpperCase(Locale.ROOT);
         if(!health.isEmpty()&&!STATES.contains(health))throw new IllegalArgumentException("Unknown health filter.");
+        String categoryValue=AppCatalogFacets.exactValue(category,100,"Category");
+        String tagPattern=AppCatalogFacets.tagPattern(tag);
+        String environmentValue=AppCatalogFacets.exactValue(environment,100,"Environment");
+        String regionValue=AppCatalogFacets.exactValue(region,120,"Region");
+        String accountValue=AppCatalogFacets.exactValue(account,200,"Hosting account");
+        String resourceValue=AppCatalogFacets.exactValue(resource,240,"Hosted resource");
         return (root,query,cb)->{
             List<Predicate> filters=new ArrayList<>();
-            if(!q.isEmpty()) {
-                String pattern=escapedLike(q);
-                filters.add(cb.or(cb.like(cb.lower(root.get("name")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("url")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("description")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("category")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("tags")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("hostingResource")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("hostingAccount")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("environment")),pattern,'\\'),
-                    cb.like(cb.lower(root.get("region")),pattern,'\\')));
-            }
+            AppCatalogCriteria.add(filters,root,cb,term,favorite,advanced);
             if(!p.isEmpty())filters.add(cb.equal(root.get("providerId"),p));
-            if(pinned)filters.add(cb.isTrue(root.get("pinned")));
+            if(!accountValue.isEmpty())filters.add(cb.equal(cb.lower(root.get("hostingAccount")),accountValue));
+            if(!resourceValue.isEmpty())filters.add(cb.equal(cb.lower(root.get("hostingResource")),resourceValue));
+            if(monitor!=null)filters.add(cb.equal(root.<Boolean>get("monitorEnabled"),monitor));
+            if(!categoryValue.isEmpty())filters.add(cb.equal(cb.lower(root.get("category")),categoryValue));
+            if(!environmentValue.isEmpty())filters.add(cb.equal(cb.lower(root.get("environment")),environmentValue));
+            if(!regionValue.isEmpty())filters.add(cb.equal(cb.lower(root.get("region")),regionValue));
+            if(!tagPattern.isEmpty())filters.add(cb.like(
+                cb.concat(cb.concat(",",cb.lower(root.<String>get("tags"))),","),tagPattern,'\\'));
             if(!health.isEmpty()){
                 Predicate enabled=cb.isTrue(root.get("monitorEnabled"));
                 Predicate approved=policy.allowedUrls().isEmpty()?cb.disjunction():
@@ -89,14 +93,32 @@ public class ToolAppService {
     }
     @Transactional(readOnly=true)
     public ToolAppDtos.Page<ToolAppDtos.App> list(String search,String provider,boolean pinned,String state,String order,int page,int size){
+        return list(search,provider,pinned,state,order,page,size,null,null,null,null);
+    }
+    @Transactional(readOnly=true)
+    public ToolAppDtos.Page<ToolAppDtos.App> list(String search,String provider,boolean pinned,String state,String order,int page,int size,
+            String category,String tag,String environment,String region){
+        return list(search,provider,pinned,state,order,page,size,category,tag,environment,region,null,null,null,AppCatalogSearch.Advanced.defaults());
+    }
+    @Transactional(readOnly=true)
+    public ToolAppDtos.Page<ToolAppDtos.App> list(String search,String provider,boolean pinned,String state,String order,int page,int size,
+            String category,String tag,String environment,String region,String account,String resource,Boolean monitor,AppCatalogSearch.Advanced advanced){
         Sort sort=switch(order==null?"name":order){
             case "updated" -> Sort.by(Sort.Order.desc("updatedAt"),Sort.Order.asc("id"));
             case "name" -> Sort.by(Sort.Order.asc("name").ignoreCase(),Sort.Order.asc("id"));
             default -> throw new IllegalArgumentException("Unknown sort.");
         };
         sort=Sort.by(Sort.Order.desc("pinned")).and(sort);
-        var rows=apps.findAll(specification(search,provider,pinned,state),paging(page,size,sort));
+        var rows=apps.findAll(specification(search,provider,pinned,state,category,tag,environment,region,account,resource,monitor,advanced),paging(page,size,sort));
         return new ToolAppDtos.Page<>(rows.getContent().stream().map(this::view).toList(),rows.getTotalElements(),rows.getNumber(),rows.getSize(),rows.getTotalPages());
+    }
+    @Transactional(readOnly=true)
+    public ToolAppDtos.Filters filters(){
+        return new ToolAppDtos.Filters(AppCatalogFacets.tags(apps.tagCounts()),
+            AppCatalogFacets.values(apps.categoryCounts()),AppCatalogFacets.values(apps.providerCounts()),
+            AppCatalogFacets.values(apps.environmentCounts()),AppCatalogFacets.values(apps.regionCounts()),
+            AppCatalogFacets.values(apps.accountCounts()),AppCatalogFacets.values(apps.resourceCounts()),
+            apps.countWithDescription(),apps.countWithLogo());
     }
     private long count(String state){return apps.count(specification(null,null,false,state));}
     @Transactional(readOnly=true)
