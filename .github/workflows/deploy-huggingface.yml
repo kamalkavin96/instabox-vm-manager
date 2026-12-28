@@ -17,9 +17,9 @@ name: Build JAR and deploy to Hugging Face
 
 on:
   push:
-    branches: [tmp]
+    branches: [main]
   pull_request:
-    branches: [tmp]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
