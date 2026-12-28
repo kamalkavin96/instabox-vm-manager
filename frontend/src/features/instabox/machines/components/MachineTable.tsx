@@ -24,6 +24,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -124,7 +125,7 @@ const COLUMNS: ColumnDefinition[] = [
   },
 ];
 
-const COLUMN_COUNT = COLUMNS.length + 1;
+const COLUMN_COUNT = COLUMNS.length + 2;
 
 const EMPTY_MACHINES: Machine[] = [];
 
@@ -176,15 +177,23 @@ function TableValue({
 interface MachineTableProps {
   machines: Machine[];
   loading?: boolean;
+  selectedIds: ReadonlySet<string>;
+  onSelect: (ids: string[], checked: boolean) => void;
 }
 
 export default function MachineTable({
   machines = EMPTY_MACHINES,
   loading = false,
+  selectedIds,
+  onSelect,
 }: Readonly<MachineTableProps>) {
   const navigate = useNavigate();
 
   const machineList = Array.isArray(machines) ? machines : EMPTY_MACHINES;
+
+  const visibleIds = machineList.map(machine => machine.machineId);
+  const checkedCount = visibleIds.filter(id => selectedIds.has(id)).length;
+  const allChecked = visibleIds.length > 0 && checkedCount === visibleIds.length;
 
   const openMachine = (id: string) => {
     navigate(`/instabox/machines/${id}`);
@@ -199,6 +208,14 @@ export default function MachineTable({
         {/* Table Header */}
         <TableHeader className="bg-muted/50">
           <TableRow className="hover:bg-transparent">
+            <TableHead className="w-10 pl-3">
+              <Checkbox
+                aria-label="Select all visible machines"
+                disabled={loading || !visibleIds.length}
+                checked={allChecked ? true : checkedCount > 0 ? 'indeterminate' : false}
+                onCheckedChange={checked => onSelect(visibleIds, checked === true)}
+              />
+            </TableHead>
             {COLUMNS.map((column) => {
               const Icon = column.icon;
 
@@ -268,10 +285,18 @@ export default function MachineTable({
           {!loading &&
             machineList.map((machine) => (
               <TableRow
-                key={machine.id}
+                key={machine.machineId}
+                data-state={selectedIds.has(machine.machineId) ? 'selected' : undefined}
                 onClick={() => openMachine(machine.machineId)}
                 className="hover:bg-muted/50 cursor-pointer transition-colors"
               >
+                <TableCell className="w-10 pl-3" onClick={event => event.stopPropagation()}>
+                  <Checkbox
+                    aria-label={`Select ${machine.name || machine.machineId}`}
+                    checked={selectedIds.has(machine.machineId)}
+                    onCheckedChange={checked => onSelect([machine.machineId], checked === true)}
+                  />
+                </TableCell>
                 {/* 1. Machine */}
                 {/* Coloured icon, neutral name and ID */}
 

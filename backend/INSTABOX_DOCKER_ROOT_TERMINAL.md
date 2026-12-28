@@ -7,9 +7,14 @@ then click Connect. Root is never automatically selected or connected.
 
 Root Bash runs:
 ```sh
-sudo -n docker --host unix:///var/run/docker.sock exec -it --user 0:0 -- <full-container-id> /bin/bash
+sudo -n docker --host unix:///var/run/docker.sock exec -it --env TERM=xterm-256color --env COLORTERM=truecolor --user 0:0 -- <full-container-id> /bin/bash
 ```
-Root SH uses /bin/sh. Default-user modes omit --user. Root mode uses numeric
+Root SH uses /bin/sh. Default-user modes omit --user. All interactive
+shell modes share the dark SSH workspace palette (including all 16 ANSI
+colors) and advertise TERM=xterm-256color/COLORTERM=truecolor for the exec
+process only. Docker logs remain unchanged. A shell or tool that emits plain
+text will still display plain text; its own shell profile or NO_COLOR policy
+is not modified. This does not change the stored container environment. Root mode uses numeric
 UID/GID 0, does not require sudo inside the image, and never adds --privileged
 or changes the configured user of the container. Verify with `id -u` (expect
 0). Some minimal images have no Bash; select SH in that case. A distroless

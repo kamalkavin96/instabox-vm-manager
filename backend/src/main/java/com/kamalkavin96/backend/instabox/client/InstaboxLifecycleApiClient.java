@@ -52,7 +52,12 @@ public class InstaboxLifecycleApiClient {
     }
 
     public JsonNode resumeMachine(String machineId, String apiKey, String idempotencyKey) {
-        return executeLifecycleOperation(machineId, apiKey, idempotencyKey, RESUME, Map.of("vault", false));
+        return resumeMachine(machineId, apiKey, idempotencyKey, false);
+    }
+
+    /** Bulk resume preserves the live machine's vault setting. */
+    public JsonNode resumeMachine(String machineId, String apiKey, String idempotencyKey, boolean vault) {
+        return executeLifecycleOperation(machineId, apiKey, idempotencyKey, RESUME, Map.of("vault", vault));
     }
 
     /**

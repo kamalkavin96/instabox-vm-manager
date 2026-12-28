@@ -35,6 +35,15 @@ public class InstaboxMachinesApiClient {
                 .body(JsonNode.class);
     }
 
+    /** Full provider machine details; never infer live state from local rows. */
+    public InstaboxMachinesListResponseDto.Machine getMachineDetails(String machineId, String apiToken) {
+        return instaboxRestClient.get()
+                .uri("/machines/{id}", machineId)
+                .headers(headers -> headers.setBearerAuth(apiToken))
+                .retrieve()
+                .body(InstaboxMachinesListResponseDto.Machine.class);
+    }
+
     // ###################################################
     // Retrieve Organization Machines
     // ###################################################

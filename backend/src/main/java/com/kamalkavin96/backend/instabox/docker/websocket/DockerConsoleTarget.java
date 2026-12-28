@@ -6,6 +6,7 @@ import java.util.Set;
 record DockerConsoleTarget(String machine, String container, Mode mode, int tail, boolean timestamps) {
     private static final String CLI = "sudo -n docker --host unix:///var/run/docker.sock ";
     private static final Set<Integer> TAILS = Set.of(0, 100, 200, 500, 1000);
+    private static final String TERMINAL_ENV = "--env TERM=xterm-256color --env COLORTERM=truecolor ";
 
     enum Mode {
         LOGS, BASH, SH, ROOT_BASH, ROOT_SH;
@@ -53,6 +54,8 @@ record DockerConsoleTarget(String machine, String container, Mode mode, int tail
             case SH, ROOT_SH -> "/bin/sh";
             default -> throw new IllegalStateException("Not a shell mode");
         };
-        return CLI + "exec -it " + (root() ? "--user 0:0 " : "") + "-- " + container + " " + shell;
+        // Advertise the xterm PTY inside the exec process, independent of a
+        // container's existing TERM. No profile, prompt or stored env edits.
+        return CLI + "exec -it " + TERMINAL_ENV + (root() ? "--user 0:0 " : "") + "-- " + container + " " + shell;
     }
 }

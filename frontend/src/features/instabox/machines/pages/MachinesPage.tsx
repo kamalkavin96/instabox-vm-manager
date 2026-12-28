@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useSearchParams } from 'react-router-dom';
 
@@ -10,6 +10,7 @@ import {
   CircleStop,
   CirclePause,
   Building2,
+  ListChecks,
   X,
 } from 'lucide-react';
 
@@ -20,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import MachineTable from '../components/MachineTable';
+import BulkMachineLifecycleDialog from '../components/BulkMachineLifecycleDialog';
 
 import MachineFilters from '../components/filters/MachineFilters';
 
@@ -37,6 +39,9 @@ const EMPTY_MACHINES: Machine[] = [];
 
 export default function MachinesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkTargets, setBulkTargets] = useState<Machine[] | null>(null);
 
   const selectedOrganizationId = searchParams.get('organizationId');
 
@@ -93,6 +98,28 @@ export default function MachinesPage() {
     clearFilter,
     clearAllFilters,
   } = useMachineFilters(scopedMachines);
+
+  // Selection is limited to the current filtered view. Opening the dialog
+  // snapshots the targets so refetches cannot add or remove batch members.
+  const selectedMachines = filteredMachines.filter(machine => selectedIds.has(machine.machineId));
+  useEffect(() => {
+    const visible = new Set(filteredMachines.map(machine => machine.machineId));
+    setSelectedIds(previous => {
+      const next = new Set([...previous].filter(id => visible.has(id)));
+      return next.size === previous.size ? previous : next;
+    });
+  }, [filteredMachines]);
+
+  const selectMachines = (ids: string[], checked: boolean) => {
+    setSelectedIds(previous => {
+      const next = new Set(previous);
+      for (const id of ids) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  };
 
   /* =====================================================
        Statistics
@@ -282,6 +309,15 @@ export default function MachinesPage() {
         }
 
         actions={
+          <>
+          <Button
+            variant="outline"
+            disabled={!selectedMachines.length || isLoading || isError || invalidResponse}
+            onClick={() => setBulkTargets([...selectedMachines])}
+          >
+            <ListChecks className="size-4 text-blue-600 dark:text-blue-400" />
+            Bulk actions ({selectedMachines.length})
+          </Button>
           <Button
             variant="outline"
             disabled={isFetching}
@@ -297,6 +333,7 @@ export default function MachinesPage() {
             />
             Refresh
           </Button>
+          </>
         }
       />
 
@@ -406,6 +443,13 @@ export default function MachinesPage() {
               {isLoading ? '-' : statistics.total}
             </span>
             machines
+            {selectedMachines.length > 0 && (
+              <>
+                <span className="ml-2 font-medium text-primary">{selectedMachines.length} selected</span>
+                <Button variant="ghost" size="sm" className="h-6 px-2 text-xs"
+                  onClick={() => setSelectedIds(new Set())}>Clear selection</Button>
+              </>
+            )}
           </div>
 
           {isFetching && !isLoading && (
@@ -455,7 +499,15 @@ export default function MachinesPage() {
           machines={filteredMachines}
 
           loading={isLoading}
+          selectedIds={selectedIds}
+          onSelect={selectMachines}
         />
+      )}
+      {bulkTargets && (
+        <BulkMachineLifecycleDialog targets={bulkTargets} onClose={() => {
+          setBulkTargets(null);
+          setSelectedIds(new Set());
+        }} />
       )}
     </div>
   );

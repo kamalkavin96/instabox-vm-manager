@@ -199,12 +199,47 @@ public class InstaboxMachineService {
      */
     @Transactional
     public List<InstaboxMachineResponse> syncAllByMachineId(String machineId) {
-        InstaboxMachineEntity machine = findMachineById(machineId);
-        InstaboxOrganizationEntity organization = findOrginizationById(machine.getOrganizationId());
-        log.info("Starting machine port synchronization: {}", machineId);
-        instaboxPortService.syncPorts(machineId, organization.getApiKey());
-        log.info("Machine port synchronization completed: {}", machineId);
+        syncSelectedMachine(machineId);
         return getAllMachines();
+    }
+
+    /** Includes the validated provider snapshot for config-preserving lifecycle actions. */
+    public record LiveMachine(InstaboxMachineResponse machine, Machine remote) {}
+
+    /**
+     * Explicit provider read, never a scheduled health check. The existing
+     * per-machine row lock keeps port synchronization and inventory writes
+     * serialized. Network calls have bounded timeouts.
+     */
+    @Transactional
+    public LiveMachine refreshMachineDetails(String machineId) {
+        InstaboxMachineEntity existing = instaboxMachineRepository.findForPortUpdate(machineId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, MACHINE_NOT_FOUND.formatted(machineId)));
+        InstaboxOrganizationEntity organization = findOrginizationById(existing.getOrganizationId());
+        if (!StringUtils.hasText(organization.getApiKey()))
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Instabox organization API key is not configured");
+        Machine remote = instaboxMachinesApiClient.getMachineDetails(machineId, organization.getApiKey());
+        if (remote == null || !machineId.equals(remote.machineId())
+                || !StringUtils.hasText(remote.state())
+                || (remote.orgId() != null && !existing.getOrganizationId().equals(remote.orgId()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, INVALID_MACHINE_IDENTITY);
+        }
+        if (remote.revision() != null && existing.getRevision() != null
+                && remote.revision() < existing.getRevision())
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Provider returned an older machine revision");
+        InstaboxMachineMapper.mergeRemote(existing, remote);
+        existing.setSyncedAt(OffsetDateTime.now());
+        var saved = instaboxMachineRepository.save(existing);
+        return new LiveMachine(toResponse(saved), remote);
+    }
+
+    /** Sync just this VM and its ports; never provision or revoke credentials or connect SSH. */
+    @Transactional
+    public InstaboxMachineResponse syncSelectedMachine(String machineId) {
+        var live = refreshMachineDetails(machineId);
+        var organization = findOrginizationById(live.machine().getOrganizationId());
+        instaboxPortService.syncPorts(machineId, organization.getApiKey());
+        return live.machine();
     }
 
     /**

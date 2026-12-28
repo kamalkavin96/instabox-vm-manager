@@ -61,6 +61,11 @@ public class InstaboxLifecycleService {
         return lifecycleApiClient.resumeMachine(machineId, apiKey, generateIdempotencyKey());
     }
 
+    /** Explicit vault value from the freshly read machine, not a global default. */
+    public JsonNode resumeMachine(String machineId, boolean vault) {
+        return lifecycleApiClient.resumeMachine(machineId, getApiKey(machineId), generateIdempotencyKey(), vault);
+    }
+
     /**
      * Retrieves the API key associated with the machine.
      */

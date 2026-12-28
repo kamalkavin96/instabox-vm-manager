@@ -11,6 +11,7 @@ import DockerLiveLogs from './DockerLiveLogs';
 import { useDockerConsole } from '../hooks/useDockerConsole';
 import type { DockerConsoleStatus, DockerConsoleUser } from '../hooks/useDockerConsole';
 import type { DockerManagementTarget } from '../types/docker.types';
+import { INSTABOX_TERMINAL_THEME, INSTABOX_TERMINAL_FONT, INSTABOX_TERMINAL_LINE_HEIGHT } from '../../ssh/utils/terminalTheme';
 
 const MAX_TERMINAL_QUEUE = 1_000_000;
 async function copy(value: string, label: string) {
@@ -64,8 +65,16 @@ function ContainerShell({ machineId, containerId }: { machineId: string; contain
   useEffect(() => {
     if (!host.current) return;
     const element = host.current;
-    const terminal = new Terminal({ cursorBlink: true, fontSize: 13, scrollback: 3000,
-      fontFamily: 'Consolas, Menlo, monospace', theme: { background: '#0b1019', foreground: '#dbe5f0', cursor: '#7dd3fc' } });
+    const terminal = new Terminal({
+      cursorBlink: true,
+      cursorStyle: 'block',
+      fontSize: 13,
+      scrollback: 3000,
+      fontFamily: INSTABOX_TERMINAL_FONT,
+      lineHeight: INSTABOX_TERMINAL_LINE_HEIGHT,
+      allowTransparency: false,
+      theme: { ...INSTABOX_TERMINAL_THEME },
+    });
     const fit = new FitAddon();
     terminal.loadAddon(fit);
     terminal.open(element);
@@ -136,8 +145,11 @@ function ContainerShell({ machineId, containerId }: { machineId: string; contain
       }}><Copy className="size-4" />Copy selection</Button>
     </div>
     {(error || overloaded) && <p role="alert" className="shrink-0 text-xs text-destructive">{overloaded ? 'Terminal output exceeded the display queue. Reconnect to continue.' : error}</p>}
-    <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border bg-[#0b1019]">
-      <div className="absolute inset-2" ref={host} aria-label="Interactive container terminal" />
+    <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-[#29394b] bg-[#0b1019]"
+      style={{ backgroundColor: INSTABOX_TERMINAL_THEME.background, color: INSTABOX_TERMINAL_THEME.foreground, colorScheme: 'dark' }}>
+      <div className="absolute inset-2 overflow-hidden" ref={host}
+        style={{ backgroundColor: INSTABOX_TERMINAL_THEME.background, colorScheme: 'dark' }}
+        aria-label="Interactive container terminal" />
     </div>
     <div className="flex shrink-0 justify-between gap-2 text-xs text-muted-foreground">
       <span>{exitCode !== null && exitCode !== 0 && shell === 'bash'

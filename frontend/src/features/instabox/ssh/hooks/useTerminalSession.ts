@@ -7,6 +7,7 @@ import '@xterm/xterm/css/xterm.css';
 import { getWebSocketUrl } from '@/config/apiConfig';
 import type { TerminalHandle, TerminalStatus } from '../types/terminal.types';
 import { encodeBinaryInput, MAX_INPUT_CHARS, MAX_SOCKET_BUFFER } from '../utils/terminal.utils';
+import { INSTABOX_TERMINAL_THEME, INSTABOX_TERMINAL_FONT, INSTABOX_TERMINAL_LINE_HEIGHT } from '../utils/terminalTheme';
 
 interface Options {
   machineId: string;
@@ -43,15 +44,11 @@ export function useTerminalSession(options: Options) {
     const terminal = new Terminal({
       cursorBlink: true,
       fontSize: latest.current.fontSize,
-      fontFamily: "'JetBrains Mono', 'Cascadia Mono', Consolas, Menlo, 'Liberation Mono', monospace",
-      lineHeight: 1.15,
+      fontFamily: INSTABOX_TERMINAL_FONT,
+      lineHeight: INSTABOX_TERMINAL_LINE_HEIGHT,
       scrollback: 1500,
-      theme: {
-        background: '#0b1019', foreground: '#dbe5f0', cursor: '#7dd3fc',
-        selectionBackground: '#24496a', black: '#111827', brightBlack: '#64748b',
-        red: '#f87171', green: '#4ade80', yellow: '#fbbf24', blue: '#60a5fa',
-        magenta: '#c084fc', cyan: '#67e8f9', white: '#e2e8f0',
-      },
+      allowTransparency: false,
+      theme: { ...INSTABOX_TERMINAL_THEME },
     });
     const fit = new FitAddon();
     terminal.loadAddon(fit);
