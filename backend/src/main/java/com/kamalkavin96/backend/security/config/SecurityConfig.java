@@ -2,6 +2,13 @@ package com.kamalkavin96.backend.security.config;
 
 import com.kamalkavin96.backend.security.repository.OwnerRepository;
 import com.kamalkavin96.backend.security.service.ApiKeyService;
+import com.kamalkavin96.backend.security.service.AuditService;
+import com.kamalkavin96.backend.security.service.RateLimitService;
+import com.kamalkavin96.backend.security.model.ApiKeyPrincipal;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import com.kamalkavin96.backend.security.service.GoogleOwnerService;
 import com.kamalkavin96.backend.security.websocket.SessionWebSocketGuard;
 import jakarta.servlet.DispatcherType;
@@ -25,7 +32,7 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.web.filter.CorsFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -39,14 +46,19 @@ public class SecurityConfig {
     private final OwnerRepository owners;
     private final ApiKeyService keys;
     private final SessionWebSocketGuard sockets;
+    private final HardeningProperties hardening;
+    private final ApiKeyScopePolicy policy;
+    private final RateLimitService limits;
+    private final AuditService audit;
 
     public SecurityConfig(AuthProperties properties, GoogleOwnerService google, OwnerRepository owners,
-                          ApiKeyService keys, SessionWebSocketGuard sockets) {
+                          ApiKeyService keys, SessionWebSocketGuard sockets,HardeningProperties hardening,
+                          ApiKeyScopePolicy policy,RateLimitService limits,AuditService audit) {
         this.properties = properties;
         this.google = google;
         this.owners = owners;
         this.keys = keys;
-        this.sockets = sockets;
+        this.sockets = sockets;this.hardening=hardening;this.policy=policy;this.limits=limits;this.audit=audit;
     }
 
     @Bean
@@ -55,7 +67,7 @@ public class SecurityConfig {
         cors.setAllowedOrigins(List.of(properties.origin()));
         cors.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
-        cors.setExposedHeaders(List.of("Content-Disposition", "Content-Length"));
+        cors.setExposedHeaders(List.of("Content-Disposition", "Content-Length", "Retry-After"));
         cors.setAllowCredentials(true);
         cors.setMaxAge(600L);
         var source = new UrlBasedCorsConfigurationSource();
@@ -63,16 +75,31 @@ public class SecurityConfig {
         return source;
     }
 
+    private void common(HttpSecurity http) throws Exception {
+        http.headers(h -> {
+            h.referrerPolicy(p -> p.policy(ReferrerPolicy.NO_REFERRER));
+            h.addHeaderWriter(new StaticHeadersWriter("Permissions-Policy","camera=(), microphone=(), geolocation=(), payment=()"));
+            if (hardening.production) {
+                h.contentSecurityPolicy(c -> c.policyDirectives(hardening.csp()));
+                h.httpStrictTransportSecurity(s -> s.includeSubDomains(false).maxAgeInSeconds(31536000)
+                        .requestMatcher(req -> true));
+            }
+        });
+        http.addFilterAfter(new PeerRateLimitFilter(limits),CorsFilter.class);
+    }
+
     // Exactly one provider-to-provider callback uses its existing HMAC signature,
     // timestamp and replay validation. No session or API key is required for it.
     @Bean
     @Order(1)
     SecurityFilterChain signedWebhook(HttpSecurity http) throws Exception {
+        common(http);
         http.securityMatcher(PathPatternRequestMatcher.withDefaults()
                         .matcher(HttpMethod.POST, "/api/v1/render/webhook-receiver/{owner}"))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(c -> c.disable())
                 .csrf(c -> c.disable())
+                .addFilterAfter(new AuditRequestFilter(limits,audit,keys),PeerRateLimitFilter.class)
                 .authorizeHttpRequests(a -> a.anyRequest().permitAll());
         return http.build();
     }
@@ -82,19 +109,23 @@ public class SecurityConfig {
     @Bean
     @Order(2)
     SecurityFilterChain apiKeyChain(HttpSecurity http) throws Exception {
+        common(http);
         http.securityMatcher(req -> req.getHeader(ApiKeyAuthenticationFilter.HEADER) != null)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(c -> c.disable())
                 .csrf(c -> c.disable())
-                .addFilterAfter(new ApiKeyAuthenticationFilter(keys), SecurityContextHolderFilter.class)
+                .addFilterAfter(new ApiKeyAuthenticationFilter(keys,policy,audit), PeerRateLimitFilter.class)
+                .addFilterAfter(new AuditRequestFilter(limits,audit,keys),ApiKeyAuthenticationFilter.class)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((req, res, ex) -> error(res, 401, "Authentication required"))
                         .accessDeniedHandler((req, res, ex) -> error(res, 403, "API key cannot access this endpoint")))
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/v1/auth/**").denyAll()
-                        .requestMatchers("/api/**").hasRole("API_KEY")
+                        .requestMatchers("/api/**").access((auth,ctx) -> new AuthorizationDecision(
+                                auth.get()!=null && auth.get().getPrincipal() instanceof ApiKeyPrincipal key
+                                        && policy.allows(ctx.getRequest(),key.scopes())))
                         .anyRequest().denyAll());
         return http.build();
     }
@@ -102,6 +133,7 @@ public class SecurityConfig {
     @Bean
     @Order(3)
     SecurityFilterChain browserChain(HttpSecurity http, ClientRegistrationRepository registrations) throws Exception {
+        common(http);
         var resolver = new DefaultOAuth2AuthorizationRequestResolver(registrations, "/oauth2/authorization");
         resolver.setAuthorizationRequestCustomizer(builder -> {
             OAuth2AuthorizationRequestCustomizers.withPkce().accept(builder);
@@ -114,7 +146,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .sessionFixation(f -> f.changeSessionId()))
                 .requestCache(c -> c.disable())
-                .addFilterAfter(new OwnerSessionFilter(google, owners), SecurityContextHolderFilter.class)
+                .addFilterAfter(new OwnerSessionFilter(google, owners,hardening,sockets), PeerRateLimitFilter.class)
+                .addFilterAfter(new AuditRequestFilter(limits,audit,keys),OwnerSessionFilter.class)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((req, res, ex) -> error(res, 401, "Authentication required"))
                         .accessDeniedHandler((req, res, ex) -> error(res, 403, "Access denied or CSRF token invalid")))
@@ -123,8 +156,13 @@ public class SecurityConfig {
                         .authorizationEndpoint(a -> a.authorizationRequestResolver(resolver))
                         .authorizedClientRepository(new DiscardingAuthorizedClients())
                         .userInfoEndpoint(u -> u.oidcUserService(google))
-                        .successHandler((req, res, auth) -> res.sendRedirect(properties.appUrl() + "login"))
+                        .successHandler((req,res,auth) -> {
+                            req.setAttribute(AuditService.EVENT,"LOGIN_SUCCESS");
+                            if (auth.getPrincipal() instanceof OidcUser user) req.setAttribute(AuditService.SUBJECT,user.getSubject());
+                            res.sendRedirect(properties.appUrl()+"login");
+                        })
                         .failureHandler((req, res, ex) -> {
+                            req.setAttribute(AuditService.EVENT,"LOGIN_FAILURE");
                             var session = req.getSession(false);
                             if (session != null) session.invalidate();
                             boolean denied = ex instanceof OAuth2AuthenticationException failure
@@ -149,6 +187,9 @@ public class SecurityConfig {
                                 "/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/", "/app", "/app/**", "/index.html",
                                 "/assets/**", "/favicon.svg", "/icons.svg").permitAll()
+                        .requestMatchers("/admin","/admin/**").access((auth,ctx) -> new AuthorizationDecision(!hardening.production && auth.get()!=null && auth.get().getAuthorities().stream().anyMatch(a1 -> "ROLE_ADMIN".equals(a1.getAuthority()))))
+                        .requestMatchers("/actuator/health","/actuator/info").hasRole("ADMIN")
+                        .requestMatchers("/actuator/**").denyAll()
                         .anyRequest().hasRole("ADMIN"));
         return http.build();
     }

@@ -5,8 +5,8 @@ spring:
   servlet:
     multipart:
       enabled: true
-      max-file-size: 1GB
-      max-request-size: 1025MB
+      max-file-size: ${APP_MAX_UPLOAD_SIZE:1GB}
+      max-request-size: ${APP_MAX_REQUEST_SIZE:1025MB}
       file-size-threshold: 0B
   mvc:
     async:
@@ -26,8 +26,22 @@ spring:
     timeout: ${APP_SESSION_TIMEOUT:30m}
     jdbc:
       table-name: security.spring_session
-      initialize-schema: ${APP_AUTH_SCHEMA_INIT:always}
-      schema: classpath:db/security/001__auth_schema.sql
+      initialize-schema: never
+
+  sql:
+    init:
+      mode: ${APP_AUTH_SCHEMA_INIT:always}
+      schema-locations:
+        - classpath:db/security/001__auth_schema.sql
+        - classpath:db/security/002__production_security.sql
+      continue-on-error: false
+
+  web:
+    error:
+      include-message: never
+      include-binding-errors: never
+      include-stacktrace: never
+      include-exception: false
 
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/instabox_db
@@ -65,7 +79,7 @@ spring:
 
 server:
   port: 8080
-  address: 0.0.0.0
+  address: ${APP_BIND_ADDRESS:127.0.0.1}
   forward-headers-strategy: ${APP_FORWARD_HEADERS_STRATEGY:none}
   servlet:
     session:
@@ -81,6 +95,17 @@ app:
     allowed-email: ${APP_ALLOWED_EMAIL}
     allowed-google-sub: ${APP_ALLOWED_GOOGLE_SUB:}
     public-origin: ${APP_PUBLIC_ORIGIN:http://localhost:8080}
+    production: false
+    trust-proxy: ${APP_TRUST_PROXY:false}
+    absolute-session-seconds: ${APP_ABSOLUTE_SESSION_SECONDS:28800}
+    max-websockets: ${APP_MAX_WEBSOCKETS:32}
+    audit-retention-days: ${APP_AUDIT_RETENTION_DAYS:90}
+    rate:
+      global: ${APP_RATE_GLOBAL:6000}
+      peer: ${APP_RATE_PEER:600}
+      oauth: ${APP_RATE_OAUTH:20}
+      key: ${APP_RATE_KEY:120}
+      owner: ${APP_RATE_OWNER:600}
 
 
 ssh:

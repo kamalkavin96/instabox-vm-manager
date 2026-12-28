@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
-import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react';
+import Editor, { DiffEditor } from '@/components/common/LocalMonacoEditor';
+import type { OnMount } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import { Button } from '@/components/ui/button';
 import { Code2, FileText, Search, Braces, WrapText, Map, GitCompare, Save, Loader2 } from 'lucide-react';

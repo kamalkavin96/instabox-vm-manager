@@ -1,5 +1,6 @@
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import Editor, { type OnMount } from '@monaco-editor/react';
+import Editor from '@/components/common/LocalMonacoEditor';
+import type { OnMount } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import { AlertCircle, Code2, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

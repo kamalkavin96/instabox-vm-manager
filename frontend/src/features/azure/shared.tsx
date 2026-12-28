@@ -4,7 +4,7 @@ import {Button} from '@/components/ui/button';
 import {Badge} from '@/components/ui/badge';
 import {Skeleton} from '@/components/ui/skeleton';
 import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
-import Editor from '@monaco-editor/react';
+import Editor from '@/components/common/LocalMonacoEditor';
 import {toast} from 'sonner';
 import {useAppDispatch} from '@/store/hooks';
 import {azureApi,request,message,useAzureTasksQuery} from './api';

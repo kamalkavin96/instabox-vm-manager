@@ -1,4 +1,5 @@
 import ApiKeysSection from '../components/ApiKeysSection';
+import AuditLogSection from '../components/AuditLogSection';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { Settings } from 'lucide-react';
 
@@ -42,6 +43,7 @@ export default function SettingsPage() {
           </section>
         )}
         <ApiKeysSection />
+        <AuditLogSection />
 
         <section className="rounded-md border p-5">
           <h2 className="font-semibold">Appearance</h2>

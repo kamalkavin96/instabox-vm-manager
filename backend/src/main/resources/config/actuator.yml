@@ -5,39 +5,20 @@ management:
   endpoints:
     web:
       exposure:
-        include:
-          - health
-          - info
-          - metrics
-          - prometheus
-          - loggers
-          - logfile
-          - threaddump
-          - scheduledtasks
-          - mappings
-          - beans
-          - caches
-          - conditions
-          - configprops
-          - env
-          - flyway
-          - liquibase
-
+        include: health,info
   endpoint:
     health:
-      show-details: when-authorized
-      show-components: when-authorized
-
+      show-details: never
+      show-components: never
   info:
     env:
-      enabled: true
+      enabled: false
     java:
-      enabled: true
+      enabled: false
     os:
-      enabled: true
+      enabled: false
     process:
-      enabled: true
-
+      enabled: false
 logging:
   file:
     name: logs/cloud-manager.log

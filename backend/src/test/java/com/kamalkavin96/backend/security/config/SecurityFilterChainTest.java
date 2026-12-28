@@ -5,6 +5,13 @@ import com.kamalkavin96.backend.security.service.ApiKeyService;
 import com.kamalkavin96.backend.security.service.GoogleOwnerService;
 import com.kamalkavin96.backend.security.websocket.SessionWebSocketGuard;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import com.kamalkavin96.backend.security.model.ApiKeyPrincipal;
+import com.kamalkavin96.backend.security.model.ApiKeyScope;
+import com.kamalkavin96.backend.security.service.RateLimitService;
+import com.kamalkavin96.backend.security.service.AuditService;
+import org.springframework.mock.web.MockHttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,11 +41,14 @@ class SecurityFilterChainTest {
 
     @Autowired WebApplicationContext context;
     @Autowired ApiKeyService keys;
+    @Autowired RateLimitService limits;
     MockMvc mvc;
 
     @BeforeEach void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        when(keys.authenticate(VALID)).thenReturn(Optional.of("subject"));
+        when(keys.authenticate(VALID)).thenReturn(Optional.of(new ApiKeyPrincipal(UUID.randomUUID(),"subject",Set.of(ApiKeyScope.INVENTORY_READ))));
+        when(limits.allowPeer(anyString(),anyBoolean())).thenReturn(true);
+        when(limits.allowIdentity(anyString(),anyBoolean())).thenReturn(true);
     }
 
     @Test void publicShellOnlyAndProtectedResources() throws Exception {
@@ -51,22 +61,35 @@ class SecurityFilterChainTest {
     }
 
     @Test void machineKeysAreStatelessAndCannotManageCredentials() throws Exception {
-        mvc.perform(get("/api/v1/protected").header("X-API-Key", VALID)).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/protected").header("X-API-Key", VALID)).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/protected").header("X-API-Key", "wrong")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/instabox/organizations").header("X-API-Key", VALID)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/instabox/organizations").header("X-API-Key", VALID)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/protected").header("X-API-Key", VALID)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/instabox/organizations").header("X-API-Key", "wrong")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/auth/session").header("X-API-Key", VALID)).andExpect(status().isForbidden());
         mvc.perform(get("/actuator/health").header("X-API-Key", VALID)).andExpect(status().isForbidden());
+        when(keys.authenticate(VALID)).thenReturn(Optional.of(new ApiKeyPrincipal(UUID.randomUUID(),"subject",Set.of(ApiKeyScope.INSTABOX_MANAGE))));
+        mvc.perform(post("/api/v1/instabox/organizations").header("X-API-Key", VALID)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/cloudflare/zones").header("X-API-Key", VALID)).andExpect(status().isForbidden());
+    }
+
+    @Test void quotasRejectWithRetryAfter() throws Exception {
+        when(limits.allowIdentity(anyString(),eq(true))).thenReturn(false);
+        mvc.perform(get("/api/v1/instabox/organizations").header("X-API-Key",VALID))
+                .andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
+        when(limits.allowPeer(anyString(),anyBoolean())).thenReturn(false);
+        mvc.perform(get("/api/v1/instabox/organizations"))
+                .andExpect(status().isTooManyRequests()).andExpect(header().exists("Retry-After"));
     }
 
     @Test void browserIdentityRequiresCsrfForMutations() throws Exception {
         var admin = new SimpleGrantedAuthority("ROLE_ADMIN");
-        mvc.perform(get("/api/v1/protected").with(oidcLogin().authorities(admin))).andExpect(status().isOk());
-        mvc.perform(post("/api/v1/protected").with(oidcLogin().authorities(admin))).andExpect(status().isForbidden());
-        var response = mvc.perform(get("/api/v1/protected").with(oidcLogin().authorities(admin)))
+        mvc.perform(get("/api/v1/protected").session(new MockHttpSession()).with(oidcLogin().authorities(admin))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/protected").session(new MockHttpSession()).with(oidcLogin().authorities(admin))).andExpect(status().isForbidden());
+        var response = mvc.perform(get("/api/v1/protected").session(new MockHttpSession()).with(oidcLogin().authorities(admin)))
                 .andExpect(status().isOk()).andReturn().getResponse();
         var csrf = response.getCookie("XSRF-TOKEN");
         org.junit.jupiter.api.Assertions.assertNotNull(csrf);
-        mvc.perform(post("/api/v1/protected").with(oidcLogin().authorities(admin))
+        mvc.perform(post("/api/v1/protected").session(new MockHttpSession()).with(oidcLogin().authorities(admin))
                         .cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue()))
                 .andExpect(status().isOk());
     }
@@ -88,6 +111,13 @@ class SecurityFilterChainTest {
             when(repository.isBound(anyString())).thenReturn(true);
             return repository;
         }
+        @Bean HardeningProperties hardening(AuthProperties auth) {
+            return new HardeningProperties(auth,false,false,"http://localhost:8080/login/oauth2/code/google",
+                    "none",false,6000,600,20,120,600,90,28800,32);
+        }
+        @Bean ApiKeyScopePolicy policy() { return new ApiKeyScopePolicy(); }
+        @Bean RateLimitService limits() { return mock(RateLimitService.class); }
+        @Bean AuditService audit() { return mock(AuditService.class); }
         @Bean ApiKeyService keys() { return mock(ApiKeyService.class); }
         @Bean SessionWebSocketGuard sockets() { return mock(SessionWebSocketGuard.class); }
         @Bean ClientRegistrationRepository registrations() {
@@ -99,8 +129,8 @@ class SecurityFilterChainTest {
 
     @RestController
     static class TestEndpoints {
-        @GetMapping({"/app/login", "/api/v1/protected", "/api/v1/auth/session", "/actuator/health"})
+        @GetMapping({"/app/login", "/api/v1/protected", "/api/v1/auth/session", "/actuator/health", "/api/v1/instabox/organizations", "/api/v1/cloudflare/zones"})
         String read() { return "ok"; }
-        @PostMapping("/api/v1/protected") String write() { return "ok"; }
+        @PostMapping({"/api/v1/protected","/api/v1/instabox/organizations"}) String write() { return "ok"; }
     }
 }

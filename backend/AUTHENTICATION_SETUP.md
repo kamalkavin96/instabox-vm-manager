@@ -1,4 +1,4 @@
-# Infrastructure Manager — Authentication and API keys
+# Infrastructure Manager — V3 production security
 
 ## Scope and design
 
@@ -6,7 +6,7 @@ The existing React/TypeScript application and Spring Boot Java 25 backend are pr
 The new backend classes live under `com.kamalkavin96.backend.security`, grouped by
 config, controller, service, repository, DTO, and WebSocket transport. Frontend
 auth is under `src/features/auth`; API key settings are in `features/settings`.
-Existing provider modules and database mappings are not migrated.
+Existing provider modules and provider database mappings are not migrated.
 
 - Google OpenID Connect authorization-code login with PKCE, state, nonce,
   signed ID token verification and verified email. Only APP_ALLOWED_EMAIL can
@@ -24,20 +24,46 @@ Existing provider modules and database mappings are not migrated.
   is allowed for already-dispatched requests. The existing Render POST webhook
   remains exclusively authenticated by its signature, timestamp and replay checks;
   it stays disabled by default.
-- API keys authenticate REST requests under /api/** except /api/v1/auth/**; they
-  cannot open WebSockets, the admin console, Swagger or Actuator. Each is a
-  full-admin service credential, not a read-only token. Keys contain 256 random bits,
-  only SHA-256 digests/prefixes are stored, and the raw value is returned only at
-  creation. Expiry is mandatory (1–365 days). Revoked/expired keys fail authentication.
+- API keys authenticate only explicitly scoped REST resources. The default inventory:read
+  scope permits GET/HEAD for /api/v1/instabox/organizations, /api/v1/cloudflare/zones,
+  /api/v1/huggingface/spaces and /api/v1/tailscale/devices. Other reads, write
+  methods, and unknown provider groups are denied. Provider management scopes are
+  broad privileges for that provider (including credentials, destructive
+  mutations, files or commands where supported); new endpoints within those
+  namespaces inherit the scope. Never grant them to untrusted clients.
+  Keys cannot manage keys or audit, open WebSockets, admin, Swagger or Actuator.
+  Keys contain 256 random bits; store only SHA-256 hashes/prefixes. Raw value is
+  shown once. Expiry: inventory-only up to 90 days, management up to 30 days.
+  Revoked, expired, unknown-scope and unscoped keys fail authentication.
+- The V3 migration explicitly revokes every older unscoped API key. Replace
+  existing integration keys after migration; do not assign blanket management
+  scopes. Existing users and sessions are retained subject to session lifetime.
+- Fixed-window limits: in-process peer/global/OAuth (bounded maps), distributed
+  PostgreSQL per-key/per-owner limits. 429 includes Retry-After. Valid credential
+  calls consume the quota even if their scopes deny the action. Security storage failures in credential validation, quota or audit filters
+  fail closed (503); underlying session middleware may return a generic 5xx. Quotas count HTTP requests, not WebSocket messages,
+  bandwidth, stream duration or provider cost. Apply edge limits separately.
+- PostgreSQL request-level security audit records login starts/results, logout,
+  key creation/revocation, signed webhook and authenticated non-shell HTTP
+  operations (including rejected scopes). Status, actor/key UUID, template route,
+  target key UUID and duration are stored. Anonymous denials are sampled (60/min
+  per instance); routine session probes, audit-page reads, and each throttled
+  request are not persisted. STARTED means completion not confirmed; async
+  status means the request was accepted, not that a background job finished.
+  No raw key, cookie, OAuth code, query string, request body or provider result
+  is stored in this audit table. Other preexisting provider/application logs
+  are not part of this guarantee. Audit events are mutable database records,
+  not a tamper-proof ledger; export externally for stronger compliance.
+  Default retention: 90 days, batched cleanup. Restrict database and backup access.
 - WebSocket handshake requires a valid owner session and the exact app origin.
   The guard closes sockets on local logout and rechecks persisted sessions every
   five seconds (subject to scheduler / database availability). API requests and
   long-running operations already accepted may finish; logout/revocation cannot
   undo completed or in-flight infrastructure actions.
 - Spring Boot Admin's unauthenticated self-registration is disabled to avoid an
-  authentication bypass. The console and Actuator still require Google login.
-  Configure a separately authenticated monitoring service if you need automatic
-  registration. HTTP exchange recording and heapdump exposure are disabled because
+  authentication bypass. The admin console is disabled in production; only health/info are exposed
+  and both require the owner session. Configure separately authenticated private
+  monitoring if needed. HTTP exchange recording and heapdump exposure are disabled because
   they can capture credentials. Existing external monitoring sites, reverse-proxy
   routes, and external terminal iframe services need their own authentication;
   they are not controlled by this application.
@@ -75,19 +101,51 @@ export APP_SESSION_TIMEOUT=30m
 ```
 
 Production:
+- SPRING_PROFILES_ACTIVE=prod is required. The profile sets fail-closed production
+  defaults; public HTTPS origins also enable CSP/HTTPS callback validation.
 - APP_PUBLIC_ORIGIN=https://your-exact-host (no path).
-- APP_COOKIE_SECURE=true (default). Serve application over HTTPS and WSS.
-- APP_SESSION_TIMEOUT=30m (default; an idle HTTP session expires).
+- APP_COOKIE_SECURE=true. Production profile forces secure HttpOnly cookies.
+  Serve the app over HTTPS and WSS only, with HTTP redirected at the edge.
+- APP_BIND_ADDRESS=127.0.0.1 (default), so port 8080 is private. If the
+  backend is in a container, bind 0.0.0.0 only on an isolated internal
+  network, never publish its port directly.
+- APP_SESSION_TIMEOUT=10m in prod (idle); APP_ABSOLUTE_SESSION_SECONDS=28800
+  (8-hour hard lifetime including WebSocket rechecks).
+- APP_MAX_UPLOAD_SIZE=100MB and APP_MAX_REQUEST_SIZE=105MB in prod.
+  Increase deliberately only with corresponding edge/body/disk constraints.
+- Spring Security defaults include anti-framing, MIME-sniffing protection and
+  no-store; V3 adds enforced CSP, HSTS, no-referrer and Permissions-Policy.
+  Monaco is bundled locally and loaded only when an editor opens to avoid CDN
+  script dependencies and keep the login path light. External iframe
+  tools have independent security boundaries (HTTPS-only frame sources). Verify
+  CSP compatibility in staging, especially Monaco, downloads and any embeds.
+  Never relax script-src to unsafe-inline or unsafe-eval to fix a conflict.
+- The default Spring Boot error endpoint omits exception, stacktrace, binding
+  errors and messages. Provider-specific controllers may still return their
+  own business diagnostics; review these before extending service permissions.
 - APP_GOOGLE_REDIRECT_URI defaults to APP_PUBLIC_ORIGIN/login/oauth2/code/google;
   set only if the backend OAuth callback is on a different origin in local development.
 - APP_ALLOWED_GOOGLE_SUB is optional; set the known immutable Google subject if
   available. Once bound, changing the email config alone cannot switch to a
   different Google subject. Changing ownership requires an intentional database
   administrative procedure, revoking the previous keys and sessions.
-- APP_AUTH_SCHEMA_INIT=always by default; for production apply the schema once and
-  use never, especially when running multiple replicas.
-- APP_FORWARD_HEADERS_STRATEGY=framework only behind a trusted reverse proxy that
-  strips untrusted Forwarded/X-Forwarded-* headers and supplies correct values.
+- APP_AUTH_SCHEMA_INIT=never in prod (always in local development). Apply both
+  security SQL scripts before deployment, once, from a migration role.
+- APP_FORWARD_HEADERS_STRATEGY=none by default; the pre-auth peer limit then
+  counts the actual network peer (often the proxy), not untrusted client headers.
+  For per-client limits behind an isolated reverse proxy use
+  APP_FORWARD_HEADERS_STRATEGY=native (with reviewed Tomcat proxy trust configuration)
+  or framework only with APP_TRUST_PROXY=true. The proxy MUST discard any
+  client-provided Forwarded/X-Forwarded-* and set its own verified headers.
+  Never enable this while direct access to backend is possible.
+- Rate configuration (requests/minute): APP_RATE_GLOBAL=6000 per instance,
+  APP_RATE_PEER=600 per network peer per instance, APP_RATE_OAUTH=20 per peer
+  per instance, APP_RATE_KEY=120 per credential across instances,
+  APP_RATE_OWNER=600 per owner across instances. Fixed-window limits can burst
+  at a minute boundary. Shell assets and CORS preflight are handled separately
+  and are not covered by the app limiter. Edge WAF/rate limits remain required.
+- APP_MAX_WEBSOCKETS=32 is per backend process; idle/absolute session and origin
+  checks still apply. APP_AUDIT_RETENTION_DAYS=90 (7–365 supported).
 - Use the same database and application configuration across backend replicas.
   Sessions are shared; no sticky sessions are needed for session lookup.
   Keep application and database clocks synchronized.
@@ -99,11 +157,16 @@ is missing. Configure all original project environment variables too.
 
 ### PostgreSQL
 
-Run a backup first, using your existing backup process. The new additive migration is:
-`src/main/resources/db/security/001__auth_schema.sql`.
+Run a backup first, using your existing backup process. Apply these additive migrations in order:
+`src/main/resources/db/security/001__auth_schema.sql` and
+`src/main/resources/db/security/002__production_security.sql`.
+Stop old backend instances before applying 002; do not run mixed V2/V3 instances
+because V2 does not know scope restrictions. The migration revokes old unscoped
+keys, and source rollback does not roll back that database change.
 
-Tables: `security.users`, `security.api_keys`, `security.spring_session`, and
-`security.spring_session_attributes`. The one-row users constraint and unique key
+Tables: `security.users`, `security.api_keys`, `security.spring_session`,
+`security.spring_session_attributes`, `security.api_key_scopes`,
+`security.rate_limit_windows` and `security.audit_events`. The one-row users constraint and unique key
 hash protect invariants. The PostgreSQL runtime role must have usage and read/write
 permissions on the schema/tables. If APP_AUTH_SCHEMA_INIT=always, it also needs
 permission for the initial schema/table creation. For production use a privileged
@@ -114,7 +177,9 @@ This migration uses the existing db/<module>/ SQL layout.
 
 Example, using an already configured PostgreSQL connection:
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/main/resources/db/security/001__auth_schema.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction \
+  -f src/main/resources/db/security/001__auth_schema.sql \
+  -f src/main/resources/db/security/002__production_security.sql
 ```
 Do not run a destructive reset to switch the permitted account. Back up and
 explicitly plan the retirement of the existing identity, keys and sessions.
@@ -158,21 +223,22 @@ backend); cross-site third-party cookies are not supported.
 
 ## Step 4 — Create and use an API key
 
-After login, open **Settings > API keys**, enter a name and expiry, create, and
-save the secret immediately in your service's secret manager. The list shows
-only its prefix, expiry, usage and revocation status. Create one key per service.
+After login, open **Settings > API keys**, enter a name, choose scopes and
+expiry, create, and save the secret immediately in your service's secret manager.
+The list shows prefix, scopes, expiry, usage and revocation status. Visit
+**Settings > Security audit** for recent activity. Create one key per service.
 Rotate by creating a replacement, updating the service, then revoking the old key.
 
 ```bash
 # Set API_KEY using your secret manager.
-curl -i 'http://localhost:8080/api/v1/instabox/ssh-library' \
+curl -i 'http://localhost:8080/api/v1/instabox/organizations' \
   -H "X-API-Key: $API_KEY"
 ```
 
 Use HTTPS for non-local applications. Never add the key to a URL or ordinary
 frontend JavaScript. Use separate API-key credentials for integrations. Existing
 provider-specific headers (e.g., X-Oracle-Workspace and X-Atlas-Export-Key) and
-any existing validation still apply. The API key grants authentication only,
+any existing validation still apply. The API key grants only the selected provider scopes,
 not a bypass of provider-specific constraints.
 
 ## Version 2 frontend build fixes
@@ -196,8 +262,8 @@ dependency cache, database, and Google credentials are unavailable.
 
 Targeted tests:
 ```bash
-./mvnw -Dtest=ApiKeyServiceTest,GoogleOwnerServiceTest,SecurityFilterChainTest test
-# or mvn -Dtest=ApiKeyServiceTest,GoogleOwnerServiceTest,SecurityFilterChainTest test
+./mvnw -Dtest=ApiKeyServiceTest,GoogleOwnerServiceTest,SecurityFilterChainTest,FixedWindowLimiterTest test
+# or mvn -Dtest=ApiKeyServiceTest,GoogleOwnerServiceTest,SecurityFilterChainTest,FixedWindowLimiterTest test
 ```
 
 1. In a private browser, open /app/instabox/machines. The logo/session-check screen
@@ -214,10 +280,16 @@ Targeted tests:
 5. While logged in, confirm GETs and mutations (including multipart uploads),
    downloads, SSE, and all four WebSocket routes work. Missing/invalid CSRF
    on a cookie-authenticated mutation must be rejected.
-6. Create a key. Call a real REST endpoint using X-API-Key without a cookie.
-   Confirm incorrect key, expired and revoked key return 401. A valid key must
-   receive 403 at /api/v1/auth/session and /actuator/health. Key management
-   is browser-session-only. Revoke the key and verify subsequent calls fail.
+6. Create an inventory:read key. GET /api/v1/instabox/organizations with
+   X-API-Key and no cookie; verify it succeeds with provider configuration.
+   POST to that route and GET /api/v1/instabox/ssh-library must return 403.
+   A key scoped only to instabox:manage must receive 403 at Cloudflare routes.
+   Unknown, expired, revoked and legacy unscoped keys must receive 401.
+   Valid keys cannot fetch /api/v1/auth/session, /api/v1/auth/audit or /actuator/health.
+   Run a staging test with APP_RATE_KEY=3 and a fresh key: fourth request in
+   the same minute must return 429 with Retry-After. Reset configuration and
+   create replacement keys for production. Verify audit login, key creation,
+   denied scope and revocation rows contain no credential values.
 7. Log out from the sidebar; cookie-authenticated requests fail, existing
    WebSocket sessions close, other same-origin tabs reload, and in-memory caches
    are gone. Refresh; the login page should be shown. A previous API key remains
@@ -225,3 +297,70 @@ Targeted tests:
 8. Restart backend, then reload before session expiry to check JDBC persistence.
 9. Test backend and frontend builds in your full local projects; check provider
    regressions and the protection of any routes served by outside proxies.
+
+
+## Public deployment gate (V3)
+
+The app controls cloud accounts, files, SSH and credentials. Do not treat V3
+as a certificate of security or publish before validating the complete build.
+Prefer private network access or a Cloudflare Tunnel + Cloudflare Access
+policy allowing only the same owner account, with service-token policies
+for approved machine integrations. Tunnel alone does not add identity access
+control. Keep inbound 8080 and 5432 closed; avoid public database ports. Use
+HTTPS, WAF, bot/DDoS protection, per-client OAuth/API limits, request body
+limits, sensible upload and connection timeouts, and explicit WebSocket upgrade
+support. Disable caching for /api, /ws, OAuth callback and session routes; cache
+only fingerprinted public static assets. Never log callback query strings or
+credential headers. Enable alerting on unusual 401/403/429, key changes, audit
+storage failures and high DB utilization. Do not put OAuth/provider secrets
+in Vite environment variables, git or shell history. Use a secret manager,
+least-privilege provider credentials, encrypted backups and restricted egress.
+Review all existing provider-specific credential storage, logging, SSRF, file
+access and terminal features; V3 does not rewrite those modules.
+
+Example deployment environment (other required original variables remain):
+```bash
+export SPRING_PROFILES_ACTIVE=prod
+export APP_PUBLIC_ORIGIN=https://manager.example.com
+export APP_GOOGLE_REDIRECT_URI=https://manager.example.com/login/oauth2/code/google
+export APP_COOKIE_SECURE=true
+export APP_AUTH_SCHEMA_INIT=never
+export APP_BIND_ADDRESS=127.0.0.1
+export APP_FORWARD_HEADERS_STRATEGY=none
+```
+The Google redirect URI must match exactly. Build the production frontend
+without localhost VITE_API_BASE_URL or VITE_WS_BASE_URL overrides.
+Do not expose Vite's development server publicly; serve the compiled frontend
+from the same origin as the backend. Keep provider schema migrations separately
+managed. Existing provider Hibernate ddl-auto remains update for compatibility;
+after verifying provider schemas and creating migrations, consider
+SPRING_JPA_HIBERNATE_DDL_AUTO=validate and a runtime role with no DDL privileges.
+
+Test unauthenticated/public routes, owner and wrong Google login, reload,
+CSRF, CORS, scoped API keys, rate limits, database failure, two replicas if
+applicable, expired/absolutely aged sessions, WebSocket connection cap, audit
+retention, OAuth callbacks, all upload/download/editor features, provider
+integrations, and proxied HTTPS headers. On production origin verify CSP, HSTS,
+Permissions-Policy, secure/HttpOnly/SameSite cookie flags, no sensitive error
+output, no direct origin access and no cache of API results. Monitor staging
+under realistic dashboard polling and file activity before rollout.
+
+Sources for deployment guidance:
+https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html
+https://docs.spring.io/spring-boot/how-to/data-initialization.html
+https://developers.cloudflare.com/tunnel/
+
+
+## V3.1 Monaco/Vite compatibility fix
+
+Monaco Editor 0.58 exposes ESM worker modules using its package exports map.
+V3.1 uses those exported subpaths for the editor, JSON, CSS, HTML and TypeScript
+workers, preserving local bundling, lazy loading and the production CSP.
+
+Run the V3.1 installer directly on the original, V1, V2 or exact V3 project
+snapshot. The previous failed V3 install may have restored V2 (or another
+original baseline); V3.1 supports those restored files. A pre-build Node
+resolution check validates all five worker subpaths against your installed
+Monaco package before Vite runs. Large chunk warnings from Monaco are not
+build errors; editor assets remain lazily loaded. The full local frontend build
+and a runtime editor smoke test are still required before public hosting.

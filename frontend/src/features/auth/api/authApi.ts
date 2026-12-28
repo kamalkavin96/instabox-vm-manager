@@ -14,7 +14,15 @@ export interface ApiKey {
   expiresAt: string;
   revokedAt: string | null;
   lastUsedAt: string | null;
+  scopes: string[];
 }
+export interface ScopeOption { id: string; label: string; privileged: boolean; description: string }
+export interface AuditEvent {
+  id: string; occurredAt: string; actorType: string; actorSubject: string | null;
+  keyId: string | null; targetId: string | null; eventType: string; httpMethod: string;
+  route: string; peerAddress: string | null; status: number | null; outcome: string; durationMs: number | null;
+}
+export interface AuditPage { items: AuditEvent[]; page: number; hasMore: boolean }
 export interface CreatedApiKey { key: ApiKey; secret: string }
 
 const root = backendUrl('/api/v1/auth');
@@ -33,6 +41,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) throw new Error(
     response.status === 401 ? 'Your session has expired.' :
     response.status === 403 ? 'Access denied. Refresh the page and try again.' :
+    response.status === 429 ? 'Rate limit reached. Wait before trying again.' :
+    response.status === 503 ? 'Security storage temporarily unavailable. Try again later.' :
     'The request could not be completed. Please try again.',
   );
   if (response.status === 204) return undefined as T;
@@ -43,7 +53,9 @@ export const authApi = {
   login: () => { window.location.assign(backendUrl('/oauth2/authorization/google')); },
   logout: () => call<void>('/logout', { method: 'POST' }),
   listKeys: () => call<ApiKey[]>('/api-keys'),
-  createKey: (name: string, expiresInDays: number) =>
-    call<CreatedApiKey>('/api-keys', { method: 'POST', body: JSON.stringify({ name, expiresInDays }) }),
+  listScopes: () => call<ScopeOption[]>('/api-key-scopes'),
+  listAudit: (page: number, size = 25) => call<AuditPage>(`/audit?page=${page}&size=${size}`),
+  createKey: (name: string, expiresInDays: number, scopes: string[]) =>
+    call<CreatedApiKey>('/api-keys', { method: 'POST', body: JSON.stringify({ name, expiresInDays, scopes }) }),
   revokeKey: (id: string) => call<void>(`/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };

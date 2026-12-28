@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import Editor, { type OnMount } from '@monaco-editor/react';
+import Editor from '@/components/common/LocalMonacoEditor';
+import type { OnMount } from '@monaco-editor/react';
 
 import type { editor } from 'monaco-editor';
 

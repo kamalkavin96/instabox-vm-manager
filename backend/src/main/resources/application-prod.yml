@@ -1,3 +1,62 @@
+# Enable with SPRING_PROFILES_ACTIVE=prod. Run both security SQL migrations first.
 spring:
   application:
     name: backend
+  boot:
+    admin:
+      server:
+        enabled: false
+  sql:
+    init:
+      mode: ${APP_AUTH_SCHEMA_INIT:never}
+  session:
+    timeout: ${APP_SESSION_TIMEOUT:10m}
+  servlet:
+    multipart:
+      max-file-size: ${APP_MAX_UPLOAD_SIZE:100MB}
+      max-request-size: ${APP_MAX_REQUEST_SIZE:105MB}
+  web:
+    error:
+      include-message: never
+      include-binding-errors: never
+      include-stacktrace: never
+      include-exception: false
+server:
+  address: ${APP_BIND_ADDRESS:127.0.0.1}
+  max-http-request-header-size: 16KB
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax
+  tomcat:
+    threads:
+      max: 100
+      min-spare: 5
+    max-connections: 2000
+    accept-count: 100
+    connection-timeout: 15s
+
+app:
+  auth:
+    production: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+  info:
+    env:
+      enabled: false
+    java:
+      enabled: false
+    os:
+      enabled: false
+    process:
+      enabled: false

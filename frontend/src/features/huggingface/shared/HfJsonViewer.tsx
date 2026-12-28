@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import Editor from '@monaco-editor/react';
+import Editor from '@/components/common/LocalMonacoEditor';
 import { Copy, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
