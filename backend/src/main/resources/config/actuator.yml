@@ -19,6 +19,6 @@ management:
       enabled: false
     process:
       enabled: false
-logging:
-  file:
-    name: logs/cloud-manager.log
+# logging:
+  # file:
+    # name: logs/cloud-manager.log
