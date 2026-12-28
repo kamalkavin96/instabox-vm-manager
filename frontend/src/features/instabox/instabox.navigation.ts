@@ -6,6 +6,7 @@ import {
   Terminal,
   FolderOpen,
   Activity,
+  CalendarClock,
 } from 'lucide-react';
 
 import type { NavigationGroup } from '@/components/layout/sidebar/sidebar.types';
@@ -29,6 +30,12 @@ export const instaboxNavigation: NavigationGroup = {
       icon: Server,
     },
 
+    {
+      id: 'manager',
+      title: 'Job Manager',
+      path: '/instabox/manager',
+      icon: CalendarClock,
+    },
     {
       id: 'ports',
       title: 'Ports',
