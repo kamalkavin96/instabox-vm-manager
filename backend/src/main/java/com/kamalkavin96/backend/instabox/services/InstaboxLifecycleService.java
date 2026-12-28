@@ -17,9 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 
 import java.util.UUID;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import com.kamalkavin96.backend.jobs.coordination.ProviderResourceLock;
 
 @Slf4j
 @Service
@@ -27,14 +26,11 @@ import java.util.function.Supplier;
 public class InstaboxLifecycleService {
     private final InstaboxLifecycleApiClient lifecycleApiClient;
     private final InstaboxMachineService machineService;
-    private final Set<String> activeLifecycle = ConcurrentHashMap.newKeySet();
+    private final ProviderResourceLock lifecycleLock;
 
-    /** Short request-scoped reservation shared by scheduled and interactive lifecycle actions. */
+    /** Shared across the API service and scheduler service. */
     public <T> T withMachineLifecycle(String machineId, Supplier<T> action) {
-        if (!activeLifecycle.add(machineId))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Another lifecycle operation is active for this VM");
-        try { return action.get(); }
-        finally { activeLifecycle.remove(machineId); }
+        return lifecycleLock.withLock("instabox", machineId, action);
     }
 
     /**

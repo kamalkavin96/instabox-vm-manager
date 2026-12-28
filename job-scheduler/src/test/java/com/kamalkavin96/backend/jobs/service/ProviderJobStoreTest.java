@@ -27,7 +27,7 @@ class ProviderJobStoreTest {
         job.setLeaseUntil(Instant.now().minusSeconds(1));
         assertNotNull(store.claim(job.getId(), "owner-b", "worker-b"));
         assertFalse(store.renew(job.getId(), 0, "owner-a"));
-        store.configure(job.getId(), 0, false, Map.of("runMinutes", 470));
+        job.setConfigRevision(1); job.setEnabled(false);
         assertFalse(store.renew(job.getId(), 0, "owner-b"));
         assertNull(store.claim(job.getId(), "owner-c", "worker-c"));
         assertEquals(1, job.getConfigRevision());

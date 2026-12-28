@@ -4,6 +4,7 @@ import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -23,10 +24,13 @@ public class ProviderJobEngine {
     private final ProviderJobStore store;
     private final Map<String, ProviderJobProcessor> processors;
     private final Map<String, Worker> workers = new ConcurrentHashMap<>();
+    private final boolean executionEnabled;
     private volatile boolean ready;
     private volatile boolean closed;
 
-    public ProviderJobEngine(ProviderJobStore store, List<ProviderJobProcessor> processors) {
+    public ProviderJobEngine(ProviderJobStore store, List<ProviderJobProcessor> processors,
+                             @Value("${scheduler.execution-enabled:false}") boolean executionEnabled) {
+        this.executionEnabled = executionEnabled;
         this.store = store;
         Map<String, ProviderJobProcessor> map = new HashMap<>();
         for (var processor : processors) {
@@ -38,43 +42,47 @@ public class ProviderJobEngine {
 
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
+        if (!executionEnabled) { log.info("Scheduler execution disabled by configuration"); return; }
         for (var processor : processors.values()) store.ensure(processor);
         ready = true;
         reconcile();
     }
 
-    @Scheduled(fixedDelay = 30000, initialDelay = 30000)
+    @Scheduled(fixedDelayString = "${scheduler.control-poll-ms:3000}", initialDelayString = "${scheduler.control-poll-ms:3000}")
     public void reconcile() {
         if (!ready || closed) return;
         try {
-            Set<String> enabled = new HashSet<>(store.enabledProviders());
-            for (String provider : enabled) {
-                if (processors.values().stream().noneMatch(p -> p.provider().equals(provider))) continue;
+            Map<String, Map<String, Long>> enabled = new HashMap<>();
+            for (var control : store.enabledControls()) {
+                if (!processors.containsKey(control.id())) continue;
+                enabled.computeIfAbsent(control.provider(), ignored -> new HashMap<>())
+                        .put(control.id(), control.revision());
+            }
+            for (var entry : enabled.entrySet()) {
+                String provider = entry.getKey();
+                Map<String,Long> revisions = Map.copyOf(entry.getValue());
                 workers.compute(provider, (key, existing) -> {
                     if (closed) return existing;
-                    if (existing != null) { existing.wake(); return existing; }
-                    var worker = new Worker(key);
+                    if (existing != null) { existing.update(revisions); return existing; }
+                    var worker = new Worker(key, revisions);
                     worker.thread.start();
                     return worker;
                 });
             }
             workers.forEach((provider, worker) -> {
-                if (!enabled.contains(provider)) worker.stop();
+                if (!enabled.containsKey(provider)) worker.stop();
             });
         } catch (RuntimeException error) {
             log.warn("Provider job reconciliation failed: {}", error.getClass().getSimpleName());
         }
     }
 
-    /** Invoked after configuration commits; no waiting for the scheduled reconciliation. */
-    public void changed() { reconcile(); }
-
     @PreDestroy
     public void shutdown() {
         closed = true;
         workers.values().forEach(Worker::stop);
         // Do not interrupt a provider mutation: its durable intent is recoverable.
-        var deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        var deadline = System.nanoTime() + Duration.ofSeconds(100).toNanos();
         for (var worker : List.copyOf(workers.values())) {
             long left = deadline - System.nanoTime();
             if (left <= 0) break;
@@ -88,12 +96,17 @@ public class ProviderJobEngine {
         private final String owner = UUID.randomUUID().toString();
         private final Thread thread;
         private volatile boolean stopping;
+        private volatile Map<String,Long> revisions;
 
-        Worker(String provider) {
+        Worker(String provider, Map<String,Long> revisions) {
             this.provider = provider;
+            this.revisions = revisions;
             this.thread = Thread.ofVirtual().name("provider-job-" + provider + "-" + owner.substring(0, 8)).unstarted(this);
         }
 
+        void update(Map<String,Long> latest) {
+            if (!latest.equals(revisions)) { revisions=latest; wake(); }
+        }
         void wake() { LockSupport.unpark(thread); }
         void stop() { stopping = true; wake(); }
 
@@ -104,7 +117,7 @@ public class ProviderJobEngine {
                     Instant wakeAt = Instant.now().plusSeconds(30);
                     try {
                         store.releaseDisabled(provider, owner);
-                        var jobs = store.enabledJobs(provider);
+                        var jobs = store.enabledJobs(provider).stream().filter(processors::containsKey).toList();
                         if (jobs.isEmpty()) break;
                         for (String id : jobs) {
                             if (stopping || closed) break;

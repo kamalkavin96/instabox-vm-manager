@@ -24,7 +24,7 @@ class ProviderJobEngineTest {
 
         ProviderJobProcessor first = processor("first", work, threads);
         ProviderJobProcessor second = processor("second", work, threads);
-        when(store.enabledProviders()).thenAnswer(i -> enabled.get() ? List.of("test") : List.of());
+        when(store.enabledControls()).thenAnswer(i -> enabled.get() ? List.of(new ProviderJobStore.Control(first.id(),"test",0), new ProviderJobStore.Control(second.id(),"test",0)) : List.of());
         when(store.enabledJobs("test")).thenAnswer(i -> enabled.get() ? List.of(first.id(), second.id()) : List.of());
         when(store.renew(anyString(), anyLong(), anyString())).thenReturn(true);
         when(store.claim(anyString(), anyString(), anyString())).thenAnswer(i -> {
@@ -35,16 +35,23 @@ class ProviderJobEngineTest {
             return new ProviderJobStore.Claim(snapshot, claimed.add(id));
         });
         doAnswer(i -> { released.countDown(); return null; }).when(store).release(eq("test"), anyString());
-        var engine = new ProviderJobEngine(store, List.of(first, second));
+        var engine = new ProviderJobEngine(store, List.of(first, second), true);
         try {
             engine.start();
             assertTrue(work.await(5, TimeUnit.SECONDS));
             assertEquals(1, threads.size());
             assertTrue(threads.iterator().next().isVirtual());
             enabled.set(false);
-            engine.changed();
+            engine.reconcile();
             assertTrue(released.await(5, TimeUnit.SECONDS));
         } finally { engine.shutdown(); }
+    }
+
+    @Test void disabledExecutionDoesNotClaimOrSeedJobs() {
+        var store = mock(ProviderJobStore.class);
+        var engine = new ProviderJobEngine(store,List.of(),false);
+        try { engine.start(); engine.reconcile(); verifyNoInteractions(store); }
+        finally { engine.shutdown(); }
     }
 
     private ProviderJobProcessor processor(String key, CountDownLatch work, Set<Thread> threads) {

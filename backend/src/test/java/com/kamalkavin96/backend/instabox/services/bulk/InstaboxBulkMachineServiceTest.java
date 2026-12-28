@@ -8,6 +8,8 @@ import com.kamalkavin96.backend.instabox.dto.response.machine.InstaboxMachineRes
 import com.kamalkavin96.backend.instabox.services.InstaboxLifecycleService;
 import com.kamalkavin96.backend.instabox.services.InstaboxMachineService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import java.util.function.Supplier;
 import org.springframework.http.HttpStatus;
 
 import java.util.ArrayList;
@@ -29,6 +31,13 @@ class InstaboxBulkMachineServiceTest {
     private final InstaboxBulkMachineService bulk = new InstaboxBulkMachineService(machines, lifecycle);
     private final InstaboxMachineResponse dto = InstaboxMachineResponse.builder().machineId(ID).state("stopped").build();
 
+    @BeforeEach void reserveLifecycle() {
+        when(lifecycle.withMachineLifecycle(anyString(),any())).thenAnswer(invocation -> {
+            Supplier<?> task=invocation.getArgument(1);
+            return task.get();
+        });
+    }
+
     private Machine live(String state) {
         Machine provider = mock(Machine.class);
         when(provider.state()).thenReturn(state);
@@ -42,13 +51,15 @@ class InstaboxBulkMachineServiceTest {
         when(provider.vault()).thenReturn(false);
         assertEquals(ACCEPTED, bulk.execute(ID, START).outcome());
         verify(lifecycle).startMachine(ID, new StartMachineRequest(false, 2, 2048, false, false));
+        verify(lifecycle).withMachineLifecycle(eq(ID),any());
         verifyNoMoreInteractions(lifecycle);
     }
 
     @Test void missingComputeOrVaultDoesNotStartWithDefaults() {
         live("stopped");
         assertEquals(SKIPPED, bulk.execute(ID, START).outcome());
-        verifyNoInteractions(lifecycle);
+        verify(lifecycle).withMachineLifecycle(eq(ID),any());
+        verifyNoMoreInteractions(lifecycle);
     }
 
     @Test void stopIsGraceful() {
@@ -70,7 +81,8 @@ class InstaboxBulkMachineServiceTest {
     @Test void wrongStateSkipsWithoutMutation() {
         live("running");
         assertEquals(SKIPPED, bulk.execute(ID, START).outcome());
-        verifyNoInteractions(lifecycle);
+        verify(lifecycle).withMachineLifecycle(eq(ID),any());
+        verifyNoMoreInteractions(lifecycle);
     }
 
     @Test void syncDoesNotUseLifecycleApi() {

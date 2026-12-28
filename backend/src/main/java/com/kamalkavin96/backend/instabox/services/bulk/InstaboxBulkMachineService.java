@@ -40,6 +40,11 @@ public class InstaboxBulkMachineService {
             if (action == InstaboxBulkAction.SYNC) {
                 return new Result(Outcome.SYNCED, "Machine details and ports synchronized.", machines.syncSelectedMachine(machineId));
             }
+            return lifecycle.withMachineLifecycle(machineId, () -> executeLifecycle(machineId, action));
+        });
+    }
+
+    private Result executeLifecycle(String machineId, InstaboxBulkAction action) {
             var live = machines.refreshMachineDetails(machineId);
             var machine = live.machine();
             var remote = live.remote();
@@ -68,7 +73,6 @@ public class InstaboxBulkMachineService {
                 case SYNC -> throw new IllegalStateException();
             }
             return new Result(Outcome.ACCEPTED, "Provider accepted the request; awaiting state confirmation.", machine);
-        });
     }
 
     public InstaboxMachineResponse refresh(String machineId) {

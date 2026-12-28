@@ -1,12 +1,9 @@
 package com.kamalkavin96.backend.instabox.manager.repository;
 
 import com.kamalkavin96.backend.instabox.manager.entity.InstaboxVmCycleEntity;
-import com.kamalkavin96.backend.instabox.manager.service.CyclePolicy.Phase;
 import jakarta.persistence.LockModeType;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,17 +27,6 @@ public interface InstaboxVmCycleRepository extends JpaRepository<InstaboxVmCycle
         where enabled=true and not exists(select 1 from instabox_machines m where m.machine_id=c.machine_id)
         """, nativeQuery = true)
     int disableRemoved();
-
-    @Query("""
-        select c from InstaboxVmCycleEntity c where c.enabled=true and c.nextCheckAt is not null
-        and c.nextCheckAt <= :now
-        and exists(select m from InstaboxMachineEntity m where m.machineId=c.machineId)
-        order by case when c.phase = :resumePhase then 0 else 1 end,c.nextCheckAt asc,c.machineId
-        """)
-    List<InstaboxVmCycleEntity> due(@Param("now") Instant now, @Param("resumePhase") Phase resumePhase, Pageable page);
-
-    @Query("select min(c.nextCheckAt) from InstaboxVmCycleEntity c where c.enabled = true and c.nextCheckAt is not null and exists (select m from InstaboxMachineEntity m where m.machineId = c.machineId)")
-    Instant nextDue();
 
     @Modifying
     @Query(value = """

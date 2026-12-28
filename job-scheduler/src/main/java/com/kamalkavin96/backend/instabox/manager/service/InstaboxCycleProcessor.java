@@ -3,8 +3,8 @@ package com.kamalkavin96.backend.instabox.manager.service;
 import com.kamalkavin96.backend.instabox.client.InstaboxLifecycleApiClient;
 import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto.Machine;
 import com.kamalkavin96.backend.instabox.manager.entity.InstaboxVmCycleEntity;
-import com.kamalkavin96.backend.instabox.services.InstaboxLifecycleService;
-import com.kamalkavin96.backend.instabox.services.InstaboxMachineService;
+import com.kamalkavin96.backend.jobs.coordination.ProviderResourceLock;
+
 import com.kamalkavin96.backend.jobs.service.ProviderJobProcessor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,50 +16,16 @@ import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.Map;
-import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static com.kamalkavin96.backend.instabox.manager.service.CyclePolicy.Phase.*;
 
 @Component @RequiredArgsConstructor @Slf4j
-public class InstaboxCycleProcessor implements ProviderJobProcessor {
-    public static final String PROVIDER = "instabox";
-    public static final String KEY = "auto-cycle";
-    public static final String ID = PROVIDER + ":" + KEY;
+public class InstaboxCycleProcessor extends InstaboxCycleDefinition implements ProviderJobProcessor {
     private final InstaboxVmCycleStore store;
-    private final InstaboxMachineService machines;
-    private final InstaboxLifecycleService lifecycle;
+    private final WorkerMachineInventory machines;
+    private final ProviderResourceLock lifecycle;
     private final InstaboxLifecycleApiClient client;
-
-    @Override public String provider() { return PROVIDER; }
-    @Override public String jobKey() { return KEY; }
-    @Override public Map<String, Object> defaults() {
-        return new CyclePolicy.Config(CyclePolicy.DEFAULT_RUN_MINUTES, CyclePolicy.DEFAULT_PAUSE_SECONDS).map();
-    }
-
-    @Override public Definition definition() {
-        return new Definition(CyclePolicy.DEFAULT_NAME, "Suspend running, opted-in VMs and resume after the configured delay.",
-                true, "instabox-vm-cycle", List.of(
-                new Field("displayName", "Job name", "Display label only; the registered job ID is unchanged.", FieldType.TEXT, 1, CyclePolicy.MAX_NAME_LENGTH),
-                new Field("runMinutes", "Suspend after VM run starts", "Uses the provider's actual run start time.", FieldType.DURATION_MINUTES, 1, CyclePolicy.MAX_MINUTES),
-                new Field("resumeDelaySeconds", "Resume after suspension", "Measured from confirmed suspension. Provider cooldown takes precedence.", FieldType.DURATION_SECONDS, 1, CyclePolicy.MAX_SECONDS)));
-    }
-
-    @Override public Map<String, Object> effectiveConfig(Map<String, Object> stored) {
-        return CyclePolicy.Config.from(stored).map();
-    }
-
-    @Override public Map<String, Object> validateConfig(Map<String, Object> requested) {
-        if (!requested.keySet().equals(Set.of("displayName", "runMinutes", "resumeDelaySeconds")))
-            throw new IllegalArgumentException("Job name, run duration and resume delay are required");
-        return CyclePolicy.Config.from(requested).map();
-    }
-
-    @Override public void configurationChanged(boolean enabled) {
-        if (enabled) store.rescheduleEnabled();
-    }
 
     @Override public Result run(Context context) {
         var config = CyclePolicy.Config.from(context.config());
@@ -69,18 +35,23 @@ public class InstaboxCycleProcessor implements ProviderJobProcessor {
         for (String id : store.due(Instant.now())) {
             if (!context.active()) break;
             try {
-                boolean yieldForResume = lifecycle.withMachineLifecycle(id, () -> process(id, config, context));
+                boolean yieldForResume = lifecycle.withLock(PROVIDER, id, () -> {
+                    try { return process(id, config, context); }
+                    catch (OptimisticLockingFailureException changed) {
+                        log.debug("Cycle state changed concurrently: {}", id);
+                    } catch (RuntimeException failure) {
+                        // Keep VM trace writes under the same distributed resource lock.
+                        try { if (context.active()) readFailure(id, failure); }
+                        catch (RuntimeException ignored) { log.warn("Cannot save VM cycle read failure: {}", id); }
+                    }
+                    return false;
+                });
                 processed++;
-                if (yieldForResume) break; // return to the scheduler before an imminent verification/resume
-                continue;
-            } catch (OptimisticLockingFailureException changed) {
-                // A concurrent target edit wins. Do not execute a stale state transition.
-                log.debug("Cycle state changed concurrently: {}", id);
-            } catch (RuntimeException failure) {
-                try { if (context.active()) readFailure(id, failure); }
-                catch (RuntimeException ignored) { log.warn("Cannot save VM cycle read failure: {}", id); }
+                if (yieldForResume) break;
+            } catch (ProviderResourceLock.Unavailable busy) {
+                // A manual action, another replica, or unavailable coordination: no provider request.
+                log.debug("VM lifecycle coordination deferred: {}", id);
             }
-            processed++;
         }
         Instant next = store.nextDue();
         // Periodically discover inventory changes. No provider request for a VM until its next check is due.
@@ -152,11 +123,11 @@ public class InstaboxCycleProcessor implements ProviderJobProcessor {
                     && !decision.resumeAt().isAfter(Instant.now().plusSeconds(5)));
     }
 
-    private void submit(InstaboxVmCycleEntity row, InstaboxMachineService.LiveMachine live, boolean suspend,
+    private void submit(InstaboxVmCycleEntity row, WorkerMachineInventory.LiveMachine live, boolean suspend,
                         Instant now, Context context, CyclePolicy.Config config) {
         if (!context.active()) return;
         // Resolve credentials before recording intent; never expose/store the key in job data.
-        var organization = machines.findOrginizationById(live.machine().getOrganizationId());
+        var organization = machines.findOrginizationById(live.organizationId());
         String key = organization.getApiKey();
         if (key == null || key.isBlank()) throw new IllegalStateException("Organization API key unavailable");
         String id = row.getMachineId();

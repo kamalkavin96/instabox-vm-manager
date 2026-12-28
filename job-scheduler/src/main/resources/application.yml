@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: job-scheduler
+  datasource:
+    # Same database as Infrastructure Manager. Spring's standard datasource environment variables can override this.
+    # url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB:instabox_db}
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/instabox_db
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASS}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: SchedulerHikariPool
+      maximum-pool-size: ${SCHEDULER_DB_POOL_SIZE:4}
+      minimum-idle: 0
+      connection-timeout: 30000
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        type:
+          json_format_mapper: jackson3
+  sql:
+    init:
+      mode: never
+  web:
+    error:
+      include-message: never
+      include-binding-errors: never
+      include-stacktrace: never
+      include-exception: false
+  lifecycle:
+    timeout-per-shutdown-phase: 110s
+server:
+  address: ${SCHEDULER_BIND_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+scheduler:
+  execution-enabled: ${SCHEDULER_EXECUTION_ENABLED:false}
+  control-poll-ms: ${SCHEDULER_CONTROL_POLL_MS:3000}
+  resource-lock-limit: ${SCHEDULER_RESOURCE_LOCK_LIMIT:2}
+instabox:
+  api:
+    base-url: ${INSTABOX_API_BASE_URL:https://api.instabox.sh/v1}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: WARN

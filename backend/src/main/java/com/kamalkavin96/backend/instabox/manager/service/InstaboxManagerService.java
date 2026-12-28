@@ -5,7 +5,7 @@ import com.kamalkavin96.backend.instabox.manager.dto.InstaboxManagerDtos.*;
 import com.kamalkavin96.backend.instabox.manager.entity.InstaboxVmCycleEntity;
 import com.kamalkavin96.backend.instabox.services.InstaboxMachineService;
 import com.kamalkavin96.backend.jobs.service.ProviderJobStore;
-import com.kamalkavin96.backend.jobs.service.ProviderJobProcessor;
+import com.kamalkavin96.backend.jobs.service.ProviderJobDefinition;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
@@ -22,13 +22,13 @@ public class InstaboxManagerService {
     private final ProviderJobStore jobs;
     private final InstaboxVmCycleStore cycles;
     private final InstaboxMachineService machines;
-    private final List<ProviderJobProcessor> processors;
+    private final List<ProviderJobDefinition> processors;
 
     @Transactional
     public ManagerView get() {
         cycles.reconcileInventory();
-        var catalog = jobs.list(InstaboxCycleProcessor.PROVIDER).stream().map(this::catalogEntry).toList();
-        var job = catalog.stream().filter(item -> item.job().id().equals(InstaboxCycleProcessor.ID))
+        var catalog = jobs.list(InstaboxCycleDefinition.PROVIDER).stream().map(this::catalogEntry).toList();
+        var job = catalog.stream().filter(item -> item.job().id().equals(InstaboxCycleDefinition.ID))
                 .map(JobCatalogEntry::job).findFirst().orElseThrow();
         Map<String, InstaboxMachineResponse> inventory = new HashMap<>();
         for (var machine : machines.getAllMachines()) inventory.put(machine.getMachineId(), machine);
@@ -42,7 +42,7 @@ public class InstaboxManagerService {
     @Transactional
     public void configure(PolicyRequest request) {
         // Legacy clients may still send a whole-minute delay. Preserve the existing name.
-        var current = CyclePolicy.Config.from(jobs.get(InstaboxCycleProcessor.ID).config());
+        var current = CyclePolicy.Config.from(jobs.get(InstaboxCycleDefinition.ID).config());
         Integer seconds = request.resumeDelaySeconds();
         if (request.resumeDelayMinutes() != null) {
             int converted = request.resumeDelayMinutes() * 60;
@@ -53,7 +53,7 @@ public class InstaboxManagerService {
         if (seconds == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Resume delay is required");
         Map<String, Object> config = Map.of("runMinutes", request.runMinutes(), "resumeDelaySeconds", seconds,
                 "displayName", request.displayName() == null ? current.displayName() : request.displayName());
-        configureRegistered(InstaboxCycleProcessor.KEY, request.configRevision(), request.enabled(), config);
+        configureRegistered(InstaboxCycleDefinition.KEY, request.configRevision(), request.enabled(), config);
     }
 
     @Transactional
@@ -62,7 +62,7 @@ public class InstaboxManagerService {
     }
 
     private void configureRegistered(String jobKey, long revision, boolean enabled, Map<String, Object> requested) {
-        ProviderJobProcessor processor = processor(jobKey);
+        ProviderJobDefinition processor = processor(jobKey);
         if (processor == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Registered Instabox job not found");
         if (!processor.definition().configurable())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Job does not have a registered configuration editor");
@@ -76,13 +76,13 @@ public class InstaboxManagerService {
         processor.configurationChanged(enabled);
     }
 
-    private ProviderJobProcessor processor(String jobKey) {
-        return processors.stream().filter(p -> InstaboxCycleProcessor.PROVIDER.equals(p.provider()) && p.jobKey().equals(jobKey))
+    private ProviderJobDefinition processor(String jobKey) {
+        return processors.stream().filter(p -> InstaboxCycleDefinition.PROVIDER.equals(p.provider()) && p.jobKey().equals(jobKey))
                 .findFirst().orElse(null);
     }
 
     private JobCatalogEntry catalogEntry(ProviderJobStore.Snapshot original) {
-        ProviderJobProcessor processor = processor(original.jobKey());
+        ProviderJobDefinition processor = processor(original.jobKey());
         if (processor == null) {
             return new JobCatalogEntry(publicSnapshot(original, Map.of()), original.jobKey(), "Processor is not registered.",
                     false, null, List.of());
@@ -108,13 +108,13 @@ public class InstaboxManagerService {
 
     @Transactional
     public void setTargets(TargetsRequest request) {
-        jobs.wake(InstaboxCycleProcessor.ID);
+        jobs.wake(InstaboxCycleDefinition.ID);
         cycles.setEnabled(request.machineIds(), request.enabled());
     }
 
     @Transactional
     public void resetReview(String id) {
-        jobs.wake(InstaboxCycleProcessor.ID);
+        jobs.wake(InstaboxCycleDefinition.ID);
         cycles.resetReview(id);
     }
 

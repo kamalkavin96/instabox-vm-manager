@@ -2,7 +2,7 @@ package com.kamalkavin96.backend.instabox.manager.dto;
 
 import com.kamalkavin96.backend.instabox.manager.service.CyclePolicy;
 import com.kamalkavin96.backend.jobs.service.ProviderJobStore;
-import com.kamalkavin96.backend.jobs.service.ProviderJobProcessor;
+import com.kamalkavin96.backend.jobs.service.ProviderJobDefinition;
 import java.util.Map;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
@@ -23,7 +23,7 @@ public final class InstaboxManagerDtos {
 
     /** Server-defined configuration and optional custom target panel for each registered job. */
     public record JobCatalogEntry(ProviderJobStore.Snapshot job, String name, String description,
-                                  boolean configurable, String targetPanel, List<ProviderJobProcessor.Field> fields) {}
+                                  boolean configurable, String targetPanel, List<ProviderJobDefinition.Field> fields) {}
 
     public record TargetsRequest(@NotNull Boolean enabled,
                                  @NotEmpty @Size(max = 500) List<@NotBlank @Pattern(regexp = "m_[a-z2-7]{26}") String> machineIds) {}

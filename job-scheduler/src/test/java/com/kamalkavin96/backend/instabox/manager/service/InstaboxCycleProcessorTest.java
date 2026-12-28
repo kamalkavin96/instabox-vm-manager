@@ -2,11 +2,9 @@ package com.kamalkavin96.backend.instabox.manager.service;
 
 import com.kamalkavin96.backend.instabox.client.InstaboxLifecycleApiClient;
 import com.kamalkavin96.backend.instabox.dto.client.response.machines.InstaboxMachinesListResponseDto.Machine;
-import com.kamalkavin96.backend.instabox.dto.response.machine.InstaboxMachineResponse;
 import com.kamalkavin96.backend.instabox.entity.InstaboxOrganizationEntity;
 import com.kamalkavin96.backend.instabox.manager.entity.InstaboxVmCycleEntity;
-import com.kamalkavin96.backend.instabox.services.InstaboxLifecycleService;
-import com.kamalkavin96.backend.instabox.services.InstaboxMachineService;
+import com.kamalkavin96.backend.jobs.coordination.ProviderResourceLock;
 import com.kamalkavin96.backend.jobs.service.ProviderJobProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,8 +20,8 @@ import static org.mockito.Mockito.*;
 class InstaboxCycleProcessorTest {
     private static final String ID = "m_" + "a".repeat(26);
     private final InstaboxVmCycleStore store = mock(InstaboxVmCycleStore.class);
-    private final InstaboxMachineService machines = mock(InstaboxMachineService.class);
-    private final InstaboxLifecycleService lifecycle = mock(InstaboxLifecycleService.class);
+    private final WorkerMachineInventory machines = mock(WorkerMachineInventory.class);
+    private final ProviderResourceLock lifecycle = mock(ProviderResourceLock.class);
     private final InstaboxLifecycleApiClient client = mock(InstaboxLifecycleApiClient.class);
     private final InstaboxCycleProcessor processor = new InstaboxCycleProcessor(store, machines, lifecycle, client);
     private final InstaboxVmCycleEntity row = new InstaboxVmCycleEntity();
@@ -39,8 +37,8 @@ class InstaboxCycleProcessorTest {
         when(store.get(ID)).thenReturn(row);
         when(store.save(any())).thenAnswer(i -> i.getArgument(0));
         when(store.canSubmit(eq(ID), anyString())).thenReturn(true);
-        when(lifecycle.withMachineLifecycle(eq(ID), any())).thenAnswer(i -> {
-            Supplier<?> action = i.getArgument(1);
+        when(lifecycle.withLock(eq("instabox"), eq(ID), any())).thenAnswer(i -> {
+            Supplier<?> action = i.getArgument(2);
             return action.get();
         });
     }
@@ -51,8 +49,7 @@ class InstaboxCycleProcessorTest {
         when(provider.desiredState()).thenReturn(state);
         when(provider.runStartedAt()).thenReturn(OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(480));
         when(provider.vault()).thenReturn(true);
-        var dto = InstaboxMachineResponse.builder().machineId(ID).organizationId("org1").build();
-        when(machines.refreshMachineDetails(ID)).thenReturn(new InstaboxMachineService.LiveMachine(dto, provider));
+        when(machines.refreshMachineDetails(ID)).thenReturn(new WorkerMachineInventory.LiveMachine("org1", provider));
         var organization = new InstaboxOrganizationEntity();
         organization.setApiKey("test-only-key");
         when(machines.findOrginizationById("org1")).thenReturn(organization);
@@ -115,6 +112,13 @@ class InstaboxCycleProcessorTest {
                 new CyclePolicy.Config(470,1).map(), () -> true));
         verify(store).accepted(eq(ID), eq(row.getPendingToken()), isNull(), any(), eq(1));
         assertEquals(SUSPEND_INTENT, row.getPhase());
+    }
+    @Test void coordinationConflictDoesNotReadOrMutateProvider() {
+        when(lifecycle.withLock(eq("instabox"), eq(ID), any())).thenThrow(new ProviderResourceLock.Unavailable(
+                org.springframework.http.HttpStatus.CONFLICT,"Busy"));
+        processor.run(context);
+        verifyNoInteractions(machines, client);
+        verify(store,never()).save(any());
     }
     @Test void registeredDefinitionAcceptsSecondsAndReportsName() {
         var valid = new CyclePolicy.Config(470,1,"Daily cycle").map();

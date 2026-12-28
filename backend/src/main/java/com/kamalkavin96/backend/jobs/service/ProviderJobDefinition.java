@@ -1,12 +1,10 @@
 package com.kamalkavin96.backend.jobs.service;
 
-import java.time.Instant;
 import java.util.Map;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 
-/** Add another Spring bean to register a new provider or another job for the same provider. */
-public interface ProviderJobProcessor {
+/** Public configuration contract shared by the HTTP control plane and execution service. */
+public interface ProviderJobDefinition {
     String provider();
     String jobKey();
     Map<String, Object> defaults();
@@ -31,15 +29,7 @@ public interface ProviderJobProcessor {
         throw new IllegalArgumentException("Configuration is not registered for this job");
     }
 
-    /** Called in the committed configuration transaction, after the job row is locked. */
+    /** Called in the control-plane configuration transaction, after the job row is locked. */
     default void configurationChanged(boolean enabled) {}
 
-    /** active() renews and checks the durable lease and configuration revision.
-     * Check before each remote mutation; never hold a transaction across an entire batch.
-     */
-    Result run(Context context);
-    record Context(String jobId, long configRevision, Map<String, Object> config, BooleanSupplier lease) {
-        public boolean active() { return lease.getAsBoolean(); }
-    }
-    record Result(Instant nextRunAt, int processedCount) {}
 }
