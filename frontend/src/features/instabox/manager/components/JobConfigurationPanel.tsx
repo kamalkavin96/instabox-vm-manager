@@ -1,3 +1,4 @@
+import JobSchedulerHeartbeatIndicator from './JobSchedulerHeartbeatIndicator';
 import { useId, useState } from 'react';
 import { Clock3, Settings2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -86,6 +87,7 @@ export default function JobConfigurationPanel({ entry, saving, onSave }: Readonl
         </div>
         <div className="text-[11px] text-muted-foreground break-all">{job.workerName ?? 'No active provider worker'}</div>
         <div className="flex justify-between gap-2"><span className="text-muted-foreground">Heartbeat</span><span className="text-right">{formatTime(job.heartbeatAt)}</span></div>
+        <JobSchedulerHeartbeatIndicator />
         <div className="flex justify-between gap-2"><span className="text-muted-foreground">Next check</span><span className="text-right">{formatTime(job.nextRunAt)}</span></div>
         <div className="flex justify-between gap-2"><span className="text-muted-foreground">Last finished</span><span className="text-right">{formatTime(job.lastFinishedAt)}</span></div>
         <div className="flex justify-between gap-2"><span className="text-muted-foreground">Runs / processed</span><span className="tabular-nums">{job.runCount} / {job.lastProcessedCount}</span></div>
