@@ -39,6 +39,7 @@ public class SchedulerStatusController {
         this.apiKey = apiKey;
         this.executionEnabled = executionEnabled;
         this.controlPollMs = controlPollMs;
+        
     }
 
     @GetMapping
