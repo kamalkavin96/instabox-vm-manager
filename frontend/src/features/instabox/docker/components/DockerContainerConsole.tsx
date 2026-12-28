@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import DockerLiveLogs from './DockerLiveLogs';
 import { useDockerConsole } from '../hooks/useDockerConsole';
-import type { DockerConsoleStatus } from '../hooks/useDockerConsole';
+import type { DockerConsoleStatus, DockerConsoleUser } from '../hooks/useDockerConsole';
 import type { DockerManagementTarget } from '../types/docker.types';
 
 const MAX_TERMINAL_QUEUE = 1_000_000;
@@ -31,6 +31,9 @@ function ConsoleStatus({ status, logs }: { status: DockerConsoleStatus; logs: bo
 
 function ContainerShell({ machineId, containerId }: { machineId: string; containerId: string }) {
   const [shell, setShell] = useState<'bash' | 'sh'>('bash');
+  const [user, setUser] = useState<DockerConsoleUser>('default');
+  // Opening a terminal requests a default-user session. Root remains opt-in:
+  // changing either selector disables the connection until Connect is pressed.
   const [enabled, setEnabled] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const host = useRef<HTMLDivElement>(null);
@@ -53,7 +56,7 @@ function ContainerShell({ machineId, containerId }: { machineId: string; contain
     instance.write(data, () => { if (term.current === instance) pending.current = Math.max(0, pending.current - data.length); });
   }, []);
   const { status, error, exitCode, send, disconnect } = useDockerConsole({
-    machineId, containerId, mode: shell, enabled, attempt, onOutput,
+    machineId, containerId, mode: shell, user, enabled, attempt, onOutput,
   });
   useEffect(() => { stopOverload.current = disconnect; }, [disconnect]);
   const active = !overloaded && (status === 'connecting' || status === 'connected');
@@ -115,9 +118,17 @@ function ContainerShell({ machineId, containerId }: { machineId: string; contain
           <option value="bash">/bin/bash</option><option value="sh">/bin/sh</option>
         </select>
       </label>
+      <label className="flex items-center gap-1.5 text-xs">User
+        <select className="h-8 rounded-md border bg-background px-2 text-xs" value={user} disabled={active}
+          onChange={e => { setEnabled(false); setUser(e.target.value as DockerConsoleUser); }}>
+          <option value="default">Container default</option><option value="root">Root (UID 0)</option>
+        </select>
+      </label>
       <Button size="sm" variant="outline" onClick={active ? () => setEnabled(false) : connect}>
-        {active ? <Square className="size-3.5" /> : <RotateCw className="size-3.5" />}{active ? 'Disconnect' : 'Connect'}
+        {active ? <Square className="size-3.5" /> : <RotateCw className="size-3.5" />}
+        {active ? 'Disconnect' : user === 'root' ? 'Connect as root' : 'Connect'}
       </Button>
+      {user === 'root' && <Badge variant="outline" className="border-amber-500/50 text-amber-600 dark:text-amber-400">Root session</Badge>}
       <Button size="sm" variant="ghost" className="ml-auto" onClick={() => term.current?.clear()}><Eraser className="size-4" />Clear</Button>
       <Button size="sm" variant="ghost" onClick={() => {
         const selected = term.current?.getSelection() ?? '';
@@ -129,7 +140,10 @@ function ContainerShell({ machineId, containerId }: { machineId: string; contain
       <div className="absolute inset-2" ref={host} aria-label="Interactive container terminal" />
     </div>
     <div className="flex shrink-0 justify-between gap-2 text-xs text-muted-foreground">
-      <span>{exitCode !== null && exitCode !== 0 && shell === 'bash' ? 'If Bash is missing, select /bin/sh and connect.' : 'Commands run inside this container. Ctrl+C interrupts; switching tabs closes the shell.'}</span>
+      <span>{exitCode !== null && exitCode !== 0 && shell === 'bash'
+        ? 'If Bash is missing, select /bin/sh and connect.'
+        : user === 'root' ? 'Root runs inside the selected container (UID/GID 0). Verify with id -u. Disconnect before switching user.'
+        : 'Commands run as the container default user. Ctrl+C interrupts; switching tabs closes the shell.'}</span>
       {exitCode !== null && <span>Exit: {exitCode < 0 ? 'unknown' : exitCode}</span>}
     </div>
   </>;

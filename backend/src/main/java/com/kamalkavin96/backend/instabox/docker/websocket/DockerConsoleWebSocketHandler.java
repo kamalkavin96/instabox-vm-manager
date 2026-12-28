@@ -22,7 +22,6 @@ import java.io.InputStreamReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
@@ -35,9 +34,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RequiredArgsConstructor
 @Slf4j
 public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
-    private static final String CLI = "sudo -n docker --host unix:///var/run/docker.sock ";
-    private static final Set<String> MODES = Set.of("logs", "bash", "sh");
-    private static final Set<Integer> TAILS = Set.of(0, 100, 200, 500, 1000);
     private final SshSessionManager ssh;
     private final ObjectMapper mapper;
     private final Map<String, Console> consoles = new ConcurrentHashMap<>();
@@ -45,23 +41,14 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
     private final AtomicBoolean stopping = new AtomicBoolean();
 
-    private record Target(String machine, String container, String mode, int tail, boolean timestamps) {
-        boolean logs() { return mode.equals("logs"); }
-        String command() {
-            return logs()
-                    ? CLI + "logs --follow --tail " + tail + (timestamps ? " --timestamps" : "") + " -- " + container
-                    : CLI + "exec -it -- " + container + " /bin/" + mode;
-        }
-    }
-
     private static final class Console {
         final ConcurrentWebSocketSessionDecorator socket;
-        final Target target;
+        final DockerConsoleTarget target;
         volatile Session.Command command;
         private Session channel;
         private SshSessionLease lease;
         private boolean stopped;
-        Console(WebSocketSession socket, Target target) {
+        Console(WebSocketSession socket, DockerConsoleTarget target) {
             this.socket = new ConcurrentWebSocketSessionDecorator(socket, 10000, 512 * 1024);
             this.target = target;
         }
@@ -95,7 +82,7 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionEstablished(WebSocketSession socket) {
         socket.setTextMessageSizeLimit(65536);
-        Target target;
+        DockerConsoleTarget target;
         try {
             target = parse(socket);
         } catch (RuntimeException e) {
@@ -117,21 +104,23 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
-    private Target parse(WebSocketSession socket) {
+    private DockerConsoleTarget parse(WebSocketSession socket) {
         var uri = socket.getUri();
         if (uri == null) throw new IllegalArgumentException();
         String[] parts = uri.getPath().split("/");
         int n = parts.length;
         if (n < 6 || !parts[n-4].equals("docker")) throw new IllegalArgumentException();
-        String machine = parts[n-3], container = parts[n-2], mode = parts[n-1];
-        if (!machine.matches("m_[a-z2-7]{26}") || !container.matches("[a-f0-9]{64}") || !MODES.contains(mode)) {
-            throw new IllegalArgumentException();
-        }
         var query = UriComponentsBuilder.fromUri(uri).build().getQueryParams();
-        int tail = query.getFirst("tail") == null ? 200 : Integer.parseInt(query.getFirst("tail"));
-        if (!TAILS.contains(tail)) throw new IllegalArgumentException();
-        boolean timestamps = !"false".equals(query.getFirst("timestamps"));
-        return new Target(machine, container, mode, tail, timestamps);
+        for (String name : java.util.List.of("tail", "timestamps")) {
+            var values = query.get(name);
+            if (values != null && (values.size() != 1 || values.getFirst() == null))
+                throw new IllegalArgumentException("Duplicate or empty console option");
+        }
+        // Root access is selected by an allowlisted path mode, not arbitrary
+        // user names, shell arguments, command text, or a query parameter.
+        if (query.containsKey("user")) throw new IllegalArgumentException("Invalid user option");
+        return DockerConsoleTarget.fromWire(parts[n-3], parts[n-2], parts[n-1],
+                query.getFirst("tail"), query.getFirst("timestamps"));
     }
 
     private void run(Console c) {
@@ -160,7 +149,7 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
             var command = opened.exec(c.target.command());
             if (!c.active()) return;
             c.command = command;
-            send(c, Map.of("type", "CONNECTED"));
+            send(c, Map.of("type", "CONNECTED", "user", c.target.logs() ? "none" : c.target.root() ? "root" : "default"));
             // Both streams must be drained concurrently. For a PTY stderr is normally merged,
             // but draining it also handles SSH/gateway diagnostics.
             stderr = workers.submit(() -> {

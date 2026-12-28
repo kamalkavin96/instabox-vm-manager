@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getWebSocketUrl } from '@/config/apiConfig';
 
 export type DockerConsoleMode = 'logs' | 'bash' | 'sh';
+export type DockerConsoleUser = 'default' | 'root';
 export type DockerConsoleStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
 
 type Options = {
   machineId: string;
   containerId: string;
   mode: DockerConsoleMode;
+  user?: DockerConsoleUser;
   tail?: number;
   timestamps?: boolean;
   enabled: boolean;
@@ -16,7 +18,7 @@ type Options = {
 };
 
 export function useDockerConsole(options: Options) {
-  const { machineId, containerId, mode, tail = 200, timestamps = true, enabled, attempt } = options;
+  const { machineId, containerId, mode, user = 'default', tail = 200, timestamps = true, enabled, attempt } = options;
   const output = useRef(options.onOutput);
   useEffect(() => { output.current = options.onOutput; }, [options.onOutput]);
   const socketRef = useRef<WebSocket | null>(null);
@@ -44,8 +46,9 @@ export function useDockerConsole(options: Options) {
     let completed = false;
     setStatus('connecting');
     ready.current = false;
+    const wireMode = mode !== 'logs' && user === 'root' ? 'root-' + mode : mode;
     const url = getWebSocketUrl('/ws/instabox/docker/' +
-      [machineId, containerId, mode].map(encodeURIComponent).join('/') +
+      [machineId, containerId, wireMode].map(encodeURIComponent).join('/') +
       '?' + new URLSearchParams({ tail: String(tail), timestamps: String(timestamps) }));
     let socket: WebSocket;
     try { socket = new WebSocket(url); }
@@ -54,6 +57,7 @@ export function useDockerConsole(options: Options) {
     const fail = (message: string) => {
       if (disposed) return;
       failed = true;
+      ready.current = false;
       setError(message);
       setStatus('error');
     };
@@ -68,10 +72,15 @@ export function useDockerConsole(options: Options) {
     }, 20000);
     socket.onmessage = (event) => {
       if (disposed || typeof event.data !== 'string') return;
-      let msg: { type?: string; data?: string; code?: number; stream?: string };
+      let msg: { type?: string; data?: string; code?: number; stream?: string; user?: string };
       try { msg = JSON.parse(event.data); } catch { return; }
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'CONNECTED') {
+        if (mode !== 'logs' && user === 'root' && msg.user !== 'root') {
+          fail('The backend did not acknowledge root mode. Update the backend and reconnect.');
+          socket.close();
+          return;
+        }
         window.clearTimeout(timeout);
         ready.current = true;
         setStatus('connected');
@@ -79,12 +88,17 @@ export function useDockerConsole(options: Options) {
         output.current(msg.data, msg.stream === 'stderr' ? 'stderr' : 'stdout');
       } else if (msg.type === 'ERROR') {
         fail(String(msg.data || 'Docker console failed.'));
+        socket.close();
       } else if (msg.type === 'EXIT') {
         completed = true;
         ready.current = false;
         const code = typeof msg.code === 'number' ? msg.code : -1;
         setExitCode(code);
-        if (code !== 0) fail(code < 0 ? 'Docker session ended without an exit status.' : 'Docker command exited with code ' + code + '. See output.');
+        if (code !== 0) {
+          const hint = mode !== 'logs' && (code === 126 || code === 127)
+            ? ' Check whether the selected shell exists and is executable. Try /bin/sh if Bash is unavailable.' : '';
+          fail(code < 0 ? 'Docker session ended without an exit status.' : 'Docker command exited with code ' + code + '. See output.' + hint);
+        }
         else if (!failed) setStatus('disconnected');
         window.clearTimeout(timeout);
       }
@@ -108,7 +122,7 @@ export function useDockerConsole(options: Options) {
       if (socket.readyState < WebSocket.CLOSING) socket.close();
       if (socketRef.current === socket) socketRef.current = null;
     };
-  }, [machineId, containerId, mode, tail, timestamps, enabled, attempt]);
+  }, [machineId, containerId, mode, user, tail, timestamps, enabled, attempt]);
 
   return { status, error, exitCode, send, disconnect };
 }
