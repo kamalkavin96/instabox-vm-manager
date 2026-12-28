@@ -5,6 +5,8 @@ import WorkspaceTabs from '../../shared/WorkspaceTabs';
 import HfJsonViewer from '../../shared/HfJsonViewer';
 import SpaceBucketFiles from '../components/SpaceBucketFiles';
 import SpaceTerminalTab from '../components/SpaceTerminalTab';
+import SpaceEnvironmentTab from '../components/SpaceEnvironmentTab';
+import SpaceLogsTab from '../components/SpaceLogsTab';
 import { getSpaceAppUrl } from '../utils/spaceAppUrl';
 import { useState, type ReactNode } from 'react';
 
@@ -25,6 +27,7 @@ import {
   Layers,
   Loader2,
   Lock,
+  KeyRound, ScrollText,
   RefreshCw,
 } from 'lucide-react';
 
@@ -149,7 +152,7 @@ export default function HuggingFaceSpaceDetailsPage() {
   const [visited, setVisited] = useState<string[]>([]);
   const changeTab = (tab:string) => {
     setActiveTab(tab);
-    if (tab==='terminal'||tab==='file-manager') setVisited(old=>old.includes(tab)?old:[...old,tab]);
+    if (tab==='terminal'||tab==='file-manager'||tab==='logs') setVisited(old=>old.includes(tab)?old:[...old,tab]);
   };
 
   const identifier: HuggingFaceSpaceIdentifier | null =
@@ -398,11 +401,13 @@ export default function HuggingFaceSpaceDetailsPage() {
       <Tabs
         value={activeTab}
         onValueChange={changeTab}
-        className="w-full min-w-0 space-y-4"
+        className="w-full min-w-0 gap-3"
       >
-        <WorkspaceTabs tabs={[
+        <WorkspaceTabs compact tabs={[
           { value: 'overview', label: 'Overview', icon: LayoutDashboard },
           { value: 'runtime', label: 'Runtime', icon: Activity },
+          { value: 'environment', label: 'Environment', icon: KeyRound },
+          { value: 'logs', label: 'Logs', icon: ScrollText },
           { value: 'terminal', label: 'Terminal', icon: TerminalIcon },
           { value: 'files', label: 'Files & revisions', icon: FolderGit2 },
           { value: 'file-manager', label: 'File Manager', icon: FolderOpen },
@@ -595,6 +600,12 @@ export default function HuggingFaceSpaceDetailsPage() {
 
         {/* Complete Space Metadata */}
 
+        <TabsContent value="environment">
+          {activeTab === 'environment' && <SpaceEnvironmentTab key={JSON.stringify(identifier)} identifier={identifier} />}
+        </TabsContent>
+        <TabsContent value="logs" forceMount hidden={activeTab !== 'logs'} className={activeTab === 'logs' ? 'min-w-0' : 'hidden'}>
+          {(activeTab === 'logs' || visited.includes('logs')) && <SpaceLogsTab key={JSON.stringify(identifier)} identifier={identifier} active={activeTab === 'logs'} />}
+        </TabsContent>
         <TabsContent value="terminal" forceMount hidden={activeTab!=='terminal'} className={activeTab==='terminal'?'mt-0 min-w-0':'hidden'}>
           {(activeTab === 'terminal'||visited.includes('terminal')) && <SpaceTerminalTab key={JSON.stringify([identifier.accountId, identifier.owner, identifier.spaceName])} accountId={identifier.accountId} owner={identifier.owner} spaceName={identifier.spaceName} appUrl={appUrl} active={activeTab==='terminal'} />}
         </TabsContent>

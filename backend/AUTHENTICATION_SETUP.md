@@ -364,3 +364,92 @@ resolution check validates all five worker subpaths against your installed
 Monaco package before Vite runs. Large chunk warnings from Monaco are not
 build errors; editor assets remain lazily loaded. The full local frontend build
 and a runtime editor smoke test are still required before public hosting.
+
+## V3.2 — Google-protected Swagger and scoped API key authorization
+
+This is a backend-only upgrade from V3.1; no new database migration or key
+rotation is required for already-scoped V3/V3.1 keys. The previous V3 migration
+requirements still apply for older projects.
+
+### Local Swagger UI
+
+Open http://localhost:8080/swagger-ui.html (the backend's port even when the
+React dev server runs on 5173). Without the owner session, this HTML page
+redirects to the existing Google OAuth login. On success, the application
+returns to the fixed Swagger UI page instead of the React login screen.
+The other Swagger resources and JSON/YAML API descriptions require the
+authorized owner session; anonymous requests receive 401 rather than an OAuth
+redirect. API keys never grant access to the documentation itself.
+
+1. Sign in with the allowed Google account.
+2. Create a scoped service key under React Settings → API keys.
+3. Open Swagger, click Authorize, and enter the full raw key under
+   ApiKeyAuth (apiKey). This adds the X-API-Key HTTP header.
+4. Do not enter an OAuth credential, Google client secret or session-cookie
+   value in Swagger. OwnerSession merely describes the HttpOnly browser
+   session established by Google login. Swagger uses the same-origin browser
+   cookie automatically, and its built-in CSRF integration sends the existing
+   XSRF-TOKEN value in X-XSRF-TOKEN for browser-authenticated requests.
+5. Pick a documented operation. Its description lists the API-key scopes
+   accepted by the actual V3 scope policy. Browser-only endpoints are marked
+   owner session only; key management remains inaccessible with API keys.
+6. Use Try it out → Execute. A supplied key always wins over the cookie,
+   so the key's permission scope applies, even though the owner is signed in.
+   Without a key, the owner's browser session can authorize the operation.
+   Invalid/revoked/expired keys receive 401; insufficient scopes receive 403;
+   quota excess receives 429. Use Logout in Swagger's Authorize dialog to
+   clear the entered key, and the existing React logout to end the Google session.
+7. Do not share screenshots or generated curl commands containing your key,
+   CSRF token, provider credentials, or sensitive response payloads.
+
+The OpenAPI scheme is declared as type apiKey, location header, name
+X-API-Key. Alternative owner-session requirements are separately declared.
+The x-api-key-scopes operation extension mirrors the existing runtime scope
+rules; it is informative, not an authorization mechanism. Only /api/** is
+documented, and the separately signed provider webhook is excluded. Swagger
+uses the current backend origin, has external validation and URL configuration
+overrides disabled, and does not persist keys across reloads.
+
+### Production
+
+Swagger and API docs are enabled by default in local development, disabled in
+the prod profile. Enable deliberately only where API documentation is needed:
+
+    export APP_SWAGGER_ENABLED=true
+
+Restart the backend, then open https://your-domain/swagger-ui.html. Google
+login, owner authorization, scoped API keys, audit, quotas, CSP, and CSRF all
+remain in effect. Never expose docs anonymously or put API keys in URLs. To
+disable, set APP_SWAGGER_ENABLED=false and restart. Direct API calls still work.
+
+### Direct machine-to-machine request
+
+Swagger is optional; the same scoped key can authenticate a service directly.
+Use a secret manager/environment variable rather than a hardcoded key:
+
+    curl -i 'http://localhost:8080/api/v1/instabox/organizations' \
+      -H "X-API-Key: $API_KEY"
+
+Use HTTPS outside localhost. No owner cookie or Google token is required for
+the scoped service request. If using a Cloudflare Access policy, configure its
+separate machine service credentials as appropriate.
+
+### V3.2 acceptance checks
+
+- Anonymous Swagger HTML redirects to Google; JSON/YAML specs and assets return
+  401. A valid API key alone cannot access docs (403).
+- On authorized Google callback, the browser returns to Swagger. Expired
+  sessions require fresh login on Swagger navigation.
+- Confirm the Authorize button includes ApiKeyAuth and sends X-API-Key in
+  the request. Do not populate OwnerSession manually.
+- Create an inventory:read key: GET /api/v1/instabox/organizations succeeds
+  with a configured provider; a write to the same area and a different
+  provider's management endpoint are denied.
+- Check that /api/v1/auth/** remains owner-only, incorrect keys are denied
+  even with a Google session, and CSRF remains required for browser mutations.
+- Set APP_SWAGGER_ENABLED=false: documentation becomes inaccessible, ordinary
+  application API authentication is unchanged.
+- Use the installer with --verify to compile and run existing V3 tests plus
+  SwaggerSecurityConfigTest, SwaggerLoginNavigationTest, and
+  SwaggerDisabledSecurityFilterChainTest. Test the actual UI in a browser
+  with the full backend dependencies and real configured Google credentials.

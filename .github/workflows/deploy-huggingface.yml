@@ -1,0 +1,331 @@
+# Save as .github/workflows/deploy-huggingface.yml
+#
+# GitHub repository configuration:
+#   Actions secret:  HF_TOKEN           (fine-grained write token for this Space)
+#   Actions variable: HF_SPACE_ID        (owner/space-name, not a URL)
+#   Optional variable: HF_ALLOW_PUBLIC_ARTIFACT=true
+#     Public Spaces expose the uploaded JAR. Private/protected Spaces are safer.
+#
+# Space configuration: existing Docker Space, app_port: 7860, runtime secrets
+# and production application variables set in Space Settings (not in this file).
+# Only app.jar, Dockerfile and .dockerignore are replaced on the Space's main branch.
+# IMPORTANT: Spaces document outbound access only to ports 80, 443 and 8080.
+# Confirm external PostgreSQL/provider connectivity before relying on this host.
+# A successful commit upload does not verify application startup.
+
+name: Build JAR and deploy to Hugging Face
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test Spring Boot + React
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check repository structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f backend/pom.xml || { echo "::error::Missing backend/pom.xml"; exit 1; }
+          test -f frontend/package.json || { echo "::error::Missing frontend/package.json"; exit 1; }
+          test -f frontend/package-lock.json || {
+            echo "::error::Commit frontend/package-lock.json (npm install --package-lock-only)."
+            exit 1
+          }
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-fund
+
+      - name: Run frontend Space feature tests
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f tests/spaceOperations.test.mjs ]]; then
+            node --experimental-strip-types --test tests/spaceOperations.test.mjs
+          fi
+          if [[ -f tests/spaceEnvironmentImport.test.mjs ]]; then
+            node --experimental-strip-types --test tests/spaceEnvironmentImport.test.mjs
+          fi
+
+      - name: Build React for the Spring Boot origin
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: '/api/v1'
+          VITE_WS_BASE_URL: ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build -- --outDir "$RUNNER_TEMP/space-frontend" --emptyOutDir
+          test -s "$RUNNER_TEMP/space-frontend/index.html"
+          test -d "$RUNNER_TEMP/space-frontend/assets"
+
+      - name: Embed frontend in Spring Boot resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          # This is a disposable checkout. Replace old Vite output, rather than
+          # keeping stale JS/CSS from previous deployments.
+          static=backend/src/main/resources/static
+          rm -rf "$static"
+          mkdir -p "$static"
+          cp -a "$RUNNER_TEMP/space-frontend/." "$static/"
+
+      - name: Test and package executable JAR
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f mvnw ]]; then
+            maven=(bash ./mvnw)
+          else
+            maven=(mvn)
+          fi
+          # The application's full context smoke test needs PostgreSQL, Google
+          # and provider settings. Do not pass production secrets to CI.
+          # All other matching backend unit/security tests must pass.
+          "${maven[@]}" -B -ntp '-Dtest=*,!BackendApplicationTests' clean package
+
+      - name: Validate and stage the Spring Boot JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          import zipfile
+
+          candidates = []
+          for jar in sorted(Path("backend/target").glob("*.jar")):
+              with zipfile.ZipFile(jar) as archive:
+                  names = set(archive.namelist())
+                  if any(n.startswith("BOOT-INF/lib/") and n.endswith(".jar") for n in names):
+                      manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8")
+                      if "Main-Class: org.springframework.boot.loader." in manifest and "Start-Class:" in manifest:
+                          candidates.append(jar)
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected exactly one executable Spring Boot JAR; found {len(candidates)}.")
+          jar = candidates[0]
+          with zipfile.ZipFile(jar) as archive:
+              files = set(archive.namelist())
+              required = {
+                  "BOOT-INF/classes/static/index.html",
+                  "BOOT-INF/classes/application-prod.yml",
+              }
+              if not required <= files or not any(
+                  n.startswith("BOOT-INF/classes/static/assets/") and n.endswith(".js")
+                  for n in files
+              ):
+                  raise SystemExit("JAR lacks the production profile or compiled frontend.")
+              corrupt = archive.testzip()
+              if corrupt:
+                  raise SystemExit("JAR integrity validation failed.")
+          out = Path("deploy-artifact")
+          out.mkdir(exist_ok=True)
+          shutil.copyfile(jar, out / "app.jar")
+          print(f"Executable JAR: {jar.name} ({jar.stat().st_size:,} bytes)")
+          PY
+          cd deploy-artifact
+          sha256sum app.jar > app.jar.sha256
+
+      - name: Upload validated JAR artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: boot-jar-${{ github.sha }}
+          path: |
+            deploy-artifact/app.jar
+            deploy-artifact/app.jar.sha256
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  deploy:
+    name: Deploy JAR to Docker Space
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: huggingface-production
+    concurrency:
+      group: hf-deploy-${{ github.repository }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Skip outdated main-branch builds
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "::notice::A newer commit is on main. Skipping this old deployment."
+            echo 'deploy=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download JAR
+        if: steps.latest.outputs.deploy == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: boot-jar-${{ github.sha }}
+          path: deploy-artifact
+
+      - name: Verify JAR checksum and create Docker runtime
+        if: steps.latest.outputs.deploy == 'true'
+        working-directory: deploy-artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c app.jar.sha256
+          cat > Dockerfile <<'DOCKERFILE'
+          FROM eclipse-temurin:25-jre-noble
+
+          # Hugging Face Docker Spaces use UID 1000.
+          RUN set -eux; \
+              if ! getent group 1000 >/dev/null; then groupadd --gid 1000 appuser; fi; \
+              if ! getent passwd 1000 >/dev/null; then useradd --uid 1000 --gid 1000 --home-dir /home/app --shell /usr/sbin/nologin appuser; fi; \
+              mkdir -p /app /home/app; \
+              chown 1000:1000 /home/app
+          WORKDIR /app
+
+          ENV HOME=/home/app \
+              SPRING_PROFILES_ACTIVE=prod \
+              SERVER_PORT=7860 \
+              APP_BIND_ADDRESS=0.0.0.0 \
+              APP_COOKIE_SECURE=true \
+              APP_AUTH_SCHEMA_INIT=never
+
+          COPY --chown=0:0 --chmod=0444 app.jar /app/app.jar
+          USER 1000:1000
+          EXPOSE 7860
+          # Docker handles the HTTPS edge externally. Bind to the Space port
+          # and enforce the production profile, even if legacy variables exist.
+          ENTRYPOINT ["java","-XX:MaxRAMPercentage=65.0","-XX:+ExitOnOutOfMemoryError","-Duser.home=/home/app","-jar","/app/app.jar","--spring.profiles.active=prod","--server.address=0.0.0.0","--server.port=7860"]
+          DOCKERFILE
+
+          # Keep existing Space repository files, but exclude them from the
+          # Docker build context. Never upload a project .env or source tree.
+          cat > .dockerignore <<'DOCKERIGNORE'
+          **
+          !app.jar
+          DOCKERIGNORE
+
+      - name: Install Hugging Face client
+        if: steps.latest.outputs.deploy == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/hf-deploy-venv"
+          "$RUNNER_TEMP/hf-deploy-venv/bin/python" -m pip install --disable-pip-version-check 'huggingface_hub==2.8.0'
+
+      - name: Publish JAR and Dockerfile to existing Space
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+          HF_ALLOW_PUBLIC_ARTIFACT: ${{ vars.HF_ALLOW_PUBLIC_ARTIFACT }}
+          HF_HUB_DISABLE_TELEMETRY: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/hf-deploy-venv/bin/python" - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          from huggingface_hub import HfApi, CommitOperationAdd
+
+          token = os.environ.get("HF_TOKEN", "").strip()
+          repo = os.environ.get("HF_SPACE_ID", "").strip()
+          allow_public = os.environ.get("HF_ALLOW_PUBLIC_ARTIFACT", "").strip().lower() == "true"
+          if not token:
+              raise SystemExit("Configure HF_TOKEN as a GitHub Actions secret.")
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", repo):
+              raise SystemExit("Configure HF_SPACE_ID as owner/space-name (not a URL).")
+
+          api = HfApi(endpoint="https://huggingface.co", token=token)
+          try:
+              info = api.space_info(repo_id=repo, revision="main")
+              if info.sdk != "docker":
+                  raise SystemExit("The destination must be an existing Docker Space (sdk: docker).")
+              card = info.card_data.to_dict() if info.card_data is not None else {}
+              port = card.get("app_port")
+              if port is not None and str(port) != "7860":
+                  raise SystemExit("Set app_port: 7860 in the Space README metadata.")
+              visibility = getattr(info, "visibility", None)
+              public = visibility == "public" or (
+                  visibility not in {"private", "protected"} and not getattr(info, "private", False)
+              )
+              if public and not allow_public:
+                  raise SystemExit(
+                      "Public Space would expose the application JAR. "
+                      "Use a private/protected Space, or explicitly set HF_ALLOW_PUBLIC_ARTIFACT=true."
+                  )
+              if not info.sha:
+                  raise SystemExit("Unable to verify the current Space revision.")
+
+              files = ("app.jar", "Dockerfile", ".dockerignore")
+              operations = [
+                  CommitOperationAdd(path_in_repo=name, path_or_fileobj=str(Path("deploy-artifact") / name))
+                  for name in files
+              ]
+              sha = os.environ["GITHUB_SHA"]
+              commit = api.create_commit(
+                  repo_id=repo,
+                  repo_type="space",
+                  revision="main",
+                  parent_commit=info.sha,
+                  operations=operations,
+                  commit_message=f"Deploy Spring Boot JAR from {sha[:12]}",
+                  commit_description=f"GitHub commit: {sha}",
+              )
+          except Exception as exc:
+              response = getattr(exc, "response", None)
+              status = getattr(response, "status_code", None)
+              # Avoid printing credentials or raw HTTP headers in workflow logs.
+              raise SystemExit(f"Hugging Face deployment failed: {type(exc).__name__} (HTTP {status or 'unknown'}).") from None
+
+          print(f"Space commit uploaded: {commit.commit_url}")
+          print("Hugging Face will rebuild the Docker Space. Check its Build and Container logs.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(
+                  f"### Space deployment submitted\n\n"
+                  f"- Space: https://huggingface.co/spaces/{repo}\n"
+                  f"- Source revision: `{sha}`\n"
+                  f"- Space commit: {commit.commit_url}\n"
+                  f"- Status: upload complete; runtime readiness must be confirmed in Space logs.\n"
+              )
+          PY

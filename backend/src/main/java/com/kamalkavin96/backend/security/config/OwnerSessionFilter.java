@@ -15,10 +15,11 @@ final class OwnerSessionFilter extends OncePerRequestFilter {
     private final GoogleOwnerService service;
     private final OwnerRepository owners;
     private final HardeningProperties hardening;
+    private final boolean swaggerEnabled;
     private final com.kamalkavin96.backend.security.websocket.SessionWebSocketGuard sockets;
     OwnerSessionFilter(GoogleOwnerService service, OwnerRepository owners, HardeningProperties hardening,
-            com.kamalkavin96.backend.security.websocket.SessionWebSocketGuard sockets) {
-        this.service=service;this.owners=owners;this.hardening=hardening;this.sockets=sockets;
+            com.kamalkavin96.backend.security.websocket.SessionWebSocketGuard sockets, boolean swaggerEnabled) {
+        this.service=service;this.owners=owners;this.hardening=hardening;this.sockets=sockets;this.swaggerEnabled=swaggerEnabled;
     }
 
     @Override
@@ -39,7 +40,8 @@ final class OwnerSessionFilter extends OncePerRequestFilter {
                 SecurityContextHolder.clearContext();
                 var session=req.getSession(false);
                 if (session!=null) { sockets.closeForSession(session.getId()); session.invalidate(); }
-                SecurityConfig.error(res,401,"Session no longer authorized");
+                if (swaggerEnabled && SwaggerLoginNavigation.entry(req)) SwaggerLoginNavigation.start(req,res);
+                else SecurityConfig.error(res,401,"Session no longer authorized");
                 return;
             }
         }

@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.server.PathContainer;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
@@ -18,10 +21,15 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class ApiKeyScopePolicy {
-    private final Map<ApiKeyScope,List<RequestMatcher>> rules = new EnumMap<>(ApiKeyScope.class);
+    private static final Set<String> API_METHODS=Set.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE");
+    private record Rule(RequestMatcher request, PathPattern pattern, Set<String> methods) {
+        boolean documents(String method, PathContainer path) {
+            return methods.contains(method) && pattern.matches(path);
+        }
+    }
+    private final Map<ApiKeyScope,List<Rule>> rules = new EnumMap<>(ApiKeyScope.class);
 
     public ApiKeyScopePolicy() {
-        var paths = PathPatternRequestMatcher.withDefaults();
         var inventoryPaths = List.of(
                 "/api/v1/instabox/organizations",
                 "/api/v1/cloudflare/zones",
@@ -29,9 +37,8 @@ public class ApiKeyScopePolicy {
                 "/api/v1/tailscale/devices"
         );
         rules.put(ApiKeyScope.INVENTORY_READ, inventoryPaths.stream()
-                .flatMap(path -> java.util.stream.Stream.of(paths.matcher(HttpMethod.GET,path),
-                        paths.matcher(HttpMethod.HEAD,path)))
-                .map(RequestMatcher.class::cast).toList());
+                .flatMap(path -> java.util.stream.Stream.of(rule(HttpMethod.GET,path),
+                        rule(HttpMethod.HEAD,path))).toList());
         manage(ApiKeyScope.INSTABOX_MANAGE, "/api/v1/instabox/**", "/api/v1/machines/**");
         manage(ApiKeyScope.SSH_MANAGE, "/api/v1/ssh/**");
         manage(ApiKeyScope.ORACLE_MANAGE, "/api/v1/oracle/**");
@@ -50,20 +57,51 @@ public class ApiKeyScopePolicy {
         manage(ApiKeyScope.TOOLS_MANAGE, "/api/v1/tools/**");
     }
 
+    private static Rule rule(HttpMethod method, String path) {
+        var matcher = PathPatternRequestMatcher.withDefaults();
+        return new Rule(method == null ? matcher.matcher(path) : matcher.matcher(method,path),
+                PathPatternParser.defaultInstance.parse(path),
+                method == null ? API_METHODS : Set.of(method.name()));
+    }
+
     private void manage(ApiKeyScope scope, String... paths) {
-        rules.put(scope, java.util.Arrays.stream(paths)
-                .map(path -> PathPatternRequestMatcher.withDefaults().matcher(path))
-                .map(RequestMatcher.class::cast).toList());
+        rules.put(scope, java.util.Arrays.stream(paths).map(path -> rule(null,path)).toList());
     }
 
     public boolean allows(HttpServletRequest request, Set<ApiKeyScope> scopes) {
-        if (!Set.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE").contains(request.getMethod())) return false;
+        if (!API_METHODS.contains(request.getMethod())) return false;
         return scopes.stream().flatMap(scope -> rules.getOrDefault(scope, List.of()).stream())
-                .anyMatch(matcher -> matcher.matches(request));
+                .anyMatch(rule -> rule.request().matches(request));
+    }
+
+    // HostingController binds the same route to amplify and koyeb. Springdoc may
+    // omit the original path-variable regex in the generated specification.
+    private static final List<String> HOSTING_TEMPLATES = List.of("/api/v1/{provider}", "/api/v1/{provider:amplify|koyeb}");
+    static boolean hostingTemplate(String path) {
+        return HOSTING_TEMPLATES.stream().anyMatch(prefix -> path.equals(prefix) || path.startsWith(prefix+"/"));
+    }
+
+    /** Documentation only: show the existing scope alternatives for a generated OpenAPI path. */
+    public List<String> documentedScopes(String method,String operationPath) {
+        if (!API_METHODS.contains(method) || !operationPath.startsWith("/api/")
+                || operationPath.equals("/api/v1/auth") || operationPath.startsWith("/api/v1/auth/")
+                || operationPath.startsWith("/api/v1/render/webhook-receiver/")) return List.of();
+        if (hostingTemplate(operationPath)) {
+            String prefix=HOSTING_TEMPLATES.stream().filter(p -> operationPath.equals(p) || operationPath.startsWith(p+"/"))
+                    .findFirst().orElseThrow();
+            String suffix=operationPath.substring(prefix.length());
+            return java.util.stream.Stream.of("amplify","koyeb")
+                    .flatMap(provider -> documentedScopes(method,"/api/v1/"+provider+suffix).stream())
+                    .distinct().sorted().toList();
+        }
+        var path=PathContainer.parsePath(operationPath);
+        return rules.entrySet().stream()
+                .filter(entry -> entry.getValue().stream().anyMatch(rule -> rule.documents(method,path)))
+                .map(entry -> entry.getKey().id()).sorted().toList();
     }
 
     public boolean oracleWorkspace(HttpServletRequest request, Set<ApiKeyScope> scopes) {
         return scopes.contains(ApiKeyScope.ORACLE_MANAGE)
-                && rules.get(ApiKeyScope.ORACLE_MANAGE).stream().anyMatch(matcher -> matcher.matches(request));
+                && rules.get(ApiKeyScope.ORACLE_MANAGE).stream().anyMatch(rule -> rule.request().matches(request));
     }
 }

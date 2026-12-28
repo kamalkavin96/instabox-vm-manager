@@ -56,6 +56,20 @@ public class ApiKeyRepository {
                 parseScopes(rs.getString("scopes"))), hash).stream().findFirst();
     }
 
+    /** Revalidate an already authenticated long-lived stream without storing its plaintext key. */
+    public Optional<Credential> activeCredential(UUID id) {
+        return jdbc.query("""
+                SELECT k.id, k.owner_subject, u.email,
+                    COALESCE((SELECT string_agg(s.scope, ',' ORDER BY s.scope)
+                    FROM security.api_key_scopes s WHERE s.api_key_id = k.id), '') AS scopes
+                FROM security.api_keys k
+                JOIN security.users u ON u.google_subject = k.owner_subject
+                WHERE k.id = ? AND k.revoked_at IS NULL AND k.expires_at > now()
+                """, (rs, row) -> new Credential(rs.getObject("id", UUID.class),
+                rs.getString("owner_subject"), rs.getString("email"),
+                parseScopes(rs.getString("scopes"))), id).stream().findFirst();
+    }
+
     public void touch(UUID id) {
         jdbc.update("""
                 UPDATE security.api_keys SET last_used_at = now()

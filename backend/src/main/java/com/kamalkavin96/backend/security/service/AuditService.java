@@ -32,6 +32,10 @@ public class AuditService {
         String path=req.getRequestURI().substring(req.getContextPath().length());
         if (path.equals("/oauth2/authorization/google") || path.equals("/login/oauth2/code/google")
                 || path.equals("/api/v1/auth/logout") || path.equals("/api/v1/auth/session")) return path;
+        if (path.equals("/swagger-ui.html") || path.equals("/swagger-ui") || path.startsWith("/swagger-ui/")
+                || path.startsWith("/webjars/swagger-ui/")) return "/swagger-ui/**";
+        if (path.equals("/v3/api-docs") || path.equals("/v3/api-docs.yaml") || path.startsWith("/v3/api-docs/"))
+            return "/v3/api-docs/**";
         for (String module:List.of("auth","instabox","machines","ssh","oracle","cloudflare","huggingface","aws","gcp",
                 "aiven","mongodb","render","vercel","azure","amplify","koyeb","tailscale","tools")) {
             String prefix="/api/v1/"+module;

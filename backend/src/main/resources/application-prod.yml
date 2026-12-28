@@ -60,3 +60,11 @@ management:
       enabled: false
     process:
       enabled: false
+
+# Inventory documentation is disabled by default on the public deployment.
+# Explicitly enable it with APP_SWAGGER_ENABLED=true; the owner login still applies.
+springdoc:
+  api-docs:
+    enabled: ${APP_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${APP_SWAGGER_ENABLED:false}

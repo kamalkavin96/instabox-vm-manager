@@ -72,6 +72,32 @@ class SecurityFilterChainTest {
         mvc.perform(get("/api/v1/cloudflare/zones").header("X-API-Key", VALID)).andExpect(status().isForbidden());
     }
 
+    @Test void swaggerRequiresOwnerButApiKeysWorkOnScopedOperations() throws Exception {
+        mvc.perform(get("/swagger-ui.html").param("redirect","https://untrusted.invalid/"))
+                .andExpect(status().isFound()).andExpect(redirectedUrl("/oauth2/authorization/google"));
+        mvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().isFound()).andExpect(redirectedUrl("/oauth2/authorization/google"));
+        for (String path : new String[]{"/v3/api-docs","/v3/api-docs.yaml","/v3/api-docs/swagger-config","/swagger-ui/swagger-initializer.js"}) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            mvc.perform(get(path).header("X-API-Key",VALID)).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/swagger-ui.html").header("X-API-Key",VALID)).andExpect(status().isForbidden());
+        var admin = new SimpleGrantedAuthority("ROLE_ADMIN");
+        mvc.perform(get("/swagger-ui/index.html").session(new MockHttpSession()).with(oidcLogin().authorities(admin)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/v3/api-docs").session(new MockHttpSession()).with(oidcLogin().authorities(admin)))
+                .andExpect(status().isOk());
+        // A signed-in browser still tests the key's restrictions, not the owner's privileges.
+        mvc.perform(post("/api/v1/instabox/organizations").header("X-API-Key",VALID)
+                        .session(new MockHttpSession()).with(oidcLogin().authorities(admin)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/instabox/organizations").header("X-API-Key","wrong")
+                        .session(new MockHttpSession()).with(oidcLogin().authorities(admin)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/instabox/organizations").header("X-API-Key",VALID))
+                .andExpect(status().isOk());
+    }
+
     @Test void quotasRejectWithRetryAfter() throws Exception {
         when(limits.allowIdentity(anyString(),eq(true))).thenReturn(false);
         mvc.perform(get("/api/v1/instabox/organizations").header("X-API-Key",VALID))
@@ -129,7 +155,7 @@ class SecurityFilterChainTest {
 
     @RestController
     static class TestEndpoints {
-        @GetMapping({"/app/login", "/api/v1/protected", "/api/v1/auth/session", "/actuator/health", "/api/v1/instabox/organizations", "/api/v1/cloudflare/zones"})
+        @GetMapping({"/app/login", "/api/v1/protected", "/api/v1/auth/session", "/actuator/health", "/api/v1/instabox/organizations", "/api/v1/cloudflare/zones", "/swagger-ui.html", "/swagger-ui/index.html", "/swagger-ui/swagger-initializer.js", "/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/swagger-config"})
         String read() { return "ok"; }
         @PostMapping({"/api/v1/protected","/api/v1/instabox/organizations"}) String write() { return "ok"; }
     }

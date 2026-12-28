@@ -302,3 +302,22 @@ render:
     enabled: ${RENDER_WEBHOOK_ENABLED:false}
     public-base-url: ${RENDER_WEBHOOK_BASE_URL:}
 # CLOUD_MANAGER_RENDER_MODULE_END
+
+# Documentation is owner-only. Swagger's Authorize control sends scoped service keys.
+springdoc:
+  api-docs:
+    enabled: ${APP_SWAGGER_ENABLED:true}
+  paths-to-match: /api/**
+  paths-to-exclude: /api/v1/render/webhook-receiver/**
+  show-actuator: false
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${APP_SWAGGER_ENABLED:true}
+    disable-swagger-default-url: true
+    query-config-enabled: false
+    validator-url: "none"
+    persist-authorization: false
+    csrf:
+      enabled: true
+      cookie-name: XSRF-TOKEN
+      header-name: X-XSRF-TOKEN

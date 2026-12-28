@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -50,15 +51,17 @@ public class SecurityConfig {
     private final ApiKeyScopePolicy policy;
     private final RateLimitService limits;
     private final AuditService audit;
+    private final boolean swaggerEnabled;
 
     public SecurityConfig(AuthProperties properties, GoogleOwnerService google, OwnerRepository owners,
                           ApiKeyService keys, SessionWebSocketGuard sockets,HardeningProperties hardening,
-                          ApiKeyScopePolicy policy,RateLimitService limits,AuditService audit) {
+                          ApiKeyScopePolicy policy,RateLimitService limits,AuditService audit,
+                          @Value("${springdoc.swagger-ui.enabled:true}") boolean swaggerEnabled) {
         this.properties = properties;
         this.google = google;
         this.owners = owners;
         this.keys = keys;
-        this.sockets = sockets;this.hardening=hardening;this.policy=policy;this.limits=limits;this.audit=audit;
+        this.sockets = sockets;this.hardening=hardening;this.policy=policy;this.limits=limits;this.audit=audit;this.swaggerEnabled=swaggerEnabled;
     }
 
     @Bean
@@ -122,6 +125,7 @@ public class SecurityConfig {
                         .accessDeniedHandler((req, res, ex) -> error(res, 403, "API key cannot access this endpoint")))
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
+                        .requestMatchers(SwaggerLoginNavigation.DOCS).denyAll()
                         .requestMatchers("/api/v1/auth/**").denyAll()
                         .requestMatchers("/api/**").access((auth,ctx) -> new AuthorizationDecision(
                                 auth.get()!=null && auth.get().getPrincipal() instanceof ApiKeyPrincipal key
@@ -146,10 +150,13 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .sessionFixation(f -> f.changeSessionId()))
                 .requestCache(c -> c.disable())
-                .addFilterAfter(new OwnerSessionFilter(google, owners,hardening,sockets), PeerRateLimitFilter.class)
+                .addFilterAfter(new OwnerSessionFilter(google, owners,hardening,sockets,swaggerEnabled), PeerRateLimitFilter.class)
                 .addFilterAfter(new AuditRequestFilter(limits,audit,keys),OwnerSessionFilter.class)
                 .exceptionHandling(e -> e
-                        .authenticationEntryPoint((req, res, ex) -> error(res, 401, "Authentication required"))
+                        .authenticationEntryPoint((req, res, ex) -> {
+                            if (swaggerEnabled && SwaggerLoginNavigation.entry(req)) SwaggerLoginNavigation.start(req,res);
+                            else error(res, 401, "Authentication required");
+                        })
                         .accessDeniedHandler((req, res, ex) -> error(res, 403, "Access denied or CSRF token invalid")))
                 .oauth2Login(o -> o
                         .loginPage("/app/login")
@@ -159,7 +166,8 @@ public class SecurityConfig {
                         .successHandler((req,res,auth) -> {
                             req.setAttribute(AuditService.EVENT,"LOGIN_SUCCESS");
                             if (auth.getPrincipal() instanceof OidcUser user) req.setAttribute(AuditService.SUBJECT,user.getSubject());
-                            res.sendRedirect(properties.appUrl()+"login");
+                            if (!swaggerEnabled || !SwaggerLoginNavigation.resume(req,res))
+                                res.sendRedirect(properties.appUrl()+"login");
                         })
                         .failureHandler((req, res, ex) -> {
                             req.setAttribute(AuditService.EVENT,"LOGIN_FAILURE");
@@ -187,6 +195,10 @@ public class SecurityConfig {
                                 "/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/", "/app", "/app/**", "/index.html",
                                 "/assets/**", "/favicon.svg", "/icons.svg").permitAll()
+                        // Swagger HTML, assets, and JSON/YAML specs are owner-only; API keys never unlock docs.
+                        .requestMatchers(SwaggerLoginNavigation.DOCS).access((auth,ctx) -> new AuthorizationDecision(
+                                swaggerEnabled && auth.get()!=null && auth.get().getPrincipal() instanceof OidcUser
+                                        && auth.get().getAuthorities().stream().anyMatch(a1 -> "ROLE_ADMIN".equals(a1.getAuthority()))))
                         .requestMatchers("/admin","/admin/**").access((auth,ctx) -> new AuthorizationDecision(!hardening.production && auth.get()!=null && auth.get().getAuthorities().stream().anyMatch(a1 -> "ROLE_ADMIN".equals(a1.getAuthority()))))
                         .requestMatchers("/actuator/health","/actuator/info").hasRole("ADMIN")
                         .requestMatchers("/actuator/**").denyAll()
