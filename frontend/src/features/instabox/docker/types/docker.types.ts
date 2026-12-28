@@ -208,7 +208,7 @@ export type DockerResource =
   DockerContainer | DockerImage | DockerVolume | DockerNetwork;
 
 export type DockerSyncState =
-  'UNKNOWN' | 'SYNCING' | 'SYNCED' | 'OFFLINE' | 'FAILED' | 'NOT_FOUND';
+  'UNKNOWN' | 'SYNCING' | 'SYNCED' | 'OFFLINE' | 'BUSY' | 'FAILED' | 'NOT_FOUND';
 
 export interface DockerSyncStatus {
   state: DockerSyncState;

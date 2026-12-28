@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.ssh.service;
 
 import com.kamalkavin96.backend.ssh.connection.*;
+import com.kamalkavin96.backend.instabox.services.InstaboxSshReconciliationService;
 import com.kamalkavin96.backend.ssh.dto.response.SshConnectionStatusDto;
 import com.kamalkavin96.backend.ssh.executor.SshTaskExecutor;
 import com.kamalkavin96.backend.ssh.mapper.SshStatusMapper;
@@ -21,35 +22,41 @@ public class SshConnectionService {
     private final SshTaskExecutor executor;
     private final SshStatusMapper statusMapper;
     private final SshManagerProperties properties;
+    private final InstaboxSshReconciliationService resolver;
+    private final SshOnDemandSessionService onDemand;
 
     public SshConnectionStatusDto connect(String vmId) {
-        var connection = registry.require(vmId);
+        var connection = resolver.resolve(vmId);
         connection.enable();
-        schedule(connection);
+        if (connection.config().onDemand()) {
+            try (var lease = onDemand.acquire(connection)) { /* authenticate on request */ }
+        } else schedule(connection);
         return statusMapper.toStatus(connection.snapshot());
     }
 
     public SshConnectionStatusDto disconnect(String vmId) {
-        var connection = registry.require(vmId);
+        var connection = resolver.resolve(vmId);
         var previous = connection.detach(true, false);
         SshResourceUtils.closeQuietly(previous);
         return statusMapper.toStatus(connection.snapshot());
     }
 
     public SshConnectionStatusDto reconnect(String vmId) {
-        var connection = registry.require(vmId);
+        var connection = resolver.resolve(vmId);
         if (connection.snapshot().connecting()) {
             return statusMapper.toStatus(connection.snapshot());
         }
         var previous = connection.detach(false, false);
         SshResourceUtils.closeQuietly(previous);
         connection.enable();
-        schedule(connection);
+        if (connection.config().onDemand()) {
+            try (var lease = onDemand.acquire(connection)) { /* authenticate on request */ }
+        } else schedule(connection);
         return statusMapper.toStatus(connection.snapshot());
     }
 
     public boolean schedule(ManagedSshConnection connection) {
-        if (!properties.isEnabled() || !registry.isAccepting() || !executor.tryAcquireConnection()) {
+        if (connection.config().onDemand() || !properties.isEnabled() || !registry.isAccepting() || !executor.tryAcquireConnection()) {
             return false;
         }
         long attempt = connection.beginAttempt();
@@ -77,7 +84,8 @@ public class SshConnectionService {
         if (!properties.isEnabled() || !registry.isAccepting()) {
             return;
         }
-        for (var connection : registry.findAll()) {
+        for (var connection : registry.findPersistent()) {
+            if (connection.config().onDemand()) continue;
             var current = connection.currentSession();
             if (current != null && !current.isAlive()) {
                 var detached = connection.detachIfCurrent(current);

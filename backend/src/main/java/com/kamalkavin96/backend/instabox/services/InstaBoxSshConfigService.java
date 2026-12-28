@@ -16,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.ApplicationEventPublisher;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -29,6 +31,7 @@ public class InstaBoxSshConfigService {
     private final InstaboxMachineRepository instaboxMachineRepository;
     private final InstaboxOrganizationRepository instaboxOrganizationRepository;
     private final InstaBoxSshDetailsConfigService instaBoxSshDetailsConfigService;
+    private final ApplicationEventPublisher events;
 
     public @Nullable InstaBoxSshConnectionResponse getByMachineId(String machineId) {
         InstaBoxSshConfigEntity entity =
@@ -41,6 +44,7 @@ public class InstaBoxSshConfigService {
         return toResponse(entity);
     }
 
+    @Transactional
     public InstaBoxSshConnectionResponse upsertByMachineId(String machineId, InstaBoxSshConnectionRequest request) {
         if (request == null || !StringUtils.hasText(request.host()) || !StringUtils.hasText(request.username())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "host and username are required");
@@ -57,13 +61,20 @@ public class InstaBoxSshConfigService {
                             created.setMachineId(machineId);
                             return created;
                         });
+        boolean changed = !Objects.equals(entity.getHost(), request.host().trim())
+                || !Objects.equals(entity.getPort(), port)
+                || !Objects.equals(entity.getUsername(), request.username().trim())
+                || (StringUtils.hasText(request.secretKey())
+                    && !Objects.equals(entity.getSecretKeyCiphertext(), request.secretKey()));
         entity.setHost(request.host().trim());
         entity.setPort(port);
         entity.setUsername(request.username().trim());
         if (StringUtils.hasText(request.secretKey())) {
             entity.setSecretKeyCiphertext(encryptSecret(request.secretKey()));
         }
-        return toResponse(instaBoxSshConfigRepository.save(entity));
+        var saved = instaBoxSshConfigRepository.save(entity);
+        if (changed) events.publishEvent(new InstaboxSshConfigChanged(machineId, false));
+        return toResponse(saved);
     }
 
     @Transactional
@@ -112,6 +123,7 @@ public class InstaBoxSshConfigService {
             instaBoxSshDetailsConfigService.markAsRevoked(config.getTokenId());
         }
         instaBoxSshConfigRepository.findByMachineId(machineId).ifPresent(instaBoxSshConfigRepository::delete);
+        events.publishEvent(new InstaboxSshConfigChanged(machineId, true));
     }
 
     // ###################################################

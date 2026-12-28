@@ -18,6 +18,8 @@ public record SshConnectionStatusDto(
         String environment,
         SshConnectionStatus status,
         boolean connected,
+        boolean onDemand,
+        boolean availableForRequest,
         boolean connecting,
         boolean shellOpen,
         int retryAttempts,

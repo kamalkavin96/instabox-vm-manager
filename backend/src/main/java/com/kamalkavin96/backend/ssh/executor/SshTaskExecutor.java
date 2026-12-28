@@ -35,6 +35,11 @@ public class SshTaskExecutor {
         return accepting.get() && connectionPermits.tryAcquire();
     }
 
+    public boolean acquireConnection() throws InterruptedException {
+        return accepting.get() && connectionPermits.tryAcquire(
+                properties.getCommand().getQueueTimeoutMs(), TimeUnit.MILLISECONDS);
+    }
+
     public void releaseConnection() {
         connectionPermits.release();
     }

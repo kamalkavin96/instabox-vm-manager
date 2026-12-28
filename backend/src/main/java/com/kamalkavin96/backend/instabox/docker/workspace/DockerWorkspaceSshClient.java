@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.instabox.docker.workspace;
 
-import com.kamalkavin96.backend.ssh.connection.SshConnectionRegistry;
+import com.kamalkavin96.backend.ssh.exception.VmUnavailableException;
+import com.kamalkavin96.backend.ssh.exception.VmBusyException;
 import com.kamalkavin96.backend.ssh.service.SshSessionManager;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,6 @@ import java.util.concurrent.*;
 @Component
 @RequiredArgsConstructor
 public class DockerWorkspaceSshClient {
-    private final SshConnectionRegistry registry;
     private final SshSessionManager ssh;
     private final Semaphore capacity = new Semaphore(8, true);
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
@@ -34,14 +34,12 @@ public class DockerWorkspaceSshClient {
         Future<?> writer = null;
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
         try {
-            var status = ssh.getStatus(machine);
-            if (!status.connected() || !"INSTABOX".equalsIgnoreCase(status.provider()))
-                throw error(HttpStatus.SERVICE_UNAVAILABLE, "Instabox SSH connection unavailable.");
-            var connection = registry.require(machine);
+            var connection = ssh.requireInstabox(machine);
             permit = connection.commandPermits();
             acquired = permit.tryAcquire(2, TimeUnit.SECONDS);
             if (!acquired) throw error(HttpStatus.TOO_MANY_REQUESTS, "VM SSH channels busy; retry shortly.");
-            try (Session session = connection.requireSession().openChannel()) {
+            try (var lease = ssh.acquireInstabox(connection);
+                 Session session = lease.session().openChannel()) {
                 Session.Command remote = session.exec(command);
                 output = workers.submit(() -> capture(remote.getInputStream(), maxOutput));
                 stderr = workers.submit(() -> capture(remote.getErrorStream(), 8192));
@@ -61,6 +59,10 @@ public class DockerWorkspaceSshClient {
                 catch (ExecutionException ex) { if (Integer.valueOf(0).equals(remote.getExitStatus())) throw ex; }
                 return new Result(out.data(), new String(err.data(), StandardCharsets.UTF_8), remote.getExitStatus(), out.truncated());
             }
+        } catch (VmUnavailableException e) {
+            throw error(HttpStatus.SERVICE_UNAVAILABLE, "Instabox SSH connection unavailable.");
+        } catch (VmBusyException e) {
+            throw error(HttpStatus.TOO_MANY_REQUESTS, "Instabox SSH busy.");
         } catch (ResponseStatusException e) {
             throw e;
         } catch (InterruptedException e) {

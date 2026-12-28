@@ -44,13 +44,15 @@ export default function DockerLiveDashboard({ containers, fixedMachineId, contai
   const [samples, setSamples] = useState<Record<string, MachineSample>>({});
   const [history, setHistory] = useState<Record<string, History>>({});
   const historyRef = useRef<Record<string, History>>({});
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(true);
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [interval, setIntervalSeconds] = useState(10);
 
+  const [manualSample, setManualSample] = useState(false);
+
   useEffect(() => {
-    if (paused || !machinesKey) { setBusy(false); return; }
+    if ((paused && !manualSample) || !machinesKey) { setBusy(false); return; }
     const ids = machinesKey.split('|');
     let disposed = false;
     let timer: number;
@@ -62,7 +64,11 @@ export default function DockerLiveDashboard({ containers, fixedMachineId, contai
     setSamples(prev => Object.fromEntries(Object.entries(prev).filter(([id]) => ids.includes(id))));
     async function cycle() {
       if (disposed) return;
-      if (document.visibilityState === 'hidden') { timer = window.setTimeout(cycle, 2000); return; }
+      if (document.visibilityState === 'hidden') {
+        if (!paused) timer = window.setTimeout(cycle, 2000);
+        else { setBusy(false); setManualSample(false); }
+        return;
+      }
       setBusy(true);
       const next: Record<string, MachineSample> = {};
       let cursor = 0;
@@ -96,11 +102,15 @@ export default function DockerLiveDashboard({ containers, fixedMachineId, contai
         }
       }
       await Promise.all(Array.from({ length: Math.min(3, ids.length) }, () => worker()));
-      if (!disposed) { setBusy(false); timer = window.setTimeout(cycle, interval * 1000); }
+      if (!disposed) {
+        setBusy(false);
+        if (!paused) timer = window.setTimeout(cycle, interval * 1000);
+        else setManualSample(false);
+      }
     }
     void cycle();
     return () => { disposed = true; controller.abort(); window.clearTimeout(timer); };
-  }, [machinesKey, paused, refresh, interval]);
+  }, [machinesKey, paused, refresh, interval, manualSample]);
 
   const ids = machinesKey ? machinesKey.split('|') : [];
   const allowed = allowedContainerKeys ? new Set(allowedContainerKeys) : null;
@@ -120,14 +130,14 @@ export default function DockerLiveDashboard({ containers, fixedMachineId, contai
   ];
   return <section className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
     <div className="flex shrink-0 flex-wrap items-center gap-2">
-      <Badge variant="outline" className="gap-1.5"><span className={`size-2 rounded-full ${paused ? 'bg-muted-foreground' : 'bg-emerald-500'}`} />{paused ? 'Paused' : busy ? 'Sampling' : 'Live polling'}</Badge>
+      <Badge variant="outline" className="gap-1.5"><span className={`size-2 rounded-full ${paused ? 'bg-muted-foreground' : 'bg-emerald-500'}`} />{busy ? 'Sampling' : paused ? 'On demand' : 'Live polling'}</Badge>
       <label className="flex items-center gap-1.5 text-xs">Interval
         <select className="h-7 rounded-md border bg-background px-2" value={interval} onChange={e=>setIntervalSeconds(Number(e.target.value))}>
           <option value={5}>5s</option><option value={10}>10s</option><option value={30}>30s</option>
         </select>
       </label>
-      <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={()=>setPaused(v=>!v)}>{paused ? <Play className="size-3.5" />:<Pause className="size-3.5" />}{paused?'Resume':'Pause'}</Button>
-      <Button size="sm" className="h-7 px-2 text-xs" variant="ghost" disabled={busy} onClick={()=>{setPaused(false);setRefresh(n=>n+1);}}><RefreshCw className="size-3.5" />Refresh</Button>
+      <Button size="sm" className="h-7 px-2 text-xs" variant="outline" onClick={()=>{setManualSample(false);setPaused(v=>!v);}}>{paused ? <Play className="size-3.5" />:<Pause className="size-3.5" />}{paused?'Start live':'Stop live'}</Button>
+      <Button size="sm" className="h-7 px-2 text-xs" variant="ghost" disabled={busy} onClick={()=>{if(paused)setManualSample(true);setRefresh(n=>n+1);}}><RefreshCw className="size-3.5" />Refresh</Button>
     </div>
     <div className="grid shrink-0 grid-cols-2 gap-1 lg:grid-cols-4">
       {cards.map(c=><div key={c.label} className="flex items-center gap-2 rounded-md border bg-card px-2 py-1.5">
@@ -153,9 +163,9 @@ export default function DockerLiveDashboard({ containers, fixedMachineId, contai
             <td className="px-2"><span className={sample.error?'text-amber-500':'text-muted-foreground'}>{sample.error?'Stale ':''}{sample.at?new Date(sample.at).toLocaleTimeString():'—'}</span></td>
             {onAction&&<td className="px-2"><Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={()=>onAction({kind:'containers',action:'workspace',machineId:machine,resourceId:row.id,machineName:label(machine),label:row.name})}>Details <ArrowUpRight className="size-3.5" /></Button></td>}
           </tr>;
-        })}{rows.length===0&&<tr><td colSpan={onAction?10:9} className="py-10 text-center text-muted-foreground">{busy?'Collecting container statistics…':'No live statistics for the selected scope. Only running containers return measurements.'}</td></tr>}</tbody>
+        })}{rows.length===0&&<tr><td colSpan={onAction?10:9} className="py-10 text-center text-muted-foreground">{busy?'Collecting container statistics…':'Select Refresh for a snapshot or Start live for continuous sampling.'}</td></tr>}</tbody>
       </table>
     </div>
-    <p className="shrink-0 text-xs text-muted-foreground">CPU can exceed 100% on multi-core VMs. Network and disk I/O are cumulative. Trends retain 30 samples locally. Unavailable VMs retry after 60s.</p>
+    <p className="shrink-0 text-xs text-muted-foreground">CPU can exceed 100% on multi-core VMs. Network and disk I/O are cumulative. Trends retain 30 samples locally. Live mode only: unavailable VMs retry after 60s.</p>
   </section>;
 }

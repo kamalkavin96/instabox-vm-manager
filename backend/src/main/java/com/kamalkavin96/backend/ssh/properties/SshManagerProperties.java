@@ -23,6 +23,10 @@ public class SshManagerProperties {
     @Min(1)
     private int maxConcurrentConnects = 10;
 
+    /** Maximum simultaneously active Instabox SSH transports, not idle machines. */
+    @Min(1)
+    private int maxActiveOnDemandSessions = 30;
+
     @Min(1)
     private int maxConcurrentCommands = 30;
 

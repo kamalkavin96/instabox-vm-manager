@@ -30,6 +30,7 @@ public final class SftpChannelPool implements AutoCloseable {
     private SshSession transport;
     private SshConnectionConfig dedicatedConfig;
     private boolean ownsTransport;
+    private boolean onDemand;
     private boolean closed;
     private int activeTransfers;
 
@@ -47,12 +48,18 @@ public final class SftpChannelPool implements AutoCloseable {
         boolean sameTransport = transport != null && transport.isAlive()
                 && (shared != null ? !ownsTransport && transport == shared
                       : ownsTransport && config.equals(dedicatedConfig));
-        if (!sameTransport && transport != null) reset();
+        if (!sameTransport && transport != null) {
+            // A new credential/session generation must not terminate another transfer.
+            if (onDemand && !borrowed.isEmpty())
+                throw new VmBusyException("SFTP connection changed; active operations must finish");
+            reset();
+        }
 
         if (borrowed.size() >= maxChannels || (transfer && activeTransfers >= maxTransfers)) {
             throw new VmBusyException("Machine SFTP channel limit reached");
         }
         if (transport == null) {
+            onDemand = config.onDemand();
             if (shared != null) {
                 shared.ensureAlive();
                 transport = shared;
@@ -71,7 +78,12 @@ public final class SftpChannelPool implements AutoCloseable {
             SshResourceUtils.closeQuietly(channel);
         }
         if (channel == null) {
-            channel = transport.openSftpChannel();
+            try {
+                channel = transport.openSftpChannel();
+            } catch (IOException | RuntimeException e) {
+                if (onDemand && borrowed.isEmpty()) reset();
+                throw e;
+            }
             log.debug("SFTP channel created: vmId={}, shared={}", config.vmId(), !ownsTransport);
         }
         borrowed.add(channel);
@@ -84,6 +96,11 @@ public final class SftpChannelPool implements AutoCloseable {
         // alter the new generation's counters when an old lease finishes.
         if (!borrowed.remove(channel)) return;
         if (transfer) activeTransfers--;
+        if (onDemand) {
+            SshResourceUtils.closeQuietly(channel);
+            if (borrowed.isEmpty()) reset(); // closes dedicated transport, or drops shared reference
+            return;
+        }
         if (!closed && reusable && transport != null && transport.isAlive() && channelOpen(channel)) {
             idle.addFirst(channel);
         } else {
@@ -108,6 +125,7 @@ public final class SftpChannelPool implements AutoCloseable {
         transport = null;
         dedicatedConfig = null;
         ownsTransport = false;
+        onDemand = false;
     }
 
     @Override

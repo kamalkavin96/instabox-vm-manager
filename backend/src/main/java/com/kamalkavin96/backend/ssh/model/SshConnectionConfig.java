@@ -15,6 +15,11 @@ public record SshConnectionConfig(
         SshShellConfig shell,
         SshMachineMetadata metadata
     ) {
+        /** Instabox connections are never retained without an active operation. */
+        public boolean onDemand() {
+            return metadata != null && "INSTABOX".equalsIgnoreCase(metadata.provider());
+        }
+
         @Override
         public String toString() {
             return "SshConnectionConfig[vmId=" + vmId + ", host=" + host + ", port=" + port + ", enabled=" + enabled + "]";

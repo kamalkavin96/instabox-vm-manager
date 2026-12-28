@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.ssh.service;
 
 import com.kamalkavin96.backend.ssh.connection.SshConnectionRegistry;
+import com.kamalkavin96.backend.instabox.services.InstaboxSshReconciliationService;
 import com.kamalkavin96.backend.ssh.dto.request.SshCommandRequest;
 import com.kamalkavin96.backend.ssh.dto.response.SshCommandResult;
 import com.kamalkavin96.backend.ssh.executor.SshTaskExecutor;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import com.kamalkavin96.backend.ssh.properties.SshManagerProperties;
 
 @Service
 @RequiredArgsConstructor
@@ -21,37 +24,50 @@ public class SshBulkCommandService {
     private final SshConnectionRegistry registry;
     private final SshTaskExecutor executor;
     private final SshCommandValidator validator;
+    private final InstaboxSshReconciliationService resolver;
+    private final SshManagerProperties properties;
 
     public Map<String, SshCommandResult> executeOnAll(SshCommandRequest request, Collection<String> vmIds) {
         validator.validate(request);
         List<String> targets = resolveTargets(vmIds);
-        Map<String, Future<SshCommandResult>> tasks = new LinkedHashMap<>();
-        Map<String, SshCommandResult> results = new LinkedHashMap<>();
-        for (String vmId : targets) {
+        List<Future<?>> tasks = new ArrayList<>();
+        Map<String, SshCommandResult> completed = new ConcurrentHashMap<>();
+        AtomicInteger next = new AtomicInteger();
+        int workers = Math.min(targets.size(), properties.getMaxConcurrentCommands());
+        for (int i = 0; i < workers; i++) {
             try {
-                tasks.put(vmId, executor.submit(() -> executeSafely(vmId, request)));
+                tasks.add(executor.submit(() -> {
+                    while (!Thread.currentThread().isInterrupted()) {
+                        int index = next.getAndIncrement();
+                        if (index >= targets.size()) break;
+                        String vmId = targets.get(index);
+                        completed.put(vmId, executeSafely(vmId, request));
+                    }
+                }));
             } catch (RejectedExecutionException exception) {
-                results.put(vmId, failure(vmId, request, "Task rejected"));
+                break;
             }
         }
+        String unfinished = "Command execution failed or task rejected";
         try {
-            for (var entry : tasks.entrySet()) {
-                try {
-                    results.put(entry.getKey(), entry.getValue().get());
-                } catch (ExecutionException exception) {
-                    results.put(entry.getKey(), failure(entry.getKey(), request, "Command execution failed"));
-                }
+            for (var task : tasks) {
+                try { task.get(); }
+                catch (ExecutionException ignored) { /* unfinished targets reported below */ }
             }
         } catch (InterruptedException exception) {
-            tasks.values().forEach(task -> task.cancel(true));
+            tasks.forEach(task -> task.cancel(true));
             Thread.currentThread().interrupt();
-            targets.forEach(vmId -> results.putIfAbsent(vmId, failure(vmId, request, "Bulk execution interrupted")));
+            unfinished = "Bulk execution interrupted";
         }
+        Map<String, SshCommandResult> results = new LinkedHashMap<>();
+        for (String vmId : targets)
+            results.put(vmId, completed.getOrDefault(vmId, failure(vmId, request, unfinished)));
         return results;
     }
 
     private List<String> resolveTargets(Collection<String> vmIds) {
         if (vmIds == null || vmIds.isEmpty()) {
+            resolver.refreshAll();
             return registry.findAll().stream().map(connection -> connection.config().vmId()).toList();
         }
         return vmIds.stream().filter(Objects::nonNull).distinct().toList();

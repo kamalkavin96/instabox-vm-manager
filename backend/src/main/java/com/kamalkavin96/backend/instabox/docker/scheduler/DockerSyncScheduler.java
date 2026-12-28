@@ -1,37 +1,11 @@
 package com.kamalkavin96.backend.instabox.docker.scheduler;
 
-import com.kamalkavin96.backend.instabox.docker.service.DockerSyncService;
-import com.kamalkavin96.backend.instabox.repository.InstaboxMachineRepository;
-
-import lombok.RequiredArgsConstructor;
-
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
-
-import java.util.concurrent.Executors;
-
-@Component
-@RequiredArgsConstructor
-@ConditionalOnProperty(
-    name = "instabox.docker.sync.enabled",
-    havingValue = "true",
-    matchIfMissing = true
-)
-public class DockerSyncScheduler {
-    private final InstaboxMachineRepository machines;
-    private final DockerSyncService sync;
-
-    @Scheduled(
-        fixedDelayString = "${instabox.docker.sync.interval-ms:60000}",
-        initialDelayString = "${instabox.docker.sync.initial-delay-ms:15000}"
-    )
-    public void collect() {
-        try (var pool = Executors.newFixedThreadPool(4)) {
-            for (var machine : machines.findAll()) {
-                String id = machine.getMachineId();
-                pool.submit(() -> sync.sync(id));
-            }
-        }
-    }
+/**
+ * Former periodic fleet sync. Intentionally not a Spring bean.
+ * Inventory refresh is exclusively triggered by explicit API requests and
+ * post-mutation synchronization. Legacy scheduler settings have no effect.
+ */
+@Deprecated(forRemoval = true)
+public final class DockerSyncScheduler {
+    private DockerSyncScheduler() {}
 }

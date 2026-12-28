@@ -61,13 +61,9 @@ export default function DockerExplorer({
   const [managementTarget, setManagementTarget] = useState<DockerManagementTarget | null>(null);
   const { currentData, error, isLoading, isFetching, isError, refetch } =
     useGetDockerFleetQuery(machineId, {
-      pollingInterval: 30000,
-
-      skipPollingIfUnfocused: true,
-
-      refetchOnFocus: true,
-
-      refetchOnReconnect: true,
+      // Inventory is a saved snapshot; remote synchronization is explicit.
+      refetchOnFocus: false,
+      refetchOnReconnect: false,
 
       refetchOnMountOrArgChange: true,
     });
@@ -162,6 +158,11 @@ export default function DockerExplorer({
 
         case 'SYNCING':
           toast.info('Docker synchronization is already running.');
+
+          break;
+
+        case 'BUSY':
+          toast.warning('SSH session capacity reached. Retry synchronization shortly.');
 
           break;
 

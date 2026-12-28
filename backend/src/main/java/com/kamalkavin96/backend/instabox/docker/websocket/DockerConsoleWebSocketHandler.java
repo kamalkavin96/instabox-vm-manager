@@ -1,6 +1,6 @@
 package com.kamalkavin96.backend.instabox.docker.websocket;
 
-import com.kamalkavin96.backend.ssh.connection.SshConnectionRegistry;
+import com.kamalkavin96.backend.ssh.session.SshSessionLease;
 import com.kamalkavin96.backend.ssh.service.SshSessionManager;
 import com.kamalkavin96.backend.ssh.util.SshResourceUtils;
 import jakarta.annotation.PreDestroy;
@@ -38,7 +38,6 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
     private static final String CLI = "sudo -n docker --host unix:///var/run/docker.sock ";
     private static final Set<String> MODES = Set.of("logs", "bash", "sh");
     private static final Set<Integer> TAILS = Set.of(0, 100, 200, 500, 1000);
-    private final SshConnectionRegistry registry;
     private final SshSessionManager ssh;
     private final ObjectMapper mapper;
     private final Map<String, Console> consoles = new ConcurrentHashMap<>();
@@ -60,10 +59,16 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
         final Target target;
         volatile Session.Command command;
         private Session channel;
+        private SshSessionLease lease;
         private boolean stopped;
         Console(WebSocketSession socket, Target target) {
             this.socket = new ConcurrentWebSocketSessionDecorator(socket, 10000, 512 * 1024);
             this.target = target;
+        }
+        synchronized boolean attachLease(SshSessionLease opened) {
+            if (stopped) return false;
+            lease = opened;
+            return true;
         }
         synchronized boolean attach(Session opened) {
             if (stopped) return false;
@@ -73,14 +78,17 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
         synchronized boolean active() { return !stopped && socket.isOpen(); }
         void stop() {
             Session opened;
+            SshSessionLease held;
             synchronized (this) {
                 stopped = true;
                 opened = channel;
                 channel = null;
+                held = lease;
+                lease = null;
                 command = null;
             }
-            // Only the dedicated channel, never the shared SSH transport.
             SshResourceUtils.closeQuietly(opened);
+            SshResourceUtils.closeQuietly(held);
         }
     }
 
@@ -133,12 +141,7 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
         CloseStatus close = CloseStatus.NORMAL;
         try {
             if (!c.active()) return;
-            var status = ssh.getStatus(c.target.machine());
-            if (!status.connected() || !"INSTABOX".equalsIgnoreCase(status.provider())) {
-                fail(c, "Instabox SSH is unavailable. Check VM status and SSH connectivity.");
-                return;
-            }
-            var connection = registry.require(c.target.machine());
+            var connection = ssh.requireInstabox(c.target.machine());
             permit = connection.commandPermits();
             acquired = permit.tryAcquire(2, TimeUnit.SECONDS);
             if (!acquired) {
@@ -146,7 +149,9 @@ public class DockerConsoleWebSocketHandler extends TextWebSocketHandler {
                 return;
             }
             if (!c.active()) return;
-            Session opened = connection.requireSession().openChannel();
+            var lease = ssh.acquireInstabox(connection);
+            if (!c.attachLease(lease)) { lease.close(); return; }
+            Session opened = lease.session().openChannel();
             if (!c.attach(opened)) {
                 SshResourceUtils.closeQuietly(opened);
                 return;

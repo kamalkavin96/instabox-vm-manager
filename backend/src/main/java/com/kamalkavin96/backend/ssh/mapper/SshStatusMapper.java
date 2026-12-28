@@ -20,6 +20,9 @@ public class SshStatusMapper {
                 .environment(config.metadata().environment())
                 .status(snapshot.status())
                 .connected(snapshot.status() == SshConnectionStatus.CONNECTED)
+                .onDemand(config.onDemand())
+                .availableForRequest(config.onDemand() ? snapshot.status() != SshConnectionStatus.DISABLED
+                        : snapshot.status() == SshConnectionStatus.CONNECTED)
                 .connecting(snapshot.connecting())
                 .shellOpen(snapshot.shellOpen())
                 .retryAttempts(snapshot.retryAttempts())

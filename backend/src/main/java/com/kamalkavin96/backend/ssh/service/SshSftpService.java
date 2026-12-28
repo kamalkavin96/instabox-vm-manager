@@ -8,6 +8,9 @@ import com.kamalkavin96.backend.ssh.model.SshConnectionConfig;
 import com.kamalkavin96.backend.ssh.properties.SshManagerProperties;
 import com.kamalkavin96.backend.ssh.properties.SshSftpProperties;
 import com.kamalkavin96.backend.ssh.session.SshSession;
+import com.kamalkavin96.backend.ssh.session.SshSessionLease;
+import com.kamalkavin96.backend.instabox.services.InstaboxSshReconciliationService;
+import com.kamalkavin96.backend.ssh.util.SshResourceUtils;
 import com.kamalkavin96.backend.ssh.sftp.SftpChannelLease;
 import com.kamalkavin96.backend.ssh.sftp.SftpChannelPool;
 import jakarta.annotation.PostConstruct;
@@ -32,6 +35,8 @@ public class SshSftpService {
     private static final Logger log = LoggerFactory.getLogger(SshSftpService.class);
     private final SshConnectionRegistry registry;
     private final SshClientFactory clientFactory;
+    private final InstaboxSshReconciliationService resolver;
+    private final SshOnDemandSessionService onDemand;
     private final SshManagerProperties sshProperties;
     private final SshSftpProperties properties;
     private final Map<String, Entry> pools = new HashMap<>();
@@ -40,11 +45,14 @@ public class SshSftpService {
     private boolean closing;
 
     public SshSftpService(SshConnectionRegistry registry, SshClientFactory clientFactory,
-            SshManagerProperties sshProperties, SshSftpProperties properties) {
+            SshManagerProperties sshProperties, SshSftpProperties properties,
+            InstaboxSshReconciliationService resolver, SshOnDemandSessionService onDemand) {
         this.registry = registry;
         this.clientFactory = clientFactory;
         this.sshProperties = sshProperties;
         this.properties = properties;
+        this.resolver = resolver;
+        this.onDemand = onDemand;
     }
 
     @PostConstruct
@@ -69,38 +77,39 @@ public class SshSftpService {
             throw new VmBusyException("Global SFTP transfer limit reached");
         }
         Entry entry = null;
+        SshSessionLease lease = null;
         long started = System.nanoTime();
         try {
-            entry = retain(config.vmId(), transfer);
-            SshSession shared = sharedSession(config);
+            entry = retain(config.vmId(), transfer, config.onDemand());
+            lease = sharedLease(config);
+            SshSession shared = lease == null ? null : lease.session();
             var channel = entry.pool.borrow(config, shared, transfer);
             Entry retained = entry;
+            SshSessionLease held = lease;
             log.debug("SFTP lease acquired: vmId={}, shared={}, transfer={}, elapsedMs={}",
                     config.vmId(), shared != null, transfer, elapsedMs(started));
             return new SftpChannelLease(channel, reusable -> {
                 try {
                     retained.pool.release(channel, transfer, reusable);
                 } finally {
-                    release(retained, transfer);
+                    try { SshResourceUtils.closeQuietly(held); }
+                    finally { release(retained, transfer); }
                 }
             });
         } catch (IOException | RuntimeException exception) {
+            SshResourceUtils.closeQuietly(lease);
             release(entry, transfer);
             throw exception;
         }
     }
 
-    private SshSession sharedSession(SshConnectionConfig requested) {
+    private SshSessionLease sharedLease(SshConnectionConfig requested) {
         if (!sshProperties.isEnabled()) return null;
-        try {
-            var managed = registry.require(requested.vmId());
-            if (!sameIdentity(managed.config(), requested)) return null;
-            // Matching registered connection: respect explicit disconnect and
-            // allow the existing SSH reconnect scheduler to recover it.
-            return managed.requireSession();
-        } catch (NoSuchElementException missing) {
-            return null;
-        }
+        var existing = requested.onDemand() ? resolver.find(requested.vmId()) : registry.find(requested.vmId());
+        if (existing.isEmpty()) return null; // independent SFTP credentials remain supported
+        var managed = existing.get();
+        if (!sameIdentity(managed.config(), requested)) return null;
+        return onDemand.acquire(managed);
     }
 
     static boolean sameIdentity(SshConnectionConfig a, SshConnectionConfig b) {
@@ -110,7 +119,7 @@ public class SshSftpService {
                 && Objects.equals(a.hostKey(), b.hostKey());
     }
 
-    private Entry retain(String vmId, boolean transfer) {
+    private Entry retain(String vmId, boolean transfer, boolean onDemand) {
         Entry evicted = null;
         Entry result;
         synchronized (pools) {
@@ -123,7 +132,7 @@ public class SshSftpService {
                             .orElseThrow(() -> new VmBusyException("SFTP machine pool limit reached"));
                     evicted = pools.remove(oldest.getKey());
                 }
-                result = new Entry(new SftpChannelPool(properties.getMaxChannelsPerVm(),
+                result = new Entry(vmId, onDemand, new SftpChannelPool(properties.getMaxChannelsPerVm(),
                         properties.getMaxTransfersPerVm(), clientFactory));
                 pools.put(vmId, result);
             }
@@ -141,11 +150,14 @@ public class SshSftpService {
     private void release(Entry entry, boolean transfer) {
         try {
             if (entry != null) {
+                boolean remove = false;
                 synchronized (pools) {
                     entry.users--;
                     if (transfer) entry.transferUsers--;
                     entry.lastUsed = System.nanoTime();
+                    if (entry.onDemand && entry.users == 0) remove = pools.remove(entry.vmId, entry);
                 }
+                if (remove) entry.pool.close();
             }
         } finally {
             if (transfer) transfers.release();
@@ -184,11 +196,15 @@ public class SshSftpService {
 
     private static final class Entry {
         private final SftpChannelPool pool;
+        private final String vmId;
+        private final boolean onDemand;
         private int users;
         private int transferUsers;
         private long lastUsed = System.nanoTime();
 
-        private Entry(SftpChannelPool pool) {
+        private Entry(String vmId, boolean onDemand, SftpChannelPool pool) {
+            this.vmId = vmId;
+            this.onDemand = onDemand;
             this.pool = pool;
         }
     }

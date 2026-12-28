@@ -3,6 +3,8 @@ package com.kamalkavin96.backend.instabox.docker.service;
 import com.kamalkavin96.backend.instabox.docker.client.DockerUnixSocketClient;
 import com.kamalkavin96.backend.instabox.repository.InstaboxMachineRepository;
 import com.kamalkavin96.backend.ssh.service.SshSessionManager;
+import com.kamalkavin96.backend.ssh.exception.VmUnavailableException;
+import com.kamalkavin96.backend.ssh.exception.VmBusyException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -67,9 +69,13 @@ public class DockerSyncService {
         if (!running.add(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Docker sync or another operation is running for this VM; retry shortly");
         }
-        try {
+        try (var lease = ssh.acquireInstabox(id)) {
             T result = operation.get();
             return new MutationResult<>(result, syncLocked(id));
+        } catch (VmUnavailableException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Instabox SSH unavailable");
+        } catch (VmBusyException e) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Instabox SSH busy");
         } finally {
             running.remove(id);
         }
@@ -80,12 +86,11 @@ public class DockerSyncService {
         Instant previous = status(id).lastSuccess();
         try {
             if (machines.findByMachineId(id).isEmpty()) {
-                return new Status("NOT_FOUND", previous, attempt);
+                var missing = new Status("NOT_FOUND", previous, attempt);
+                statuses.put(id, missing);
+                return missing;
             }
-            var connection = ssh.getStatus(id);
-            if (!connection.connected() || !"INSTABOX".equalsIgnoreCase(connection.provider())) {
-                statuses.put(id, new Status("OFFLINE", previous, attempt));
-            } else {
+            try (var lease = ssh.acquireInstabox(id)) {
                 JsonNode containers = array(client.get(id, "/containers/json?all=true"));
                 JsonNode images = array(client.get(id, "/images/json?all=true"));
                 JsonNode networks = array(client.get(id, "/networks"));
@@ -94,6 +99,10 @@ public class DockerSyncService {
                 writer.save(id, containers, images, networks, volumes);
                 statuses.put(id, new Status("SYNCED", Instant.now(), attempt));
             }
+        } catch (VmUnavailableException exception) {
+            statuses.put(id, new Status("OFFLINE", previous, attempt));
+        } catch (VmBusyException exception) {
+            statuses.put(id, new Status("BUSY", previous, attempt));
         } catch (Exception exception) {
             statuses.put(id, new Status("FAILED", previous, attempt));
             log.warn("Docker sync failed for {}: {}", id, exception.getClass().getSimpleName());

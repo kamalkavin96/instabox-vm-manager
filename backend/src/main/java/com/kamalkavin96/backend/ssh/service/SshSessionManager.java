@@ -3,6 +3,10 @@ package com.kamalkavin96.backend.ssh.service;
 import com.kamalkavin96.backend.ssh.dto.request.*;
 import com.kamalkavin96.backend.ssh.dto.response.*;
 import com.kamalkavin96.backend.ssh.enums.SshConnectionStatus;
+import com.kamalkavin96.backend.instabox.services.InstaboxSshReconciliationService;
+import com.kamalkavin96.backend.ssh.connection.ManagedSshConnection;
+import com.kamalkavin96.backend.ssh.exception.VmUnavailableException;
+import com.kamalkavin96.backend.ssh.session.SshSessionLease;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +26,29 @@ public class SshSessionManager {
     private final SshBulkCommandService bulkCommandService;
     private final SshShellService shellService;
     private final SshStatusService statusService;
+    private final InstaboxSshReconciliationService resolver;
+    private final SshOnDemandSessionService onDemand;
+
+    public ManagedSshConnection requireInstabox(String vmId) {
+        var connection = resolver.find(vmId).orElseThrow(() -> new VmUnavailableException("Instabox SSH configuration unavailable"));
+        if (!connection.config().onDemand() || !connection.isEnabled())
+            throw new VmUnavailableException("Instabox SSH unavailable");
+        return connection;
+    }
+
+    public SshSessionLease acquireInstabox(ManagedSshConnection connection) {
+        if (!connection.config().onDemand()) throw new VmUnavailableException("Not an Instabox connection");
+        return onDemand.acquire(connection);
+    }
+
+    public SshSessionLease acquireInstabox(String vmId) {
+        return acquireInstabox(requireInstabox(vmId));
+    }
+
+    public SshCommandResult executeInstabox(String vmId, SshCommandRequest request) throws IOException {
+        return commandService.execute(requireInstabox(vmId), request);
+    }
+
 
     public SshConnectionStatusDto register(SshConnectionDto config) {
         return registrationService.register(config);

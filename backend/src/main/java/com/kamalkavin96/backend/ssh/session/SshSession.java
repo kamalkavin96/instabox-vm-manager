@@ -15,9 +15,15 @@ public final class SshSession implements Closeable {
     private final SSHClient client;
     private final SshConnectionConfig config;
     private final PersistentShell persistentShell;
+    private final Runnable onClose;
     private final AtomicBoolean closed = new AtomicBoolean(false);
 
     public SshSession(SSHClient client, SshConnectionConfig config) {
+        this(client, config, () -> {});
+    }
+
+    public SshSession(SSHClient client, SshConnectionConfig config, Runnable onClose) {
+        this.onClose = onClose;
         this.client = client;
         this.config = config;
         this.persistentShell = new PersistentShell(this);
@@ -66,7 +72,11 @@ public final class SshSession implements Closeable {
         if (!closed.compareAndSet(false, true)) {
             return;
         }
-        SshResourceUtils.closeQuietly(client);
-        SshResourceUtils.closeQuietly(persistentShell);
+        try {
+            SshResourceUtils.closeQuietly(client);
+            SshResourceUtils.closeQuietly(persistentShell);
+        } finally {
+            onClose.run();
+        }
     }
 }

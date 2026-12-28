@@ -19,6 +19,7 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -53,6 +54,13 @@ public class InstaboxVmSource implements VmSource {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    public Optional<SshConnectionDto> find(String vmId) {
+        return machines.findByMachineId(vmId).flatMap(machine ->
+                configs.findByMachineId(vmId).filter(this::isValid)
+                        .map(config -> toConnection(machine, config)));
+    }
+
     private SshConnectionDto toConnection(InstaboxMachineEntity machine, InstaBoxSshConfigEntity config) {
         boolean hasPrivateKey = StringUtils.hasText(config.getSecretKeyCiphertext());
         return SshConnectionDto.builder()
@@ -69,8 +77,8 @@ public class InstaboxVmSource implements VmSource {
                 .hostKeyVerification(HostKeyVerificationType.KNOWN_HOSTS)
                 .knownHostsPath(knownHosts)
                 .enabled(true)
-                .autoReconnect(true)
-                .maxRetryAttempts(-1)
+                .autoReconnect(false)
+                .maxRetryAttempts(0)
                 .persistentShell(false)
                 .build();
     }

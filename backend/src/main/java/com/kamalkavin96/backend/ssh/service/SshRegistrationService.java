@@ -20,6 +20,7 @@ public class SshRegistrationService {
     private final SshConfigurationMapper configurationMapper;
     private final SshStatusMapper statusMapper;
     private final SshConnectionService connectionService;
+    private final SshOnDemandSessionService onDemand;
 
     public SshConnectionStatusDto register(SshConnectionDto dto) {
         var config = configurationMapper.toConfig(dto);
@@ -31,7 +32,9 @@ public class SshRegistrationService {
         var config = configurationMapper.toConfig(dto);
         var connection = registry.register(config);
         if (config.enabled()) {
-            connectionService.schedule(connection);
+            if (config.onDemand()) {
+                try (var lease = onDemand.acquire(connection)) { /* explicit test, never retain */ }
+            } else connectionService.schedule(connection);
         }
         return statusMapper.toStatus(connection.snapshot());
     }
@@ -40,7 +43,7 @@ public class SshRegistrationService {
         var configs = dtos.stream().map(configurationMapper::toConfig).toList();
         var connections = registry.registerAll(configs);
         connections.forEach(connection -> {
-            if (connection.config().enabled()) {
+            if (connection.config().enabled() && !connection.config().onDemand()) {
                 connectionService.schedule(connection);
             }
         });

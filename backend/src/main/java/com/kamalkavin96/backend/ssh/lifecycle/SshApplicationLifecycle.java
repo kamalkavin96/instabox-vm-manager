@@ -44,7 +44,9 @@ public class SshApplicationLifecycle {
                 }
                 for (var config : configs) {
                     try {
-                        sessionManager.registerAndConnect(config);
+                        if ("INSTABOX".equalsIgnoreCase(config.getProvider()))
+                            sessionManager.register(config);
+                        else sessionManager.registerAndConnect(config);
                     } catch (Exception exception) {
                         log.warn("SSH configuration registration failed: {}", exception.getClass().getSimpleName());
                     }

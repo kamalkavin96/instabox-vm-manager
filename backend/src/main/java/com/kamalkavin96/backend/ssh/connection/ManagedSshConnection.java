@@ -9,11 +9,14 @@ import com.kamalkavin96.backend.ssh.session.SshSession;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.locks.ReentrantLock;
 
 public final class ManagedSshConnection {
     private final SshConnectionConfig config;
     private final SshEventHistory history;
     private final Semaphore commandPermits;
+    private final ReentrantLock acquisitionLock = new ReentrantLock(true);
+    private int activeLeases;
     private SshSession session;
     private boolean enabled;
     private boolean removed;
@@ -40,6 +43,31 @@ public final class ManagedSshConnection {
 
     public Semaphore commandPermits() {
         return commandPermits;
+    }
+
+    public ReentrantLock acquisitionLock() { return acquisitionLock; }
+
+    public synchronized boolean isEnabled() { return enabled && !removed; }
+
+    /** Publish and reserve the first lease atomically; no unowned transport. */
+    public synchronized boolean publishLeased(long attempt, SshSession newSession) {
+        if (!config.onDemand() || !publish(attempt, newSession)) return false;
+        activeLeases = 1;
+        return true;
+    }
+
+    public synchronized SshSession borrowOnDemand() {
+        if (!config.onDemand() || !isEnabled() || activeLeases == 0
+                || session == null || !session.isAlive()) return null;
+        activeLeases++;
+        return session;
+    }
+
+    /** The returned transport must be closed outside this monitor. */
+    public synchronized SshSession releaseOnDemand(SshSession expected) {
+        if (session != expected || activeLeases == 0) return null;
+        if (--activeLeases != 0) return null;
+        return detach(false, false);
     }
 
     public synchronized long beginAttempt() {
@@ -93,6 +121,7 @@ public final class ManagedSshConnection {
         nextRetryAt = null;
         SshSession previous = session;
         session = null;
+        activeLeases = 0;
         lastDisconnectedAt = Instant.now();
         history.add(remove ? "REMOVED" : "DISCONNECTED", remove ? "Connection removed" : "Connection detached");
         return previous;
@@ -108,7 +137,7 @@ public final class ManagedSshConnection {
     }
 
     public synchronized boolean retryEligible(Instant now) {
-        return enabled
+        return !config.onDemand() && enabled
                 && !removed
                 && !connecting
                 && session == null

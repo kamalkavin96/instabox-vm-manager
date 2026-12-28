@@ -1,6 +1,7 @@
 package com.kamalkavin96.backend.ssh.service;
 
-import com.kamalkavin96.backend.ssh.connection.SshConnectionRegistry;
+import com.kamalkavin96.backend.instabox.services.InstaboxSshReconciliationService;
+import com.kamalkavin96.backend.ssh.connection.ManagedSshConnection;
 import com.kamalkavin96.backend.ssh.dto.request.SshCommandRequest;
 import com.kamalkavin96.backend.ssh.dto.response.SshCommandResult;
 import com.kamalkavin96.backend.ssh.exception.VmBusyException;
@@ -20,7 +21,8 @@ import java.util.concurrent.TimeUnit;
 @Service
 @RequiredArgsConstructor
 public class SshCommandService {
-    private final SshConnectionRegistry registry;
+    private final InstaboxSshReconciliationService resolver;
+    private final SshOnDemandSessionService onDemand;
     private final SshTaskExecutor taskExecutor;
     private final IndependentCommandExecutor independentExecutor;
     private final PersistentCommandExecutor persistentExecutor;
@@ -28,14 +30,18 @@ public class SshCommandService {
     private final SshManagerProperties properties;
 
     public SshCommandResult execute(String vmId, SshCommandRequest request) throws IOException {
+        return execute(resolver.resolve(vmId), request);
+    }
+
+    public SshCommandResult execute(ManagedSshConnection connection, SshCommandRequest request) throws IOException {
         validator.validate(request);
-        var connection = registry.require(vmId);
         var config = connection.config();
+        String vmId = config.vmId();
         validator.validateExecutionMode(request, config);
         boolean localPermit = false;
         boolean globalPermit = false;
         long started = System.nanoTime();
-        try {
+        try (var lease = onDemand.acquire(connection)) {
             localPermit =
                     connection
                             .commandPermits()
@@ -47,7 +53,7 @@ public class SshCommandService {
             if (!globalPermit) {
                 throw new VmBusyException("Global command limit reached");
             }
-            var session = connection.requireSession();
+            var session = lease.session();
             String command =
                     ShellCommandUtils.withWorkingDirectory(request.getCommand(), request.getWorkingDirectory());
             SshCommandExecutor executor = request.isPersistent() ? persistentExecutor : independentExecutor;

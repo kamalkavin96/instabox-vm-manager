@@ -3,6 +3,8 @@ package com.kamalkavin96.backend.instabox.docker.client;
 import com.kamalkavin96.backend.ssh.dto.request.SshCommandRequest;
 import com.kamalkavin96.backend.ssh.dto.response.SshCommandResult;
 import com.kamalkavin96.backend.ssh.service.SshSessionManager;
+import com.kamalkavin96.backend.ssh.exception.VmBusyException;
+import com.kamalkavin96.backend.ssh.exception.VmUnavailableException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -108,18 +110,18 @@ public class DockerUnixSocketClient {
     }
 
     private SshCommandResult run(String machineId, String command, int timeout) {
-        var status = ssh.getStatus(machineId);
-        if (!status.connected() || !"INSTABOX".equalsIgnoreCase(status.provider())) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Instabox SSH connection unavailable");
-        }
         try {
-            var result = ssh.execute(machineId, SshCommandRequest.builder()
+            var result = ssh.executeInstabox(machineId, SshCommandRequest.builder()
                     .command(command).timeoutMs(timeout).persistent(false).build());
             if (result.timedOut()) {
                 throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
                         "Docker request timed out; synchronize before retrying a write");
             }
             return result;
+        } catch (VmUnavailableException exception) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Instabox SSH connection unavailable");
+        } catch (VmBusyException exception) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Instabox SSH busy");
         } catch (IOException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Docker SSH execution failed");
         } catch (IllegalArgumentException exception) {

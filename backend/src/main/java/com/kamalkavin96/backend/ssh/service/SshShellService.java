@@ -1,6 +1,6 @@
 package com.kamalkavin96.backend.ssh.service;
 
-import com.kamalkavin96.backend.ssh.connection.SshConnectionRegistry;
+import com.kamalkavin96.backend.instabox.services.InstaboxSshReconciliationService;
 import com.kamalkavin96.backend.ssh.dto.response.ShellStatusDto;
 import com.kamalkavin96.backend.ssh.exception.VmBusyException;
 import com.kamalkavin96.backend.ssh.mapper.SshStatusMapper;
@@ -14,15 +14,17 @@ import java.io.IOException;
 @Service
 @RequiredArgsConstructor
 public class SshShellService {
-    private final SshConnectionRegistry registry;
+    private final InstaboxSshReconciliationService resolver;
     private final SshStatusMapper mapper;
 
     public ShellStatusDto getStatus(String vmId) {
-        return mapper.toShellStatus(registry.require(vmId).snapshot());
+        return mapper.toShellStatus(resolver.resolve(vmId).snapshot());
     }
 
     public ShellStatusDto restart(String vmId) throws IOException {
-        var connection = registry.require(vmId);
+        var connection = resolver.resolve(vmId);
+        if (connection.config().onDemand())
+            throw new IllegalStateException("Instabox uses operation-scoped channels, not a persistent shell");
         var session = connection.requireSession();
         var shell = session.persistentShell();
         shell.reset();
@@ -45,7 +47,7 @@ public class SshShellService {
     }
 
     public ShellStatusDto close(String vmId) {
-        var connection = registry.require(vmId);
+        var connection = resolver.resolve(vmId);
         var session = connection.currentSession();
         if (session != null) {
             session.persistentShell().reset();
