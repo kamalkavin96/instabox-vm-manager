@@ -22,12 +22,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'job-scheduler/**'
+      - 'schedular/**'
       - '.github/workflows/deploy-huggingface.yml'
   pull_request:
     branches: [main]
     paths:
-      - 'job-scheduler/**'
+      - 'schedular/**'
       - '.github/workflows/deploy-huggingface.yml'
   workflow_dispatch:
 
@@ -50,9 +50,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f job-scheduler/pom.xml || { echo "::error::Missing job-scheduler/pom.xml"; exit 1; }
-          test -f job-scheduler/src/main/java/com/kamalkavin96/backend/SchedulerApplication.java || {
-            echo "::error::SchedulerApplication.java not found in job-scheduler."
+          test -f schedular/pom.xml || { echo "::error::Missing schedular/pom.xml"; exit 1; }
+          test -f schedular/src/main/java/com/kamalkavin96/schedular/SchedulerApplication.java || {
+            echo "::error::SchedulerApplication.java not found in schedular."
             exit 1
           }
 
@@ -62,10 +62,10 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-          cache-dependency-path: job-scheduler/pom.xml
+          cache-dependency-path: schedular/pom.xml
 
       - name: Test and package scheduler only
-        working-directory: job-scheduler
+        working-directory: schedular
         shell: bash
         run: |
           set -euo pipefail
@@ -95,9 +95,9 @@ jobs:
           import shutil
           import zipfile
 
-          expected_main = "com.kamalkavin96.backend.SchedulerApplication"
+          expected_main = "com.kamalkavin96.schedular.SchedulerApplication"
           required = {
-              "BOOT-INF/classes/com/kamalkavin96/backend/SchedulerApplication.class",
+              "BOOT-INF/classes/com/kamalkavin96/schedular/SchedulerApplication.class",
               "BOOT-INF/classes/application.yml",
           }
 
@@ -108,7 +108,7 @@ jobs:
                           if ": " in line)
 
           candidates = []
-          for jar in sorted(Path("job-scheduler/target").glob("*.jar")):
+          for jar in sorted(Path("schedular/target").glob("*.jar")):
               with zipfile.ZipFile(jar) as archive:
                   names = set(archive.namelist())
                   if "META-INF/MANIFEST.MF" not in names:
@@ -175,7 +175,7 @@ jobs:
           # to scheduler sources or this workflow invalidates this artifact.
           if ! git cat-file -e "${GITHUB_SHA}^{commit}" 2>/dev/null ||
              ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD ||
-             ! git diff --quiet "$GITHUB_SHA" HEAD -- job-scheduler .github/workflows/deploy-huggingface.yml; then
+             ! git diff --quiet "$GITHUB_SHA" HEAD -- schedular .github/workflows/deploy-huggingface.yml; then
             echo "::notice::A newer scheduler build is required. Skipping this superseded deployment."
             echo 'deploy=false' >> "$GITHUB_OUTPUT"
           else
