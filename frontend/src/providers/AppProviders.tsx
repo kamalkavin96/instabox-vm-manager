@@ -1,4 +1,5 @@
 import AuthProvider from '@/features/auth/context/AuthProvider';
+import WorkspaceLibraryProvider from '@/features/instabox/ssh/state/WorkspaceLibraryProvider';
 import type { ReactNode } from 'react';
 
 import { Provider } from 'react-redux';
@@ -21,7 +22,7 @@ export default function AppProviders({ children }: AppProvidersProps) {
       <BrowserRouter basename='/app'>
         <ThemeProvider>
           <TooltipProvider delayDuration={200}>
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider><WorkspaceLibraryProvider>{children}</WorkspaceLibraryProvider></AuthProvider>
 
             <Toaster position="bottom-right" richColors />
           </TooltipProvider>

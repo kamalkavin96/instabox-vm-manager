@@ -16,6 +16,9 @@ import '@xterm/xterm/css/xterm.css';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getWebSocketUrl } from '@/config/apiConfig';
+import SingleTerminalCommandLibrary from '@/features/instabox/ssh/components/SingleTerminalCommandLibrary';
+import type { SingleTerminalCommandSession } from '@/features/instabox/ssh/utils/singleTerminalCommand';
+import { MAX_INPUT_CHARS, MAX_SOCKET_BUFFER } from '@/features/instabox/ssh/utils/terminal.utils';
 
 // ============================================================
 // TYPES
@@ -29,6 +32,7 @@ type TerminalStatus =
 
 interface Props {
   machineId: string;
+  machineName?: string;
 }
 
 // ============================================================
@@ -51,9 +55,14 @@ const DEBUG_MOUSE = true;
 
 export default function MachineTerminalTab({
   machineId,
+  machineName,
 }: Readonly<Props>) {
 
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // A new identity is created for each WebSocket lifetime. Saved-command
+  // confirmations must never be delivered to a later reconnect or another VM.
+  const commandSessionRef = useRef<SingleTerminalCommandSession | null>(null);
 
   const [status, setStatus] =
     useState<TerminalStatus>('Disconnected');
@@ -173,6 +182,33 @@ export default function MachineTerminalTab({
     );
 
     setStatus('Connecting');
+
+    const commandSession: SingleTerminalCommandSession = {
+      machineId,
+      sendText(data) {
+        if (
+          disposed ||
+          commandSessionRef.current !== commandSession ||
+          socket.readyState !== WebSocket.OPEN ||
+          socket.bufferedAmount > MAX_SOCKET_BUFFER ||
+          !data || data.length > MAX_INPUT_CHARS
+        ) return false;
+
+        try {
+          socket.send(JSON.stringify({ type: 'INPUT', data }));
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      focus() {
+        if (!disposed && commandSessionRef.current === commandSession) terminal.focus();
+      },
+    };
+
+    const invalidateCommandSession = () => {
+      if (commandSessionRef.current === commandSession) commandSessionRef.current = null;
+    };
 
     // ========================================================
     // SEND MESSAGE
@@ -327,6 +363,8 @@ export default function MachineTerminalTab({
 
       if (disposed) return;
 
+      commandSessionRef.current = commandSession;
+
       setStatus('Connected');
 
       scheduleResize();
@@ -386,6 +424,8 @@ export default function MachineTerminalTab({
 
       if (disposed) return;
 
+      invalidateCommandSession();
+
       setStatus('Error');
 
       terminal.writeln(
@@ -402,6 +442,8 @@ export default function MachineTerminalTab({
 
       if (disposed) return;
 
+      invalidateCommandSession();
+
       setStatus((previous) =>
         previous === 'Error'
           ? 'Error'
@@ -417,6 +459,8 @@ export default function MachineTerminalTab({
     return () => {
 
       disposed = true;
+
+      invalidateCommandSession();
 
       cancelAnimationFrame(resizeFrame);
 
@@ -482,7 +526,11 @@ export default function MachineTerminalTab({
 
     const handleKeyDown = (event: KeyboardEvent) => {
 
-      if (event.key === 'Escape') {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('[data-slot="dialog-content"][data-state="open"]')
+      ) {
 
         setExpanded(false);
 
@@ -512,6 +560,7 @@ export default function MachineTerminalTab({
 
   const handleReconnect = () => {
 
+    commandSessionRef.current = null;
     setAttempt((previous) => previous + 1);
 
   };
@@ -589,7 +638,15 @@ export default function MachineTerminalTab({
 
         {/* TERMINAL ACTIONS */}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap shrink-0 items-center gap-2">
+
+          <SingleTerminalCommandLibrary
+            key={machineId}
+            machineId={machineId}
+            machineName={machineName}
+            connected={status === 'Connected'}
+            getSession={() => commandSessionRef.current}
+          />
 
           <Button
             size="sm"

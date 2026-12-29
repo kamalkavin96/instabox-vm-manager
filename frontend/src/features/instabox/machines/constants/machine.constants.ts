@@ -7,6 +7,7 @@ import {
   Activity,
   Settings,
   KeyRound,
+  Package as SoftwareIcon,
 } from 'lucide-react';
 
 export const MACHINE_TABS = [
@@ -29,6 +30,13 @@ export const MACHINE_TABS = [
     label: 'Docker',
     icon: Container,
     color: 'text-blue-600 dark:text-blue-400',
+  },
+
+  {
+    value: 'software',
+    label: 'Software',
+    icon: SoftwareIcon,
+    color: 'text-indigo-600 dark:text-indigo-400',
   },
 
   {

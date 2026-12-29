@@ -14,6 +14,7 @@ import {
 import MachineOverviewTab from './tabs/MachineOverviewTab';
 import MachineTerminalTab from './tabs/MachineTerminalTab';
 import MachineDockerTab from './tabs/MachineDockerTab';
+import MachineSoftwareTab from './tabs/MachineSoftwareTab';
 import MachinePortsTab from './tabs/MachinePortsTab';
 import MachineFilesTab from './tabs/MachineFilesTab';
 import MachineMonitoringTab from './tabs/MachineMonitoringTab';
@@ -91,13 +92,19 @@ export default function MachineWorkspaceTabs({
       {/* Terminal */}
 
       <TabsContent value="terminal" className={MACHINE_FULLSCREEN_TAB_CLASS}>
-        <MachineTerminalTab machineId={machine.machineId} />
+        <MachineTerminalTab machineId={machine.machineId} machineName={machine.name || machine.machineId} />
       </TabsContent>
 
       {/* Docker */}
 
       <TabsContent value="docker" className={MACHINE_FULLSCREEN_TAB_CLASS}>
         <MachineDockerTab machineId={machine.machineId} />
+      </TabsContent>
+
+      {/* Software */}
+
+      <TabsContent value="software" className={MACHINE_FULLSCREEN_TAB_CLASS}>
+        <MachineSoftwareTab machineId={machine.machineId} />
       </TabsContent>
 
       {/* Ports */}
