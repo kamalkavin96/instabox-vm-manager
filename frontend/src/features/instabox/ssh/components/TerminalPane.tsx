@@ -24,8 +24,10 @@ interface Props {
 }
 
 const STATUS: Record<TerminalStatus, { label: string; dot: string }> = {
+  queued: { label: 'Queued', dot: 'bg-sky-500' },
   connecting: { label: 'Connecting', dot: 'bg-amber-500 animate-pulse' },
-  connected: { label: 'Socket open', dot: 'bg-emerald-500' },
+  'waiting-output': { label: 'Waiting for output', dot: 'bg-amber-500 animate-pulse' },
+  connected: { label: 'Terminal open', dot: 'bg-emerald-500' },
   disconnected: { label: 'Disconnected', dot: 'bg-muted-foreground' },
   error: { label: 'Error', dot: 'bg-red-500' },
 };

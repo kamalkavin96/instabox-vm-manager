@@ -61,7 +61,7 @@ public class SessionWebSocketGuard implements HandshakeInterceptor {
                     return;
                 }
                 if (open.incrementAndGet()>hardening.maxSockets) {
-                    open.decrementAndGet();session.close(new CloseStatus(1013,"Connection limit reached"));return;
+                    open.decrementAndGet();session.close(new CloseStatus(1013,"WebSocket limit reached (" + hardening.maxSockets + ")"));return;
                 }
                 active.put(session.getId(), session);
                 try { super.afterConnectionEstablished(session); }

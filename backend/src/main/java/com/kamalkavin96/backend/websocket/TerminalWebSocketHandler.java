@@ -2,6 +2,7 @@ package com.kamalkavin96.backend.websocket;
 
 import com.kamalkavin96.backend.instabox.entity.InstaBoxSshConfigEntity;
 import com.kamalkavin96.backend.instabox.repository.InstaBoxSshConfigRepository;
+import com.kamalkavin96.backend.instabox.terminal.PtyOutputExecutor;
 import com.pty4j.PtyProcess;
 import com.pty4j.PtyProcessBuilder;
 import com.pty4j.WinSize;
@@ -35,8 +36,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 @Component
 @Slf4j
@@ -58,7 +57,7 @@ public class TerminalWebSocketHandler extends TextWebSocketHandler {
     private final InstaBoxSshConfigRepository sshConfigRepository;
     private final ObjectMapper objectMapper;
     private final Map<String, SessionProcess> sessions = new ConcurrentHashMap<>();
-    private final ExecutorService ioPool = Executors.newVirtualThreadPerTaskExecutor();
+    private final PtyOutputExecutor ioPool;
 
     // =========================================================
     // CONNECTION ESTABLISHED
@@ -88,6 +87,8 @@ public class TerminalWebSocketHandler extends TextWebSocketHandler {
             command.add(String.valueOf(cfg.getPort() != null ? cfg.getPort() : DEFAULT_SSH_PORT));
             addSshOption(command, "StrictHostKeyChecking=accept-new");
             addSshOption(command, "ConnectTimeout=15");
+            addSshOption(command, "ControlMaster=no");
+            addSshOption(command, "ControlPath=none");
             addSshOption(command, "ServerAliveInterval=30");
             addSshOption(command, "ServerAliveCountMax=3");
             // SSH private key
@@ -121,27 +122,22 @@ public class TerminalWebSocketHandler extends TextWebSocketHandler {
                 cleanupSession(session.getId());
                 return;
             }
-            log.info("Terminal session started. sessionId={}, machineId={}", session.getId(), machineId);
-            sendMessage(
-                    session,
-                    Map.of(
-                            "type", "CONNECTED",
-                            "machineId", machineId,
-                            "cols", DEFAULT_COLS,
-                            "rows", DEFAULT_ROWS));
             InputStream inputStream = process.getInputStream();
-            ioPool.submit(() -> streamOutput(session, inputStream));
+            // Do not acknowledge the terminal until its dedicated reader actually runs.
+            ioPool.submit(() -> startOutputReader(session, machineId, inputStream));
         } catch (Exception e) {
             log.error("Failed to start terminal session. machineId={}", machineId, e);
-            cleanupSession(session.getId());
-            if (process != null && process.isAlive()) {
-                process.destroyForcibly();
-            }
+            if (!cleanupSession(session.getId())) closePty(process);
             deleteTemporaryKey(tempKey);
+            boolean readersBusy = e instanceof java.util.concurrent.RejectedExecutionException;
             try {
-                sendError(session, "Failed to start SSH terminal");
+                sendError(session, readersBusy
+                        ? "SSH output reader capacity reached. Close unused terminals or increase APP_MAX_WEBSOCKETS."
+                        : "Failed to start SSH terminal");
             } finally {
-                closeSession(session, CloseStatus.SERVER_ERROR);
+                closeSession(session, readersBusy
+                        ? new CloseStatus(1013, "SSH output reader capacity reached")
+                        : CloseStatus.SERVER_ERROR);
             }
         }
     }
@@ -205,6 +201,29 @@ public class TerminalWebSocketHandler extends TextWebSocketHandler {
     // =========================================================
     // STREAM TERMINAL OUTPUT
     // =========================================================
+    /** Invoked on a dedicated platform thread, never a virtual carrier. */
+    private void startOutputReader(WebSocketSession session, String machineId, InputStream inputStream) {
+        if (!session.isOpen() || !sessions.containsKey(session.getId())) {
+            cleanupSession(session.getId());
+            return;
+        }
+        try {
+            sendMessage(session, Map.of(
+                    "type", "CONNECTED",
+                    "machineId", machineId,
+                    "cols", DEFAULT_COLS,
+                    "rows", DEFAULT_ROWS));
+            log.info("Terminal output reader started. sessionId={}, machineId={}, reader={}, activeReaders={}",
+                    session.getId(), machineId, Thread.currentThread().getName(), ioPool.activeReaders());
+        } catch (Exception e) {
+            log.warn("Terminal output acknowledgement failed. sessionId={}", session.getId());
+            cleanupSession(session.getId());
+            closeSession(session, CloseStatus.SERVER_ERROR);
+            return;
+        }
+        streamOutput(session, inputStream);
+    }
+
     private void streamOutput(WebSocketSession session, InputStream inputStream) {
         char[] buffer = new char[BUFFER_SIZE];
         try (InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
@@ -221,9 +240,31 @@ public class TerminalWebSocketHandler extends TextWebSocketHandler {
                 log.debug("Terminal output stream ended. sessionId={}", session.getId(), e);
             }
         } finally {
+            CloseStatus exitStatus = terminalExitStatus(session);
             cleanupSession(session.getId());
-            closeSession(session, CloseStatus.NORMAL);
+            closeSession(session, exitStatus);
         }
+    }
+
+    /** Preserve SSH exit diagnostics instead of reporting an unsuccessful
+     * process as a normal terminal disconnect. Do not wait indefinitely. */
+    private CloseStatus terminalExitStatus(WebSocketSession session) {
+        SessionProcess current = sessions.get(session.getId());
+        if (current == null || !session.isOpen()) return CloseStatus.NORMAL;
+        try {
+            if (current.process().waitFor(500, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                int exit = current.process().exitValue();
+                if (exit != 0) {
+                    return new CloseStatus(1011, "SSH process exited with status " + exit);
+                }
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return CloseStatus.SERVER_ERROR;
+        } catch (RuntimeException ignored) {
+            return CloseStatus.SERVER_ERROR;
+        }
+        return CloseStatus.NORMAL;
     }
 
     // =========================================================
@@ -318,19 +359,34 @@ public class TerminalWebSocketHandler extends TextWebSocketHandler {
     // =========================================================
     // SESSION CLEANUP
     // =========================================================
-    private void cleanupSession(String sessionId) {
+    private boolean cleanupSession(String sessionId) {
         SessionProcess sp = sessions.remove(sessionId);
-        if (sp == null) {
-            return;
-        }
+        if (sp == null) return false;
         try {
-            if (sp.process().isAlive()) {
-                sp.process().destroyForcibly();
-            }
+            closePty(sp.process());
         } finally {
             deleteTemporaryKey(sp.tempKey());
         }
         log.debug("Terminal resources cleaned. sessionId={}", sessionId);
+        return true;
+    }
+
+    /** Terminate the child and close its PTY streams even after a natural exit,
+     * so native reads and their platform threads are not left behind. */
+    private void closePty(PtyProcess process) {
+        if (process == null) return;
+        try {
+            if (process.isAlive()) process.destroyForcibly();
+            else process.destroy();
+        } catch (RuntimeException e) {
+            log.debug("PTY process cleanup failed", e);
+        }
+        try { process.getInputStream().close(); }
+        catch (Exception e) { log.debug("PTY input cleanup failed", e); }
+        try { process.getOutputStream().close(); }
+        catch (Exception e) { log.debug("PTY output cleanup failed", e); }
+        try { process.getErrorStream().close(); }
+        catch (Exception e) { log.debug("PTY error cleanup failed", e); }
     }
 
     // =========================================================

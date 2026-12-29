@@ -7,6 +7,8 @@ import '@xterm/xterm/css/xterm.css';
 import { getWebSocketUrl } from '@/config/apiConfig';
 import type { TerminalHandle, TerminalStatus } from '../types/terminal.types';
 import { encodeBinaryInput, MAX_INPUT_CHARS, MAX_SOCKET_BUFFER } from '../utils/terminal.utils';
+import { enqueueTerminalStartup } from '../utils/terminalStartupQueue';
+import { afterReaderStarted, afterTerminalOutput, type TerminalReadiness } from '../utils/terminalReadiness';
 import { INSTABOX_TERMINAL_THEME, INSTABOX_TERMINAL_FONT, INSTABOX_TERMINAL_LINE_HEIGHT } from '../utils/terminalTheme';
 
 interface Options {
@@ -25,7 +27,7 @@ export function useTerminalSession(options: Options) {
   const terminalRef = useRef<Terminal | null>(null);
   const fitRef = useRef<(() => void) | null>(null);
   const latest = useRef(options);
-  const [status, setStatus] = useState<TerminalStatus>('connecting');
+  const [status, setStatus] = useState<TerminalStatus>('queued');
   const [attempt, setAttempt] = useState(0);
   const [enabled, setEnabled] = useState(true);
 
@@ -38,6 +40,7 @@ export function useTerminalSession(options: Options) {
     let frame = 0;
     let timeout: number | undefined;
     let socket: WebSocket | undefined;
+    let cancelStartup: (() => void) | undefined;
     let lastSize = '';
     let statusValue: TerminalStatus = 'connecting';
 
@@ -74,7 +77,7 @@ export function useTerminalSession(options: Options) {
     };
 
     const sendText = (data: string) =>
-      !!data && data.length <= MAX_INPUT_CHARS && send({ type: 'INPUT', data });
+      (statusValue === 'connected' || statusValue === 'waiting-output') && !!data && data.length <= MAX_INPUT_CHARS && send({ type: 'INPUT', data });
 
     const resize = () => {
       if (disposed || host.clientWidth < 20 || host.clientHeight < 20) return;
@@ -112,7 +115,7 @@ export function useTerminalSession(options: Options) {
         if (terminal.element?.contains(document.activeElement)) warnInputFailure();
         return;
       }
-      if (terminal.element?.contains(document.activeElement)) {
+      if (statusValue === 'connected' && terminal.element?.contains(document.activeElement)) {
         latest.current.onTyping(machineId, data);
       }
     });
@@ -121,7 +124,7 @@ export function useTerminalSession(options: Options) {
       // INPUT endpoint. High bytes require the backend binary codec.
       const ascii = Array.from(data).every((ch) => ch.charCodeAt(0) < 128);
       const sent = ascii ? sendText(data) :
-        data.length <= MAX_INPUT_CHARS && send({ type: 'INPUT_BINARY', data: encodeBinaryInput(data) });
+        statusValue === 'connected' && data.length <= MAX_INPUT_CHARS && send({ type: 'INPUT_BINARY', data: encodeBinaryInput(data) });
       if (!sent) warnInputFailure();
     });
 
@@ -134,58 +137,107 @@ export function useTerminalSession(options: Options) {
     });
 
     if (enabled) {
-      updateStatus('connecting');
-      try {
-        socket = new WebSocket(getWebSocketUrl(
-          `/ws/machines/${encodeURIComponent(machineId)}/terminal`,
-        ));
-        socket.binaryType = 'arraybuffer';
-        socket.onopen = () => {
-          if (disposed) return;
-          window.clearTimeout(timeout);
+      updateStatus('queued');
+      cancelStartup = enqueueTerminalStartup((finish) => {
+        if (disposed) { finish(); return; }
+        updateStatus('connecting');
+        let readiness: TerminalReadiness = 'connecting';
+        const acknowledge = () => {
+          if (disposed || statusValue === 'error') return;
+          const next = afterReaderStarted(readiness);
+          if (next === readiness) return;
+          readiness = next;
           lastSize = '';
-          updateStatus('connected');
+          updateStatus(next);
           scheduleFit();
+          finish(true);
         };
-        socket.onmessage = (event) => {
+        const writeOutput = (data: string | Uint8Array) => {
           if (disposed) return;
-          if (event.data instanceof ArrayBuffer) {
-            terminal.write(new Uint8Array(event.data));
-            return;
+          if (data.length > 0 && statusValue !== 'error') {
+            acknowledge();
+            const next = afterTerminalOutput(readiness, data.length);
+            if (next !== readiness) {
+              readiness = next;
+              window.clearTimeout(timeout);
+              updateStatus(next);
+              scheduleFit();
+            }
           }
-          if (typeof event.data !== 'string') return;
-          let message: { type?: string; data?: unknown; message?: unknown };
-          try { message = JSON.parse(event.data); }
-          catch { terminal.write(event.data); return; }
-          if (!message || typeof message !== 'object') return;
-          if (message.type === 'OUTPUT') terminal.write(String(message.data ?? ''));
-          else if (message.type === 'ERROR' || message.type === 'error') {
-            // Error data is untrusted: do not interpret remote control codes.
-            const safe = String(message.data ?? message.message ?? 'Terminal error')
-              .split('').filter((ch) => (ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127)).join('');
-            terminal.writeln('\r\n[SSH] ' + safe.slice(0, 1000));
-          }
+          terminal.write(data);
         };
-        socket.onerror = () => {
-          if (disposed) return;
-          updateStatus('error');
-        };
-        socket.onclose = () => {
-          if (disposed) return;
-          window.clearTimeout(timeout);
-          updateStatus(statusValue === 'error' ? 'error' : 'disconnected');
-          terminal.writeln('\r\n[Session closed. Reconnect to open a new shell.]');
-        };
-        timeout = window.setTimeout(() => {
-          if (socket?.readyState === WebSocket.CONNECTING && !disposed) {
+        try {
+          socket = new WebSocket(getWebSocketUrl(
+            `/ws/machines/${encodeURIComponent(machineId)}/terminal`,
+          ));
+          socket.binaryType = 'arraybuffer';
+          socket.onopen = () => {
+            if (disposed) return;
+            // WebSocket transport is open; output readiness is still pending.
+            lastSize = '';
+            scheduleFit();
+          };
+          socket.onmessage = (event) => {
+            if (disposed) return;
+            if (event.data instanceof ArrayBuffer) {
+              writeOutput(new Uint8Array(event.data));
+              return;
+            }
+            if (typeof event.data !== 'string') return;
+            let message: { type?: string; data?: unknown; message?: unknown };
+            try { message = JSON.parse(event.data); }
+            catch { terminal.write(event.data); return; }
+            if (!message || typeof message !== 'object') return;
+            if (message.type === 'CONNECTED') acknowledge();
+            else if (message.type === 'OUTPUT') writeOutput(String(message.data ?? ''));
+            else if (message.type === 'ERROR' || message.type === 'error') {
+              const safe = String(message.data ?? message.message ?? 'Terminal error')
+                .split('').filter((ch) => (ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127)).join('');
+              terminal.writeln('\r\n[SSH] ' + safe.slice(0, 1000));
+              if (readiness !== 'connected') { updateStatus('error'); finish(); }
+            }
+          };
+          socket.onerror = () => {
+            if (disposed) return;
             updateStatus('error');
-            socket.close();
-          }
-        }, CONNECT_TIMEOUT_MS);
-      } catch {
-        updateStatus('error');
-        terminal.writeln('[Unable to open WebSocket]');
-      }
+            finish();
+          };
+          socket.onclose = (event) => {
+            if (disposed) return;
+            window.clearTimeout(timeout);
+            finish();
+            const failed = statusValue === 'error' || readiness !== 'connected' ||
+              (event.code !== 1000 && event.code !== 1001);
+            updateStatus(failed ? 'error' : 'disconnected');
+            const safeReason = event.reason.split('').filter(ch =>
+              ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127).join('').slice(0, 120);
+            terminal.writeln('\r\n[Session closed: ' + event.code +
+              (safeReason ? ' · ' + safeReason : '') + '. Reconnect to open a new shell.]');
+            if (event.code === 1013) {
+              terminal.writeln('[Server capacity reached. Check APP_MAX_WEBSOCKETS and existing sessions.]');
+            } else if (event.code === 1006) {
+              terminal.writeln('[Connection interrupted. Check backend, proxy, or SSH provider logs.]');
+            }
+          };
+          // The full timeout begins when this pane's queued startup begins.
+          // CONNECTED alone does not cancel it: only actual output does.
+          timeout = window.setTimeout(() => {
+            if (readiness !== 'connected' && !disposed) {
+              const reason = readiness === 'waiting-output'
+                ? 'SSH reader started but no terminal output arrived within 45 seconds.'
+                : 'SSH terminal startup timed out before the output reader started.';
+              updateStatus('error');
+              terminal.writeln('\r\n[' + reason + ' Reconnect to retry.]');
+              finish();
+              if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
+            }
+          }, CONNECT_TIMEOUT_MS);
+        } catch {
+          finish();
+          updateStatus('error');
+          terminal.writeln('[Unable to open WebSocket]');
+        }
+      });
     } else {
       updateStatus('disconnected');
       terminal.writeln('[Disconnected. Reconnect to open a shell.]');
@@ -194,6 +246,7 @@ export function useTerminalSession(options: Options) {
 
     return () => {
       disposed = true;
+      cancelStartup?.();
       window.clearTimeout(timeout);
       cancelAnimationFrame(frame);
       observer.disconnect();

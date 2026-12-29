@@ -21,7 +21,7 @@ import TerminalPane from '../components/TerminalPane';
 import CommandBar from '../components/CommandBar';
 import ActionConfirmDialog from '../components/ActionConfirmDialog';
 import type { BroadcastState, PendingAction, TargetScope, TerminalHandle, TerminalStatus } from '../types/terminal.types';
-import { canMirrorTyping, eligibleTargetIds, MAX_TERMINALS, parseWorkspaceIds, normalizeCommand, MAX_INPUT_CHARS } from '../utils/terminal.utils';
+import { canMirrorTyping, eligibleTargetIds, parseWorkspaceIds, normalizeCommand, MAX_INPUT_CHARS } from '../utils/terminal.utils';
 
 const EMPTY_MACHINES: Machine[] = [];
 
@@ -66,6 +66,10 @@ export default function SshWorkspacePage() {
   const targetIds = eligibleTargetIds(scope, openIds, selected, focused, statuses);
   const scopedPaneIds = openIds.filter((id) => scope === 'all' || (scope === 'selected' && selected.includes(id)) || (scope === 'focused' && focused === id));
   const connectedCount = openIds.filter((id) => statuses[id] === 'connected').length;
+  const queuedCount = openIds.filter((id) => !statuses[id] || statuses[id] === 'queued').length;
+  const connectingCount = openIds.filter((id) => statuses[id] === 'connecting').length;
+  const waitingOutputCount = openIds.filter((id) => statuses[id] === 'waiting-output').length;
+  const failedIds = openIds.filter((id) => statuses[id] === 'error');
   const toTarget = (id: string) => ({ id, name: (openMap.get(id) || machineMap.get(id))?.name || id });
 
   const disarm = useCallback(() => {
@@ -122,11 +126,9 @@ export default function SshWorkspacePage() {
 
   const openNow = (ids: string[]) => {
     const eligible = [...new Set(ids)].filter(readyToOpen);
-    const available = Math.max(0, MAX_TERMINALS - opened.length);
-    const accepted = eligible.slice(0, available)
-      .flatMap((id) => { const m = machineMap.get(id); return m ? [m] : []; });
+    const accepted = eligible.flatMap((id) => { const m = machineMap.get(id); return m ? [m] : []; });
     if (!accepted.length) {
-      toast.warning('No eligible machines or workspace capacity remaining.');
+      toast.warning('No eligible machines to open.');
       return;
     }
     const next = [...opened, ...accepted];
@@ -135,15 +137,12 @@ export default function SshWorkspacePage() {
     setRestoreIds([]);
     updateWorkspaceUrl(next.map((m) => m.machineId));
     if (!focused) setFocused(accepted[0]?.machineId ?? null);
-    if (eligible.length > accepted.length) toast.warning(`Workspace limit: ${MAX_TERMINALS} sessions. Some targets were not opened.`);
   };
 
   const requestOpen = (ids: string[]) => {
     const candidates = [...new Set(ids)].filter(readyToOpen);
-    const capacity = Math.max(0, MAX_TERMINALS - opened.length);
-    const accepted = candidates.slice(0, capacity);
-    if (candidates.length > accepted.length) toast.warning(`Only ${capacity} additional terminals can be opened.`);
-    if (!accepted.length) { toast.warning('No eligible machines or workspace capacity remaining.'); return; }
+    const accepted = candidates;
+    if (!accepted.length) { toast.warning('No eligible machines to open.'); return; }
     setPicker(false);
     if (accepted.length === 1) openNow(accepted);
     else setPending({ kind: 'open', targets: accepted.map(toTarget) });
@@ -262,14 +261,19 @@ export default function SshWorkspacePage() {
           className="mb-0 pb-1"
           metadata={<div className="flex flex-wrap gap-2">
             <span className="rounded-md border px-2 py-1 text-xs">{machines.length} machines</span>
-            <span className="rounded-md border px-2 py-1 text-xs">{opened.length}/{MAX_TERMINALS} open</span>
-            <span className="rounded-md border px-2 py-1 text-xs text-emerald-600 dark:text-emerald-400">{connectedCount} socket{connectedCount === 1 ? '' : 's'} open</span>
+            <span className="rounded-md border px-2 py-1 text-xs">{opened.length} terminals</span>
+            <span className="rounded-md border px-2 py-1 text-xs text-emerald-600 dark:text-emerald-400">{connectedCount} terminal{connectedCount === 1 ? '' : 's'} open</span>
+            {queuedCount > 0 && <span className="rounded-md border px-2 py-1 text-xs text-sky-600 dark:text-sky-400">{queuedCount} queued</span>}
+            {connectingCount > 0 && <span className="rounded-md border px-2 py-1 text-xs text-amber-600 dark:text-amber-400">{connectingCount} connecting</span>}
+            {waitingOutputCount > 0 && <span className="rounded-md border px-2 py-1 text-xs text-amber-600 dark:text-amber-400">{waitingOutputCount} waiting for output</span>}
+            {failedIds.length > 0 && <span className="rounded-md border px-2 py-1 text-xs text-red-600 dark:text-red-400">{failedIds.length} failed</span>}
           </div>}
           actions={<>
             <Button size="sm" variant="outline" disabled={machinesQuery.isFetching} onClick={() => { void machinesQuery.refetch(); void organizationsQuery.refetch(); }}>
               <RefreshCw className={`size-3.5 ${machinesQuery.isFetching ? 'animate-spin' : ''}`} /> Refresh
             </Button>
             <Button size="sm" variant={picker ? 'secondary' : 'default'} aria-expanded={picker} onClick={() => setPicker((v) => !v)}><Plus className="size-4" /> Machines</Button>
+            {failedIds.length > 0 && <Button size="sm" variant="outline" onClick={() => setPending({ kind: 'reconnect', targets: failedIds.map(toTarget) })}><RefreshCw className="size-3.5 text-amber-600 dark:text-amber-400" /> Retry failed ({failedIds.length})</Button>}
             <Button size="sm" variant="outline" disabled={!opened.length} onClick={() => setPending({ kind: 'close', targets: openIds.map(toTarget) })}><X className="size-3.5" /> Close all</Button>
           </>}
         />}

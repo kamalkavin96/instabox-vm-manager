@@ -24,7 +24,7 @@ public class HardeningProperties {
             @Value("${app.auth.rate.owner:600}") int owner,
             @Value("${app.auth.audit-retention-days:90}") int days,
             @Value("${app.auth.absolute-session-seconds:28800}") long age,
-            @Value("${app.auth.max-websockets:32}") int sockets) {
+            @Value("${app.auth.max-websockets:128}") int sockets) {
         this.origin = auth.origin();
         this.production = production || origin.startsWith("https://");
         if (!"none".equalsIgnoreCase(forwarded) && !trustProxy)
@@ -40,7 +40,7 @@ public class HardeningProperties {
         auditDays = bounded(days, 7, 365);
         if (age<60 || age>86400) throw new IllegalArgumentException("Invalid absolute session lifetime");
         maxSessionSeconds=age;
-        maxSockets = bounded(sockets, 1, 256);
+        maxSockets = bounded(sockets, 1, Integer.MAX_VALUE);
     }
     private static int bounded(int value, int min, int max) {
         if (value < min || value > max) throw new IllegalArgumentException("Security limit out of range");

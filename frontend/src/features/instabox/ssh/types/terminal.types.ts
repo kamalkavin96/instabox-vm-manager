@@ -1,4 +1,4 @@
-export type TerminalStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
+export type TerminalStatus = 'queued' | 'connecting' | 'waiting-output' | 'connected' | 'disconnected' | 'error';
 
 export type TargetScope = 'focused' | 'selected' | 'all';
 

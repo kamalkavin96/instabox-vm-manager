@@ -1,6 +1,5 @@
 import type { TargetScope, TerminalStatus } from '../types/terminal.types';
 
-export const MAX_TERMINALS = 24;
 export const MAX_INPUT_CHARS = 16_384;
 export const MAX_SOCKET_BUFFER = 256 * 1024;
 
@@ -53,8 +52,7 @@ export function normalizeCommand(command: string): string {
 }
 
 export function parseWorkspaceIds(params: URLSearchParams): string[] {
-  return [...new Set(params.getAll('vm').map((id) => id.trim()).filter(Boolean))]
-    .slice(0, MAX_TERMINALS);
+  return [...new Set(params.getAll('vm').map((id) => id.trim()).filter(Boolean))];
 }
 
 export function encodeBinaryInput(data: string): string {
