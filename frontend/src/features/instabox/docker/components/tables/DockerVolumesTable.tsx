@@ -2,6 +2,8 @@ import { HardDrive, Settings2, Server, Folder } from 'lucide-react';
 
 import AppCopyButton from '@/components/common/AppCopyButton';
 import DockerIdentityCell from '../DockerIdentityCell';
+import CompactText from '../../../components/CompactText';
+
 
 import DockerResourceTable, {
   type DockerTableColumn,
@@ -24,7 +26,7 @@ const COLUMNS: DockerTableColumn<DockerVolume>[] = [
     key: 'name',
     label: 'Volume Name',
     icon: HardDrive,
-    className: 'min-w-64',
+    className: 'min-w-44',
 
     render: (volume) => (
       <DockerIdentityCell
@@ -37,23 +39,23 @@ const COLUMNS: DockerTableColumn<DockerVolume>[] = [
     key: 'driver',
     label: 'Driver',
     icon: Settings2,
-    className: 'min-w-28',
+    className: 'min-w-20',
 
     render: (volume) => (
-      <span className="font-mono text-xs">{volume.driver || '-'}</span>
+      <CompactText value={volume.driver} className="max-w-20 font-mono" />
     ),
   },
   {
     key: 'machine',
     label: 'Machine',
     icon: Server,
-    className: 'min-w-56',
+    className: 'min-w-44',
 
     render: (volume) => (
       <DockerIdentityCell
         type="machine"
-        name={volume.machineName || volume.machineId}
-        id={volume.machineName ? volume.machineId : undefined}
+        name={volume.machineName}
+        id={volume.machineId}
       />
     ),
   },
@@ -61,13 +63,13 @@ const COLUMNS: DockerTableColumn<DockerVolume>[] = [
     key: 'mountpoint',
     label: 'Mountpoint',
     icon: Folder,
-    className: 'min-w-72',
+    className: 'min-w-40',
 
     render: (volume) => (
       <div className="flex items-center gap-1">
         <span
           title={volume.mountpoint}
-          className="text-muted-foreground max-w-96 truncate font-mono text-xs"
+          className="text-muted-foreground max-w-36 truncate font-mono text-xs"
         >
           {volume.mountpoint || '-'}
         </span>

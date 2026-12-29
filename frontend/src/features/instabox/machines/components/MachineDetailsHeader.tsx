@@ -20,6 +20,9 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import MachineStatusBadge from './MachineStatusBadge';
+import CompactText from '../../components/CompactText';
+import { OrganizationParentLink } from '../../components/ParentReference';
+
 
 import type { Machine } from '../types/machine.types';
 
@@ -194,19 +197,17 @@ export default function MachineDetailsHeader({
 
           <span>/</span>
 
-          <span className="text-foreground">
-            {machine.name || machine.machineId}
-          </span>
+          <CompactText value={machine.name || machine.machineId} className="max-w-48 text-foreground" />
         </div>
       }
 
       metadata={
-        <div className="flex min-w-0 items-center gap-1">
-          <span className="text-muted-foreground font-mono text-xs break-all">
-            {machine.machineId}
-          </span>
-
-          <AppCopyButton value={machine.machineId} label="Machine ID" />
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="flex min-w-0 items-center gap-1">
+            <CompactText value={machine.machineId} className="max-w-40 font-mono text-muted-foreground" />
+            <AppCopyButton value={machine.machineId} label="Machine ID" />
+          </div>
+          <OrganizationParentLink organizationId={machine.organizationId} disabled={lifecycleLoading} />
         </div>
       }
 

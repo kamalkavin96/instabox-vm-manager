@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { useDeleteMachinePortMutation } from '../services/portApi';
 import type { MachinePort } from '../types/port.types';
 import { getPortError } from '../utils/port.utils';
+import { MachineParentLink } from '../../components/ParentReference';
+
 
 interface Props {
   port: MachinePort;
@@ -52,9 +54,9 @@ export default function DeletePortDialog({ port, onClose }: Readonly<Props>) {
           </div>
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">Machine</span>
-            <span className="text-right font-medium">{port.machineName || port.machineId}</span>
+            <MachineParentLink name={port.machineName} id={port.machineId} disabled={isLoading}
+              beforeNavigate={() => { onClose(); return true; }} />
           </div>
-          <p className="break-all text-right font-mono text-[10px] text-muted-foreground">{port.machineId}</p>
         </div>
         {error && (
           <div role="alert" className="border-destructive/20 bg-destructive/5 text-destructive rounded-md border p-3 text-xs">

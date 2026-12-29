@@ -29,6 +29,8 @@ import { useRenameMachinePortMutation } from '../services/portApi';
 
 import type { MachinePort } from '../types/port.types';
 import { getPortError } from '../utils/port.utils';
+import { MachineParentLink } from '../../components/ParentReference';
+
 
 interface Props {
   port: MachinePort | null;
@@ -44,7 +46,7 @@ export default function RenamePortDialog({ port, onClose }: Readonly<Props>) {
     control,
     reset,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<RenamePortFormValues>({
     resolver: zodResolver(renamePortSchema),
     defaultValues: {
@@ -143,16 +145,11 @@ export default function RenamePortDialog({ port, onClose }: Readonly<Props>) {
           <div className="bg-muted/30 rounded-md border p-3">
             <p className="text-muted-foreground text-[11px]">Target Machine</p>
 
-            <p className="mt-1 text-sm font-semibold">
-              {port?.machineName || 'Machine'}
-            </p>
-
-            <p
-              className="text-muted-foreground mt-1 font-mono text-[10px]
-                break-all"
-            >
-              {port?.machineId}
-            </p>
+            <MachineParentLink name={port?.machineName} id={port?.machineId} disabled={isLoading}
+              beforeNavigate={() => {
+                if (isDirty && !window.confirm('Discard unsaved port changes?')) return false;
+                closeDialog(); return true;
+              }} />
           </div>
 
           {/* Read-only port number */}

@@ -32,43 +32,43 @@ const COLUMNS = [
     field: 'portName',
     label: 'Port & ID',
     icon: Network,
-    width: 'min-w-56',
+    width: 'min-w-44',
   },
   {
     field: 'portNumber',
     label: 'Port',
     icon: Hash,
-    width: 'min-w-24',
+    width: 'min-w-16',
   },
   {
     field: 'machineName',
     label: 'Machine & ID',
     icon: Server,
-    width: 'min-w-56',
+    width: 'min-w-44',
   },
   {
     field: 'url',
     label: 'URL',
     icon: Globe,
-    width: 'min-w-64',
+    width: 'min-w-40',
   },
   {
     field: 'protocol',
     label: 'Protocol',
     icon: Cable,
-    width: 'min-w-28',
+    width: 'min-w-20',
   },
   {
     field: 'access',
     label: 'Access',
     icon: ShieldCheck,
-    width: 'min-w-24',
+    width: 'min-w-20',
   },
   {
     field: 'createdAt',
     label: 'Created At',
     icon: Clock3,
-    width: 'min-w-44',
+    width: 'min-w-32',
   },
 ] as const;
 
@@ -128,7 +128,7 @@ export default function PortTable({
                         : 'descending'
                       : 'none'
                   }
-                  className={cn('h-10 text-xs whitespace-nowrap', column.width)}
+                  className={cn('h-8 px-2 text-xs whitespace-nowrap', column.width)}
                 >
                   <button
                     type="button"
@@ -150,7 +150,7 @@ export default function PortTable({
               );
             })}
 
-            <TableHead className="h-10 min-w-36 whitespace-nowrap text-right text-xs font-semibold">
+            <TableHead className="h-8 min-w-36 whitespace-nowrap text-right text-xs font-semibold">
               Actions
             </TableHead>
           </TableRow>

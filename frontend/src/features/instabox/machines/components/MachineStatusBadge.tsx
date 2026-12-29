@@ -73,6 +73,7 @@ export default function MachineStatusBadge({
 
   return (
     <span
+      title={status}
       className={cn(
         'inline-flex items-center gap-1.5',
         'rounded-sm px-2 py-1',
@@ -84,7 +85,7 @@ export default function MachineStatusBadge({
     >
       <span className="size-1.5 shrink-0 rounded-full bg-current" />
 
-      {status}
+      <span className="max-w-24 truncate">{status}</span>
     </span>
   );
 }

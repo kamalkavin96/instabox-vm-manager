@@ -5,6 +5,8 @@ import { useAppDispatch } from '@/store/hooks';
 import { baseApi } from '@/store/api/baseApi';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { MachineParentLink } from '../../components/ParentReference';
+
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useScanUnusedPortMutation, useRemoveUnusedPortMutation } from '../services/portCleanupApi';
@@ -171,7 +173,7 @@ export default function UnusedPortCleanupDialog({ ports, onClose }: Readonly<{
                 return <tr key={row.key} className="border-b last:border-0">
                   <td className="p-2"><Checkbox aria-label={'Select port '+row.port.portNumber+' on '+(row.port.machineName||row.port.machineId)}
                     checked={selected.has(row.key)} disabled={phase!=='review'||!selectable(row)} onCheckedChange={value=>toggle(row.key,value===true)}/></td>
-                  <td className="max-w-40 break-all p-2"><p className="font-medium">{row.port.machineName||row.port.machineId}</p><p className="text-[10px] text-muted-foreground font-mono">{row.port.machineId}</p></td>
+                  <td className="p-2"><MachineParentLink name={row.port.machineName} id={row.port.machineId} disabled={busy || phase === 'confirm'} beforeNavigate={() => { onClose(); return true; }} /></td>
                   <td className="max-w-40 break-all p-2"><p className="font-mono font-semibold">{row.port.portNumber??'—'}</p><p className="text-muted-foreground">{row.port.portName||'Unnamed'}</p></td>
                   <td className="p-2 whitespace-nowrap">{result?<span className={cn('rounded px-2 py-1 font-medium',statusColor(result.outcome))}>
                     {result.status!==null?result.status+' · ':''}{result.outcome==='CANDIDATE'?'Empty':result.outcome==='DELETED'?'Removed':result.outcome.toLowerCase()}

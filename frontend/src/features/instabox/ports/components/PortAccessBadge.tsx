@@ -16,6 +16,7 @@ export default function PortAccessBadge({ access }: Readonly<Props>) {
 
   return (
     <span
+      title={access || 'Unknown'}
       className={cn(
         'inline-flex items-center gap-1.5 whitespace-nowrap',
         'rounded-sm px-2 py-1 text-[10px] font-semibold uppercase',
@@ -31,7 +32,7 @@ export default function PortAccessBadge({ access }: Readonly<Props>) {
       )}
     >
       <Icon className="size-3" />
-      {access || 'Unknown'}
+      <span className="max-w-20 truncate">{access || 'Unknown'}</span>
     </span>
   );
 }

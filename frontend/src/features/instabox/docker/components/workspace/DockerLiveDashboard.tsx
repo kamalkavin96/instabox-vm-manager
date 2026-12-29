@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, Cpu, HardDrive, MemoryStick, Pause, Play, RefreshCw, Server, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { MachineParentLink } from '../../../components/ParentReference';
+import CompactText from '../../../components/CompactText';
+
 import { Badge } from '@/components/ui/badge';
 import { getDockerMetrics } from '../../services/dockerWorkspaceApi';
 import type { DockerMetric } from '../../services/dockerWorkspaceApi';
@@ -9,7 +12,7 @@ import type { DockerContainer, DockerManagementTarget } from '../../types/docker
 
 type MachineSample = { at?: string; rows: DockerMetric[]; error?: string };
 type History = { cpu: number[]; memory: number[] };
-type Props = { containers: DockerContainer[]; fixedMachineId?: string; containerId?: string; allowedContainerKeys?: string[]; onAction?: (target: DockerManagementTarget) => void };
+type Props = { containers: DockerContainer[]; fixedMachineId?: string; containerId?: string; allowedContainerKeys?: string[]; onAction?: (target: DockerManagementTarget) => void; beforeNavigate?: () => boolean };
 
 function Spark({ points, memory = false }: { points: number[]; memory?: boolean }) {
   if (points.length < 2) return <span className="text-muted-foreground text-[10px]">Collecting…</span>;
@@ -39,7 +42,7 @@ function MetricChart({ points, value, memory = false }: { points: number[]; valu
 }
 
 
-export default function DockerLiveDashboard({ containers, fixedMachineId, containerId, allowedContainerKeys, onAction }: Props) {
+export default function DockerLiveDashboard({ containers, fixedMachineId, containerId, allowedContainerKeys, onAction, beforeNavigate }: Props) {
   const machinesKey = useMemo(() => (fixedMachineId ? [fixedMachineId] : [...new Set(containers.map(c => c.machineId).filter((id): id is string => Boolean(id)))].sort()).join('|'), [containers, fixedMachineId]);
   const [samples, setSamples] = useState<Record<string, MachineSample>>({});
   const [history, setHistory] = useState<Record<string, History>>({});
@@ -155,8 +158,8 @@ export default function DockerLiveDashboard({ containers, fixedMachineId, contai
         <tbody>{rows.map(({machine,row,sample})=>{
           const trend=history[machine+':'+row.id];
           return <tr key={machine+':'+row.id} className="border-t hover:bg-muted/30">
-            <td className="px-2 py-1 font-medium">{row.name}<div className="font-mono text-[10px] text-muted-foreground">{row.id.slice(0,12)}</div></td>
-            <td className="px-2">{label(machine)}</td>
+            <td className="px-2 py-1 font-medium"><CompactText value={row.name} /><CompactText value={row.id.slice(0,12)} fullValue={row.id} className="font-mono text-[10px] text-muted-foreground" /></td>
+            <td className="px-2"><MachineParentLink id={machine} name={containers.find(c => c.machineId === machine)?.machineName} beforeNavigate={beforeNavigate} /></td>
             <td className="px-2"><div className="flex items-center gap-2 tabular-nums">{pct(row.cpuPercent)}<Spark points={trend?.cpu??[]} /></div></td>
             <td className="px-2"><div className="flex items-center gap-2 tabular-nums">{pct(row.memoryPercent)}<Spark points={trend?.memory??[]} memory /></div></td>
             <td className="px-2">{row.memory}</td><td className="px-2">{row.networkIo}</td><td className="px-2"><HardDrive className="mr-1 inline size-3" />{row.blockIo}</td><td className="px-2">{row.pids}</td>

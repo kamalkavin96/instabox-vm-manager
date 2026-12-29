@@ -98,7 +98,7 @@ export default function DockerStateBadge({ container }: Readonly<Props>) {
       {container.status && (
         <span
           title={container.status}
-          className="text-muted-foreground max-w-48 truncate text-[10px]"
+          className="text-muted-foreground max-w-28 truncate text-[10px]"
         >
           {container.status}
         </span>

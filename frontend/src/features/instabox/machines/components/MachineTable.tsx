@@ -53,6 +53,10 @@ import {
 } from '../utils/machine.utils';
 
 import MachineNameCell from './MachineNameCell';
+import CompactText from '../../components/CompactText';
+import { OrganizationParentLink } from '../../components/ParentReference';
+import { machineDetailPath } from '../../utils/parentNavigation';
+
 import MachineStatusBadge from './MachineStatusBadge';
 
 // ======================================================
@@ -71,7 +75,7 @@ const COLUMNS: ColumnDefinition[] = [
     key: 'machine',
     label: 'Machine',
     icon: Server,
-    className: 'min-w-[280px]',
+    className: 'min-w-44',
   },
   {
     key: 'state',
@@ -107,6 +111,7 @@ const COLUMNS: ColumnDefinition[] = [
     key: 'organization',
     label: 'Organization',
     icon: Building2,
+    className: 'min-w-44',
   },
   {
     key: 'plan',
@@ -165,7 +170,7 @@ function TableValue({
         />
       )}
 
-      {children}
+      {typeof children === 'string' || typeof children === 'number' ? <CompactText value={children} /> : children}
     </div>
   );
 }
@@ -196,7 +201,8 @@ export default function MachineTable({
   const allChecked = visibleIds.length > 0 && checkedCount === visibleIds.length;
 
   const openMachine = (id: string) => {
-    navigate(`/instabox/machines/${id}`);
+    const path = machineDetailPath(id);
+    if (path) navigate(path);
   };
 
   return (
@@ -223,7 +229,7 @@ export default function MachineTable({
                 <TableHead
                   key={column.key}
                   className={cn(
-                    'h-10 whitespace-nowrap',
+                    'h-8 px-2 whitespace-nowrap',
                     'text-xs font-semibold',
                     column.className
                   )}
@@ -300,7 +306,7 @@ export default function MachineTable({
                 {/* 1. Machine */}
                 {/* Coloured icon, neutral name and ID */}
 
-                <TableCell className="py-3">
+                <TableCell className="py-1.5">
                   <MachineNameCell machine={machine} />
                 </TableCell>
 
@@ -314,9 +320,7 @@ export default function MachineTable({
                     {machine.desiredState &&
                       machine.desiredState.toLowerCase() !==
                         machine.state?.toLowerCase() && (
-                        <div className="text-muted-foreground text-[11px]">
-                          Desired: {machine.desiredState}
-                        </div>
+                        <CompactText value={`Desired: ${machine.desiredState}`} className="max-w-28 text-muted-foreground text-[11px]" />
                       )}
                   </div>
                 </TableCell>
@@ -329,14 +333,10 @@ export default function MachineTable({
                     <Layers className="text-muted-foreground size-4 shrink-0" />
 
                     <div className="min-w-0">
-                      <div className="text-foreground text-xs font-medium">
-                        {machine.templateId || '-'}
-                      </div>
+                      <CompactText value={machine.templateId} className="max-w-32 font-medium" />
 
                       {machine.templateVersion && (
-                        <div className="text-muted-foreground text-[11px]">
-                          {machine.templateVersion}
-                        </div>
+                        <CompactText value={machine.templateVersion} className="max-w-32 text-muted-foreground text-[11px]" />
                       )}
                     </div>
                   </div>
@@ -403,19 +403,7 @@ export default function MachineTable({
                 {/* Neutral */}
 
                 <TableCell>
-                  <div className="flex items-center gap-1.5">
-                    <Building2
-                      className="text-muted-foreground size-3.5 shrink-0"
-                    />
-
-                    <span
-                      title={machine.organizationId ?? undefined}
-                      className="text-muted-foreground max-w-[140px] truncate
-                        font-mono text-xs"
-                    >
-                      {machine.organizationId || '-'}
-                    </span>
-                  </div>
+                  <OrganizationParentLink organizationId={machine.organizationId} />
                 </TableCell>
 
                 {/* 9. Plan */}

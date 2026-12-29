@@ -1,7 +1,7 @@
 import { Container, Layers, HardDrive, Network, Server } from 'lucide-react';
 
-import AppCopyButton from '@/components/common/AppCopyButton';
-import { cn } from '@/lib/utils';
+import CompactIdentityCell from '../../components/CompactIdentityCell';
+import { MachineParentLink } from '../../components/ParentReference';
 
 type IdentityType = 'container' | 'image' | 'volume' | 'network' | 'machine';
 
@@ -50,42 +50,8 @@ export default function DockerIdentityCell({
   id,
   showCopy = true,
 }: Readonly<Props>) {
+  if (type === 'machine') return <MachineParentLink name={name} id={id} showCopy={showCopy} />;
   const config = IDENTITY_CONFIG[type];
-  const Icon = config.icon;
-
-  return (
-    <div className="flex min-w-0 items-center gap-1.5">
-      <div
-        className={cn(
-          'flex size-7 shrink-0 items-center justify-center rounded-md border',
-          config.color
-        )}
-      >
-        <Icon className="size-3.5" />
-      </div>
-
-      <div className="min-w-0">
-        <p
-          title={name ?? ''}
-          className="text-foreground max-w-64 truncate text-xs font-semibold"
-        >
-          {name || '-'}
-        </p>
-
-        {id && (
-          <div className="flex items-center gap-1">
-            <span
-              title={id}
-              className="text-muted-foreground max-w-56 truncate font-mono
-                text-[10px] select-text"
-            >
-              {id}
-            </span>
-
-            {showCopy && <AppCopyButton value={id} label={`${type} ID`} />}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  return <CompactIdentityCell name={name} id={id} fallbackName="Unnamed resource"
+    label={type} icon={config.icon} accent={config.color} showCopy={showCopy} />;
 }

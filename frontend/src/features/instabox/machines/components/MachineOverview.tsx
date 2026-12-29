@@ -23,6 +23,9 @@ import { formatMemory, formatDateTime } from '../utils/machine.utils';
 
 import { Button } from '@/components/ui/button';
 import AppCopyButton from '@/components/common/AppCopyButton';
+import { OrganizationParentLink } from '../../components/ParentReference';
+import CompactText from '../../components/CompactText';
+
 
 import MachineStatusBadge from './MachineStatusBadge';
 import { Panel } from './tabs/WorkspaceShared';
@@ -85,7 +88,7 @@ function CopyValue({ value, label }: Readonly<CopyValueProps>) {
 
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <span className="min-w-0 font-mono text-xs break-all">{value}</span>
+      <CompactText value={value} className="max-w-48 font-mono" />
 
       <div className="shrink-0">
         <AppCopyButton value={value} label={label} />
@@ -240,16 +243,11 @@ export default function MachineOverview({
                 }
               />
 
-              <DetailItem label="Machine Name" value={machine.name} />
+              <DetailItem label="Machine Name" value={<CompactText value={machine.name} className="max-w-48" />} />
 
               <DetailItem
-                label="Organization ID"
-                value={
-                  <CopyValue
-                    value={machine.organizationId}
-                    label="Organization ID"
-                  />
-                }
+                label="Organization"
+                value={<OrganizationParentLink organizationId={machine.organizationId} />}
               />
 
               <DetailItem label="Guest User" value={machine.guestUser} />

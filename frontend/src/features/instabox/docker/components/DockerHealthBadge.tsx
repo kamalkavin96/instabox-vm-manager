@@ -23,6 +23,7 @@ export default function DockerHealthBadge({ healthStatus }: Readonly<Props>) {
 
   return (
     <span
+      title={healthStatus || 'Not available'}
       className={cn(
         'inline-flex items-center gap-1.5',
         'text-xs font-medium whitespace-nowrap',
@@ -38,13 +39,13 @@ export default function DockerHealthBadge({ healthStatus }: Readonly<Props>) {
     >
       <Icon className="size-3.5" />
 
-      {healthy
+      <span className="max-w-24 truncate">{healthy
         ? 'Healthy'
         : unhealthy
           ? 'Unhealthy'
           : starting
             ? 'Starting'
-            : healthStatus || 'Not available'}
+            : healthStatus || 'Not available'}</span>
     </span>
   );
 }

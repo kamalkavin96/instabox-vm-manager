@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 
 import DockerIdentityCell from '../DockerIdentityCell';
+import CompactText from '../../../components/CompactText';
+
 import DockerStateBadge from '../DockerStateBadge';
 import DockerHealthBadge from '../DockerHealthBadge';
 
@@ -32,7 +34,7 @@ const COLUMNS: DockerTableColumn<DockerContainer>[] = [
     key: 'container',
     label: 'Container Name & ID',
     icon: Container,
-    className: 'min-w-56',
+    className: 'min-w-44',
 
     render: (container) => (
       <DockerIdentityCell
@@ -47,12 +49,10 @@ const COLUMNS: DockerTableColumn<DockerContainer>[] = [
     key: 'image',
     label: 'Image',
     icon: Layers,
-    className: 'min-w-40',
+    className: 'min-w-36',
 
     render: (container) => (
-      <span className="font-mono text-xs whitespace-nowrap">
-        {container.image || '-'}
-      </span>
+      <CompactText value={container.image} className="max-w-32 font-mono" />
     ),
   },
 
@@ -60,12 +60,12 @@ const COLUMNS: DockerTableColumn<DockerContainer>[] = [
     key: 'machine',
     label: 'Machine',
     icon: Server,
-    className: 'min-w-48',
+    className: 'min-w-44',
 
     render: (container) => (
       <DockerIdentityCell
         type="machine"
-        name={container.machineName || container.machineId}
+        name={container.machineName}
         id={container.machineId}
       />
     ),
@@ -75,7 +75,7 @@ const COLUMNS: DockerTableColumn<DockerContainer>[] = [
     key: 'state',
     label: 'State / Status',
     icon: Activity,
-    className: 'min-w-36',
+    className: 'min-w-24',
 
     render: (container) => <DockerStateBadge container={container} />,
   },
@@ -84,7 +84,7 @@ const COLUMNS: DockerTableColumn<DockerContainer>[] = [
     key: 'health',
     label: 'Health',
     icon: HeartPulse,
-    className: 'min-w-28',
+    className: 'min-w-24',
 
     render: (container) => (
       <DockerHealthBadge healthStatus={container.healthStatus} />
@@ -95,12 +95,12 @@ const COLUMNS: DockerTableColumn<DockerContainer>[] = [
     key: 'ports',
     label: 'Ports',
     icon: Network,
-    className: 'min-w-48',
+    className: 'min-w-32',
 
     render: (container) => {
       const mappings = container.portMappings.map(port => (port.publicPort != null ? port.publicPort + ' → ' : '') + (port.privatePort ?? '-') + '/' + (port.portType || 'tcp') + (port.ipAddress ? ' (' + port.ipAddress + ')' : ''));
       return <div className="flex items-center gap-1 whitespace-nowrap font-mono text-[11px]" title={mappings.join('\n')}>
-        {mappings.length ? <><span className="max-w-44 truncate rounded border px-1 py-0.5">{mappings[0]}</span>{mappings.length>1&&<span className="rounded bg-muted px-1.5 text-muted-foreground">+{mappings.length-1}</span>}</> : <span className="text-muted-foreground">—</span>}
+        {mappings.length ? <><span className="max-w-28 truncate rounded border px-1 py-0.5">{mappings[0]}</span>{mappings.length>1&&<span className="rounded bg-muted px-1.5 text-muted-foreground">+{mappings.length-1}</span>}</> : <span className="text-muted-foreground">—</span>}
       </div>;
     },
   },

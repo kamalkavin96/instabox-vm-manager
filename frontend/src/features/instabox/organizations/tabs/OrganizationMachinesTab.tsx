@@ -103,7 +103,7 @@ export default function OrganizationMachinesTab({
             <Link
               key={machine.machineId}
               to={`/instabox/machines/${encodeURIComponent(machine.machineId)}`}
-              className="hover:bg-muted/50 flex items-center gap-3 px-5 py-3
+              className="hover:bg-muted/50 flex items-center gap-2 px-3 py-1.5
                 transition-colors"
             >
               <div
@@ -114,12 +114,12 @@ export default function OrganizationMachinesTab({
               </div>
 
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">
+                <div className="truncate text-xs font-medium" title={machine.name || machine.machineId}>
                   {machine.name || 'Unnamed Machine'}
                 </div>
 
                 <div
-                  className="text-muted-foreground truncate font-mono text-xs"
+                  className="text-muted-foreground truncate font-mono text-[10px]" title={machine.machineId}
                 >
                   {machine.machineId}
                 </div>

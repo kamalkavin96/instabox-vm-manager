@@ -1,9 +1,6 @@
 import { Server } from 'lucide-react';
-import { Link } from 'react-router-dom';
-
-import { cn } from '@/lib/utils';
-
-import AppCopyButton from '@/components/common/AppCopyButton';
+import CompactIdentityCell from '../../components/CompactIdentityCell';
+import { machineDetailPath } from '../../utils/parentNavigation';
 
 import type { Machine } from '../types/machine.types';
 
@@ -62,48 +59,7 @@ export default function MachineNameCell({
     MACHINE_ACCENTS[Math.abs(machine.id) % MACHINE_ACCENTS.length] ??
     MACHINE_ACCENTS[0];
 
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      {/* Coloured VM Icon */}
-      <div
-        className={cn(
-          'flex size-9 shrink-0',
-          'items-center justify-center',
-          'rounded-md border',
-          accent
-        )}
-      >
-        <Server className="size-4" />
-      </div>
-
-      {/* Machine Information */}
-      <div className="min-w-0">
-        {/* Machine Name - Neutral Colour */}
-        <Link
-          to={`/instabox/machines/${machine.machineId}`}
-          onClick={(event) => event.stopPropagation()}
-          className="text-foreground block w-fit text-sm font-semibold
-            hover:underline"
-        >
-          {machine.name || 'Unnamed Machine'}
-        </Link>
-
-        {/* Machine ID - Muted Colour */}
-        <div
-          className="flex items-center gap-1"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <span
-            title={machine.machineId}
-            className="text-muted-foreground max-w-[280px] truncate font-mono
-              text-[11px] select-text"
-          >
-            {machine.machineId || '-'}
-          </span>
-
-          <AppCopyButton value={machine.machineId ?? ''} label="Machine ID" />
-        </div>
-      </div>
-    </div>
-  );
+  return <CompactIdentityCell name={machine.name} id={machine.machineId}
+    fallbackName="Unnamed Machine" label="Machine" icon={Server}
+    accent={accent} to={machineDetailPath(machine.machineId)} />;
 }

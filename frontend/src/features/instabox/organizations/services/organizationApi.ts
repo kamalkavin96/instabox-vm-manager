@@ -54,8 +54,8 @@ export const organizationApi = baseApi.injectEndpoints({
         method: 'PUT',
         body: { organizationName },
       }),
-      invalidatesTags: (_result, error, { organizationId }) =>
-        error ? [] : [{ type: 'Organization', organizationId }],
+      invalidatesTags: (_result, error) =>
+        error ? [] : [{ type: 'Organization', id: 'LIST' }],
     }),
 
     syncOrganizationMachines: builder.mutation<

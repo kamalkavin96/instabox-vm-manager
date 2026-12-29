@@ -5,6 +5,8 @@ import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { MachineParentLink } from '../../components/ParentReference';
+
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import DockerLiveLogs from './DockerLiveLogs';
@@ -171,7 +173,8 @@ export default function DockerContainerConsole({ target, onClose }: Readonly<Pro
       onInteractOutside={e => e.preventDefault()} onEscapeKeyDown={e => { if (mode === 'terminal') e.preventDefault(); }}>
       <DialogHeader className="shrink-0 pr-8">
         <DialogTitle className="flex items-center gap-2"><Activity className="size-4 text-primary" />Container console</DialogTitle>
-        <DialogDescription title={target.resourceId} className="truncate">{target.label || target.resourceId} · {target.machineName || target.machineId}</DialogDescription>
+        <DialogDescription title={target.resourceId} className="truncate">{target.label || target.resourceId}</DialogDescription>
+        <MachineParentLink id={target.machineId} name={target.machineName} beforeNavigate={() => { if (!window.confirm('Close the current Docker console?')) return false; onClose(); return true; }} />
       </DialogHeader>
       <div className="flex shrink-0 items-center gap-1 border-b pb-1">
         <div className="flex flex-1 gap-1 rounded-md bg-muted p-1">

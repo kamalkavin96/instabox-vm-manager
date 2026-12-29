@@ -9,6 +9,8 @@ import { useAppDispatch } from '@/store/hooks';
 import { getInstaboxApiError } from '@/features/instabox/utils/instaboxApiError';
 import { machineBulkApi } from '../services/machineBulkApi';
 import type { Machine } from '../types/machine.types';
+import { OrganizationParentLink } from '../../components/ParentReference';
+
 import { initialBulkRows, isTerminalPhase, runBulkLifecycle, type BulkAction, type BulkPhase } from '../utils/bulkLifecycle';
 import MachineStatusBadge from './MachineStatusBadge';
 
@@ -178,7 +180,7 @@ export default function BulkMachineLifecycleDialog({ targets, onClose }: Readonl
                   <td className="p-2">
                     <div className="font-medium break-words">{row.name}</div>
                     {row.name !== row.machineId && <div className="text-[10px] text-muted-foreground font-mono break-all">{row.machineId}</div>}
-                    {row.organizationId && <div className="text-[10px] text-muted-foreground break-all">{row.organizationId}</div>}
+                    {row.organizationId && <OrganizationParentLink organizationId={row.organizationId} disabled={running} beforeNavigate={() => { if (runLock.current) return false; onClose(); return true; }} />}
                   </td>
                   <td className="p-2"><MachineStatusBadge state={row.state} /></td>
                   <td className="p-2">

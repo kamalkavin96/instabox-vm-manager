@@ -3,6 +3,8 @@ import { Layers, Fingerprint, Server, HardDrive, Clock3 } from 'lucide-react';
 import AppCopyButton from '@/components/common/AppCopyButton';
 
 import DockerIdentityCell from '../DockerIdentityCell';
+import CompactText from '../../../components/CompactText';
+
 
 import DockerResourceTable, {
   type DockerTableColumn,
@@ -30,7 +32,7 @@ const COLUMNS: DockerTableColumn<DockerImage>[] = [
     key: 'repository',
     label: 'Repository & Tag',
     icon: Layers,
-    className: 'min-w-56',
+    className: 'min-w-44',
 
     render: (image) => (
       <DockerIdentityCell
@@ -44,7 +46,7 @@ const COLUMNS: DockerTableColumn<DockerImage>[] = [
     key: 'imageId',
     label: 'Image ID',
     icon: Fingerprint,
-    className: 'min-w-36',
+    className: 'min-w-28',
 
     render: (image) => (
       <div className="flex items-center gap-1">
@@ -68,12 +70,12 @@ const COLUMNS: DockerTableColumn<DockerImage>[] = [
     key: 'machine',
     label: 'Machine',
     icon: Server,
-    className: 'min-w-48',
+    className: 'min-w-44',
 
     render: (image) => (
       <DockerIdentityCell
         type="machine"
-        name={image.machineName || image.machineId}
+        name={image.machineName}
         id={image.machineId}
       />
     ),
@@ -83,7 +85,7 @@ const COLUMNS: DockerTableColumn<DockerImage>[] = [
     key: 'size',
     label: 'Size',
     icon: HardDrive,
-    className: 'min-w-28',
+    className: 'min-w-20',
 
     render: (image) => (
       <span className="font-mono text-xs whitespace-nowrap">
@@ -96,12 +98,10 @@ const COLUMNS: DockerTableColumn<DockerImage>[] = [
     key: 'created',
     label: 'Created',
     icon: Clock3,
-    className: 'min-w-44',
+    className: 'min-w-32',
 
     render: (image) => (
-      <span className="text-muted-foreground text-xs whitespace-nowrap">
-        {formatDockerTimestamp(image.createdEpochSeconds)}
-      </span>
+      <CompactText value={formatDockerTimestamp(image.createdEpochSeconds)} className="text-muted-foreground" />
     ),
   },
 ];

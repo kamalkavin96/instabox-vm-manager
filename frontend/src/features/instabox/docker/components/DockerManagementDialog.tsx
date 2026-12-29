@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertTriangle, Container, Loader2, RefreshCw, Server, Trash2 } from 'lucide-react';
+import { AlertTriangle, Container, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { MachineParentLink } from '../../components/ParentReference';
+
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -88,7 +90,7 @@ export default function DockerManagementDialog({ target, fixedMachineId, initial
   const busy = isLoading || loadingRead;
   const destructive = ['delete', 'untag', 'kill', 'disconnect'].includes(action);
   const title = isCreate ? `Create ${SINGULAR[kind]}` : action === 'delete' ? `Delete ${SINGULAR[kind]}` : TITLES[action];
-  const machineName = target.machineName || machines.find((m) => m.machineId === machineId)?.name || machineId;
+  const machineName = target.machineName || machines.find((m) => m.machineId === machineId)?.name;
   const resourceId = target.resourceId;
 
   useEffect(() => {
@@ -210,8 +212,8 @@ export default function DockerManagementDialog({ target, fixedMachineId, initial
         <form onSubmit={submit} className="space-y-3">
           {fixed ? (
             <div className="bg-muted/30 rounded-md border p-3 text-xs">
-              <div className="flex items-center gap-2 font-semibold"><Server className="size-3.5 text-primary" />{machineName}</div>
-              <p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">{machineId}</p>
+              <MachineParentLink name={machineName} id={machineId} disabled={busy}
+                beforeNavigate={() => { if (!window.confirm('Leave this Docker action?')) return false; close(); return true; }} />
               {target.label && <p className="mt-2 break-all font-medium">{target.label}</p>}
             </div>
           ) : (
@@ -225,7 +227,8 @@ export default function DockerManagementDialog({ target, fixedMachineId, initial
                   {machines.map((m) => <SelectItem key={m.machineId} value={m.machineId}>{m.name || m.machineId} · {m.state || 'unknown'} · …{m.machineId.slice(-6)}</SelectItem>)}
                 </SelectContent>
               </Select>
-              {machineId && <p className="text-[10px] font-mono break-all text-muted-foreground">{machineId}</p>}
+              {machineId && <MachineParentLink name={machineName} id={machineId} disabled={busy}
+                beforeNavigate={() => { if (!window.confirm('Leave this Docker action?')) return false; close(); return true; }} />}
               {inventory.isError && <Button size="sm" type="button" variant="outline" onClick={() => void inventory.refetch()}>Retry VM list</Button>}
               {!inventory.isFetching && !inventory.isError && machines.length === 0 && <p className="text-xs text-muted-foreground">No registered VMs. Sync an organization first.</p>}
             </div>

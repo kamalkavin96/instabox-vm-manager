@@ -3,6 +3,8 @@ import { Clock3, Globe, Cable } from 'lucide-react';
 import { TableRow, TableCell } from '@/components/ui/table';
 
 import PortIdentityCell from './PortIdentityCell';
+import CompactText from '../../components/CompactText';
+
 import PortAccessBadge from './PortAccessBadge';
 import PortRowActions from './PortRowActions';
 
@@ -28,7 +30,7 @@ export default function PortTableRow({
   return (
     <TableRow className="hover:bg-muted/40">
       {/* Port name and ID */}
-      <TableCell className="py-2">
+      <TableCell className="py-1.5">
         <PortIdentityCell type="port" name={port.portName} id={port.portId} />
       </TableCell>
 
@@ -61,17 +63,15 @@ export default function PortTableRow({
             target="_blank"
             rel="noopener noreferrer"
             title={port.url ?? ''}
-            className="text-primary flex max-w-80 items-center gap-1.5 text-xs
+            className="text-primary flex max-w-40 items-center gap-1.5 text-xs
               hover:underline"
           >
             <Globe className="size-3.5 shrink-0" />
 
-            <span className="truncate">{port.url}</span>
+            <span className="min-w-0 truncate">{port.url}</span>
           </a>
         ) : (
-          <span className="text-muted-foreground text-xs">
-            {port.url || '-'}
-          </span>
+          <CompactText value={port.url} className="max-w-40 text-muted-foreground" />
         )}
       </TableCell>
 
@@ -82,7 +82,7 @@ export default function PortTableRow({
         >
           <Cable className="text-muted-foreground size-3.5" />
 
-          {port.protocol?.toUpperCase() || '-'}
+          <CompactText value={port.protocol?.toUpperCase()} />
         </span>
       </TableCell>
 
@@ -99,7 +99,7 @@ export default function PortTableRow({
         >
           <Clock3 className="size-3.5" />
 
-          {formatPortDate(port.createdAt)}
+          <CompactText value={formatPortDate(port.createdAt)} fullValue={port.createdAt} />
         </span>
       </TableCell>
 

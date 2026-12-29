@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Activity, Box, FileText, FolderOpen, GitBranch, HardDrive, Info, Layers, List, Network, Plug, RefreshCw, Terminal, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { MachineParentLink } from '../../../components/ParentReference';
+
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -88,7 +90,9 @@ export default function DockerResourceWorkspace({target,fleet,onClose,onAction}:
   return <Dialog open onOpenChange={open=>{if(!open&&canLeave())onClose();}}>
     <DialogContent className={'flex min-h-0 flex-col gap-2 overflow-hidden p-3 '+(maximized?'h-[94dvh] w-[96vw] max-w-[96vw] sm:max-w-[96vw]':'h-[90dvh] w-[calc(100%-2rem)] max-w-[88rem] sm:max-w-[88rem]')} onInteractOutside={e=>e.preventDefault()}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 pr-6"><DialogHeader className="min-w-0 flex-1"><DialogTitle className="flex min-w-0 items-center gap-2"><Box className="size-5 shrink-0 text-primary" /><span className="truncate">{target.label||resourceId}</span><Badge variant="outline">{kind==='containers'?'Container':kind==='images'?'Image':kind==='networks'?'Network':'Volume'}</Badge></DialogTitle>
-        <DialogDescription className="truncate" title={resourceId}>{target.machineName||machineId} · {resourceId}</DialogDescription></DialogHeader>
+        <DialogDescription className="truncate" title={resourceId}>{resourceId}</DialogDescription>
+        <MachineParentLink name={target.machineName} id={machineId} beforeNavigate={() => { if (!canLeave()) return false; onClose(); return true; }} />
+        </DialogHeader>
       <div className="flex shrink-0 flex-wrap items-center gap-1">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">{onlyStatus(kind,overviewState,loading,error)}</div>
         <div className="flex flex-wrap items-center gap-1">
@@ -101,7 +105,7 @@ export default function DockerResourceWorkspace({target,fleet,onClose,onAction}:
       {!valid?<p className="text-sm text-destructive">Sync inventory and select a resource with its full ID.</p>:<Tabs value={active} onValueChange={value=>{if(value!==active&&canLeave())setActive(value);}} className="flex min-h-0 flex-1 flex-col gap-2">
         <TabsList className="flex h-8 w-full shrink-0 gap-1 overflow-x-auto">{tabs.map(t=><TabsTrigger key={t.id} value={t.id} className="min-w-max flex-1 whitespace-nowrap px-2 py-1"><t.icon className="size-3.5" />{t.label}</TabsTrigger>)}</TabsList>
         {panes('overview',<div className="min-h-0 flex-1 overflow-auto"><div className="grid gap-3 lg:grid-cols-2"><KeyValues title="Overview" value={data.overview} />{kind==='containers'&&<><KeyValues title="State" value={overviewState} /><KeyValues title="Configuration" value={data.configuration}/><KeyValues title="Runtime limits" value={data.runtime}/></>}{kind==='images'&&<KeyValues title="Image configuration" value={data.configuration} />}</div></div>)}
-        {panes('statistics',<DockerLiveDashboard containers={containerRows} fixedMachineId={machineId} containerId={resourceId} />)}
+        {panes('statistics',<DockerLiveDashboard containers={containerRows} fixedMachineId={machineId} containerId={resourceId} beforeNavigate={() => { if (!canLeave()) return false; onClose(); return true; }} />)}
         {panes('files',kind==='images'?<div className="min-h-0 overflow-auto space-y-3"><p className="text-xs text-muted-foreground">The image is immutable. Browse a running container created from this image; its writable layer and mounts may differ from the original image.</p>
           <DataTable head={['Container','State','Files']} rows={related.map(r=>[name(r),text(r.State),<Button size="sm" disabled={r.State!=='running'} variant="outline" onClick={()=>openRelated(r,'files')}><FolderOpen className="size-3.5" />Browse files</Button>])} empty="No containers use this image. Create a container explicitly to browse its files." /></div>
           :kind==='volumes'&&data.filesSupported===false?<p className="text-sm text-muted-foreground">This volume uses driver options or a non-local driver. Browse files through an attached running container instead.</p>

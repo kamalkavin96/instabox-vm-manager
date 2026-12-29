@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 
 import AppPageHeader from '@/components/common/AppPageHeader';
 import AppCopyButton from '@/components/common/AppCopyButton';
+import CompactText from '../../components/CompactText';
+
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -56,17 +58,13 @@ export default function OrganizationDetailsHeader({
 
           <span>/</span>
 
-          <span className="text-foreground">
-            {organization.organizationName}
-          </span>
+          <CompactText value={organization.organizationName} className="max-w-48 text-foreground" />
         </div>
       }
 
       metadata={
         <div className="flex min-w-0 items-center gap-1">
-          <span className="text-muted-foreground font-mono text-xs break-all">
-            {organization.organizationId}
-          </span>
+          <CompactText value={organization.organizationId} className="max-w-48 text-muted-foreground font-mono" />
 
           <AppCopyButton
             value={organization.organizationId}

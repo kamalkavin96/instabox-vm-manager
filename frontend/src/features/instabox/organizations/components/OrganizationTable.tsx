@@ -34,6 +34,8 @@ import type { Organization } from '../types/organization.types';
 import { formatOrganizationDate } from '../utils/organization.utils';
 
 import OrganizationNameCell from './OrganizationNameCell';
+import CompactText from '../../components/CompactText';
+
 
 interface OrganizationTableProps {
   organizations: Organization[];
@@ -45,28 +47,28 @@ const COLUMNS = [
     key: 'organization',
     label: 'Organization',
     icon: Building2,
-    className: 'min-w-[320px]',
+    className: 'min-w-44',
   },
 
   {
     key: 'machines',
     label: 'Machines',
     icon: Server,
-    className: 'min-w-[120px]',
+    className: 'min-w-24',
   },
 
   {
     key: 'created',
     label: 'Created',
     icon: CalendarDays,
-    className: 'min-w-[140px]',
+    className: 'min-w-28',
   },
 
   {
     key: 'updated',
     label: 'Updated',
     icon: Clock3,
-    className: 'min-w-[140px]',
+    className: 'min-w-28',
   },
 ];
 
@@ -103,7 +105,7 @@ export default function OrganizationTable({
               const Icon = column.icon;
 
               return (
-                <TableHead key={column.key} className={column.className}>
+                <TableHead key={column.key} className={`h-8 px-2 ${column.className}`}>
                   <div className="flex items-center gap-2 text-xs font-semibold">
                     <Icon className="text-muted-foreground size-4 shrink-0" />
 
@@ -170,7 +172,7 @@ export default function OrganizationTable({
               >
                 {/* Organization */}
 
-                <TableCell className="py-3">
+                <TableCell className="py-1.5">
                   <OrganizationNameCell organization={organization} />
                 </TableCell>
 
@@ -197,7 +199,7 @@ export default function OrganizationTable({
                   >
                     <CalendarDays className="text-muted-foreground size-3.5" />
 
-                    {formatOrganizationDate(organization.createdAt)}
+                    <CompactText value={formatOrganizationDate(organization.createdAt)} fullValue={organization.createdAt} />
                   </div>
                 </TableCell>
 
@@ -210,7 +212,7 @@ export default function OrganizationTable({
                   >
                     <Clock3 className="text-muted-foreground size-3.5" />
 
-                    {formatOrganizationDate(organization.updatedAt)}
+                    <CompactText value={formatOrganizationDate(organization.updatedAt)} fullValue={organization.updatedAt} />
                   </div>
                 </TableCell>
 

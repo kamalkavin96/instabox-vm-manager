@@ -1,6 +1,8 @@
 import { Network, Settings2, Globe, Server, Router } from 'lucide-react';
 
 import DockerIdentityCell from '../DockerIdentityCell';
+import CompactText from '../../../components/CompactText';
+
 
 import DockerResourceTable, {
   type DockerTableColumn,
@@ -23,7 +25,7 @@ const COLUMNS: DockerTableColumn<DockerNetwork>[] = [
     key: 'network',
     label: 'Network Name & ID',
     icon: Network,
-    className: 'min-w-64',
+    className: 'min-w-44',
 
     render: (network) => (
       <DockerIdentityCell
@@ -37,24 +39,24 @@ const COLUMNS: DockerTableColumn<DockerNetwork>[] = [
     key: 'driver',
     label: 'Driver',
     icon: Settings2,
-    className: 'min-w-28',
+    className: 'min-w-20',
 
     render: (network) => (
-      <span className="font-mono text-xs">{network.driver || '-'}</span>
+      <CompactText value={network.driver} className="max-w-20 font-mono" />
     ),
   },
   {
     key: 'scope',
     label: 'Scope',
     icon: Globe,
-    className: 'min-w-28',
+    className: 'min-w-20',
 
     render: (network) => (
       <span
         className="border-border bg-muted/30 rounded-sm border px-2 py-1
           text-[10px] font-medium uppercase"
       >
-        {network.scope || '-'}
+        <CompactText value={network.scope} className="max-w-20 text-[10px]" />
       </span>
     ),
   },
@@ -62,13 +64,13 @@ const COLUMNS: DockerTableColumn<DockerNetwork>[] = [
     key: 'machine',
     label: 'Machine',
     icon: Server,
-    className: 'min-w-56',
+    className: 'min-w-44',
 
     render: (network) => (
       <DockerIdentityCell
         type="machine"
-        name={network.machineName || network.machineId}
-        id={network.machineName ? network.machineId : undefined}
+        name={network.machineName}
+        id={network.machineId}
       />
     ),
   },
@@ -76,12 +78,10 @@ const COLUMNS: DockerTableColumn<DockerNetwork>[] = [
     key: 'subnet',
     label: 'Subnet',
     icon: Router,
-    className: 'min-w-44',
+    className: 'min-w-32',
 
     render: (network) => (
-      <span className="text-muted-foreground font-mono text-xs">
-        {network.subnet || '-'}
-      </span>
+      <CompactText value={network.subnet} className="max-w-32 text-muted-foreground font-mono" />
     ),
   },
 ];
