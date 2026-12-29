@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Radio,
   Plus,
+  Scan,
 } from 'lucide-react';
 
 import AppPageHeader from '@/components/common/AppPageHeader';
@@ -20,6 +21,7 @@ import PortTable from './PortTable';
 import RenamePortDialog from './RenamePortDialog';
 import AddPortDialog from './AddPortDialog';
 import DeletePortDialog from './DeletePortDialog';
+import UnusedPortCleanupDialog from './UnusedPortCleanupDialog';
 
 import { useGetAllMachinePortsQuery } from '../services/portApi';
 import { usePortFilters } from '../hooks/usePortFilters';
@@ -40,6 +42,7 @@ export default function PortExplorer({
 }: Readonly<Props>) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showAddPort, setShowAddPort] = useState(false);
+  const [showCleanup, setShowCleanup] = useState(false);
   const [portToDelete, setPortToDelete] = useState<MachinePort | null>(null);
 
   const [selectedPort, setSelectedPort] = useState<MachinePort | null>(null);
@@ -120,6 +123,15 @@ export default function PortExplorer({
         />
         Refresh
       </Button>
+
+      {!embedded && !machineId && (
+        <Button size="sm" variant="outline"
+          disabled={isLoading || isError || isFetching || !ports.length}
+          onClick={() => setShowCleanup(true)}>
+          <Scan className="size-4 text-violet-600 dark:text-violet-400" />
+          Clean unused ports
+        </Button>
+      )}
 
       <Button size="sm" onClick={() => setShowAddPort(true)}>
         <Plus className="size-4" />
@@ -302,6 +314,10 @@ export default function PortExplorer({
           onRename={setSelectedPort}
           onDelete={setPortToDelete}
         />
+      )}
+
+      {showCleanup && !embedded && !machineId && (
+        <UnusedPortCleanupDialog ports={ports} onClose={() => setShowCleanup(false)} />
       )}
 
       {showAddPort && (

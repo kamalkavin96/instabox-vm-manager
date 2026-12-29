@@ -1,6 +1,8 @@
 package com.kamalkavin96.backend.instabox.services;
 
 import com.kamalkavin96.backend.instabox.client.InstaboxPortsApiClient;
+import com.kamalkavin96.backend.instabox.client.InstaboxMachinesApiClient;
+import com.kamalkavin96.backend.instabox.ports.cleanup.*;
 import com.kamalkavin96.backend.instabox.dto.client.request.AddMachinePortRequest;
 import com.kamalkavin96.backend.instabox.dto.client.response.ports.InstaboxPortListResponseDto.Port;
 import com.kamalkavin96.backend.instabox.dto.response.port.InstaboxPortsResponseDto;
@@ -41,6 +43,9 @@ public class InstaboxPortService {
     private final InstaboxOrganizationRepository instaboxOrganizationRepository;
     private final InstaboxPortsApiClient instaboxPortsApiClient;
     private final ObjectMapper objectMapper;
+    private final InstaboxMachinesApiClient instaboxMachinesApiClient;
+    private final UnusedPortProbe unusedPortProbe;
+    private final PortCleanupReview portCleanupReview;
 
     public List<InstaboxPortsResponseDto> getAllmachinePorts() {
         return instaboxPortsRepository.findAllMachinesPorts();
@@ -118,6 +123,55 @@ public class InstaboxPortService {
         // do not unpublish a different port that now uses the same number.
         reconcile(machineId, remote);
         log.info("Port removal reconciled: machine={}, portId={}", machineId, portId);
+    }
+
+    /**
+     * Conditional cleanup only. The checked provider identity, live machine
+     * readiness, and a fresh exact 502 probe are all required under the
+     * same machine lock used by normal add/rename/delete/sync.
+     */
+    @Transactional
+    public PortCleanupResult deleteUnusedPort(String machineId, String portId, String reviewToken) {
+        var machine = lockMachine(machineId);
+        // Fail fast on an expired receipt or a locally changed port.
+        var local = instaboxPortsRepository.findAllByMachineId(machineId).stream()
+                .filter(p -> portId.equals(p.getPortId())).findFirst().orElse(null);
+        if (local == null || !portCleanupReview.valid(PortCleanupIdentities.local(local), reviewToken))
+            return PortCleanupResult.of("SKIPPED", null, "The port changed, disappeared or its scan receipt expired. Scan again.");
+        String apiKey = apiKeyFor(machine);
+        var live = instaboxMachinesApiClient.getMachineDetails(machineId, apiKey);
+        if (live == null || !machineId.equals(live.machineId())
+                || (live.orgId() != null && !live.orgId().equals(machine.getOrganizationId()))
+                || (live.revision() != null && machine.getRevision() != null && live.revision() < machine.getRevision())
+                || !PortCleanupPolicy.ready(live.state(), live.desiredState(), live.runtime() == null ? null : live.runtime().ready()))
+            return PortCleanupResult.of("SKIPPED", null, "Provider machine state is not stable/running. Retained.");
+        List<Port> remote = readRemotePorts(machineId, apiKey);
+        Port target = remote.stream().filter(p -> portId.equals(p.portId())).findFirst().orElse(null);
+        if (target == null) {
+            reconcile(machineId, remote);
+            return PortCleanupResult.of("SKIPPED", null, "Provider port ID is already absent. No port was unpublished.");
+        }
+        var identity = PortCleanupIdentities.remote(machineId, target);
+        if (!portCleanupReview.valid(identity, reviewToken))
+            return PortCleanupResult.of("SKIPPED", null, "Provider identity differs from the reviewed port. Retained.");
+        var result = unusedPortProbe.check(identity);
+        if (!result.candidate())
+            return PortCleanupResult.of("SKIPPED", result.status(), "Recheck: " + result.message());
+        // Recheck identity after the network probe to avoid deleting a
+        // replaced mapping by numeric port. External provider changes cannot
+        // be made fully atomic with DELETE, so always retain on uncertainty.
+        long probedAt = System.nanoTime();
+        List<Port> latest = readRemotePorts(machineId, apiKey);
+        Port current = latest.stream().filter(p -> portId.equals(p.portId())).findFirst().orElse(null);
+        if (current == null || !portCleanupReview.valid(PortCleanupIdentities.remote(machineId, current), reviewToken))
+            return PortCleanupResult.of("SKIPPED", null, "Port changed while rechecking. Retained.");
+        // A slow provider read must not turn a fresh 502 into stale evidence.
+        if (System.nanoTime() - probedAt > java.util.concurrent.TimeUnit.SECONDS.toNanos(5))
+            return PortCleanupResult.of("SKIPPED", null, "Provider identity recheck took too long. Scan again.");
+        instaboxPortsApiClient.removeMachinePort(machineId, current.portNumber().longValue(), apiKey);
+        latest.remove(current);
+        reconcile(machineId, latest);
+        return PortCleanupResult.of("DELETED", 502, "Provider accepted removal; inventory reconciled.");
     }
 
     @Transactional
