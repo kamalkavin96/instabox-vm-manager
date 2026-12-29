@@ -122,12 +122,11 @@ function NotFoundPage() {
 
 const SshWorkspacePage = lazy(() => import('@/features/instabox/ssh/pages/SshWorkspacePage'));
 
-const InstaboxManagerPage = lazy(() => import('@/features/instabox/manager/pages/ManagerPage'));
 
 const applicationRoutes: RouteObject[] = [
   {
     path: 'instabox/manager',
-    element: <InstaboxManagerPage />,
+    element: <Navigate to="/tools/job-manager/instabox" replace />,
   },
   {
     path: 'instabox/ssh',
@@ -223,7 +222,7 @@ const applicationRoutes: RouteObject[] = [
   ...toolsRoutes,
 
   {
-    path: 'settings',
+    path: 'settings/*',
     element: <SettingsPage />,
   },
 ];

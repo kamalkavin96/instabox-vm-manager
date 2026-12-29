@@ -138,9 +138,9 @@ ssh:
 
 logging:
   level:
-    root: ERROR
-    com.kamalkavin96.backend.ssh: ERROR
-    net.schmizz.sshj: ERROR
+    root: INFO
+    com.kamalkavin96.backend.ssh: INFO
+    net.schmizz.sshj: INFO
 
     # com.kamalkavin96.backend.ssh.service.SshSftpService: DEBUG
     # com.kamalkavin96.backend.ssh.sftp.SftpChannelPool: DEBUG

@@ -35,6 +35,12 @@ public class ProviderJobStore {
 
     @Transactional(readOnly = true)
     public List<Snapshot> list(String provider) { return repository.findByProviderOrderByJobKey(provider).stream().map(this::snapshot).toList(); }
+    
+    @Transactional(readOnly = true)
+    public List<Snapshot> listAll() {
+        return repository.findAll(org.springframework.data.domain.Sort.by("provider", "jobKey"))
+                .stream().map(this::snapshot).toList();
+    }
 
     @Transactional
     public Snapshot configure(String id, long expectedRevision, boolean enabled, Map<String, Object> config) {

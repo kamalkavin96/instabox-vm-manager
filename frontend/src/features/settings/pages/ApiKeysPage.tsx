@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Copy, KeyRound, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Check, Clock, Copy, KeyRound, Plus, RefreshCw, Trash2, ShieldCheck, Tag, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,11 +9,14 @@ import {
 } from '@/components/ui/alert-dialog';
 import { authApi, type ApiKey, type CreatedApiKey, type ScopeOption } from '@/features/auth/api/authApi';
 
+import SettingsLayout from '../components/SettingsLayout';
+import type { SettingsPageProps } from '../settings.types';
+
 function date(value: string | null) {
   return value ? new Date(value).toLocaleString() : 'Never';
 }
 
-export default function ApiKeysSection() {
+export default function ApiKeysPage({ section }: SettingsPageProps) {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [name, setName] = useState('');
   const [days, setDays] = useState('30');
@@ -70,24 +73,22 @@ export default function ApiKeysSection() {
   }
 
   return (
-    <section className="space-y-4 rounded-md border p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="size-4" /> API keys</h2>
-          <p className="text-muted-foreground mt-1 text-sm">Authenticate other apps and services using the X-API-Key header.</p>
-        </div>
-        <Button variant="outline" size="icon" title="Refresh API keys" aria-label="Refresh API keys" disabled={loading || busy} onClick={() => void refresh()}>
-          <RefreshCw className={loading ? 'animate-spin' : ''} />
-        </Button>
-      </div>
+    <SettingsLayout section={section} actions={
+      <Button variant="outline" disabled={loading || busy} onClick={() => void refresh()}>
+        <RefreshCw className={loading ? 'animate-spin' : ''} /> Refresh
+      </Button>
+    }>
+      <section className="bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="size-4 text-amber-600 dark:text-amber-400" /> Create an API key</h2>
+      <p className="text-muted-foreground text-sm">Authenticate integrations using the X-API-Key header.</p>
       <form onSubmit={(event) => void create(event)} className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="min-w-0 flex-1 space-y-1 text-sm">
-          <span>Key name</span>
+          <span className="flex items-center gap-2"><Tag className="size-4 text-blue-500" /> Key name</span>
           <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Backup service" maxLength={100} required />
         </label>
         <label className="space-y-1 text-sm">
-          <span>Expires in</span>
+          <span className="flex items-center gap-2"><Clock className="size-4 text-amber-500" /> Expires in</span>
           <select className="border-input bg-background h-8 w-full rounded-lg border px-2 text-sm" value={days} onChange={(event) => setDays(event.target.value)}>
             <option value="7">7 days</option>
             <option value="30">30 days</option>
@@ -96,7 +97,7 @@ export default function ApiKeysSection() {
         </label>
         </div>
         <fieldset className="space-y-2 rounded-md border p-3" disabled={busy || loading || !!created}>
-          <legend className="px-1 text-sm font-medium">Permission scopes</legend>
+          <legend className="flex items-center gap-2 px-1 text-sm font-medium"><ShieldCheck className="size-4 text-emerald-600" /> Permission scopes</legend>
           <p className="text-muted-foreground text-xs">Select only the permissions the integration needs.</p>
           <div className="grid max-h-72 gap-3 overflow-y-auto sm:grid-cols-2">
             {scopes.map((scope) => (
@@ -121,9 +122,12 @@ export default function ApiKeysSection() {
             <Input aria-label="New API key" className="font-mono text-xs" value={created.secret} readOnly onFocus={(e) => e.target.select()} />
             <Button variant="outline" onClick={() => void copy()}><Copy /> Copy</Button>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setCreated(null)}>Done</Button>
+          <Button variant="outline" size="sm" onClick={() => setCreated(null)}><Check /> Done</Button>
         </div>
       )}
+      </section>
+      <section className="bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="size-4 text-amber-600 dark:text-amber-400" /> Your API keys</h2>
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       {loading ? <p role="status" className="text-muted-foreground text-sm">Loading keys…</p> :
        !error && !keys.length ? <p className="text-muted-foreground rounded-md border border-dashed py-5 text-center text-sm">No API keys created yet.</p> : (
@@ -156,11 +160,12 @@ export default function ApiKeysSection() {
             <AlertDialogDescription>Applications using this key will no longer be able to authenticate. This cannot be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void revokeSelected(); }}>Revoke key</AlertDialogAction>
+            <AlertDialogCancel disabled={busy}><X /> Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void revokeSelected(); }}><Trash2 /> Revoke key</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+      </section>
+    </SettingsLayout>
   );
 }

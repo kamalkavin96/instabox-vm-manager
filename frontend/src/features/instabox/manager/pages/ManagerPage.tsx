@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, CalendarClock, Clock3, RefreshCw, Search, Settings2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarClock, Clock3, RefreshCw, Search, Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import AppPageHeader from '@/components/common/AppPageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,13 @@ type Confirmation = { kind: 'targets'; ids: string[]; enabled: boolean } | { kin
 const PAGE_SIZE = 25;
 const EMPTY: CycleMachine[] = [];
 
-export default function ManagerPage() {
+interface ManagerPageProps {
+  jobKey?: string;
+  backHref?: string;
+}
+
+export default function ManagerPage({ jobKey, backHref }: ManagerPageProps = {}) {
+  const detailOnly = jobKey !== undefined;
   const cached = managerApi.endpoints.getInstaboxManager.useQueryState(undefined);
   const { data, isLoading, isFetching, isError, refetch } = useGetInstaboxManagerQuery(undefined, {
     pollingInterval: cached.data?.jobs.some(job => job.enabled || job.status === 'STOPPING') ? 15000 : 0,
@@ -41,7 +48,9 @@ export default function ManagerPage() {
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const catalog = data?.catalog ?? [];
-  const activeJob = catalog.find(entry => entry.job.id === selectedJobId) ?? catalog[0];
+  const activeJob = detailOnly
+    ? catalog.find(entry => entry.job.jobKey === jobKey)
+    : catalog.find(entry => entry.job.id === selectedJobId) ?? catalog[0];
   const isCycle = activeJob?.targetPanel === 'instabox-vm-cycle';
   const rows = data?.machines ?? EMPTY;
   const busy = policyMutation.isLoading || targetMutation.isLoading || resetMutation.isLoading;
@@ -93,11 +102,20 @@ export default function ManagerPage() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <AppPageHeader title="Job Manager" icon={<CalendarClock className="size-6 text-blue-600 dark:text-blue-400" />}
-        actions={<Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
-          <RefreshCw className={cn('size-4', isFetching && 'animate-spin')}/> Refresh
-        </Button>}
-        metadata={<>
+      <AppPageHeader title={detailOnly ? activeJob?.name ?? 'Job details' : 'Job Manager'}
+        subtitle={detailOnly ? activeJob?.description : undefined}
+        breadcrumb={detailOnly ? 'Tools / Job Manager / Instabox' : undefined}
+        icon={<CalendarClock className="size-6 text-blue-600 dark:text-blue-400" />}
+        actions={<>
+          {backHref && <Button asChild variant="outline"><Link to={backHref}><ArrowLeft /> Back</Link></Button>}
+          <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+            <RefreshCw className={cn('size-4', isFetching && 'animate-spin')}/> Refresh
+          </Button>
+        </>}
+        metadata={detailOnly ? (activeJob && <>
+          <span className="rounded-sm bg-muted px-2 py-1 text-xs">{activeJob.job.enabled ? 'Enabled' : 'Disabled'}</span>
+          <span className="rounded-sm bg-muted px-2 py-1 text-xs">{activeJob.job.status}</span>
+        </>) : <>
           <span className="rounded-sm bg-muted px-2 py-1 text-xs"><strong>{catalog.length}</strong> Jobs</span>
           <span className="rounded-sm bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 px-2 py-1 text-xs"><strong>{catalog.filter(entry => entry.job.enabled).length}</strong> Enabled</span>
           <span className="rounded-sm bg-muted text-muted-foreground px-2 py-1 text-xs"><strong>{catalog.filter(entry => !entry.job.enabled).length}</strong> Disabled</span>
@@ -112,8 +130,8 @@ export default function ManagerPage() {
       </div>}
       {data && (
         <>
-          <div className="grid gap-3 lg:grid-cols-[minmax(185px,235px)_minmax(0,1fr)] items-start">
-            <section className="rounded-md border bg-card min-w-0">
+          <div className={cn('grid gap-3 items-start', !detailOnly && 'lg:grid-cols-[minmax(185px,235px)_minmax(0,1fr)]')}>
+            {!detailOnly && <section className="rounded-md border bg-card min-w-0">
               <h2 className="border-b p-3 text-xs font-semibold flex items-center gap-1.5"><Settings2 className="size-3.5"/> Automation jobs</h2>
               <div className="p-2 space-y-1">
                 {catalog.map(entry => (
@@ -131,7 +149,8 @@ export default function ManagerPage() {
                 ))}
                 {!catalog.length && <p className="p-2 text-xs text-muted-foreground">No job processors registered.</p>}
               </div>
-            </section>
+            </section>}
+            {detailOnly && !activeJob && <p role="status" className="rounded-xl border p-4 text-sm text-muted-foreground">This job is no longer available. Go back to the provider job list.</p>}
             {activeJob && <JobConfigurationPanel key={activeJob.job.id + ':' + activeJob.job.configRevision}
               entry={activeJob} saving={busy || isError} onSave={request => void updatePolicy(request)} />}
           </div>
