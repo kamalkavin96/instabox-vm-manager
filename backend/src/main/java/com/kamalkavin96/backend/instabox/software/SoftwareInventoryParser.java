@@ -86,10 +86,21 @@ public final class SoftwareInventoryParser {
             String[] fields = line.trim().split("\\s+");
             // Enabled is the unit-file state, not the current process state.
             if (fields.length < 2 || !fields[0].endsWith(".service")
-                    || !"enabled".equals(fields[1])) continue;
+                    ) continue;
             entries.put(fields[0], Entry.service(fields[0], fields[1],
                     fields.length >= 3 ? fields[2] : null));
         }
         return List.copyOf(entries.values());
+    }
+
+    public static List<Entry> withRuntimeStates(List<Entry> entries, String output, boolean truncated) {
+        Map<String, String> states = new HashMap<>();
+        for (String line : completeLines(output, truncated)) {
+            String[] fields = line.trim().split("\\s+");
+            if (fields.length >= 4 && fields[0].endsWith(".service"))
+                states.put(fields[0], fields[2]);
+        }
+        // An absent unit is not assumed to be inactive; it may not be loaded.
+        return entries.stream().map(entry -> entry.withActiveState(states.get(entry.name()))).toList();
     }
 }

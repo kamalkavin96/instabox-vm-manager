@@ -8,7 +8,7 @@ export function filterSoftwareEntries(items: readonly SoftwareInventoryEntry[], 
     if (group && item.group !== group) return false;
     if (!needle) return true;
     return [item.name, item.group, item.version, item.architecture, item.path,
-      item.kind, item.owner, item.permissions, item.state, item.preset]
+      item.kind, item.owner, item.permissions, item.state, item.preset, item.activeState]
       .some(value => value?.toLowerCase().includes(needle));
   }).sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
 }

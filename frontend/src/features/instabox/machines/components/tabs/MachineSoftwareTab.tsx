@@ -10,12 +10,14 @@ import { cn } from '@/lib/utils';
 import { useGetMachineSoftwareInventoryQuery } from '../../services/softwareInventoryApi';
 import type { SoftwareInventoryCategory, SoftwareInventoryEntry } from '../../types/softwareInventory.types';
 import { filterSoftwareEntries, softwarePage, inventorySize } from '../../utils/softwareInventory.utils';
+import { serviceMatches } from '../../utils/softwareActions.utils';
+import { AptManagementMenu, SoftwareActionDialog, SoftwareRowActions, type SelectedSoftwareAction } from '../software/SoftwareActions';
 
 const CATEGORIES = [
   { id: 'manual', label: 'Manual packages', icon: PackageCheck, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10', detail: 'Explicitly selected APT packages', command: 'apt-mark showmanual' },
   { id: 'installed', label: 'Installed packages', icon: Boxes, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-500/10', detail: 'All installed APT packages', command: 'apt list --installed' },
   { id: 'local', label: 'Local software', icon: FolderOpen, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10', detail: '/usr/local/bin and /opt', command: 'ls -la /usr/local/bin /opt' },
-  { id: 'services', label: 'Enabled services', icon: Settings2, color: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-500/10', detail: 'Enabled systemd unit files', command: 'systemctl list-unit-files --type=service --state=enabled' },
+  { id: 'services', label: 'Services', icon: Settings2, color: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-500/10', detail: 'Enabled and disabled systemd services', command: 'systemctl list-unit-files --type=service' },
 ] as const;
 
 const EMPTY: SoftwareInventoryEntry[] = [];
@@ -57,18 +59,22 @@ function SoftwareList({ machineId, category }: { machineId: string; category: So
   const [search, setSearch] = useState('');
   const [group, setGroup] = useState('');
   const [page, setPage] = useState(1);
+  const [serviceFilter, setServiceFilter] = useState('all');
+  const [selectedAction, setSelectedAction] = useState<SelectedSoftwareAction | null>(null);
   const active = CATEGORIES.find(c => c.id === category)!;
   const items = data?.items ?? EMPTY;
   const groups = useMemo(() => [...new Set(items.map(item => item.group))].sort(), [items]);
   // A refresh may remove an entire section; fall back to all groups.
   const selectedGroup = groups.includes(group) ? group : '';
-  const filtered = useMemo(() => filterSoftwareEntries(items, search, selectedGroup), [items, search, selectedGroup]);
+  const filtered = useMemo(() => filterSoftwareEntries(
+    category === 'services' ? items.filter(item => serviceMatches(item, serviceFilter)) : items,
+    search, selectedGroup), [items, search, selectedGroup, category, serviceFilter]);
   const paged = softwarePage(filtered, page);
   const packages = category === 'manual' || category === 'installed';
   const local = category === 'local';
   const headings = packages ? ['Package', 'Section', 'Version', 'Architecture']
     : local ? ['Name / path', 'Type', 'Owner', 'Permissions', 'Size']
-    : ['Service', 'Unit-file state', 'Vendor preset'];
+    : ['Service', 'Runtime state', 'Unit-file state', 'Vendor preset'];
 
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card">
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b p-3">
@@ -81,6 +87,7 @@ function SoftwareList({ machineId, category }: { machineId: string; category: So
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {data && <span className="text-xs text-muted-foreground">Updated {new Date(data.collectedAt).toLocaleTimeString()}</span>}
+        {packages && <AptManagementMenu disabled={isFetching || Boolean(error) || !data} select={setSelectedAction}/>}
         <Button type="button" variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
           {isFetching ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Refresh
         </Button>
@@ -98,6 +105,11 @@ function SoftwareList({ machineId, category }: { machineId: string; category: So
         <option value="">All {local ? 'directories' : 'sections'}</option>
         {groups.map(value => <option key={value} value={value}>{value}</option>)}
       </select>}
+      {category === 'services' && <select aria-label="Filter services" className="h-8 rounded-md border bg-background px-2 text-xs"
+        value={serviceFilter} onChange={event => { setServiceFilter(event.target.value); setPage(1); }}>
+        <option value="all">All services</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option>
+        <option value="masked">Masked</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="failed">Failed</option>
+      </select>}
       {data && <span className="text-xs text-muted-foreground">{filtered.length} matching</span>}
     </div>
     {error && <div role="alert" className="m-3 flex shrink-0 items-start gap-2 rounded-md border border-red-500/25 bg-red-500/5 p-3 text-xs text-red-700 dark:text-red-400">
@@ -113,9 +125,9 @@ function SoftwareList({ machineId, category }: { machineId: string; category: So
         <Loader2 className="size-5 animate-spin"/> Reading VM software inventory…
       </div> : !data && error ? null : filtered.length === 0 ? <div className="grid min-h-48 place-items-center text-sm text-muted-foreground">
         {items.length ? 'No matching entries.' : 'No entries returned for this category.'}
-      </div> : <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+      </div> : <table className="w-full min-w-[850px] border-collapse text-left text-xs">
         <thead className="sticky top-0 z-10 border-b bg-muted/95 text-muted-foreground">
-          <tr>{headings.map(name => <th key={name} scope="col" className="whitespace-nowrap px-3 py-2.5 font-medium">{name}</th>)}</tr>
+          <tr>{[...headings, 'Actions'].map(name => <th key={name} scope="col" className="whitespace-nowrap px-3 py-2.5 font-medium">{name}</th>)}</tr>
         </thead>
         <tbody>
           {paged.rows.map(item => {
@@ -133,9 +145,17 @@ function SoftwareList({ machineId, category }: { machineId: string; category: So
                 <td className="px-3 py-2.5 capitalize">{item.kind}</td><td className="px-3 py-2.5">{item.owner || '—'}</td>
                 <td className="px-3 py-2.5 font-mono">{item.permissions || '—'}</td><td className="whitespace-nowrap px-3 py-2.5">{inventorySize(item.sizeBytes)}</td>
               </> : <>
-                <td className="px-3 py-2.5"><span className="rounded bg-emerald-500/10 px-2 py-1 font-medium text-emerald-700 dark:text-emerald-400">{item.state}</span></td>
+                <td className="px-3 py-2.5"><span className={cn('rounded px-2 py-1 font-medium',
+                  item.activeState === 'active' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    : item.activeState === 'failed' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-muted text-muted-foreground')}>{item.activeState || 'Unknown'}</span></td>
+                <td className="px-3 py-2.5"><span className={cn('rounded px-2 py-1 font-medium',
+                  item.state?.startsWith('enabled') ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    : item.state?.startsWith('masked') ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                    : 'bg-muted text-muted-foreground')}>{item.state}</span></td>
                 <td className="px-3 py-2.5">{item.preset || '—'}</td>
               </>}
+              <td className="px-3 py-2.5"><SoftwareRowActions category={category} item={item}
+                disabled={isFetching || Boolean(error)} select={setSelectedAction}/></td>
             </tr>;
           })}
         </tbody>
@@ -148,6 +168,8 @@ function SoftwareList({ machineId, category }: { machineId: string; category: So
         <Button type="button" variant="outline" size="sm" disabled={paged.page >= paged.total} onClick={() => setPage(paged.page + 1)}>Next <ChevronRight className="size-4"/></Button>
       </div>
     </footer>}
+    {selectedAction && <SoftwareActionDialog machineId={machineId} category={category}
+      selected={selectedAction} close={() => setSelectedAction(null)}/>}
   </section>;
 }
 

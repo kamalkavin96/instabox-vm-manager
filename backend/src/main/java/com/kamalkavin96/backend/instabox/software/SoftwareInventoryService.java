@@ -25,7 +25,9 @@ public class SoftwareInventoryService {
     static final String LOCAL = "export LC_ALL=C; for dir in /usr/local/bin /opt; do "
             + "if [ -d \"$dir\" ]; then find \"$dir\" -mindepth 1 -maxdepth 1 "
             + "-printf '%p\\0%y\\0%M\\0%u\\0%g\\0%s\\0' || exit $?; fi; done";
-    static final String SERVICES = "LC_ALL=C SYSTEMD_COLORS=0 systemctl list-unit-files --type=service --state=enabled --no-legend --no-pager";
+    static final String SERVICES = "LC_ALL=C SYSTEMD_COLORS=0 systemctl list-unit-files --type=service --no-legend --no-pager";
+
+    static final String RUNTIME = "LC_ALL=C SYSTEMD_COLORS=0 systemctl list-units --all --type=service --plain --no-legend --no-pager";
 
     private final SshSessionManager ssh;
 
@@ -63,9 +65,16 @@ public class SoftwareInventoryService {
                 entries = SoftwareInventoryParser.local(result.stdout());
             }
             case "services" -> {
-                var result = execute(machineId, SERVICES, "Enabled systemd services");
+                var result = execute(machineId, SERVICES, "Systemd service unit files");
                 truncated = result.outputTruncated();
                 entries = SoftwareInventoryParser.services(result.stdout(), truncated);
+                try {
+                    var runtime = execute(machineId, RUNTIME, "Systemd runtime states");
+                    entries = SoftwareInventoryParser.withRuntimeStates(entries, runtime.stdout(), runtime.outputTruncated());
+                    truncated |= runtime.outputTruncated();
+                } catch (ResponseStatusException e) {
+                    warnings.add("Runtime states could not be read. Unit-file state is still available.");
+                }
             }
             default -> throw error(HttpStatus.BAD_REQUEST, "Unknown software inventory category.");
         }

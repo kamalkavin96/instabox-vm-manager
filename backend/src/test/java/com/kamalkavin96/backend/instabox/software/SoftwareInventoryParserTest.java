@@ -48,12 +48,17 @@ class SoftwareInventoryParserTest {
         assertEquals("symlink", rows.getLast().kind());
     }
 
-    @Test void enabledServicesAreNotRunningStatusAndIgnoreOtherStates() {
+    @Test void servicesKeepDisabledUnitsAndMergeRuntimeState() {
         var rows = SoftwareInventoryParser.services(
                 "ssh.service enabled enabled\ncron.service enabled disabled\nfoo.service disabled enabled\nbar.timer enabled enabled\n", false);
-        assertEquals(2, rows.size());
+        assertEquals(3, rows.size());
         assertEquals("cron.service", rows.getFirst().name());
         assertEquals("enabled", rows.getFirst().state());
         assertEquals("disabled", rows.getFirst().preset());
+        var withRuntime = SoftwareInventoryParser.withRuntimeStates(rows,
+                "cron.service loaded active running Cron\nfoo.service loaded failed failed Foo\n", false);
+        assertEquals("active", withRuntime.getFirst().activeState());
+        assertEquals("failed", withRuntime.get(1).activeState());
+        assertNull(withRuntime.getLast().activeState());
     }
 }
