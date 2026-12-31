@@ -5,6 +5,7 @@ export interface AivenService {
   projectId: string;
 
   serviceName: string;
+  notes?: string | null;
   serviceType: string;
   serviceTypeDescription: string | null;
   serviceVersion: string | null;
@@ -53,4 +54,5 @@ export interface AivenServiceDeleteResponse {
 }
 
 export type AivenServiceDetailsTab =
-  'overview' | 'connection' | 'resources' | 'configuration';
+  'overview' | 'connection' | 'resources' | 'configuration'
+  | 'databases' | 'topics' | 'indexes' | 'users' | 'metrics';

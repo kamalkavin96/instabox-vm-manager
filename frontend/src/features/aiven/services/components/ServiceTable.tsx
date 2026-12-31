@@ -13,6 +13,7 @@ import {
   Database,
   Activity,
   ChevronDown,
+  Pencil,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -48,6 +49,8 @@ import { DeleteServiceDialog } from './DeleteServiceDialog';
 import { ServicePowerDialog } from './ServicePowerDialog';
 import { ServicePowerMenuItems } from './ServicePowerMenuItems';
 import { BulkServiceDialog } from './BulkServiceDialog';
+import { ServiceNotesCell, ServiceNotesDialog, ServiceNotesIndicator } from './ServiceNotes';
+import { hasServiceNotes } from '../utils/serviceNotes.utils';
 import { bulkCandidates, serviceIdentity, uniqueServices, type BulkServiceAction } from '../utils/bulkServiceOperations';
 
 import type { AivenPowerAction } from '../types/aivenServiceLifecycle.types';
@@ -129,7 +132,11 @@ function uniqueValues(values: string[]): string[] {
 // SERVICE NAME CELL
 // ============================================================
 
-function ServiceNameCell({ service }: { service: AivenService }) {
+function ServiceNameCell({ service, notesDisabled, onNotes }: {
+  service: AivenService;
+  notesDisabled: boolean;
+  onNotes: () => void;
+}) {
   const config = getServiceTypeConfig(service.serviceType);
 
   const Icon = config.icon;
@@ -148,14 +155,16 @@ function ServiceNameCell({ service }: { service: AivenService }) {
       {/* SERVICE NAME AND VERSION */}
 
       <div className="min-w-0 space-y-0.5">
-        <Link
-          to={aivenPaths.serviceDetails(service.projectId, service.serviceName)}
-          title={service.serviceName}
-          className="text-primary block max-w-64 truncate text-sm font-medium
-            hover:underline"
-        >
-          {service.serviceName}
-        </Link>
+        <div className="flex min-w-0 items-center gap-0.5">
+          <Link
+            to={aivenPaths.serviceDetails(service.projectId, service.serviceName)}
+            title={service.serviceName}
+            className="text-primary block max-w-44 min-w-0 truncate text-sm font-medium hover:underline"
+          >
+            {service.serviceName}
+          </Link>
+          <ServiceNotesIndicator service={service} disabled={notesDisabled} onOpen={onNotes} />
+        </div>
 
         <p className="text-muted-foreground text-[11px]">
           {config.label}
@@ -212,12 +221,14 @@ function ServiceRowActions({
   disabled,
   onDelete,
   onPower,
+  onEditNotes,
 }: {
   service: AivenService;
   allowDelete: boolean;
   disabled: boolean;
   onDelete: (service: AivenService) => void;
   onPower: (service: AivenService, action: AivenPowerAction) => void;
+  onEditNotes: (service: AivenService) => void;
 }) {
   const endpoint =
     service.host && service.port != null
@@ -259,6 +270,13 @@ function ServiceRowActions({
             <ExternalLink className="size-4" />
             View Project
           </Link>
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem disabled={disabled} onSelect={() => onEditNotes(service)}>
+          <Pencil className="size-4 text-blue-600 dark:text-blue-400" />
+          Edit Notes
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
@@ -454,6 +472,11 @@ export function ServiceTable({
     null
   );
 
+  const [notesSelection, setNotesSelection] = useState<{
+    service: AivenService;
+    editing: boolean;
+  } | null>(null);
+
   const [powerSelection, setPowerSelection] = useState<{
     service: AivenService;
     action: AivenPowerAction;
@@ -494,6 +517,8 @@ export function ServiceTable({
         !keyword ||
         [
           service.serviceName,
+
+          service.notes,
 
           service.serviceType,
 
@@ -547,8 +572,12 @@ export function ServiceTable({
   const offCount = bulkCandidates(bulkScope, 'power-on').length;
   const runningCount = bulkCandidates(bulkScope, 'power-off').length;
   const bulkDisabled = isLoading || isFetching || isError || Boolean(bulkSelection) ||
-    Boolean(deletingService) || Boolean(powerSelection);
+    Boolean(deletingService) || Boolean(powerSelection) || Boolean(notesSelection);
   const rowSelectionDisabled = bulkDisabled;
+  const notesDisabled = bulkDisabled;
+  function openNotes(service: AivenService, editing = false) {
+    if (!notesDisabled) setNotesSelection({ service, editing: editing || !hasServiceNotes(service.notes) });
+  }
   function toggleRows(rows: AivenService[], checked: boolean) {
     setSelectedKeys(previous => {
       const next = new Set(previous);
@@ -603,7 +632,17 @@ export function ServiceTable({
 
       header: 'Service Name',
 
-      cell: (service) => <ServiceNameCell service={service} />,
+      cell: (service) => <ServiceNameCell service={service} notesDisabled={notesDisabled}
+        onNotes={() => openNotes(service)} />,
+    },
+
+    {
+      id: 'notes',
+      header: 'Notes',
+      headerClassName: 'min-w-44',
+      className: 'max-w-44',
+      cell: (service) => <ServiceNotesCell service={service} disabled={notesDisabled}
+        onOpen={() => openNotes(service)} />,
     },
 
     // SERVICE TYPE — COLORED ICON BADGE
@@ -759,9 +798,10 @@ export function ServiceTable({
           allowDelete={allowDelete}
 
           disabled={
-            isError || isFetching || Boolean(deletingService) || Boolean(powerSelection) || Boolean(bulkSelection)
+            isError || isFetching || Boolean(deletingService) || Boolean(powerSelection) || Boolean(bulkSelection) || Boolean(notesSelection)
           }
 
+          onEditNotes={(service) => openNotes(service, true)}
           onDelete={setDeletingService}
           onPower={(service, action) => setPowerSelection({ service, action })}
         />
@@ -788,7 +828,7 @@ export function ServiceTable({
               setPage(1);
             }}
 
-            searchPlaceholder="Search services..."
+            searchPlaceholder="Search services or notes..."
 
             onRefresh={onRefresh}
 
@@ -990,6 +1030,15 @@ export function ServiceTable({
           service={powerSelection.service}
           action={powerSelection.action}
           onClose={() => setPowerSelection(null)}
+        />
+      )}
+
+      {notesSelection && (
+        <ServiceNotesDialog
+          key={notesSelection.service.id}
+          service={notesSelection.service}
+          startEditing={notesSelection.editing}
+          onClose={() => setNotesSelection(null)}
         />
       )}
 

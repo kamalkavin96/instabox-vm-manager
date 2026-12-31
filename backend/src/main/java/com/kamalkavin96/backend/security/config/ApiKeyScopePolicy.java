@@ -27,6 +27,9 @@ public class ApiKeyScopePolicy {
             return methods.contains(method) && pattern.matches(path);
         }
     }
+    private static final List<Rule> OWNER_ONLY_AIVEN_CONNECTION = List.of(
+            rule(null, "/api/v1/aiven/services/{id}/connection"),
+            rule(null, "/api/v1/aiven/services/{id}/connection/**"));
     private final Map<ApiKeyScope,List<Rule>> rules = new EnumMap<>(ApiKeyScope.class);
 
     public ApiKeyScopePolicy() {
@@ -70,6 +73,7 @@ public class ApiKeyScopePolicy {
 
     public boolean allows(HttpServletRequest request, Set<ApiKeyScope> scopes) {
         if (!API_METHODS.contains(request.getMethod())) return false;
+        if (OWNER_ONLY_AIVEN_CONNECTION.stream().anyMatch(rule -> rule.request().matches(request))) return false;
         return scopes.stream().flatMap(scope -> rules.getOrDefault(scope, List.of()).stream())
                 .anyMatch(rule -> rule.request().matches(request));
     }
@@ -95,6 +99,7 @@ public class ApiKeyScopePolicy {
                     .distinct().sorted().toList();
         }
         var path=PathContainer.parsePath(operationPath);
+        if (OWNER_ONLY_AIVEN_CONNECTION.stream().anyMatch(rule -> rule.documents(method, path))) return List.of();
         return rules.entrySet().stream()
                 .filter(entry -> entry.getValue().stream().anyMatch(rule -> rule.documents(method,path)))
                 .map(entry -> entry.getKey().id()).sorted().toList();

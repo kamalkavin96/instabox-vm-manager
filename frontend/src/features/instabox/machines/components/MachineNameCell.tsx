@@ -3,6 +3,7 @@ import CompactIdentityCell from '../../components/CompactIdentityCell';
 import { machineDetailPath } from '../../utils/parentNavigation';
 
 import type { Machine } from '../types/machine.types';
+import MachineNotesIcon from './MachineNotesIcon';
 
 const MACHINE_ACCENTS = [
   // Blue
@@ -50,10 +51,14 @@ const MACHINE_ACCENTS = [
 
 interface MachineNameCellProps {
   machine: Machine;
+  hasNotes: boolean | undefined;
+  onOpenNotes: () => void;
 }
 
 export default function MachineNameCell({
   machine,
+  hasNotes,
+  onOpenNotes,
 }: Readonly<MachineNameCellProps>) {
   const accent =
     MACHINE_ACCENTS[Math.abs(machine.id) % MACHINE_ACCENTS.length] ??
@@ -61,5 +66,7 @@ export default function MachineNameCell({
 
   return <CompactIdentityCell name={machine.name} id={machine.machineId}
     fallbackName="Unnamed Machine" label="Machine" icon={Server}
-    accent={accent} to={machineDetailPath(machine.machineId)} />;
+    accent={accent} to={machineDetailPath(machine.machineId)}
+    nameAction={<MachineNotesIcon machineName={machine.name || machine.machineId}
+            hasNotes={hasNotes} onOpen={onOpenNotes} />} />;
 }

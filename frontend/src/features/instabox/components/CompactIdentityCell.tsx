@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import AppCopyButton from '@/components/common/AppCopyButton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -16,10 +17,11 @@ interface Props {
   showCopy?: boolean;
   className?: string;
   beforeNavigate?: () => boolean;
+  nameAction?: ReactNode;
 }
 
 export default function CompactIdentityCell({
-  name, id, fallbackName, label, icon: Icon, accent, to, showCopy = true, className, beforeNavigate,
+  name, id, fallbackName, label, icon: Icon, accent, to, showCopy = true, className, beforeNavigate, nameAction,
 }: Readonly<Props>) {
   const displayName = name?.trim() ? name : fallbackName;
   const identity = id?.trim() ? id : undefined;
@@ -30,6 +32,8 @@ export default function CompactIdentityCell({
         <Icon className="size-3.5" />
       </div>
       <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-0.5">
+          <div className="min-w-0">
         <Tooltip>
           <TooltipTrigger asChild>
             {to ? (
@@ -53,6 +57,9 @@ export default function CompactIdentityCell({
             </div>
           </TooltipContent>
         </Tooltip>
+          </div>
+          {nameAction}
+        </div>
         {identity && (
           <div className="flex min-w-0 items-center gap-0.5">
             <CompactText value={identity} className="max-w-none flex-1 font-mono text-[10px] text-muted-foreground select-text" />

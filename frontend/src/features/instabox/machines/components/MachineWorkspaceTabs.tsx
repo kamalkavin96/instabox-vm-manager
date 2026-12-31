@@ -20,6 +20,7 @@ import MachineFilesTab from './tabs/MachineFilesTab';
 import MachineMonitoringTab from './tabs/MachineMonitoringTab';
 import MachineSettingsTab from './tabs/MachineSettingsTab';
 import MachineSecretsTab from './tabs/MachineSecretsTab';
+import MachineNotesTab from './tabs/MachineNotesTab';
 
 interface Props {
   machine: Machine;
@@ -129,6 +130,13 @@ export default function MachineWorkspaceTabs({
 
       <TabsContent value="secrets" className={MACHINE_SCROLLABLE_TAB_CLASS}>
         <MachineSecretsTab machine={machine} />
+      </TabsContent>
+
+      {/* Notes: keep the draft mounted while switching between VM tabs. */}
+
+      <TabsContent value="notes" forceMount
+        className={cn(MACHINE_SCROLLABLE_TAB_CLASS, activeTab !== 'notes' && 'hidden')}>
+        <MachineNotesTab machine={machine} active={activeTab === 'notes'} />
       </TabsContent>
 
       {/* Settings */}

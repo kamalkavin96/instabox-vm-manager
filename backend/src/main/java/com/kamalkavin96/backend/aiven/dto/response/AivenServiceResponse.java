@@ -34,5 +34,6 @@ public record AivenServiceResponse(
         Instant firstUseTime,
         Instant syncedAt,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String notes
     ) {}

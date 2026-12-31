@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface AivenServiceRepository
         extends AivenBaseServiceRepository<AivenServiceEntity> {
@@ -20,6 +21,11 @@ public interface AivenServiceRepository
     long countByServiceType(String serviceType);
 
     long countByState(String state);
+
+    // Parameterized local-only update: do not rewrite any provider-managed fields.
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE aiven_services SET notes = :notes WHERE id = :id", nativeQuery = true)
+    int updateNotes(@Param("id") UUID id, @Param("notes") String notes);
 
     // ==================================================
     // UPDATE OBSERVED SERVICE STATE

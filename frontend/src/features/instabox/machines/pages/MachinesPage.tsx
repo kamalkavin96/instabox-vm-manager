@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import MachineTable from '../components/MachineTable';
+import { useMachinePortInventory } from '../hooks/useMachinePortInventory';
 import BulkMachineLifecycleDialog from '../components/BulkMachineLifecycleDialog';
 
 import MachineFilters from '../components/filters/MachineFilters';
@@ -39,6 +40,7 @@ const EMPTY_MACHINES: Machine[] = [];
 
 export default function MachinesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const portInventory = useMachinePortInventory();
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkTargets, setBulkTargets] = useState<Machine[] | null>(null);
@@ -59,6 +61,11 @@ export default function MachinesPage() {
       refetchOnReconnect: true,
     }
   );
+
+  const refreshMachineAndPortInventory = () => {
+    void refetch();
+    portInventory.refresh();
+  };
 
   const machines = Array.isArray(data) ? data : EMPTY_MACHINES;
 
@@ -320,15 +327,15 @@ export default function MachinesPage() {
           </Button>
           <Button
             variant="outline"
-            disabled={isFetching}
-            onClick={() => void refetch()}
+            disabled={isFetching || portInventory.isFetching}
+            onClick={refreshMachineAndPortInventory}
           >
             <RefreshCw
               className={cn(
                 'size-4 text-blue-600',
                 'dark:text-blue-400',
 
-                isFetching && 'animate-spin'
+                (isFetching || portInventory.isFetching) && 'animate-spin'
               )}
             />
             Refresh
@@ -484,8 +491,8 @@ export default function MachinesPage() {
 
           <Button
             variant="outline"
-            disabled={isFetching}
-            onClick={() => void refetch()}
+            disabled={isFetching || portInventory.isFetching}
+            onClick={refreshMachineAndPortInventory}
           >
             Retry
           </Button>
@@ -497,6 +504,7 @@ export default function MachinesPage() {
       {(!(isError || invalidResponse) || machines.length > 0) && (
         <MachineTable
           machines={filteredMachines}
+          portInventory={portInventory}
 
           loading={isLoading}
           selectedIds={selectedIds}

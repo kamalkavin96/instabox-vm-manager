@@ -284,8 +284,8 @@ export function ServiceFilters({
 
           <Input
             value={filters.search}
-            placeholder="Search services..."
-            aria-label="Search services"
+            placeholder="Search services or notes..."
+            aria-label="Search services or notes"
             className="h-8 pr-8 pl-8 text-xs"
             onChange={(event) => onChange('search', event.target.value)}
           />

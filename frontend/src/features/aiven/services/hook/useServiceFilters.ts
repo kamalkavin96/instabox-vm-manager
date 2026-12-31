@@ -137,6 +137,7 @@ export function useServiceFilters(
 
       return [
         service.serviceName,
+        service.notes,
         service.serviceType,
         service.serviceTypeDescription,
         service.serviceVersion,

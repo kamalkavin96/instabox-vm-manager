@@ -127,6 +127,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(SwaggerLoginNavigation.DOCS).denyAll()
                         .requestMatchers("/api/v1/auth/**").denyAll()
+                        .requestMatchers("/api/v1/aiven/services/*/connection", "/api/v1/aiven/services/*/connection/**").denyAll()
                         .requestMatchers("/api/**").access((auth,ctx) -> new AuthorizationDecision(
                                 auth.get()!=null && auth.get().getPrincipal() instanceof ApiKeyPrincipal key
                                         && policy.allows(ctx.getRequest(),key.scopes())))

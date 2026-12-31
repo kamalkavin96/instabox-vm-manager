@@ -35,6 +35,11 @@ public class AivenServiceEntity extends AivenBaseEntity {
     @Column(name = "service_name", nullable = false)
     private String serviceName;
 
+    // Local metadata. Only the dedicated notes update may write this column.
+    // Excluding it from ORM writes also protects notes during concurrent provider synchronization.
+    @Column(name = "notes", columnDefinition = "TEXT", insertable = false, updatable = false)
+    private String notes;
+
     @Column(name = "service_type", nullable = false)
     private String serviceType;
 

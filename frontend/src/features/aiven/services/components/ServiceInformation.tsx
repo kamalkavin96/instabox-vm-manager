@@ -5,14 +5,12 @@ import {
   Building2,
   FolderKanban,
   Clock3,
-  Network,
   Copy,
   Cpu,
   MemoryStick,
   HardDrive,
   Layers3,
   Settings2,
-  ShieldCheck,
   Info,
   type LucideIcon,
 } from 'lucide-react';
@@ -271,56 +269,7 @@ export function ServiceOverview({
 // CONNECTION TAB
 // =============================================================
 
-export function ServiceConnection({ service }: { service: AivenService }) {
-  return (
-    <div className="space-y-4">
-      <InformationCard title="Connection Information" icon={Network}>
-        <dl className="divide-y">
-          <InformationField label="Service Type">
-            <ServiceTypeBadge serviceType={service.serviceType} />
-          </InformationField>
-
-          <InformationField label="Host">
-            <CopyableValue value={service.host} />
-          </InformationField>
-
-          <InformationField label="Port">
-            <CopyableValue
-              value={service.port !== null ? String(service.port) : null}
-            />
-          </InformationField>
-
-          <InformationField label="Endpoint">
-            <CopyableValue
-              value={
-                service.host && service.port
-                  ? `${service.host}:${service.port}`
-                  : null
-              }
-            />
-          </InformationField>
-        </dl>
-      </InformationCard>
-
-      <div className="bg-card flex items-start gap-3 rounded-lg border p-4">
-        <ShieldCheck
-          className="size-5 shrink-0 text-green-600 dark:text-green-400"
-        />
-
-        <div className="space-y-1">
-          <p className="text-sm font-medium">
-            Protected Connection Credentials
-          </p>
-
-          <p className="text-muted-foreground text-xs">
-            Passwords, API tokens, private keys and other sensitive credentials
-            are not exposed through the common service details API.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
+export { default as ServiceConnection } from './ServiceConnectionDetails';
 
 // =============================================================
 // RESOURCES TAB

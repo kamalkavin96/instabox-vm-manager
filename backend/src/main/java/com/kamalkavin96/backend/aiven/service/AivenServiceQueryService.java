@@ -75,6 +75,7 @@ public class AivenServiceQueryService {
                 entity.getFirstUseTime(),
                 entity.getSyncedAt(),
                 entity.getCreatedAt(),
-                entity.getUpdatedAt());
+                entity.getUpdatedAt(),
+                entity.getNotes());
     }
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 
 import {
   Server,
@@ -17,6 +18,7 @@ import {
   CircleHelp,
   MoreHorizontal,
   ArrowUpRight,
+  Network as PortsIcon,
 } from 'lucide-react';
 
 import type { LucideIcon } from 'lucide-react';
@@ -53,11 +55,15 @@ import {
 } from '../utils/machine.utils';
 
 import MachineNameCell from './MachineNameCell';
+import MachineNotesDialog from './MachineNotesDialog';
+import { useGetInstaboxMachineNotesSummaryQuery } from '../services/machineNotesApi';
 import CompactText from '../../components/CompactText';
 import { OrganizationParentLink } from '../../components/ParentReference';
 import { machineDetailPath } from '../../utils/parentNavigation';
 
 import MachineStatusBadge from './MachineStatusBadge';
+import MachinePortPreview, { MachinePortCountButton } from './MachinePortPreview';
+import type { MachinePortInventory } from '../hooks/useMachinePortInventory';
 
 // ======================================================
 // Table Column Configuration
@@ -81,6 +87,12 @@ const COLUMNS: ColumnDefinition[] = [
     key: 'state',
     label: 'State',
     icon: Activity,
+  },
+  {
+    key: 'ports',
+    label: 'Ports',
+    icon: PortsIcon,
+    className: 'w-16',
   },
   {
     key: 'template',
@@ -181,6 +193,7 @@ function TableValue({
 
 interface MachineTableProps {
   machines: Machine[];
+  portInventory: MachinePortInventory;
   loading?: boolean;
   selectedIds: ReadonlySet<string>;
   onSelect: (ids: string[], checked: boolean) => void;
@@ -188,12 +201,19 @@ interface MachineTableProps {
 
 export default function MachineTable({
   machines = EMPTY_MACHINES,
+  portInventory,
   loading = false,
   selectedIds,
   onSelect,
 }: Readonly<MachineTableProps>) {
   const navigate = useNavigate();
+  const [notesMachine, setNotesMachine] = useState<Machine | null>(null);
+  const { currentData: noteIds, isError: summaryError } = useGetInstaboxMachineNotesSummaryQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  const machinesWithNotes = new Set(noteIds ?? []);
 
+  const [portsSelection, setPortsSelection] = useState<{ machine: Machine; trigger: HTMLButtonElement } | null>(null);
   const machineList = Array.isArray(machines) ? machines : EMPTY_MACHINES;
 
   const visibleIds = machineList.map(machine => machine.machineId);
@@ -210,6 +230,10 @@ export default function MachineTable({
       className="border-border bg-card min-w-0 overflow-hidden rounded-md
         border"
     >
+      {portsSelection && (
+        <MachinePortPreview key={portsSelection.machine.machineId} machine={portsSelection.machine}
+          inventory={portInventory} trigger={portsSelection.trigger} close={() => setPortsSelection(null)} />
+      )}
       <Table>
         {/* Table Header */}
         <TableHeader className="bg-muted/50">
@@ -307,7 +331,9 @@ export default function MachineTable({
                 {/* Coloured icon, neutral name and ID */}
 
                 <TableCell className="py-1.5">
-                  <MachineNameCell machine={machine} />
+                  <MachineNameCell machine={machine}
+                    hasNotes={summaryError || !noteIds ? undefined : machinesWithNotes.has(machine.machineId)}
+                    onOpenNotes={() => setNotesMachine(machine)} />
                 </TableCell>
 
                 {/* 2. State */}
@@ -323,6 +349,12 @@ export default function MachineTable({
                         <CompactText value={`Desired: ${machine.desiredState}`} className="max-w-28 text-muted-foreground text-[11px]" />
                       )}
                   </div>
+                </TableCell>
+
+                {/* Published ports: independent action, never navigate the VM row. */}
+                <TableCell onClick={(event) => event.stopPropagation()}>
+                  <MachinePortCountButton machine={machine} inventory={portInventory}
+                    open={(trigger) => setPortsSelection({ machine, trigger })} />
                 </TableCell>
 
                 {/* 3. Template */}
@@ -499,6 +531,10 @@ export default function MachineTable({
             ))}
         </TableBody>
       </Table>
+      {notesMachine && (
+        <MachineNotesDialog key={notesMachine.machineId} machine={notesMachine}
+          onClose={() => setNotesMachine(null)} />
+      )}
     </div>
   );
 }

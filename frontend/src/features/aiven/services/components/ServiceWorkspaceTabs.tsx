@@ -1,6 +1,9 @@
-import { LayoutDashboard, Network, Cpu, Settings2 } from 'lucide-react';
+import { LayoutDashboard, Network, Cpu, Settings2, Activity } from 'lucide-react';
+import ServiceLiveMetrics from './ServiceLiveMetrics';
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import ManagedResourceTab, { RESOURCE_TABS } from './ManagedResourceTab';
+import { resourceKinds } from '../utils/managedResources.utils';
 
 import {
   ServiceOverview,
@@ -42,6 +45,12 @@ const SERVICE_TABS = [
   },
 
   {
+    value: 'metrics',
+    label: 'Metrics',
+    icon: Activity,
+  },
+
+  {
     value: 'configuration',
     label: 'Configuration',
     icon: Settings2,
@@ -55,12 +64,15 @@ export default function ServiceWorkspaceTabs({
 
   onTabChange,
 }: ServiceWorkspaceTabsProps) {
+  const kinds = resourceKinds(service.serviceType);
+  const tabs = [...SERVICE_TABS, ...kinds.map(kind => RESOURCE_TABS[kind])];
+  const selectedTab = tabs.some(tab => tab.value === activeTab) ? activeTab : 'overview';
   return (
     <Tabs
-      value={activeTab}
+      value={selectedTab}
 
       onValueChange={(value) => {
-        const tab = SERVICE_TABS.find((item) => item.value === value);
+        const tab = tabs.find((item) => item.value === value);
 
         if (tab) {
           onTabChange(tab.value);
@@ -76,7 +88,7 @@ export default function ServiceWorkspaceTabs({
           className="h-auto w-max min-w-full justify-start gap-1 rounded-none
             bg-transparent p-0"
         >
-          {SERVICE_TABS.map((tab) => {
+          {tabs.map((tab) => {
             const Icon = tab.icon;
 
             return (
@@ -94,7 +106,7 @@ export default function ServiceWorkspaceTabs({
                   data-[state=active]:shadow-none
                   dark:data-[state=active]:bg-transparent"
               >
-                <Icon className="size-4 shrink-0" />
+                <Icon className={"size-4 shrink-0 " + ("color" in tab ? tab.color : "")} />
 
                 {tab.label}
               </TabsTrigger>
@@ -118,13 +130,18 @@ export default function ServiceWorkspaceTabs({
         {/* CONNECTION */}
 
         <TabsContent value="connection" className="mt-0 min-w-0 outline-none">
-          <ServiceConnection service={service} />
+          {activeTab === 'connection' && <ServiceConnection key={service.id} service={service} />}
         </TabsContent>
 
         {/* RESOURCES */}
 
         <TabsContent value="resources" className="mt-0 min-w-0 outline-none">
           <ServiceResources service={service} />
+        </TabsContent>
+
+        {/* LIVE PROVIDER METRICS */}
+        <TabsContent value="metrics" className="mt-0 min-w-0 outline-none">
+          {activeTab === 'metrics' && <ServiceLiveMetrics key={service.id} service={service} />}
         </TabsContent>
 
         {/* CONFIGURATION */}
@@ -135,6 +152,12 @@ export default function ServiceWorkspaceTabs({
         >
           <ServiceConfiguration service={service} />
         </TabsContent>
+
+        {kinds.map(kind => (
+          <TabsContent key={kind} value={kind} className="mt-0 min-w-0 outline-none">
+            {selectedTab === kind && <ManagedResourceTab key={service.id + ':' + kind} service={service} kind={kind} />}
+          </TabsContent>
+        ))}
       </div>
     </Tabs>
   );

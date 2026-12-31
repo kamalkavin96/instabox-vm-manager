@@ -66,6 +66,20 @@ export const aivenServiceApi = aivenApi.injectEndpoints({
       providesTags: [AIVEN_API_TAGS.SERVICE],
     }),
 
+    // SAVE LOCAL SERVICE NOTES
+
+    updateAivenServiceNotes: builder.mutation<
+      { id: string; notes: string },
+      { id: string; notes: string }
+    >({
+      query: ({ id, notes }) => ({
+        url: `${SERVICE_PATH}/${encodeURIComponent(id)}/notes`,
+        method: 'PUT',
+        body: { notes },
+      }),
+      invalidatesTags: (_result, error) => error ? [] : [AIVEN_API_TAGS.SERVICE],
+    }),
+
     // DELETE SERVICE
 
     deleteAivenService: builder.mutation<
@@ -100,5 +114,6 @@ export const {
   useGetAivenServicesByOrganizationQuery,
   useGetAivenServiceCountQuery,
   useDeleteAivenServiceMutation,
+  useUpdateAivenServiceNotesMutation,
   useGetAivenAccountOrganizationMappingsQuery,
 } = aivenServiceApi;

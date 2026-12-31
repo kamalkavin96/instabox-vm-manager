@@ -7,6 +7,7 @@ import {
   Activity,
   Settings,
   KeyRound,
+  StickyNote as NotesIcon,
   Package as SoftwareIcon,
 } from 'lucide-react';
 
@@ -64,6 +65,13 @@ export const MACHINE_TABS = [
     value: 'secrets',
     label: 'Secrets',
     icon: KeyRound,
+    color: 'text-amber-600 dark:text-amber-400',
+  },
+
+  {
+    value: 'notes',
+    label: 'Notes',
+    icon: NotesIcon,
     color: 'text-amber-600 dark:text-amber-400',
   },
 
